@@ -84,8 +84,8 @@ prepare a repository for an agent that works alone.
 
 **⚙ → Updates** (or `notturno update`) installs the latest published release: checked against its
 checksums, the previous binary kept (`notturno rollback`), and the restart waits until no run is at work.
-Automatic updates can be turned on (at night, when idle). A release is a tag v1.2.3, which builds and publishes the binaries: **Actions → new release → Run
-workflow** tags main with the next version (from the phone too). Only admins and the release deploy key may
+Automatic updates can be turned on (at night, when idle). A release is a tag v1.2.3, which builds and publishes the binaries: every push to main whose tests pass
+becomes the next patch release (by hand: **Actions → new release → Run workflow**). Only admins and the release deploy key may
 create `v*` tags, so an agent working on a repository cannot publish a release.
 
 ## Next

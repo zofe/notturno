@@ -1,9 +1,13 @@
-# Actions → "new release" → Run workflow: tags main as the next version (or the one given), and the tag
-# starts release.yml, which builds and publishes it.
+# Every push to main (code, not docs) whose tests pass becomes the next patch release; Actions → "new release"
+# → Run workflow does the same by hand, optionally with a version. The tag starts release.yml, which builds and
+# publishes it. Boxes install a release only when someone presses Update (or opted into automatic updates).
 # The tag is pushed with a deploy key kept in the RELEASE_DEPLOY_KEY secret: in the tag ruleset only admins
 # and deploy keys may create v* tags, so an agent with a repository token cannot publish a release.
 name: new release
 on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", "LICENSE"]
   workflow_dispatch:
     inputs:
       version:
@@ -12,6 +16,9 @@ on:
         default: ""
 permissions:
   contents: read
+concurrency:
+  group: new-release
+  cancel-in-progress: false
 jobs:
   tag:
     runs-on: ubuntu-latest
@@ -21,6 +28,11 @@ jobs:
           ref: main
           fetch-depth: 0
           ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Test
+        run: go vet ./... && go test -count=1 ./...
       - name: Tag and push
         env:
           WANTED: ${{ inputs.version }}
@@ -39,7 +51,7 @@ jobs:
           echo "$v" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::$v is not like v1.2.3"; exit 1; }
           if git rev-parse -q --verify "refs/tags/$v" >/dev/null; then echo "::error::$v exists already"; exit 1; fi
           if [ "$(git rev-parse HEAD)" = "$(git rev-list -n1 "$last" 2>/dev/null || true)" ]; then
-            echo "::error::main has nothing new since $last"; exit 1
+            echo "main has nothing new since $last" >> "$GITHUB_STEP_SUMMARY"; exit 0
           fi
           git tag "$v"
           git push origin "refs/tags/$v"
