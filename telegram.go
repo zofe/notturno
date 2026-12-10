@@ -142,8 +142,7 @@ func (t *Telegram) SendFile(chat int64, path string, replyTo int) error {
 
 // ----------------------------------------------------------------------------- receiving
 
-func (a *App) PollTelegram(stop <-chan struct{}) {
-	t := a.tg
+func (a *App) PollTelegram(t *Telegram, stop <-chan struct{}) {
 	var me tgUser
 	if err := t.call("getMe", nil, &me); err == nil {
 		t.me = me.Username
@@ -157,6 +156,11 @@ func (a *App) PollTelegram(stop <-chan struct{}) {
 		var offset int
 		a.S.View(func(d *data) { offset = d.TgOffset })
 		var ups []tgUpdate
+		select {
+		case <-stop:
+			return
+		default:
+		}
 		err := t.call("getUpdates", map[string]any{"offset": offset, "timeout": 30,
 			"allowed_updates": []string{"message", "my_chat_member"}}, &ups)
 		if err != nil {
@@ -341,7 +345,8 @@ func (a *App) command(p *Project, msg *tgMessage, text string) {
 
 // Deliver the outbox: replies, reports, recaps. Its own loop, so nothing waits for a run to end.
 func (a *App) Deliver() {
-	if a.tg == nil {
+	tg := a.bot()
+	if tg == nil {
 		return
 	}
 	var todo []Message
@@ -354,7 +359,7 @@ func (a *App) Deliver() {
 		}
 	})
 	for _, m := range todo {
-		id, err := a.tg.Send(m.ChatID, m.Text, 0)
+		id, err := tg.Send(m.ChatID, m.Text, 0)
 		_ = a.S.Do(func(d *data) error {
 			for _, o := range d.Outbox {
 				if o.ID != m.ID {
@@ -377,8 +382,8 @@ func (a *App) Deliver() {
 			continue
 		}
 		for _, f := range m.Files {
-			if err := a.tg.SendFile(m.ChatID, f, id); err != nil {
-				_, _ = a.tg.Send(m.ChatID, fmt.Sprintf("⚠️ %s: %v", filepath.Base(f), err), id)
+			if err := tg.SendFile(m.ChatID, f, id); err != nil {
+				_, _ = tg.Send(m.ChatID, fmt.Sprintf("⚠️ %s: %v", filepath.Base(f), err), id)
 			}
 		}
 	}

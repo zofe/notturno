@@ -24,6 +24,7 @@ type Config struct {
 	BatchDelay  time.Duration // a Telegram message waits this long for others written right after it
 	MaxParallel int           // runs at the same time, across projects
 	IdleClose   time.Duration // an open session with no activity closes after…
+	Open        bool          // no login at all (tests, or NOTTURNO_OPEN=1 behind your own auth)
 }
 
 func defaultConfig() Config {
@@ -36,11 +37,13 @@ func defaultConfig() Config {
 }
 
 type App struct {
-	Cfg  Config
-	S    *Store
-	wake chan struct{}
-	now  func() time.Time
-	tg   *Telegram
+	Cfg    Config
+	S      *Store
+	wake   chan struct{}
+	now    func() time.Time
+	tg     *Telegram     // the bot now (see bot(), StartTelegram)
+	tgStop chan struct{} // stops its polling
+	tgBase string        // tests: a fake Telegram
 }
 
 func NewApp(cfg Config) (*App, error) {
@@ -49,12 +52,13 @@ func NewApp(cfg Config) (*App, error) {
 		return nil, err
 	}
 	a := &App{Cfg: cfg, S: s, wake: make(chan struct{}, 1), now: time.Now}
+	a.loadSettings()
 	a.recover()
 	return a, nil
 }
 
 // T: words for Telegram and the agent, in the configured language. UI: words of the panel, in English.
-func (a *App) T(key string) string { return tr(a.Cfg.Lang, key) }
+func (a *App) T(key string) string { return tr(a.lang(), key) }
 
 func (a *App) UI(key string) string { return tr("en", key) }
 
@@ -186,6 +190,8 @@ func (a *App) Loop(stop <-chan struct{}) {
 	defer t.Stop()
 	for {
 		a.Tick()
+		a.autoUpdate(a.now())
+		a.restartIfDue(func() { os.Exit(0) })
 		select {
 		case <-stop:
 			return

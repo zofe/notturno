@@ -88,14 +88,15 @@ type Group struct {
 }
 
 type data struct {
-	Projects []*Project `json:"projects"`
-	Timers   []*Timer   `json:"timers"`
-	Events   []*Event   `json:"events"`
-	Runs     []*Run     `json:"runs"`
-	Outbox   []*Message `json:"outbox"`
-	Groups   []*Group   `json:"groups"`
-	TgOffset int        `json:"tg_offset"`
-	Seq      int        `json:"seq"`
+	Projects []*Project        `json:"projects"`
+	Timers   []*Timer          `json:"timers"`
+	Events   []*Event          `json:"events"`
+	Runs     []*Run            `json:"runs"`
+	Outbox   []*Message        `json:"outbox"`
+	Groups   []*Group          `json:"groups"`
+	TgOffset int               `json:"tg_offset"`
+	Settings map[string]string `json:"settings,omitempty"`
+	Seq      int               `json:"seq"`
 }
 
 type Store struct {

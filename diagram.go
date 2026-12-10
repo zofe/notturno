@@ -155,10 +155,10 @@ func (a *App) allVals(ps []viewProject) dgVals {
 		g.perm, g.permWarn = fmt.Sprintf(a.UI("dg.nnorules"), noRules), true
 	}
 	g.out, g.outWarn = a.UI("dg.nobot"), true
-	if a.tg != nil {
+	if bot := a.bot(); bot != nil {
 		g.out, g.outWarn = "Telegram", false
-		if a.tg.me != "" {
-			g.out = "@" + a.tg.me
+		if bot.me != "" {
+			g.out = "@" + bot.me
 		}
 		if noGroup > 0 && len(ps) > 0 {
 			g.out, g.outWarn = fmt.Sprintf(a.UI("dg.nnogroup"), noGroup), true

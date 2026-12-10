@@ -1,5 +1,6 @@
 // Notturno: the night shift for your coding agents.
 //
+//	notturno install   guided setup of the service
 //	notturno serve     the control plane: scheduler, runs, Telegram, panel
 //	notturno status    one line per project (reads the store)
 //
@@ -12,13 +13,14 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"strconv"
 	"syscall"
 	"time"
 )
 
-var version = "0.1.0-prototype"
+var version = "dev" // set by the release build: -ldflags "-X main.version=0.2.0"
 
 func configFromEnv() Config {
 	c := defaultConfig()
@@ -33,6 +35,7 @@ func configFromEnv() Config {
 	str("NOTTURNO_TELEGRAM_TOKEN", &c.TgToken)
 	str("NOTTURNO_LANG", &c.Lang)
 	str("NOTTURNO_PUBLIC_HOST", &c.PublicHost)
+	c.Open = os.Getenv("NOTTURNO_OPEN") == "1"
 	if v, err := strconv.Atoi(os.Getenv("NOTTURNO_TERM_PORT")); err == nil {
 		c.TermPort = v
 	}
@@ -69,10 +72,41 @@ func main() {
 				}()))
 			}
 		})
+	case "install":
+		if err := install(); err != nil {
+			fmt.Fprintln(os.Stderr, red("✗ "+err.Error()))
+			os.Exit(1)
+		}
+	case "update":
+		r, err := Latest(true)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, red("✗ "+err.Error()))
+			os.Exit(1)
+		}
+		if !newer(r.Tag, version) {
+			fmt.Println(green("✓"), "already up to date:", version)
+			return
+		}
+		fmt.Printf("%s → %s\n", version, r.Tag)
+		if err := Update(r); err != nil {
+			fmt.Fprintln(os.Stderr, red("✗ "+err.Error()))
+			os.Exit(1)
+		}
+		fmt.Println(green("✓"), "installed", r.Tag, dim("(the old one is kept: notturno rollback)"))
+		if exec.Command("systemctl", "--user", "is-enabled", "--quiet", "notturno").Run() == nil {
+			_ = exec.Command("systemctl", "--user", "restart", "--no-block", "notturno").Run()
+			fmt.Println(green("✓"), "the service restarts when no run is at work")
+		}
+	case "rollback":
+		if err := Rollback(); err != nil {
+			fmt.Fprintln(os.Stderr, red("✗ "+err.Error()))
+			os.Exit(1)
+		}
+		fmt.Println(green("✓"), "previous version back: systemctl --user restart notturno")
 	case "version":
 		fmt.Println("notturno", version)
 	default:
-		fmt.Println("notturno", version, "— the night shift for your coding agents\n\n  notturno serve    start the control plane (panel, scheduler, Telegram)\n  notturno status   one line per project\n  notturno version")
+		fmt.Println("notturno", version, "— the night shift for your coding agents\n\n  notturno install  guided setup: questions, then the service starts\n  notturno serve    start the control plane (panel, scheduler, Telegram)\n  notturno update   install the latest release (notturno rollback goes back)\n  notturno status   one line per project\n  notturno version")
 	}
 }
 
@@ -81,16 +115,11 @@ func serve(cfg Config) error {
 	if err != nil {
 		return err
 	}
-	if cfg.TgToken != "" {
-		a.tg = NewTelegram(cfg.TgToken)
-	}
 	stop := make(chan struct{})
 	a.AdoptSessions()
 	go a.Loop(stop)
 	go a.DeliverLoop(stop)
-	if a.tg != nil {
-		go a.PollTelegram(stop)
-	}
+	a.StartTelegram()
 	srv := &http.Server{Addr: cfg.Listen, Handler: a.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
@@ -98,7 +127,10 @@ func serve(cfg Config) error {
 			os.Exit(1)
 		}
 	}()
-	fmt.Printf("[notturno] %s · panel on http://%s · telegram %v\n", version, cfg.Listen, a.tg != nil)
+	fmt.Printf("[notturno] %s · panel on http://%s · telegram %v\n", version, cfg.Listen, a.bot() != nil)
+	if a.needsSetup() {
+		fmt.Printf("[notturno] first run: open the panel and use the setup code %s\n", a.SetupCode())
+	}
 
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)

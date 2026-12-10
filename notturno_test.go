@@ -90,7 +90,7 @@ func newEnv(t *testing.T) *env {
 	_ = os.WriteFile(filepath.Join(proj, "shots", "a.png"), []byte("png"), 0o644)
 	_ = os.WriteFile(filepath.Join(proj, "agent", "goals.md"), []byte("- [x] menu\n- [ ] snow\n- [ ] sled\n"), 0o644)
 	cfg := defaultConfig()
-	cfg.Data, cfg.BatchDelay, cfg.RunTimeout = filepath.Join(dir, "data"), 0, 20*time.Second
+	cfg.Data, cfg.BatchDelay, cfg.RunTimeout, cfg.Open = filepath.Join(dir, "data"), 0, 20*time.Second, true
 	a, err := NewApp(cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -98,6 +98,7 @@ func newEnv(t *testing.T) *env {
 	f := &fakeTg{}
 	srv := f.server(t)
 	t.Cleanup(srv.Close)
+	a.tgBase = srv.URL
 	a.tg = NewTelegram("TOKEN")
 	a.tg.base = srv.URL
 	tmux = func(args ...string) (string, error) { return "", fmt.Errorf("no tmux") } // no sessions unless a test says so

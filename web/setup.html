@@ -1,0 +1,16 @@
+{{template "head" .}}
+<div class="card" style="max-width:560px;margin:30px auto"><h1>☾ Welcome to Notturno</h1>
+<p class="mute">First run. Only the password is needed now; the rest can wait for <b>Settings</b>.</p>
+<form method="post" action="/setup" class="stack">
+<label class="small">Setup code <span class="mute">— printed by <code>notturno install</code>, also in <code>~/.notturno/setup-code</code></span></label>
+<input name="code" placeholder="ABCD-EFGH" required autocomplete="off" style="text-transform:uppercase">
+<label class="small">Password for this panel <span class="mute">(8+ characters)</span></label>
+<input type="password" name="password" required minlength="8" autocomplete="new-password">
+<details style="margin-top:6px"><summary class="btn mini">+ Telegram, Claude, language (optional)</summary>
+<div class="stack" style="margin-top:10px">
+<input type="password" name="tg_token" placeholder="Telegram bot token (@BotFather → /newbot)" autocomplete="off">
+<input type="password" name="claude_token" placeholder="CLAUDE_CODE_OAUTH_TOKEN (claude setup-token)" autocomplete="off">
+<select name="lang"><option value="en">Telegram and agent in English</option><option value="it">Telegram and agent in Italian</option></select>
+</div></details>
+<button class="btn go" style="margin-top:8px">Start</button></form></div>
+{{template "foot" .}}

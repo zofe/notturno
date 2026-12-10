@@ -1,0 +1,76 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestVersionsCompare(t *testing.T) {
+	for _, c := range []struct {
+		tag, cur string
+		want     bool
+	}{{"v0.3.0", "0.2.0", true}, {"v0.2.0", "0.2.0", false}, {"v0.2.1", "0.10.0", false}, {"v1.0.0", "dev", true}, {"v0.2.0", "0.2.0-rc1", false}} {
+		if got := newer(c.tag, c.cur); got != c.want {
+			t.Errorf("newer(%s, %s) = %v", c.tag, c.cur, got)
+		}
+	}
+}
+
+func TestUpdateChecksTheDownloadAndKeepsThePrevious(t *testing.T) {
+	dir := t.TempDir()
+	self := filepath.Join(dir, "notturno")
+	_ = os.WriteFile(self, []byte("#!/bin/sh\necho old\n"), 0o755)
+	selfPath = func() (string, error) { return self, nil }
+	defer func() { selfPath = func() (string, error) { return os.Executable() } }()
+
+	good := []byte("#!/bin/sh\necho notturno 0.9.0\n")
+	sum := sha256.Sum256(good)
+	sums := hex.EncodeToString(sum[:]) + "  " + assetName() + "\n"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/bin":
+			w.Write(good)
+		case "/bad":
+			w.Write([]byte("tampered"))
+		case "/sums":
+			fmt.Fprint(w, sums)
+		}
+	}))
+	defer srv.Close()
+	rel := func(bin string) *release {
+		r := &release{Tag: "v0.9.0"}
+		r.Assets = append(r.Assets, struct {
+			Name string `json:"name"`
+			URL  string `json:"browser_download_url"`
+		}{assetName(), srv.URL + bin}, struct {
+			Name string `json:"name"`
+			URL  string `json:"browser_download_url"`
+		}{"checksums.txt", srv.URL + "/sums"})
+		return r
+	}
+	if err := Update(rel("/bad")); err == nil || !strings.Contains(err.Error(), "checksum") {
+		t.Fatalf("a tampered download must not be installed: %v", err)
+	}
+	if b, _ := os.ReadFile(self); !strings.Contains(string(b), "old") {
+		t.Fatal("the binary changed after a failed update")
+	}
+	if err := Update(rel("/bin")); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(self); !strings.Contains(string(b), "0.9.0") {
+		t.Fatal("not updated")
+	}
+	if err := Rollback(); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(self); !strings.Contains(string(b), "old") {
+		t.Fatal("rollback did not bring the old one back")
+	}
+}

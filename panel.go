@@ -55,6 +55,8 @@ type view struct {
 	TermURL  string
 	Lang     string
 	HasTg    bool
+	Settings map[string]string
+	Update   bool // a newer release is known
 }
 
 func (a *App) tmpl() *template.Template {
@@ -165,8 +167,8 @@ func (a *App) sign(v string) string {
 }
 
 func (a *App) authed(r *http.Request) bool {
-	if a.Cfg.Password == "" {
-		return true
+	if a.Cfg.Password == "" && a.setting("password_hash", "") == "" {
+		return a.Cfg.Open // tests and NOTTURNO_OPEN=1 only; otherwise the first run asks for a password
 	}
 	c, err := r.Cookie("notturno")
 	if err != nil {
@@ -186,9 +188,13 @@ func (a *App) Handler() http.Handler {
 	t := a.tmpl()
 	mux := http.NewServeMux()
 	render := func(w http.ResponseWriter, name string, v view) {
-		v.A, v.Lang, v.HasTg = a, a.Cfg.Lang, a.tg != nil
-		if a.tg != nil {
-			v.BotName = a.tg.me
+		bot := a.bot()
+		v.A, v.Lang, v.HasTg = a, "en", bot != nil
+		updMu.Lock()
+		v.Update = latestCache != nil && newer(latestCache.Tag, version)
+		updMu.Unlock()
+		if bot != nil {
+			v.BotName = bot.me
 		}
 		var buf bytes.Buffer // the whole page first: an error never leaves half a page
 		if err := t.ExecuteTemplate(&buf, name, v); err != nil {
@@ -198,8 +204,17 @@ func (a *App) Handler() http.Handler {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = buf.WriteTo(w)
 	}
+	login := func(w http.ResponseWriter) {
+		exp := strconv.FormatInt(time.Now().Add(30*24*time.Hour).Unix(), 10)
+		http.SetCookie(w, &http.Cookie{Name: "notturno", Value: a.sign(exp), Path: "/", HttpOnly: true,
+			SameSite: http.SameSiteLaxMode, MaxAge: 30 * 24 * 3600})
+	}
 	guard := func(h http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
+			if a.needsSetup() {
+				http.Redirect(w, r, "/setup", http.StatusSeeOther)
+				return
+			}
 			if !a.authed(r) {
 				http.Redirect(w, r, "/login", http.StatusSeeOther)
 				return
@@ -207,12 +222,29 @@ func (a *App) Handler() http.Handler {
 			h(w, r)
 		}
 	}
+	mux.HandleFunc("GET /setup", func(w http.ResponseWriter, r *http.Request) {
+		if !a.needsSetup() {
+			http.Redirect(w, r, "/", http.StatusSeeOther)
+			return
+		}
+		a.SetupCode()
+		render(w, "setup.html", view{Title: "setup", Flash: r.URL.Query().Get("msg")})
+	})
+	mux.HandleFunc("POST /setup", func(w http.ResponseWriter, r *http.Request) {
+		err := a.FinishSetup(r.FormValue("code"), r.FormValue("password"), r.FormValue("tg_token"),
+			r.FormValue("claude_token"), r.FormValue("lang"))
+		if err != nil {
+			time.Sleep(time.Second)
+			http.Redirect(w, r, "/setup?msg="+urlq("⚠️ "+err.Error()), http.StatusSeeOther)
+			return
+		}
+		login(w)
+		http.Redirect(w, r, "/?msg="+urlq("☾ Welcome: add your first project."), http.StatusSeeOther)
+	})
 	mux.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) { render(w, "login.html", view{Title: "login"}) })
 	mux.HandleFunc("POST /login", func(w http.ResponseWriter, r *http.Request) {
-		if hmac.Equal([]byte(r.FormValue("password")), []byte(a.Cfg.Password)) {
-			exp := strconv.FormatInt(time.Now().Add(30*24*time.Hour).Unix(), 10)
-			http.SetCookie(w, &http.Cookie{Name: "notturno", Value: a.sign(exp), Path: "/", HttpOnly: true,
-				SameSite: http.SameSiteLaxMode, MaxAge: 30 * 24 * 3600})
+		if a.checkPassword(r.FormValue("password")) {
+			login(w)
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 			return
 		}
@@ -290,6 +322,27 @@ func (a *App) Handler() http.Handler {
 	}))
 	mux.HandleFunc("GET /about", guard(func(w http.ResponseWriter, r *http.Request) {
 		render(w, "about.html", view{Title: a.UI("nav.about"), Log: aboutMD})
+	}))
+	mux.HandleFunc("GET /settings", guard(func(w http.ResponseWriter, r *http.Request) {
+		v := view{Title: "Settings", Flash: r.URL.Query().Get("msg")}
+		v.Settings = map[string]string{"lang": a.lang(), "version": version, "auto": a.setting("auto_update", "off")}
+		updMu.Lock()
+		if latestCache != nil {
+			v.Settings["latest"], v.Settings["latest_url"] = latestCache.Tag, latestCache.URL
+			if newer(latestCache.Tag, version) {
+				v.Settings["newer"] = "yes"
+			}
+		}
+		updMu.Unlock()
+		if a.setting("tg_token", a.Cfg.TgToken) != "" {
+			v.Settings["tg"] = "set"
+		}
+		if a.claudeToken() != "" {
+			v.Settings["claude"] = "set"
+		} else if os.Getenv("CLAUDE_CODE_OAUTH_TOKEN") != "" {
+			v.Settings["claude"] = "env"
+		}
+		render(w, "settings.html", v)
 	}))
 	mux.HandleFunc("POST /act", guard(a.act))
 	return mux
@@ -421,6 +474,37 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			msg = warn
 		} else {
 			msg = fmt.Sprintf(a.UI("session.ready"), name, a.Cfg.IdleClose)
+		}
+	case "update_check":
+		back = "/settings"
+		if r, err := Latest(true); err != nil {
+			fail(err)
+		} else if newer(r.Tag, version) {
+			msg = fmt.Sprintf("%s is available.", r.Tag)
+		} else {
+			msg = fmt.Sprintf("Up to date (%s).", version)
+		}
+	case "update_now":
+		back = "/settings"
+		if m, err := a.UpdateNow(); err != nil {
+			fail(err)
+		} else {
+			msg = m
+		}
+	case "auto_update":
+		back = "/settings"
+		_ = a.S.Do(func(d *data) error {
+			if d.Settings == nil {
+				d.Settings = map[string]string{}
+			}
+			d.Settings["auto_update"] = map[bool]string{true: "on", false: "off"}[r.FormValue("on") == "1"]
+			return nil
+		})
+		a.loadSettings()
+	case "settings_save":
+		back, msg = "/settings", "Saved."
+		if err := a.SaveSettings(r.FormValue("tg_token"), r.FormValue("claude_token"), r.FormValue("lang"), r.FormValue("clear_claude") == "1"); err != nil {
+			fail(err)
 		}
 	case "close_session":
 		a.CloseSession(name)

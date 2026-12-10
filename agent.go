@@ -148,6 +148,9 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	cmd.Dir = p.Path
 	cmd.Env = append(os.Environ(), "NOTTURNO_PROJECT="+p.Name, fmt.Sprintf("NOTTURNO_RUN=%d", runID))
+	if tok := a.claudeToken(); tok != "" { // set in the panel: wins over the environment
+		cmd.Env = append(cmd.Env, "CLAUDE_CODE_OAUTH_TOKEN="+tok)
+	}
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true} // stop takes its children too
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
 	cmd.WaitDelay = 20 * time.Second
