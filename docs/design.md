@@ -65,7 +65,8 @@ same conversation. Answers, recaps and reports go out while runs work.
 - **Session**: `claude --resume <conversation> --remote-control <project>` in tmux. Reachable from the Claude
   app (Code) and claude.ai/code with no VPN, and from the panel's terminal (ttyd attached to the same tmux,
   on a unix socket, proxied by the panel behind its login). Remote Control needs `claude auth login` for the
-  owner (*Connect Claude* in My account runs it in the browser); runs use it too, or a `setup-token`.
+  owner ; runs use a one-year `setup-token`,
+  which *Connect Claude* in My account obtains in the browser and keeps (a login expires within days).
 - **Language**: panel and messages in English or Italian (`lang` in the config).
 - **Panel**: projects and states, the schedule with the loop, Telegram linking with step-by-step instructions,
   the terminal. No chat (the Claude app does it better), no cost page (it cannot be accurate).

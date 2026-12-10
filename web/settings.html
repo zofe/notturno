@@ -2,18 +2,19 @@
 <h1>My account</h1>
 <div style="max-width:620px">
 <div class="card"><h2>Claude</h2>
-{{if eq (index .Settings "login") "yes"}}<p>✅ Connected: your runs and “Open in Claude app” use your Claude account.</p>
-{{else if eq (index .Settings "mine") "set"}}<p>✅ Token set for your runs. Connect too, for “Open in Claude app”.</p>
-{{else if index .Settings "claude"}}<p class="small">Your runs use the box's token. Connect your own account:</p>
+{{if eq (index .Settings "mine") "set"}}<p>✅ Connected: your runs use your Claude subscription.{{with index .Settings "expires"}} <span class="small mute">Until {{.}}.</span>{{end}}</p>
+{{if eq (index .Settings "expiring") "yes"}}<p class="problem">⚠ It expires soon: connect again.</p>{{end}}
+{{else if index .Settings "claude"}}<p class="small">Your runs use the box's Claude account. Connect yours:</p>
 {{else}}<p class="problem">⚠ Not connected: your projects cannot run.</p>{{end}}
 <form method="post" action="/act" style="margin-top:10px"><input type="hidden" name="action" value="connect_claude">
-<button class="btn{{if ne (index .Settings "login") "yes"}} go{{end}}">{{if eq (index .Settings "login") "yes"}}Connect again{{else}}Connect Claude{{end}}</button>
-<span class="small mute">opens <code>claude auth login</code>: open the link, sign in, paste the code back.</span></form>
-<details style="margin-top:12px"><summary class="small mute" style="cursor:pointer">or use a token instead</summary>
+<button class="btn{{if or (ne (index .Settings "mine") "set") (eq (index .Settings "expiring") "yes")}} go{{end}}">{{if eq (index .Settings "mine") "set"}}Connect again{{else}}Connect Claude{{end}}</button></form>
+<p class="small mute">Opens <code>claude setup-token</code> here: open the link it prints, sign in, paste the code back. Notturno keeps the token (one year) and reminds you before it ends.</p>
+<details style="margin-top:6px"><summary class="small mute" style="cursor:pointer">or paste a token</summary>
 <form method="post" action="/act" style="margin-top:8px"><input type="hidden" name="action" value="my_settings">
 <input type="password" name="claude_token" placeholder="token from claude setup-token" autocomplete="off" style="width:100%">
 {{if eq (index .Settings "mine") "set"}}<label class="small"><input type="checkbox" name="clear_claude" value="1"> remove my token</label>{{end}}
-<button class="btn" style="margin-top:8px">Save token</button></form></details></div>
+<button class="btn" style="margin-top:8px">Save token</button></form></details>
+<p class="small mute" style="margin-top:10px">“Open in Claude app” also needs <code>claude auth login</code>, once, in <a href="/me/terminal">your terminal</a>.</p></div>
 <form method="post" action="/act"><input type="hidden" name="action" value="my_settings">
 <div class="card"><h2>Password</h2>
 <input type="password" name="password" placeholder="new password" autocomplete="new-password" style="width:100%">

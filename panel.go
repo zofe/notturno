@@ -405,6 +405,12 @@ func (a *App) Handler() http.Handler {
 		a.S.View(func(d *data) {
 			if u := d.User(me.Name); u != nil && u.ClaudeToken != "" {
 				v.Settings["mine"] = "set"
+				if exp := u.tokenExpires(); !exp.IsZero() {
+					v.Settings["expires"] = exp.Format("2 Jan 2006")
+					if time.Until(exp) < 14*24*time.Hour {
+						v.Settings["expiring"] = "yes"
+					}
+				}
 			}
 		})
 		if me != nil && me.Name != "" && a.claudeLoggedIn(me.Name) {
@@ -539,7 +545,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 				return nil
 			}
 			if tok != "" {
-				u.ClaudeToken = tok
+				u.ClaudeToken, u.TokenAt, u.TokenWarned = tok, time.Now(), ""
 			}
 			if r.FormValue("clear_claude") == "1" {
 				u.ClaudeToken = ""
@@ -551,7 +557,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		})
 	case "connect_claude":
 		back = "/me/terminal?claude=1"
-		if _, err := a.OpenShell(me.Name, "claude", "auth", "login"); err != nil {
+		if _, err := a.ConnectClaude(me.Name); err != nil {
 			fail(err)
 		}
 	case "open_shell":

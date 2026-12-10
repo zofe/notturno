@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
+	"log"
 	"net/http"
 	"path/filepath"
 	"regexp"
@@ -21,7 +22,9 @@ type User struct {
 	Name        string    `json:"name"` // the Linux user
 	Admin       bool      `json:"admin,omitempty"`
 	PassHash    string    `json:"pass_hash,omitempty"`
-	ClaudeToken string    `json:"claude_token,omitempty"` // for this person's runs
+	ClaudeToken string    `json:"claude_token,omitempty"` // for this person's runs (claude setup-token: one year)
+	TokenAt     time.Time `json:"token_at,omitempty"`     // when it was set
+	TokenWarned string    `json:"token_warned,omitempty"` // the day the expiry reminder went out
 	Invite      string    `json:"invite,omitempty"`       // one-time link to choose the password
 	InviteExp   time.Time `json:"invite_exp,omitempty"`
 	Created     time.Time `json:"created"`
@@ -220,4 +223,68 @@ func (a *App) claudeLoggedIn(owner string) bool {
 		owner = currentUser()
 	}
 	return a.existsAs(owner, filepath.Join(homeOf(owner), ".claude", ".credentials.json"))
+}
+
+// tokenExpires: a setup-token lasts one year.
+func (u *User) tokenExpires() time.Time {
+	if u.ClaudeToken == "" || u.TokenAt.IsZero() {
+		return time.Time{}
+	}
+	return u.TokenAt.AddDate(1, 0, 0)
+}
+
+var reTokenStart = regexp.MustCompile(`sk-ant-oat01-[A-Za-z0-9_-]+`)
+var reTokenPart = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+var reANSI = regexp.MustCompile(`\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07|\x1b[()][A-Za-z0-9]`)
+
+// tokenFromOutput: the token claude setup-token printed, even when the terminal wrapped it over several lines.
+func tokenFromOutput(out string) string {
+	lines := strings.Split(strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(reANSI.ReplaceAllString(out, "")), "\n")
+	for i, l := range lines {
+		tok := reTokenStart.FindString(l)
+		if tok == "" {
+			continue
+		}
+		if strings.HasSuffix(strings.TrimRight(l, " "), tok) { // wrapped: the next lines carry the rest
+			for _, next := range lines[i+1:] {
+				next = strings.TrimSpace(next)
+				if next == "" || !reTokenPart.MatchString(next) || len(tok) >= 108 {
+					break
+				}
+				tok += next
+			}
+		}
+		if len(tok) >= 40 {
+			return tok
+		}
+	}
+	return ""
+}
+
+// ConnectClaude: claude setup-token in the person's terminal, its output kept in a private file; when the
+// terminal ends Notturno reads the token from it, keeps it for the person's runs and removes the file.
+func (a *App) ConnectClaude(person string) (string, error) {
+	file := filepath.Join(homeOf(person), ".notturno-setup-token")
+	path, err := a.OpenShell(person, "bash", "-c", "umask 077; script -q -f -c 'claude setup-token' "+shellJoin([]string{file})+"; echo; echo '☾ Done: go back to My account.'")
+	if err != nil {
+		return "", err
+	}
+	sessMu.Lock()
+	defer sessMu.Unlock()
+	if t := terminals["~"+person]; t != nil && t.path == path {
+		t.onExit = func() {
+			out, _ := a.readAs(person, file)
+			_, _ = a.runAs(person, "", nil, "rm", "-f", file)
+			if tok := tokenFromOutput(string(out)); tok != "" {
+				_ = a.S.Do(func(d *data) error {
+					if u := d.User(person); u != nil {
+						u.ClaudeToken, u.TokenAt, u.TokenWarned = tok, time.Now(), ""
+					}
+					return nil
+				})
+				log.Printf("claude connected for %s", person)
+			}
+		}
+	}
+	return path, nil
 }

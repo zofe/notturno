@@ -1,6 +1,6 @@
 {{template "head" .}}
 <div class="row" style="margin-bottom:10px"><a href="/account">← My account</a>
-<span class="small mute" style="flex:1">{{if .Log}}<b>Connect Claude</b>: open the link it prints, sign in, paste the code here. Then go back to My account.{{else}}A shell as <b>{{.Me.Name}}</b> on this box.{{end}}</span></div>
+<span class="small mute" style="flex:1">{{if .Log}}<b>Connect Claude</b>: open the link it prints, sign in, paste the code here. When it says Done, go back to My account.{{else}}A shell as <b>{{.Me.Name}}</b> on this box.{{end}}</span></div>
 {{if .TermURL}}<iframe class="term" src="{{.TermURL}}"></iframe>
 {{else}}<div class="card"><p>The terminal is closed.</p>
 <form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_shell"><button class="btn go">🖥 Open my terminal</button></form></div>{{end}}

@@ -30,6 +30,7 @@ type terminal struct {
 	sock    string
 	owner   string // a person's own shell: only them
 	project string // a project's session: whoever may act on the project
+	onExit  func() // when its program ends (Connect Claude reads the token)
 }
 
 var (
@@ -286,7 +287,7 @@ func (a *App) OpenShell(person string, command ...string) (string, error) {
 	argv := []string{"bash", "-l"}
 	if len(command) > 0 {
 		closeTerminal("~" + person)
-		argv = append(argv, "-c", strings.Join(command, " "))
+		argv = append(argv, "-c", shellJoin(command))
 	}
 	if a.multiUser() && person != currentUser() {
 		argv = append([]string{"sudo", "-n", "-H", "-u", person, "-i"}, command...)
@@ -317,7 +318,16 @@ func (a *App) startTerminal(key string, t *terminal, argv []string) (string, err
 	}
 	t.cmd = cmd
 	terminals[key] = t
-	go func() { _ = cmd.Wait(); _ = os.Remove(t.sock) }()
+	go func() {
+		_ = cmd.Wait()
+		_ = os.Remove(t.sock)
+		sessMu.Lock()
+		done := t.onExit
+		sessMu.Unlock()
+		if done != nil {
+			done()
+		}
+	}()
 	for i := 0; i < 40; i++ { // the page loads it right away: wait for the socket
 		if _, err := os.Stat(t.sock); err == nil {
 			break

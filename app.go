@@ -204,6 +204,7 @@ func (a *App) Loop(stop <-chan struct{}) {
 		a.Tick()
 		a.autoUpdate(a.now())
 		a.lookForRelease()
+		a.remindTokens(a.now())
 		a.restartIfDue(func() { os.Exit(0) })
 		select {
 		case <-stop:
@@ -247,4 +248,39 @@ func (a *App) Recap(d *data, p *Project) string {
 		fmt.Fprintf(&b, "\n"+a.T("recap.queue"), n)
 	}
 	return b.String()
+}
+
+// panelURL: how people reach the panel, for links sent on Telegram.
+func (a *App) panelURL() string {
+	host, port := a.Cfg.PublicHost, "8790"
+	if i := strings.LastIndex(a.Cfg.Listen, ":"); i >= 0 {
+		port = a.Cfg.Listen[i+1:]
+		if host == "" {
+			host = a.Cfg.Listen[:i]
+		}
+	}
+	if host == "" || host == "0.0.0.0" {
+		host = localIP()
+	}
+	return "http://" + host + ":" + port
+}
+
+// remindTokens: two weeks before a person's Claude token ends, once, in the groups of their projects.
+func (a *App) remindTokens(now time.Time) {
+	day := now.Format("2006-01-02")
+	_ = a.S.Do(func(d *data) error {
+		for _, u := range d.Users {
+			exp := u.tokenExpires()
+			if exp.IsZero() || exp.Sub(now) > 14*24*time.Hour || u.TokenWarned != "" {
+				continue
+			}
+			u.TokenWarned = day
+			for _, p := range d.Projects {
+				if p.Owner == u.Name && p.ChatID != 0 {
+					d.Send(p.ChatID, p.Name, 0, fmt.Sprintf(a.T("tg.tokenexp"), u.Name, exp.Format("2 Jan"), a.panelURL()+"/account"))
+				}
+			}
+		}
+		return nil
+	})
 }

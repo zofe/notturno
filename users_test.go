@@ -165,3 +165,18 @@ func TestConnectRepoClonesAndChecksPush(t *testing.T) {
 		t.Fatal(u, how)
 	}
 }
+
+func TestTokenFromSetupTokenOutput(t *testing.T) {
+	tok := "sk-ant-oat01-" + strings.Repeat("Ab3_-x", 15) + "Zz9QwE"
+	for name, out := range map[string]string{
+		"one line": "\x1b[32m✓ Long-lived authentication token created successfully!\x1b[0m\r\n\r\nYour OAuth token (valid for 1 year):\r\n\r\n" + tok + "\r\n\r\nStore this token securely.\r\n",
+		"wrapped":  "Your OAuth token (valid for 1 year):\r\n\r\n" + tok[:60] + "\r\n" + tok[60:] + "\r\n\r\nStore this token securely.\r\n",
+	} {
+		if got := tokenFromOutput(out); got != tok {
+			t.Errorf("%s: got %q", name, got)
+		}
+	}
+	if got := tokenFromOutput("Paste code here if prompted >\r\nError: cancelled\r\n"); got != "" {
+		t.Errorf("no token: got %q", got)
+	}
+}

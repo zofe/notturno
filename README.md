@@ -58,9 +58,10 @@ Everything else is in the panel:
 - **⚙ Admin** (admins only): *People*: add a person: Notturno creates their Linux user and gives you an invite
   link; each person logs in with their own password and works as their own Linux user, with their own Claude
   account. *Telegram*: the bot and the language. *Updates*.
-- **My account** (under your name): *Connect Claude* runs `claude auth login` in your browser (open the link,
-  sign in, paste the code): your runs and *Open in Claude app* use your account, no token to copy. A token from
-  `claude setup-token` still works. Your password, and a shell as yourself on the box.
+- **My account** (under your name): *Connect Claude* runs `claude setup-token` in your browser (open the link,
+  sign in, paste the code): Notturno keeps the one-year token for your runs, with no copy and paste, and reminds
+  you on Telegram two weeks before it ends. *Open in Claude app* also needs `claude auth login`, once, in your
+  shell. If Claude is not connected, the work waits and Telegram says so. Your password, and a shell as yourself.
 - **Projects**: from a repository URL plus an access token limited to that repository (the panel links to the
   right page on GitHub or GitLab and tests a push), or from a folder.
 

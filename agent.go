@@ -20,6 +20,7 @@ import (
 )
 
 var (
+	reAuth    = regexp.MustCompile(`(?i)(invalid bearer|authentication_error|oauth token (has )?expired|token has expired|invalid api key|please run /login|not logged in)`)
 	reLimit   = regexp.MustCompile(`(?i)(hit your .{0,20}limit|usage limit|rate.?limit|out of (usage )?credits|limit reached|resets \d)`)
 	reTag     = regexp.MustCompile(`^\s*\[(QUESTION|SILENT|DOMANDA|SILENZIO)\]\s*`)
 	reFollow  = regexp.MustCompile(`(?m)^\s*\[(?:FOLLOWUP|RICONTROLLA)\s+(\d+)\s*([mh])\]\s*(.*)$`)
@@ -192,6 +193,7 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	tokens := res.Usage.In + res.Usage.Out + res.Usage.CacheIn + res.Usage.CacheHit
 	all := report + "\n" + errb.String()
 	limited := !stopped && (code != 0 || res.IsError) && reLimit.MatchString(all)
+	noAuth := !stopped && !limited && (code != 0 || res.IsError) && reAuth.MatchString(all)
 
 	_ = a.S.Do(func(d *data) error {
 		r, pp := d.Run(runID), d.Project(p.Name)
@@ -216,6 +218,22 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 				pp.LimitedUntil = time.Now().Add(a.Cfg.LimitRetry)
 				if first && pp.ChatID != 0 {
 					d.Send(pp.ChatID, pp.Name, runID, fmt.Sprintf(a.T("run.limited"), firstLine(all), a.Cfg.LimitRetry))
+				}
+			}
+		case noAuth: // Claude is not connected for the owner: keep the work, try again later, say it once
+			r.Status, r.Report = "failed", a.T("run.noauth")+"\n"+firstLine(all)
+			for _, id := range r.Events {
+				for _, e := range d.Events {
+					if e.ID == id {
+						e.Status = "pending"
+					}
+				}
+			}
+			if pp != nil {
+				first := pp.LimitedUntil.Before(time.Now().Add(-time.Minute))
+				pp.LimitedUntil = time.Now().Add(a.Cfg.LimitRetry)
+				if first && pp.ChatID != 0 {
+					d.Send(pp.ChatID, pp.Name, runID, fmt.Sprintf(a.T("tg.noauth"), pp.Owner, a.panelURL()+"/account"))
 				}
 			}
 		case code != 0 || res.IsError:
