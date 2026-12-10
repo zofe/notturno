@@ -79,7 +79,7 @@ func newer(tag, current string) bool {
 func Latest(force bool) (*release, error) {
 	updMu.Lock()
 	defer updMu.Unlock()
-	if !force && latestCache != nil && time.Since(latestAt) < time.Hour {
+	if !force && latestCache != nil && time.Since(latestAt) < 15*time.Minute {
 		return latestCache, nil
 	}
 	c := &http.Client{Timeout: 20 * time.Second}
