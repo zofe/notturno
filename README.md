@@ -42,31 +42,47 @@ article and the goals of the project.
   The project waits until you close it, or until an hour passes with no activity.
 - **States**, the same words everywhere: *idle*, *working*, *in your hands*, *usage limit*, *paused*.
 
-## Install (prototype)
+## Install
 
-On the box (Debian/Ubuntu), as the user that will run the agents:
+On the box (Linux, x86-64 or ARM64), from your own account:
 
 ```bash
-sudo apt -y install git tmux ttyd && sudo systemctl disable --now ttyd   # the ttyd package starts a login service: off
-curl -fsSL https://claude.ai/install.sh | bash                          # Claude Code
-claude auth login        # your account: needed by Remote Control (/open)
-claude setup-token       # optional: a long-lived token for headless runs (put it in the env file)
-
-GOBIN=~/.local/bin go install github.com/zofe/notturno@latest            # Go 1.22+
-mkdir -p ~/.notturno && cp deploy/env.example ~/.notturno/env && chmod 600 ~/.notturno/env   # set a password
-cp deploy/notturno.service ~/.config/systemd/user/
-systemctl --user enable --now notturno && loginctl enable-linger $USER
+curl -fsSL -o /tmp/notturno https://github.com/zofe/notturno/releases/latest/download/notturno_linux_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/') \
+  && chmod +x /tmp/notturno && sudo /tmp/notturno install
 ```
 
-Then open `http://<box>:8790`, add a project, and follow the Telegram page to create the bot and the groups.
+That is the only command. It installs the service (system user `notturno`), the group `notturno-users`, a
+narrow sudo rule and you as the first admin, then prints the panel's address with a one-time **setup code**.
+Everything else is in the panel:
+
+- **People** (admins): add a person: Notturno creates their Linux user and gives you an invite link. Each
+  person logs in with their own password and works as their own Linux user, with their own Claude account.
+- **Settings**: your Claude token for your runs (`claude setup-token`) and your password; a terminal as yourself
+  for `claude auth login` (needed by *Open in Claude app*). Admins: the Telegram bot, the language, updates.
+- **Projects**: from a repository URL plus an access token limited to that repository (the panel links to the
+  right page on GitHub or GitLab and tests a push), or from a folder.
+
+How it stays safe: the service never runs as root. It acts as the people of the box (members of
+`notturno-users`, never root) through sudo, passing secrets in the environment, never on a command line. As
+root it can only create a person (`notturno admin user-add`) or install a release (`notturno admin update`), and
+an existing account with admin rights is never taken in.
+
+Just for yourself, without sudo: `notturno install` from your account installs a one-person service.
 
 Each project needs permissions for headless runs in `.claude/settings.local.json` (what the agent may do without
-asking). [docs/starter.md](docs/starter.md) suggests how to prepare a repository for an agent that works alone.
+asking): the panel shows it in red when there are none. [docs/starter.md](docs/starter.md) suggests how to
+prepare a repository for an agent that works alone.
+
+## Updates
+
+**Settings → Update** (or `notturno update`) installs the latest published release: checked against its
+checksums, the previous binary kept (`notturno rollback`), and the restart waits until no run is at work.
+Automatic updates can be turned on (at night, when idle). A release is a tag: `gh release create v0.3.0
+--target main --generate-notes` builds and publishes the binaries.
 
 ## Next
 
-SQLite store; one worker per Linux user (each person's runs, sessions and Claude login isolated); `notturno
-install`; forks at a crossroads (a new project from another, its own repository and group); a terminal UI;
+SQLite store; forks at a crossroads (a new project from another, its own repository and group); a terminal UI;
 per-project containers. Ideas and opinions are welcome in the issues.
 
 ## License

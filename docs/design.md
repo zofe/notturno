@@ -53,9 +53,12 @@ same conversation. Answers, recaps and reports go out while runs work.
 ## Pieces
 
 - **Control plane** (`notturno serve`): store, scheduler, Telegram bot, web panel. Sees every project.
-- **Runner**: starts `claude` for a project, as the project's owner. In the prototype it is in-process and
-  runs as the service user; next it becomes one worker per Linux user (`notturno-worker@<user>`), so each
-  person's runs, sessions and Claude login are isolated by Linux itself.
+- **People**: each person is a Linux user in the group `notturno-users`. Runs, sessions, clones and file reads
+  happen as the project's owner (`sudo -n -u <owner>`), with their Claude account and files: Linux keeps people
+  apart. The service (system user `notturno`) never runs as root; root does only two checked commands (create
+  a person, install a release). Admins add people from the panel and send an invite link.
+- **Repositories**: one access token per project, limited to that repository (GitHub fine-grained, GitLab
+  project token); git gets it through a credential helper from the environment, gh/glab as GH_TOKEN/GITLAB_TOKEN.
 - **Telegram**: one bot per installation, one group per project. When the bot is added to a group the panel
   lists it as "waiting to be linked"; one click links it to a project. Commands: `/status`, `/run`, `/open`,
   `/stepin`, `/close` (Italian aliases `/apri`, `/intervieni`, `/chiudi`); a reply to a report or a question goes back into the conversation.
@@ -78,6 +81,9 @@ tdd and code-review: useful memory for an agent that works alone, never imposed.
 Prototype: one binary with no dependencies (Go standard library), a JSON store, projects, timers, runs,
 Telegram groups, sessions, panel.
 
-Next: SQLite store; per-user workers and `notturno user add`; `notturno install`; forks (new repository from a
+Done since the prototype: `sudo notturno install` with first run and settings in the panel; people created from
+the panel; repositories with a per-project token; self-update from published releases.
+
+Next: SQLite store; forks (new repository from a
 project at a crossroads, proposed by the agent with `[FORK]` or started by the owner); terminal UI (Bubble Tea,
 also served over SSH); per-project containers built from the repository's Dockerfile/devcontainer.
