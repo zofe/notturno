@@ -69,6 +69,7 @@ type view struct {
 	Small    []viewProject  // home: the others
 	TL       timeline       // home: the last hours and the next ones
 	Counts2  map[string]int // home: runs in the timeline, events waiting
+	Box      map[string]string // home: how this box is set up (claude, version, people)
 }
 
 func (a *App) tmpl() *template.Template {
@@ -317,6 +318,10 @@ func (a *App) Handler() http.Handler {
 		})
 		v.Title = a.UI("nav.projects")
 		a.S.View(func(d *data) { v.TL = a.timeline(d, v.Projects) })
+		v.Box = map[string]string{"version": strings.TrimPrefix(version, "v"), "people": strconv.Itoa(max(len(v.Users), 1))}
+		if me != nil && (a.claudeTokenOf(me.Name) != "" || a.claudeLoggedIn(me.Name)) {
+			v.Box["claude"] = "yes"
+		}
 		v.Counts2 = map[string]int{}
 		for i := range v.Projects {
 			p := &v.Projects[i]
@@ -344,6 +349,10 @@ func (a *App) Handler() http.Handler {
 			if &v.Projects[i] != v.Big {
 				v.Small = append(v.Small, v.Projects[i])
 			}
+		}
+		v.Box["span"] = "1" // the box tile fills the last row of small tiles (four to a row, after the first two rows)
+		if k := len(v.Small) + 2; k > 4 && (k-4)%4 != 0 {
+			v.Box["span"] = strconv.Itoa(4 - (k-4)%4 + 1)
 		}
 		render(w, r, "home.html", v)
 	}))
