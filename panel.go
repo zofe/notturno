@@ -64,11 +64,11 @@ type view struct {
 	Counts   map[string]int
 	Invite   string
 	Multi    bool
-	Section  string         // admin page: people, telegram, updates
-	Big      *viewProject   // home: the project to look at first
-	Small    []viewProject  // home: the others
-	TL       timeline       // home: the last hours and the next ones
-	Counts2  map[string]int // home: runs in the timeline, events waiting
+	Section  string            // admin page: people, telegram, updates
+	Big      *viewProject      // home: the project to look at first
+	Small    []viewProject     // home: the others
+	TL       timeline          // home: the last hours and the next ones
+	Counts2  map[string]int    // home: runs in the timeline, events waiting
 	Box      map[string]string // home: how this box is set up (claude, version, people)
 }
 
