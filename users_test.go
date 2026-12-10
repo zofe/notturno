@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -115,7 +116,7 @@ func TestRunsAsTheOwnerWithoutSecretsOnTheCommandLine(t *testing.T) {
 	if direct || !strings.HasPrefix(line, "sudo -n -H -u mario -- env -C /home/mario/projects/x PATH=") || !strings.HasSuffix(line, "claude -p hi") {
 		t.Fatalf("%s", line)
 	}
-	c := e.a.commandAs(t.Context(), "mario", "/x", []string{"CLAUDE_CODE_OAUTH_TOKEN=secret"}, "claude")
+	c := e.a.commandAs(context.Background(), "mario", "/x", []string{"CLAUDE_CODE_OAUTH_TOKEN=secret"}, "claude")
 	if strings.Contains(strings.Join(c.Args, " "), "secret") {
 		t.Fatal("a secret on the command line")
 	}
