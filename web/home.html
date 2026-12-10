@@ -1,26 +1,34 @@
 {{template "head" .}}
-<h1>{{t "nav.projects"}}</h1><p class="mute">{{t "home.lead"}}</p>
+<div class="grid"><div>
+<div class="card" id="overview" data-live><h2>{{t "home.loop"}}</h2>{{diagramAll .Projects}}
+<p class="small mute" style="text-align:right;margin:2px 4px 0"><a href="/about">{{t "dg.source"}} →</a></p></div>
 
+<div id="list" data-live>{{if .Projects}}<div class="pgrid">
+{{range .Projects}}<a class="card pcard" href="/p/{{.Name}}">
+<div class="row" style="justify-content:space-between"><b class="pname">{{.Name}}</b>{{template "badge" .State}}</div>
+<div class="small mute">{{.Owner}}{{if .Parent}} · {{tf "fork.of" .Parent}}{{end}}</div>
+<div class="small" style="margin-top:8px">⏰ {{if .Next}}{{t "p.nextat"}} {{when .Next}}{{else}}—{{end}}{{if .Queue}} · ⏳ {{tf "dg.waiting" (len .Queue)}}{{end}}{{if .ChatTitle}} · 👥 {{.ChatTitle}}{{end}}</div>
+<div class="small last">{{with .Last}}#{{.ID}} {{ago .Finished}} — {{first .Report}}{{else}}<span class="mute">{{t "never"}}</span>{{end}}</div>
+{{with warns .}}<div class="row" style="gap:5px;margin-top:8px">{{range .}}<span class="chip">⚠ {{.}}</span>{{end}}</div>{{end}}
+</a>{{end}}</div>
+{{else}}<div class="card"><p class="mute">{{t "home.empty"}}</p></div>{{end}}</div>
+</div>
+
+<div>
 {{if .Groups}}<div class="card" id="groups" data-live><h2>{{t "groups.waiting"}}</h2>
 <p class="small mute">{{t "groups.lead"}}</p>
-<table>{{range .Groups}}<tr><td><b>{{.Title}}</b><div class="small mute">{{if .AddedBy}}{{tf "groups.by" .AddedBy}} · {{end}}{{ago .Seen}}</div></td>
-<td>{{$g := .}}<form method="post" action="/act" class="row"><input type="hidden" name="action" value="link_group"><input type="hidden" name="chat" value="{{chat .ChatID}}">
-<input type="hidden" name="back" value="/"><select name="project">{{range $.Projects}}{{if not .ChatID}}<option>{{.Name}}</option>{{end}}{{end}}</select>
-<button class="btn go">{{t "groups.link"}}</button></form></td></tr>{{end}}</table></div>{{end}}
-
-<div class="card" id="list" data-live>
-{{if .Projects}}<table><tr><th>{{t "col.project"}}</th><th>{{t "col.state"}}</th><th>{{t "col.next"}}</th><th>{{t "col.last"}}</th><th>Telegram</th></tr>
-{{range .Projects}}<tr><td><a href="/p/{{.Name}}"><b>{{.Name}}</b></a><div class="small mute">{{.Owner}}{{if .Parent}} · {{tf "fork.of" .Parent}}{{end}}</div></td>
-<td>{{template "badge" .State}}</td>
-<td class="small">{{if .Next}}{{when .Next}}{{else}}<span class="mute">—</span>{{end}}</td>
-<td class="small">{{with .Last}}<a href="/run/{{.ID}}">#{{.ID}}</a> {{ago .Finished}} — {{first .Report}}{{else}}<span class="mute">{{t "never"}}</span>{{end}}</td>
-<td class="small">{{if .ChatTitle}}{{.ChatTitle}}{{else}}<span class="mute">{{t "tg.nogroup"}}</span>{{end}}</td></tr>{{end}}</table>
-{{else}}<p class="mute">{{t "home.empty"}}</p>{{end}}</div>
+{{range .Groups}}<form method="post" action="/act" style="border-top:1px solid var(--line);padding:8px 0"><input type="hidden" name="action" value="link_group"><input type="hidden" name="chat" value="{{chat .ChatID}}"><input type="hidden" name="back" value="/">
+<div>👥 <b>{{.Title}}</b> <span class="small mute">{{if .AddedBy}}{{tf "groups.by" .AddedBy}} · {{end}}{{ago .Seen}}</span></div>
+<div class="row" style="margin-top:6px"><select name="project">{{range $.Projects}}{{if not .ChatID}}<option>{{.Name}}</option>{{end}}{{end}}</select><button class="btn go">{{t "groups.link"}}</button></div></form>{{end}}</div>{{end}}
 
 <div class="card"><h2>{{t "add.title"}}</h2>
-<form method="post" action="/act" class="row"><input type="hidden" name="action" value="add_project">
-<input name="name" placeholder="{{t "add.name"}}" required pattern="[a-z0-9][a-z0-9-]*" size="14">
-<input name="repo" placeholder="{{t "add.repo"}}" size="34"><input name="path" placeholder="{{t "add.path"}}" size="24">
-<input name="owner" placeholder="{{t "add.owner"}}" size="10"><button class="btn go">{{t "add.go"}}</button></form>
+<form method="post" action="/act" class="stack"><input type="hidden" name="action" value="add_project">
+<input name="name" placeholder="{{t "add.name"}}" required pattern="[a-z0-9][a-z0-9-]*">
+<input name="repo" placeholder="{{t "add.repo"}}"><input name="path" placeholder="{{t "add.path"}}">
+<input name="owner" placeholder="{{t "add.owner"}}"><button class="btn go">{{t "add.go"}}</button></form>
 <p class="small mute">{{t "add.help"}}</p></div>
+
+<div class="card small"><h2>{{t "home.bot"}}</h2>
+{{if .HasTg}}<p>✅ {{if .BotName}}@{{.BotName}}{{else}}{{t "tgs.botok"}}{{end}}</p>{{else}}<p class="problem">⚠ {{t "tg.nobot"}} <a href="/setup/telegram">{{t "tg.setup"}}</a></p>{{end}}</div>
+</div></div>
 {{template "foot" .}}

@@ -65,30 +65,21 @@ func projectPerms(p *Project) permsInfo {
 	return out
 }
 
-// The two lines under each box of the loop.
-func (a *App) memoryLines(p *Project) (string, string) {
+// One short line under each box of the diagram (the details are in the files themselves).
+func (a *App) memoryLine(p *Project) (string, bool) {
 	m := projectMemory(p)
-	goals := a.T("mem.nogoals")
-	if m.HasGoals {
-		goals = strings.NewReplacer("{d}", itoa(m.GoalsDone), "{t}", itoa(m.GoalsTotal)).Replace(a.T("mem.goals"))
+	if !m.HasGoals {
+		return a.T("mem.nogoals"), true
 	}
-	rules := a.T("mem.norules")
-	if m.HasRules {
-		rules = "CLAUDE.md ✓"
-	}
-	conv := a.T("mem.newconv")
-	if m.Conversation != "" {
-		conv = a.T("p.conversation") + " " + m.Conversation[:min(8, len(m.Conversation))]
-	}
-	return goals + " · " + rules, conv
+	return strings.NewReplacer("{d}", itoa(m.GoalsDone), "{t}", itoa(m.GoalsTotal)).Replace(a.T("mem.goals")), false
 }
 
-func (a *App) permsLines(p *Project) (string, string, bool) {
+func (a *App) permsLine(p *Project) (string, bool) {
 	pi := projectPerms(p)
 	if pi.Allow == 0 && pi.Deny == 0 {
-		return a.T("perm.edits"), a.T("perm.none"), true
+		return a.T("perm.none"), true
 	}
-	return a.T("perm.edits"), strings.NewReplacer("{a}", itoa(pi.Allow), "{d}", itoa(pi.Deny)).Replace(a.T("perm.rules")), false
+	return strings.NewReplacer("{a}", itoa(pi.Allow)).Replace(a.T("perm.rules")), false
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }

@@ -13,7 +13,6 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
-	"math"
 	"net/http"
 	"os"
 	"os/exec"
@@ -26,6 +25,9 @@ import (
 
 //go:embed web/*
 var webFS embed.FS
+
+//go:embed docs/about.md
+var aboutMD string
 
 type viewProject struct {
 	*Project
@@ -57,22 +59,16 @@ type view struct {
 
 func (a *App) tmpl() *template.Template {
 	funcs := template.FuncMap{
-		"t":   a.T,
-		"tf":  func(key string, args ...any) string { return fmt.Sprintf(a.T(key), args...) },
-		"ago": func(t time.Time) string { return a.ago(t) },
-		"when": func(t time.Time) string {
-			if t.IsZero() {
-				return "—"
-			}
-			if sameDay(t, a.now()) {
-				return t.Format("15:04")
-			}
-			return t.Format("02/01 15:04")
-		},
-		"first": func(s string) string { return firstLine(reTag.ReplaceAllString(s, "")) },
-		"md":    renderMD,
-		"loop":  a.loopSVG,
-		"q":     func(s string) string { return strings.ReplaceAll(s, " ", "%20") },
+		"t":          a.T,
+		"tf":         func(key string, args ...any) string { return fmt.Sprintf(a.T(key), args...) },
+		"ago":        func(t time.Time) string { return a.ago(t) },
+		"when":       a.when,
+		"diagram":    a.diagram,
+		"diagramAll": a.diagramAll,
+		"warns":      a.warns,
+		"first":      func(s string) string { return firstLine(reTag.ReplaceAllString(s, "")) },
+		"md":         renderMD,
+		"q":          func(s string) string { return strings.ReplaceAll(s, " ", "%20") },
 		"short": func(s string) string {
 			if len(s) > 8 {
 				return s[:8]
@@ -107,7 +103,13 @@ func (a *App) ago(t time.Time) string {
 }
 
 func (a *App) viewOf(d *data, p *Project, full bool) viewProject {
-	v := viewProject{Project: p, State: a.State(d, p), Last: d.LastRun(p.Name), Working: d.Working(p.Name)}
+	v := viewProject{Project: p, State: a.State(d, p), Working: d.Working(p.Name)}
+	for i := len(d.Runs) - 1; i >= 0; i-- { // the last run that has a report (not the one at work)
+		if r := d.Runs[i]; r.Project == p.Name && r.Status != "working" {
+			v.Last = r
+			break
+		}
+	}
 	for _, t := range d.TimersOf(p.Name) {
 		if t.Enabled && t.Kind == "wake" && (v.Next == nil || t.Next.Before(*v.Next)) {
 			n := t.Next
@@ -125,73 +127,22 @@ func (a *App) viewOf(d *data, p *Project, full bool) viewProject {
 	return v
 }
 
-// The loop, as in Anthropic's always-on article: sleep → wake → work → report → sleep. The current step lights up.
-func (a *App) loopSVG(v viewProject) template.HTML {
-	steps := []struct{ key, icon string }{{"loop.sleep", "☾"}, {"loop.wake", "⏰"}, {"loop.work", "⚙"}, {"loop.report", "✉"}}
-	cur := map[string]int{"idle": 0, "limited": 0, "paused": -1, "yours": -1, "working": 2}[v.State]
-	esc := template.HTMLEscapeString
-	var b strings.Builder
-	b.WriteString(`<svg viewBox="0 0 520 380" class="loop" role="img">`)
-	b.WriteString(`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--mute)"/></marker></defs>`)
-	cx, cy, r := 260.0, 140.0, 100.0
-	pos := func(i int) (float64, float64) {
-		ang := -math.Pi/2 + float64(i)*math.Pi/2
-		return cx + r*math.Cos(ang), cy + r*math.Sin(ang)
+// What a project is missing, as short chips for the home page.
+func (a *App) warns(v viewProject) []string {
+	var out []string
+	if v.ChatID == 0 {
+		out = append(out, a.T("home.warn.group"))
 	}
-	for i := 0; i < 4; i++ { // arcs between the steps
-		a1 := -math.Pi/2 + float64(i)*math.Pi/2 + 0.44
-		a2 := -math.Pi/2 + float64(i+1)*math.Pi/2 - 0.44
-		fmt.Fprintf(&b, `<path d="M%.1f,%.1f A%.0f,%.0f 0 0 1 %.1f,%.1f" fill="none" stroke="var(--line2)" stroke-width="2" marker-end="url(#ar)"/>`,
-			cx+r*math.Cos(a1), cy+r*math.Sin(a1), r, r, cx+r*math.Cos(a2), cy+r*math.Sin(a2))
+	if v.Next == nil {
+		out = append(out, a.T("home.warn.timers"))
 	}
-	// memory and permissions, around "works": what it reads and writes, and what it may do
-	wx, wy := pos(2)
-	m1, m2 := a.memoryLines(v.Project)
-	p1, p2, warn := a.permsLines(v.Project)
-	box := func(x, y float64, cls, icon, title, l1, l2 string) {
-		fmt.Fprintf(&b, `<g class="box %s"><rect x="%.0f" y="%.0f" width="232" height="62" rx="10"/>`+
-			`<text x="%.0f" y="%.0f" class="bt">%s %s</text><text x="%.0f" y="%.0f" class="bl">%s</text><text x="%.0f" y="%.0f" class="bl">%s</text></g>`,
-			cls, x, y, x+12, y+20, icon, esc(title), x+12, y+38, esc(l1), x+12, y+54, esc(l2))
+	if _, w := a.memoryLine(v.Project); w {
+		out = append(out, a.T("home.warn.goals"))
 	}
-	fmt.Fprintf(&b, `<path d="M%.0f,%.0f L140,300" class="tie"/><path d="M%.0f,%.0f L380,300" class="tie"/>`, wx-30, wy+18, wx+30, wy+18)
-	box(20, 300, "mem", "🧠", a.T("loop.memory"), m1, m2)
-	pcls := "perm"
-	if warn {
-		pcls += " warn"
+	if _, w := a.permsLine(v.Project); w {
+		out = append(out, a.T("home.warn.rules"))
 	}
-	box(268, 300, pcls, "🔒", a.T("loop.perms"), p1, p2)
-	for i, s := range steps {
-		x, y := pos(i)
-		cls := "step"
-		if i == cur {
-			cls += " on"
-		}
-		fmt.Fprintf(&b, `<g class="%s"><circle cx="%.1f" cy="%.1f" r="34"/><text x="%.1f" y="%.1f" class="ic">%s</text><text x="%.1f" y="%.1f" class="lb">%s</text></g>`,
-			cls, x, y, x, y-7, s.icon, x, y+17, esc(a.T(s.key)))
-	}
-	center := a.T("state." + v.State)
-	sub := ""
-	switch v.State {
-	case "idle":
-		if v.Next != nil {
-			sub = fmt.Sprintf(a.T("loop.until"), v.Next.Format("15:04"))
-		} else {
-			sub = a.T("loop.nomore")
-		}
-	case "limited":
-		sub = fmt.Sprintf(a.T("loop.until"), v.LimitedUntil.Format("15:04"))
-	case "working":
-		if v.Working != nil {
-			sub = fmt.Sprintf("run #%d · %s", v.Working.ID, a.ago(v.Working.Started))
-		}
-	case "yours":
-		sub = a.T("loop.yours")
-	case "paused":
-		sub = a.T("loop.paused")
-	}
-	fmt.Fprintf(&b, `<text x="%.0f" y="%.0f" class="c1 st-%s">%s</text><text x="%.0f" y="%.0f" class="c2">%s</text></svg>`,
-		cx, cy-2, v.State, esc(center), cx, cy+18, esc(sub))
-	return template.HTML(b.String())
+	return out
 }
 
 // ----------------------------------------------------------------------------- auth
@@ -272,7 +223,7 @@ func (a *App) Handler() http.Handler {
 		var v view
 		a.S.View(func(d *data) {
 			for _, p := range d.Projects {
-				v.Projects = append(v.Projects, a.viewOf(d, p, false))
+				v.Projects = append(v.Projects, a.viewOf(d, p, true))
 			}
 			v.Groups = append(v.Groups, d.Groups...)
 		})
@@ -336,6 +287,9 @@ func (a *App) Handler() http.Handler {
 		a.S.View(func(d *data) { v.Groups = append(v.Groups, d.Groups...) })
 		v.Title = "Telegram"
 		render(w, "telegram.html", v)
+	}))
+	mux.HandleFunc("GET /about", guard(func(w http.ResponseWriter, r *http.Request) {
+		render(w, "about.html", view{Title: a.T("nav.about"), Log: aboutMD})
 	}))
 	mux.HandleFunc("POST /act", guard(a.act))
 	return mux
@@ -525,18 +479,35 @@ func (a *App) AddProject(name, path, repo, owner string) error {
 var (
 	reBold = regexp.MustCompile(`\*\*(.+?)\*\*`)
 	reCode = regexp.MustCompile("`([^`]+)`")
+	reNum  = regexp.MustCompile(`^\d+\.\s+(.*)$`)
 	reLink = regexp.MustCompile(`https?://[^\s<)]+`)
 )
 
 func renderMD(s string) template.HTML {
 	s = reTag.ReplaceAllString(s, "")
+	// blocks first: a line that continues the previous one (indented, or plain text after text) joins it
+	var lines []string
+	for _, raw := range strings.Split(s, "\n") {
+		l := strings.TrimSpace(raw)
+		cont := l != "" && len(lines) > 0 && lines[len(lines)-1] != "" &&
+			!strings.HasPrefix(l, "#") && !strings.HasPrefix(l, "- ") && !strings.HasPrefix(l, "* ") && !reNum.MatchString(l) &&
+			!strings.HasPrefix(lines[len(lines)-1], "#")
+		if cont {
+			lines[len(lines)-1] += " " + l
+			continue
+		}
+		lines = append(lines, l)
+	}
 	var b strings.Builder
 	inList := false
-	for _, line := range strings.Split(template.HTMLEscapeString(s), "\n") {
-		l := strings.TrimSpace(line)
+	for _, line := range lines {
+		l := template.HTMLEscapeString(line)
 		l = reCode.ReplaceAllString(l, "<code>$1</code>")
 		l = reBold.ReplaceAllString(l, "<b>$1</b>")
 		l = reLink.ReplaceAllString(l, `<a href="$0" target="_blank" rel="noopener">$0</a>`)
+		if m := reNum.FindStringSubmatch(l); m != nil {
+			l = "- " + m[1]
+		}
 		isItem := strings.HasPrefix(l, "- ") || strings.HasPrefix(l, "* ")
 		if isItem && !inList {
 			b.WriteString("<ul>")
@@ -549,6 +520,8 @@ func renderMD(s string) template.HTML {
 		switch {
 		case isItem:
 			b.WriteString("<li>" + l[2:] + "</li>")
+		case strings.HasPrefix(l, "# "):
+			b.WriteString("<h3 class=\"t1\">" + l[2:] + "</h3>")
 		case strings.HasPrefix(l, "#"):
 			b.WriteString("<h4>" + strings.TrimLeft(l, "# ") + "</h4>")
 		case l == "":

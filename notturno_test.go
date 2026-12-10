@@ -101,6 +101,20 @@ func newEnv(t *testing.T) *env {
 	a.tg = NewTelegram("TOKEN")
 	a.tg.base = srv.URL
 	tmux = func(args ...string) (string, error) { return "", fmt.Errorf("no tmux") } // no sessions unless a test says so
+	t.Cleanup(func() {                                                               // before the temp dir goes: runs and session watchers still writing finish
+		for i := 0; i < 500; i++ {
+			busy := false
+			a.S.View(func(d *data) { busy = d.Working("game") != nil })
+			sessMu.Lock()
+			busy = busy || len(watching) > 0
+			sessMu.Unlock()
+			if !busy {
+				break
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		time.Sleep(30 * time.Millisecond)
+	})
 	if err := a.AddProject("game", proj, "", "felice"); err != nil {
 		t.Fatal(err)
 	}
@@ -223,6 +237,35 @@ func TestSilentAndQuestion(t *testing.T) {
 	if tx := e.tg.texts(); len(tx) != 1 || !strings.HasPrefix(tx[0], "❓ Red or blue?") {
 		t.Fatalf("question: %v", tx)
 	}
+}
+
+func TestTheAgentSetsAFollowUp(t *testing.T) {
+	e := newEnv(t)
+	_ = e.a.S.Do(func(d *data) error {
+		d.Project("game").Command = []string{"sh", "-c", `echo 'Build started.
+[FOLLOWUP 30m] check the build'`}
+		return nil
+	})
+	r := e.runOnce("build")
+	if strings.Contains(r.Report, "FOLLOWUP") {
+		t.Fatalf("tag left in the report: %q", r.Report)
+	}
+	var tm *Timer
+	e.a.S.View(func(d *data) { tm = d.Timers[0] })
+	if tm.Kind != "once" || tm.Text != "check the build" || tm.Next.Sub(time.Now()) < 29*time.Minute {
+		t.Fatalf("%+v", tm)
+	}
+	e.a.now = func() time.Time { return time.Now().Add(31 * time.Minute) }
+	e.a.Tick()
+	e.a.S.View(func(d *data) {
+		if len(d.Timers) != 0 {
+			t.Fatal("a follow-up fires once")
+		}
+		last := d.Events[len(d.Events)-1]
+		if last.Body != "check the build" || last.From != "follow-up" {
+			t.Fatalf("%+v", last)
+		}
+	})
 }
 
 func TestUsageLimitPutsTheEventsBackAndWaits(t *testing.T) {
@@ -479,7 +522,7 @@ func TestPanelPages(t *testing.T) {
 		}
 	}
 	e.a.Cfg.Lang = "it"
-	if _, body := get("/p/game", cookie); !strings.Contains(body, "Schedulazione") || !strings.Contains(body, "dorme") {
+	if _, body := get("/p/game", cookie); !strings.Contains(body, "Schedulazione") || !strings.Contains(body, "Cosa avvia una run") {
 		t.Error("italian")
 	}
 }

@@ -116,8 +116,16 @@ func (a *App) Tick() {
 					if text == "" {
 						text = a.T("timer.default")
 					}
-					d.AddEvent(p.Name, "timer", t.Spec, text, 0)
+					from := t.Spec
+					if t.Kind == "once" {
+						from = "follow-up"
+					}
+					d.AddEvent(p.Name, "timer", from, text, 0)
 				}
+			}
+			if t.Kind == "once" { // a follow-up the agent set itself: done once fired
+				t.Enabled = false
+				continue
 			}
 			next, err := NextFire(t.Spec, now)
 			if err != nil {
@@ -126,6 +134,13 @@ func (a *App) Tick() {
 			}
 			t.Next = next
 		}
+		keep := d.Timers[:0]
+		for _, t := range d.Timers {
+			if t.Kind != "once" || t.Enabled {
+				keep = append(keep, t)
+			}
+		}
+		d.Timers = keep
 		return nil
 	})
 

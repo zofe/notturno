@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -21,6 +22,7 @@ import (
 var (
 	reLimit   = regexp.MustCompile(`(?i)(hit your .{0,20}limit|usage limit|rate.?limit|out of (usage )?credits|limit reached|resets \d)`)
 	reTag     = regexp.MustCompile(`^\s*\[(QUESTION|SILENT|DOMANDA|SILENZIO)\]\s*`)
+	reFollow  = regexp.MustCompile(`(?m)^\s*\[(?:FOLLOWUP|RICONTROLLA)\s+(\d+)\s*([mh])\]\s*(.*)$`)
 	reMedia   = regexp.MustCompile(`[\w./-]+\.(png|jpe?g|gif|webp|mp4|webm)\b`)
 	procsMu   sync.Mutex
 	procs     = map[int]*exec.Cmd{} // run id -> its process, while it works
@@ -221,6 +223,19 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 				d.Send(pp.ChatID, pp.Name, runID, fmt.Sprintf(a.T("run.failed"), runID, code, tail(r.Report, 800)))
 			}
 		default:
+			// [FOLLOWUP 30m] …: the agent sets itself a check for later (a one-shot timer)
+			for _, m := range reFollow.FindAllStringSubmatch(report, 3) {
+				n, _ := strconv.Atoi(m[1])
+				unit := time.Minute
+				if m[2] == "h" {
+					unit = time.Hour
+				}
+				if n > 0 && n <= 48*60 {
+					d.Timers = append(d.Timers, &Timer{ID: d.next(), Project: p.Name, Kind: "once", Spec: m[1] + m[2],
+						Text: strings.TrimSpace(m[3]), Enabled: true, Next: time.Now().Add(time.Duration(n) * unit)})
+				}
+			}
+			report = strings.TrimSpace(reFollow.ReplaceAllString(report, ""))
 			r.Status, r.Report = "done", report
 			if pp != nil && r.Conversation != "" {
 				pp.Conversation = r.Conversation

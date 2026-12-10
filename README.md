@@ -9,6 +9,10 @@ or a terminal, and the project waits for you.
 
 One binary, no dependencies, a web panel and Telegram.
 
+It puts into practice Anthropic's article [Building always-on agents](https://claude.com/it/resources/articles/building-always-on-agents):
+inbox, timers, memory, permissions and outbox around Claude Code. [docs/about.md](docs/about.md) sums up the
+article and the goals of the project.
+
 > Prototype. It runs real projects, but the shape is still moving: see [docs/design.md](docs/design.md).
 
 ## How it works
