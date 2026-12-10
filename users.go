@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/http"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -198,7 +199,8 @@ func (a *App) inviteUser(token string) *User {
 	return u
 }
 
-// claudeTokenOf: the token for an owner's runs: theirs, else the box's (Settings), else the environment.
+// claudeTokenOf: the token for an owner's runs: theirs; none if they connected their account (claude auth
+// login: claude uses it); else the box's, else the environment.
 func (a *App) claudeTokenOf(owner string) string {
 	tok := ""
 	a.S.View(func(d *data) {
@@ -206,8 +208,16 @@ func (a *App) claudeTokenOf(owner string) string {
 			tok = u.ClaudeToken
 		}
 	})
-	if tok == "" {
+	if tok == "" && !a.claudeLoggedIn(owner) {
 		tok = a.claudeToken()
 	}
 	return tok
+}
+
+// claudeLoggedIn: the owner signed in with claude auth login (credentials in their home).
+func (a *App) claudeLoggedIn(owner string) bool {
+	if owner == "" {
+		owner = currentUser()
+	}
+	return a.existsAs(owner, filepath.Join(homeOf(owner), ".claude", ".credentials.json"))
 }

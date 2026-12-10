@@ -130,7 +130,7 @@ func install() error {
 		return err
 	}
 	env := readEnv(envPath)
-	defaults := map[string]string{"NOTTURNO_LISTEN": "0.0.0.0:8790", "NOTTURNO_PUBLIC_HOST": localIP(), "NOTTURNO_TERM_PORT": "8791"}
+	defaults := map[string]string{"NOTTURNO_LISTEN": "0.0.0.0:8790", "NOTTURNO_PUBLIC_HOST": localIP()}
 	for k, v := range defaults {
 		if env[k] == "" {
 			env[k] = v

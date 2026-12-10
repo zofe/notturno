@@ -58,8 +58,9 @@ Everything else is in the panel:
 - **⚙ Admin** (admins only): *People*: add a person: Notturno creates their Linux user and gives you an invite
   link; each person logs in with their own password and works as their own Linux user, with their own Claude
   account. *Telegram*: the bot and the language. *Updates*.
-- **My account** (under your name): your Claude token for your runs (`claude setup-token`) and your password; a
-  terminal as yourself for `claude auth login` (needed by *Open in Claude app*).
+- **My account** (under your name): *Connect Claude* runs `claude auth login` in your browser (open the link,
+  sign in, paste the code): your runs and *Open in Claude app* use your account, no token to copy. A token from
+  `claude setup-token` still works. Your password, and a shell as yourself on the box.
 - **Projects**: from a repository URL plus an access token limited to that repository (the panel links to the
   right page on GitHub or GitLab and tests a push), or from a folder.
 
@@ -67,6 +68,10 @@ How it stays safe: the service never runs as root. It acts as the people of the 
 `notturno-users`, never root) through sudo, passing secrets in the environment, never on a command line. As
 root it can only create a person (`notturno admin user-add`) or install a release (`notturno admin update`), and
 an existing account with admin rights is never taken in.
+
+Terminals open inside the panel, behind its login: each one is a ttyd on a private socket, only for its
+person (or, for a project's session, for who may act on the project). The panel speaks plain HTTP: beyond your
+network, put it behind HTTPS (a reverse proxy such as Traefik or Caddy, or Tailscale).
 
 Just for yourself, without sudo: `notturno install` from your account installs a one-person service.
 

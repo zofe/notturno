@@ -63,8 +63,9 @@ same conversation. Answers, recaps and reports go out while runs work.
   lists it as "waiting to be linked"; one click links it to a project. Commands: `/status`, `/run`, `/open`,
   `/stepin`, `/close` (Italian aliases `/apri`, `/intervieni`, `/chiudi`); a reply to a report or a question goes back into the conversation.
 - **Session**: `claude --resume <conversation> --remote-control <project>` in tmux. Reachable from the Claude
-  app (Code) and claude.ai/code with no VPN, and from the panel's terminal (ttyd attached to the same tmux).
-  Remote Control needs a full `claude auth login` for the owner; runs can use a `setup-token`.
+  app (Code) and claude.ai/code with no VPN, and from the panel's terminal (ttyd attached to the same tmux,
+  on a unix socket, proxied by the panel behind its login). Remote Control needs `claude auth login` for the
+  owner (*Connect Claude* in My account runs it in the browser); runs use it too, or a `setup-token`.
 - **Language**: panel and messages in English or Italian (`lang` in the config).
 - **Panel**: projects and states, the schedule with the loop, Telegram linking with step-by-step instructions,
   the terminal. No chat (the Claude app does it better), no cost page (it cannot be accurate).

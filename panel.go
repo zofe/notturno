@@ -5,6 +5,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -13,7 +14,9 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"net"
 	"net/http"
+	"net/http/httputil"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -291,7 +294,7 @@ func (a *App) Handler() http.Handler {
 			return
 		}
 		a.loginCookie(w, name)
-		http.Redirect(w, r, "/settings?msg="+urlq("☾ Welcome, "+name+": add your Claude token, then your first project."), http.StatusSeeOther)
+		http.Redirect(w, r, "/settings?msg="+urlq("☾ Welcome, "+name+": connect Claude, then add your first project."), http.StatusSeeOther)
 	})
 
 	mux.HandleFunc("GET /{$}", guard(func(w http.ResponseWriter, r *http.Request) {
@@ -332,7 +335,7 @@ func (a *App) Handler() http.Handler {
 		render(w, r, "terminal.html", v)
 	}))
 	mux.HandleFunc("GET /me/terminal", guard(func(w http.ResponseWriter, r *http.Request) {
-		v := view{Title: "your terminal"}
+		v := view{Title: "your terminal", Log: r.URL.Query().Get("claude")}
 		if path := terminalPath("~" + Me(r).Name); path != "" {
 			v.TermURL = a.termURL(r, path)
 		}
@@ -404,6 +407,9 @@ func (a *App) Handler() http.Handler {
 				v.Settings["mine"] = "set"
 			}
 		})
+		if me != nil && me.Name != "" && a.claudeLoggedIn(me.Name) {
+			v.Settings["login"] = "yes"
+		}
 		if a.claudeToken() != "" {
 			v.Settings["claude"] = "set"
 		} else if os.Getenv("CLAUDE_CODE_OAUTH_TOKEN") != "" {
@@ -426,6 +432,7 @@ func (a *App) Handler() http.Handler {
 		to := to
 		mux.HandleFunc("GET "+from, func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, to, http.StatusSeeOther) })
 	}
+	mux.HandleFunc("/t/", guard(a.termProxy))
 	mux.HandleFunc("POST /act", guard(a.act))
 	return mux
 }
@@ -438,12 +445,32 @@ func (a *App) baseURL(r *http.Request) string {
 	return scheme + "://" + r.Host
 }
 
-func (a *App) termURL(r *http.Request, path string) string {
-	host := a.Cfg.PublicHost
-	if host == "" {
-		host = strings.Split(r.Host, ":")[0]
+// termURL: terminals are served by the panel itself, behind its login.
+func (a *App) termURL(_ *http.Request, path string) string { return path }
+
+// termProxy: /t/<id>/… to the terminal's ttyd (websocket included), for its owner only.
+func (a *App) termProxy(w http.ResponseWriter, r *http.Request) {
+	t := terminalByPath(r.URL.Path)
+	me := Me(r)
+	ok := t != nil && me != nil
+	if ok && t.project != "" {
+		a.S.View(func(d *data) { ok = can(me, d.Project(t.project)) })
+	} else if ok {
+		ok = t.owner == me.Name
 	}
-	return fmt.Sprintf("http://%s:%d%s", host, a.Cfg.TermPort, path)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	sock := t.sock
+	rp := &httputil.ReverseProxy{
+		Director: func(q *http.Request) { q.URL.Scheme, q.URL.Host = "http", "ttyd"; q.Header.Del("Cookie") },
+		Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			var d net.Dialer
+			return d.DialContext(ctx, "unix", sock)
+		}},
+	}
+	rp.ServeHTTP(w, r)
 }
 
 var reName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
@@ -522,6 +549,11 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			}
 			return nil
 		})
+	case "connect_claude":
+		back = "/me/terminal?claude=1"
+		if _, err := a.OpenShell(me.Name, "claude", "auth", "login"); err != nil {
+			fail(err)
+		}
 	case "open_shell":
 		back = "/me/terminal"
 		if _, err := a.OpenShell(me.Name); err != nil {

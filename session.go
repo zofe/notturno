@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -22,9 +23,13 @@ import (
 	"time"
 )
 
+// terminal: a ttyd on a private unix socket, reached only through the panel (/t/<id>/), after login.
 type terminal struct {
-	cmd  *exec.Cmd
-	path string
+	cmd     *exec.Cmd
+	path    string // /t/<id>/
+	sock    string
+	owner   string // a person's own shell: only them
+	project string // a project's session: whoever may act on the project
 }
 
 var (
@@ -268,66 +273,70 @@ func (a *App) OpenTerminal(name string, stop bool) (string, error) {
 	if _, err := a.OpenSession(name, stop); err != nil {
 		return "", err
 	}
-	sessMu.Lock()
-	defer sessMu.Unlock()
-	if t := terminals[name]; t != nil && t.cmd.ProcessState == nil {
-		return t.path, nil
-	}
-	for other, t := range terminals { // one ttyd port: one terminal at a time
-		if other != name && t.cmd.ProcessState == nil {
-			return "", fmt.Errorf(a.T("session.otherterm"), other)
-		}
-	}
-	b := make([]byte, 18)
-	_, _ = rand.Read(b)
-	path := "/" + base64.RawURLEncoding.EncodeToString(b) + "/"
-	host := strings.Split(a.Cfg.Listen, ":")[0]
-	args := []string{"--once", "--writable", "-p", strconv.Itoa(a.Cfg.TermPort), "-i", host,
-		"-b", strings.TrimSuffix(path, "/"), "-t", "fontSize=15", "-t", "titleFixed=notturno · " + name}
-	args = append(append(args, asProjectOwner(name)...), "tmux", "attach-session", "-t", "="+tmuxName(name))
-	cmd, err := startTTYD(args...)
-	if err != nil {
-		return "", err
-	}
-	terminals[name] = &terminal{cmd: cmd, path: path}
-	go func() { _ = cmd.Wait() }()
-	return path, nil
+	argv := append(asProjectOwner(name), "tmux", "attach-session", "-t", "="+tmuxName(name))
+	return a.startTerminal(name, &terminal{project: name}, argv)
 }
 
 // OpenShell: a terminal in the browser for a person, as their Linux user (claude auth login, git config…).
-func (a *App) OpenShell(person string) (string, error) {
+// With a command (claude auth login), the terminal runs just that and closes when it ends.
+func (a *App) OpenShell(person string, command ...string) (string, error) {
 	if _, err := lookPath("ttyd"); err != nil {
 		return "", fmt.Errorf(a.T("session.missing"), "ttyd")
 	}
-	key := "~" + person
+	argv := []string{"bash", "-l"}
+	if len(command) > 0 {
+		closeTerminal("~" + person)
+		argv = append(argv, "-c", strings.Join(command, " "))
+	}
+	if a.multiUser() && person != currentUser() {
+		argv = append([]string{"sudo", "-n", "-H", "-u", person, "-i"}, command...)
+	}
+	return a.startTerminal("~"+person, &terminal{owner: person}, argv)
+}
+
+// startTerminal: one per key (a project, or ~person); several can be open at once.
+func (a *App) startTerminal(key string, t *terminal, argv []string) (string, error) {
 	sessMu.Lock()
 	defer sessMu.Unlock()
-	if t := terminals[key]; t != nil && t.cmd.ProcessState == nil {
-		return t.path, nil
+	if old := terminals[key]; old != nil && old.cmd.ProcessState == nil {
+		return old.path, nil
 	}
-	for other, t := range terminals {
-		if other != key && t.cmd.ProcessState == nil {
-			return "", fmt.Errorf(a.T("session.otherterm"), strings.TrimPrefix(other, "~"))
-		}
+	dir := filepath.Join(a.Cfg.Data, "term")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
 	}
 	b := make([]byte, 18)
 	_, _ = rand.Read(b)
-	path := "/" + base64.RawURLEncoding.EncodeToString(b) + "/"
-	host := strings.Split(a.Cfg.Listen, ":")[0]
-	args := []string{"--once", "--writable", "-p", strconv.Itoa(a.Cfg.TermPort), "-i", host,
-		"-b", strings.TrimSuffix(path, "/"), "-t", "fontSize=15", "-t", "titleFixed=notturno · " + person}
-	if a.multiUser() && person != currentUser() {
-		args = append(args, "sudo", "-n", "-H", "-u", person, "-i")
-	} else {
-		args = append(args, "bash", "-l")
-	}
+	id := base64.RawURLEncoding.EncodeToString(b)
+	t.path, t.sock = "/t/"+id+"/", filepath.Join(dir, id[:12]+".sock")
+	args := append([]string{"--once", "--writable", "-i", t.sock, "-b", "/t/" + id,
+		"-t", "fontSize=15", "-t", "titleFixed=notturno · " + strings.TrimPrefix(key, "~")}, argv...)
 	cmd, err := startTTYD(args...)
 	if err != nil {
 		return "", err
 	}
-	terminals[key] = &terminal{cmd: cmd, path: path}
-	go func() { _ = cmd.Wait() }()
-	return path, nil
+	t.cmd = cmd
+	terminals[key] = t
+	go func() { _ = cmd.Wait(); _ = os.Remove(t.sock) }()
+	for i := 0; i < 40; i++ { // the page loads it right away: wait for the socket
+		if _, err := os.Stat(t.sock); err == nil {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	return t.path, nil
+}
+
+// terminalByPath: the open terminal behind /t/<id>/.
+func terminalByPath(path string) *terminal {
+	sessMu.Lock()
+	defer sessMu.Unlock()
+	for _, t := range terminals {
+		if t.cmd.ProcessState == nil && strings.HasPrefix(path, t.path) {
+			return t
+		}
+	}
+	return nil
 }
 
 func terminalPath(name string) string {

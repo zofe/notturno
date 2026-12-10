@@ -15,7 +15,6 @@ type Config struct {
 	Data        string        // where the store, logs and secrets live
 	Listen      string        // panel address
 	PublicHost  string        // how the browser reaches this box (for the terminal)
-	TermPort    int           // ttyd
 	Lang        string        // en | it
 	Password    string        // panel
 	TgToken     string        // Telegram bot
@@ -31,7 +30,7 @@ type Config struct {
 func defaultConfig() Config {
 	home, _ := os.UserHomeDir()
 	return Config{
-		Data: filepath.Join(home, ".notturno"), Listen: "0.0.0.0:8790", TermPort: 8791, Lang: "en",
+		Data: filepath.Join(home, ".notturno"), Listen: "0.0.0.0:8790", Lang: "en",
 		RunTimeout: 60 * time.Minute, LimitRetry: 30 * time.Minute, BatchDelay: 20 * time.Second,
 		MaxParallel: 2, IdleClose: 60 * time.Minute,
 	}

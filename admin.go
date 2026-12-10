@@ -233,14 +233,14 @@ func installSystem() error {
 	envPath := filepath.Join(sysEnvDir, "env")
 	env := readEnv(envPath)
 	for k, v := range map[string]string{"NOTTURNO_DATA": sysData, "NOTTURNO_LISTEN": "0.0.0.0:8790",
-		"NOTTURNO_PUBLIC_HOST": localIP(), "NOTTURNO_TERM_PORT": "8791", "NOTTURNO_MULTIUSER": "1"} {
+		"NOTTURNO_PUBLIC_HOST": localIP(), "NOTTURNO_MULTIUSER": "1"} {
 		if env[k] == "" {
 			env[k] = v
 		}
 	}
 	var b bytes.Buffer
 	b.WriteString("# Notturno's environment: the rest is set in the panel\n")
-	for _, k := range []string{"NOTTURNO_DATA", "NOTTURNO_LISTEN", "NOTTURNO_PUBLIC_HOST", "NOTTURNO_TERM_PORT", "NOTTURNO_MULTIUSER"} {
+	for _, k := range []string{"NOTTURNO_DATA", "NOTTURNO_LISTEN", "NOTTURNO_PUBLIC_HOST", "NOTTURNO_MULTIUSER"} {
 		fmt.Fprintf(&b, "%s=%s\n", k, env[k])
 	}
 	if err := os.WriteFile(envPath, b.Bytes(), 0o640); err != nil {

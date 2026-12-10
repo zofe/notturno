@@ -37,9 +37,6 @@ func configFromEnv() Config {
 	str("NOTTURNO_PUBLIC_HOST", &c.PublicHost)
 	c.Open = os.Getenv("NOTTURNO_OPEN") == "1"
 	c.MultiUser = os.Getenv("NOTTURNO_MULTIUSER") == "1"
-	if v, err := strconv.Atoi(os.Getenv("NOTTURNO_TERM_PORT")); err == nil {
-		c.TermPort = v
-	}
 	if v, err := strconv.Atoi(os.Getenv("NOTTURNO_PARALLEL")); err == nil && v > 0 {
 		c.MaxParallel = v
 	}
