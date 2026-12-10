@@ -203,6 +203,7 @@ func (a *App) Loop(stop <-chan struct{}) {
 	for {
 		a.Tick()
 		a.autoUpdate(a.now())
+		a.lookForRelease()
 		a.restartIfDue(func() { os.Exit(0) })
 		select {
 		case <-stop:

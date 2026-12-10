@@ -278,3 +278,27 @@ func (a *App) autoUpdate(now time.Time) {
 		}
 	}()
 }
+
+// lookForRelease: in the background, at most every 15 minutes, so admins see "update available" by themselves.
+func (a *App) lookForRelease() {
+	updMu.Lock()
+	due := !releaseLooking && (latestCache == nil || time.Since(latestAt) >= 15*time.Minute) && time.Since(lastLook) >= 15*time.Minute
+	if due {
+		releaseLooking, lastLook = true, time.Now()
+	}
+	updMu.Unlock()
+	if !due || releasesAPI == "" {
+		return
+	}
+	go func() {
+		_, _ = Latest(false)
+		updMu.Lock()
+		releaseLooking = false
+		updMu.Unlock()
+	}()
+}
+
+var (
+	releaseLooking bool
+	lastLook       time.Time
+)
