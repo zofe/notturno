@@ -202,6 +202,7 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 		return nil
 	})
 	sessMu.Lock()
+	sessionSince[name] = time.Now()
 	if !watching[name] {
 		watching[name] = true
 		go a.watchSession(name, 2*time.Second)
@@ -256,6 +257,9 @@ func (a *App) AdoptSessions() {
 		for _, p := range d.Projects {
 			if sessionOpen(p.Name) {
 				sessMu.Lock()
+				if sessionSince[p.Name].IsZero() {
+					sessionSince[p.Name] = time.Now()
+				}
 				if !watching[p.Name] {
 					watching[p.Name] = true
 					go a.watchSession(p.Name, 2*time.Second)
@@ -389,3 +393,12 @@ func shellJoin(args []string) string {
 }
 
 var _ = os.Getenv
+
+// sessionSince: when each open session started (for the timeline); kept in memory only.
+var sessionSince = map[string]time.Time{}
+
+func sessionStart(name string) time.Time {
+	sessMu.Lock()
+	defer sessMu.Unlock()
+	return sessionSince[name]
+}

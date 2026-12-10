@@ -64,7 +64,11 @@ type view struct {
 	Counts   map[string]int
 	Invite   string
 	Multi    bool
-	Section  string // admin page: people, telegram, updates
+	Section  string         // admin page: people, telegram, updates
+	Big      *viewProject   // home: the project to look at first
+	Small    []viewProject  // home: the others
+	TL       timeline       // home: the last hours and the next ones
+	Counts2  map[string]int // home: runs in the timeline, events waiting
 }
 
 func (a *App) tmpl() *template.Template {
@@ -312,6 +316,35 @@ func (a *App) Handler() http.Handler {
 			}
 		})
 		v.Title = a.UI("nav.projects")
+		a.S.View(func(d *data) { v.TL = a.timeline(d, v.Projects) })
+		v.Counts2 = map[string]int{}
+		for i := range v.Projects {
+			p := &v.Projects[i]
+			v.Counts2["waiting"] += len(p.Queue)
+			if v.Big == nil && (p.State == "working" || p.State == "yours") {
+				v.Big = p
+			}
+		}
+		for _, l := range v.TL.Lanes {
+			for _, b := range l.Bars {
+				if b.Class != "plan" && b.Class != "yours" {
+					v.Counts2["runs"]++
+				}
+			}
+		}
+		if v.Big == nil && len(v.Projects) > 0 { // nothing at work: the one with the latest report
+			v.Big = &v.Projects[0]
+			for i := range v.Projects {
+				if l := v.Projects[i].Last; l != nil && (v.Big.Last == nil || l.Finished.After(v.Big.Last.Finished)) {
+					v.Big = &v.Projects[i]
+				}
+			}
+		}
+		for i := range v.Projects {
+			if &v.Projects[i] != v.Big {
+				v.Small = append(v.Small, v.Projects[i])
+			}
+		}
 		render(w, r, "home.html", v)
 	}))
 	mux.HandleFunc("GET /p/{name}", guard(func(w http.ResponseWriter, r *http.Request) {
@@ -366,6 +399,12 @@ func (a *App) Handler() http.Handler {
 		v.Title = "Telegram"
 		render(w, r, "telegram.html", v)
 	}))
+	mux.HandleFunc("GET /static/manrope.woff2", func(w http.ResponseWriter, r *http.Request) {
+		b, _ := webFS.ReadFile("web/manrope.woff2")
+		w.Header().Set("Content-Type", "font/woff2")
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		_, _ = w.Write(b)
+	})
 	mux.HandleFunc("GET /about", guard(func(w http.ResponseWriter, r *http.Request) {
 		render(w, r, "about.html", view{Title: a.UI("nav.about"), Log: aboutMD})
 	}))

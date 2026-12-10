@@ -196,7 +196,7 @@ func (a *App) drawDiagram(g dgVals) template.HTML {
 	}
 
 	w(`<svg viewBox="0 0 960 590" class="dg" role="img">`)
-	w(`<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#3b3a36"/></marker>` +
+	w(`<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#8a8a96"/></marker>` +
 		`<marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--or)"/></marker></defs>`)
 	col := func(x, wd float64, title string) {
 		w(`<rect x="%.0f" y="20" width="%.0f" height="470" rx="10" class="col"/><text x="%.0f" y="52" class="ct">%s</text>`, x, wd, x+wd/2, esc(title))
