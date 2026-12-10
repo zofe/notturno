@@ -1,0 +1,46 @@
+# Actions → "new release" → Run workflow: tags main as the next version (or the one given), and the tag
+# starts release.yml, which builds and publishes it.
+# The tag is pushed with a deploy key kept in the RELEASE_DEPLOY_KEY secret: in the tag ruleset only admins
+# and deploy keys may create v* tags, so an agent with a repository token cannot publish a release.
+name: new release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, like v0.4.0 (empty: the next patch)"
+        required: false
+        default: ""
+permissions:
+  contents: read
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+      - name: Tag and push
+        env:
+          WANTED: ${{ inputs.version }}
+        run: |
+          set -eu
+          last=$(git tag -l 'v*' --sort=-v:refname | head -n1)
+          if [ -n "$WANTED" ]; then
+            v="$WANTED"
+          elif [ -z "$last" ]; then
+            v="v0.1.0"
+          else
+            base="${last%.*}"
+            patch="${last##*.}"
+            v="$base.$((patch + 1))"
+          fi
+          echo "$v" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::$v is not like v1.2.3"; exit 1; }
+          if git rev-parse -q --verify "refs/tags/$v" >/dev/null; then echo "::error::$v exists already"; exit 1; fi
+          if [ "$(git rev-parse HEAD)" = "$(git rev-list -n1 "$last" 2>/dev/null || true)" ]; then
+            echo "::error::main has nothing new since $last"; exit 1
+          fi
+          git tag "$v"
+          git push origin "refs/tags/$v"
+          echo "Tagged $v (after $last): release.yml builds and publishes it." >> "$GITHUB_STEP_SUMMARY"
