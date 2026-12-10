@@ -4,6 +4,7 @@ package main
 // No chat (the Claude app does it better) and no costs (they cannot be accurate).
 
 import (
+	"bytes"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -128,20 +129,37 @@ func (a *App) viewOf(d *data, p *Project, full bool) viewProject {
 func (a *App) loopSVG(v viewProject) template.HTML {
 	steps := []struct{ key, icon string }{{"loop.sleep", "☾"}, {"loop.wake", "⏰"}, {"loop.work", "⚙"}, {"loop.report", "✉"}}
 	cur := map[string]int{"idle": 0, "limited": 0, "paused": -1, "yours": -1, "working": 2}[v.State]
+	esc := template.HTMLEscapeString
 	var b strings.Builder
-	b.WriteString(`<svg viewBox="0 0 420 300" class="loop" role="img">`)
+	b.WriteString(`<svg viewBox="0 0 520 380" class="loop" role="img">`)
 	b.WriteString(`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--mute)"/></marker></defs>`)
-	cx, cy, r := 210.0, 150.0, 105.0
+	cx, cy, r := 260.0, 140.0, 100.0
 	pos := func(i int) (float64, float64) {
 		ang := -math.Pi/2 + float64(i)*math.Pi/2
 		return cx + r*math.Cos(ang), cy + r*math.Sin(ang)
 	}
 	for i := 0; i < 4; i++ { // arcs between the steps
-		a1 := -math.Pi/2 + float64(i)*math.Pi/2 + 0.42
-		a2 := -math.Pi/2 + float64(i+1)*math.Pi/2 - 0.42
+		a1 := -math.Pi/2 + float64(i)*math.Pi/2 + 0.44
+		a2 := -math.Pi/2 + float64(i+1)*math.Pi/2 - 0.44
 		fmt.Fprintf(&b, `<path d="M%.1f,%.1f A%.0f,%.0f 0 0 1 %.1f,%.1f" fill="none" stroke="var(--line2)" stroke-width="2" marker-end="url(#ar)"/>`,
 			cx+r*math.Cos(a1), cy+r*math.Sin(a1), r, r, cx+r*math.Cos(a2), cy+r*math.Sin(a2))
 	}
+	// memory and permissions, around "works": what it reads and writes, and what it may do
+	wx, wy := pos(2)
+	m1, m2 := a.memoryLines(v.Project)
+	p1, p2, warn := a.permsLines(v.Project)
+	box := func(x, y float64, cls, icon, title, l1, l2 string) {
+		fmt.Fprintf(&b, `<g class="box %s"><rect x="%.0f" y="%.0f" width="232" height="62" rx="10"/>`+
+			`<text x="%.0f" y="%.0f" class="bt">%s %s</text><text x="%.0f" y="%.0f" class="bl">%s</text><text x="%.0f" y="%.0f" class="bl">%s</text></g>`,
+			cls, x, y, x+12, y+20, icon, esc(title), x+12, y+38, esc(l1), x+12, y+54, esc(l2))
+	}
+	fmt.Fprintf(&b, `<path d="M%.0f,%.0f L140,300" class="tie"/><path d="M%.0f,%.0f L380,300" class="tie"/>`, wx-30, wy+18, wx+30, wy+18)
+	box(20, 300, "mem", "🧠", a.T("loop.memory"), m1, m2)
+	pcls := "perm"
+	if warn {
+		pcls += " warn"
+	}
+	box(268, 300, pcls, "🔒", a.T("loop.perms"), p1, p2)
 	for i, s := range steps {
 		x, y := pos(i)
 		cls := "step"
@@ -149,7 +167,7 @@ func (a *App) loopSVG(v viewProject) template.HTML {
 			cls += " on"
 		}
 		fmt.Fprintf(&b, `<g class="%s"><circle cx="%.1f" cy="%.1f" r="34"/><text x="%.1f" y="%.1f" class="ic">%s</text><text x="%.1f" y="%.1f" class="lb">%s</text></g>`,
-			cls, x, y, x, y-7, s.icon, x, y+17, template.HTMLEscapeString(a.T(s.key)))
+			cls, x, y, x, y-7, s.icon, x, y+17, esc(a.T(s.key)))
 	}
 	center := a.T("state." + v.State)
 	sub := ""
@@ -172,7 +190,7 @@ func (a *App) loopSVG(v viewProject) template.HTML {
 		sub = a.T("loop.paused")
 	}
 	fmt.Fprintf(&b, `<text x="%.0f" y="%.0f" class="c1 st-%s">%s</text><text x="%.0f" y="%.0f" class="c2">%s</text></svg>`,
-		cx, cy-2, v.State, template.HTMLEscapeString(center), cx, cy+18, template.HTMLEscapeString(sub))
+		cx, cy-2, v.State, esc(center), cx, cy+18, esc(sub))
 	return template.HTML(b.String())
 }
 
@@ -221,10 +239,13 @@ func (a *App) Handler() http.Handler {
 		if a.tg != nil {
 			v.BotName = a.tg.me
 		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if err := t.ExecuteTemplate(w, name, v); err != nil {
+		var buf bytes.Buffer // the whole page first: an error never leaves half a page
+		if err := t.ExecuteTemplate(&buf, name, v); err != nil {
 			http.Error(w, err.Error(), 500)
+			return
 		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = buf.WriteTo(w)
 	}
 	guard := func(h http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {

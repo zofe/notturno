@@ -303,8 +303,8 @@ func (a *App) command(p *Project, msg *tgMessage, text string) {
 		_ = a.S.Do(func(d *data) error { d.AddEvent(p.Name, "command", displayName(msg.From), body, 0); return nil })
 		a.Wake()
 		say(a.T("tg.runqueued"))
-	case "/open", "/apri":
-		now := arg == "now" || arg == "subito"
+	case "/open", "/apri", "/stepin", "/intervieni":
+		now := arg == "now" || arg == "subito" || cmd == "/stepin" || cmd == "/intervieni"
 		go func() { // it can take a minute (a run to stop): the answer comes when it is open
 			if _, err := a.OpenSession(p.Name, now); err != nil {
 				say("⚠️ " + err.Error())

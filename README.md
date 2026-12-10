@@ -14,10 +14,14 @@ One binary, no dependencies, a web panel and Telegram.
 ## How it works
 
 ```
- timer ──┐
- message ┼──▶ queue ──▶ run (claude -p, resumes the conversation) ──▶ report ──▶ Telegram group
- reply ──┘      ▲                                                         │
-                └──────────── sleeps until the next event ◀───────────────┘
+                         memory: goals file, CLAUDE.md, the conversation
+                                    ▲ reads and writes
+ timer ──┐                          │
+ message ┼──▶ queue (inbox) ──▶ run: claude -p ──▶ report ──▶ Telegram group (outbox)
+ reply ──┘        ▲                 │                              │
+                  │                 ▼ only what they allow         │
+                  │      permissions: .claude/settings*.json       │
+                  └──────── sleeps until the next event ◀──────────┘
 ```
 
 - **Projects**: git repositories on the box, each with an owner, a goals file (`agent/goals.md`), timers and a
@@ -27,7 +31,8 @@ One binary, no dependencies, a web panel and Telegram.
 - **Schedule**: `every 3h`, `daily 08:00`, `every 2h 08:00-21:00`; wake-ups (⏰) and recaps to the group (📋).
 - **Telegram**: one bot, one group per project. Add the bot to a group and link it from the panel. In the group:
   plain messages go to the agent, a reply to a report goes back into its conversation, and `/status`, `/run`,
-  `/open`, `/close`, `/pause`, `/resume`, `/new` (Italian: `/stato`, `/vai`, `/apri`, `/chiudi`…).
+  `/open`, `/stepin` (stops a run at work and opens its conversation), `/close`, `/pause`, `/resume`, `/new`
+  (Italian: `/stato`, `/vai`, `/apri`, `/intervieni`, `/chiudi`…).
 - **Your session**: `/open` (or 📱 in the panel) starts `claude --resume <conversation> --remote-control` in
   tmux. You find it in the Claude app (Code) and on claude.ai/code, with no VPN, and in the panel's terminal.
   The project waits until you close it, or until an hour passes with no activity.

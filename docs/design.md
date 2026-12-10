@@ -32,11 +32,20 @@ Shown everywhere with the same words:
 ## The loop
 
 ```
- timer ──┐
- message ┼──▶ queue ──▶ run (claude -p, resumes the conversation) ──▶ report ──▶ Telegram group
- reply ──┘      ▲                                                         │
-                └──────────── sleeps until the next event ◀───────────────┘
+                         memory: goals file, CLAUDE.md, the conversation
+                                    ▲ reads and writes
+ timer ──┐                          │
+ message ┼──▶ queue (inbox) ──▶ run: claude -p ──▶ report ──▶ Telegram group (outbox)
+ reply ──┘        ▲                 │                              │
+                  │                 ▼ only what they allow         │
+                  │      permissions: .claude/settings*.json       │
+                  └──────── sleeps until the next event ◀──────────┘
 ```
+
+The five pieces of an always-on agent: the **inbox** (the queue), **timers**, **memory** (what the agent finds
+again at every run: the goals file, the repository's rules, the conversation), **permissions** (what a headless
+run may do without asking: edits yes, commands only those allowed in `.claude/settings*.json`) and the **outbox**
+(Telegram). The panel draws memory and permissions next to the loop, with the project's real values.
 
 One run at a time per project; events that arrive during a run are handled together in the next one, in the
 same conversation. Answers, recaps and reports go out while runs work.
@@ -49,7 +58,7 @@ same conversation. Answers, recaps and reports go out while runs work.
   person's runs, sessions and Claude login are isolated by Linux itself.
 - **Telegram**: one bot per installation, one group per project. When the bot is added to a group the panel
   lists it as "waiting to be linked"; one click links it to a project. Commands: `/status`, `/run`, `/open`,
-  `/close`, `/recap` (Italian aliases `/apri`, `/chiudi`); a reply to a report or a question goes back into the conversation.
+  `/stepin`, `/close` (Italian aliases `/apri`, `/intervieni`, `/chiudi`); a reply to a report or a question goes back into the conversation.
 - **Session**: `claude --resume <conversation> --remote-control <project>` in tmux. Reachable from the Claude
   app (Code) and claude.ai/code with no VPN, and from the panel's terminal (ttyd attached to the same tmux).
   Remote Control needs a full `claude auth login` for the owner; runs can use a `setup-token`.

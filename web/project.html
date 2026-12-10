@@ -19,7 +19,6 @@
 {{else}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="pause"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">⏸ {{t "p.pause"}}</button></form>{{end}}
 </div>
 <p class="small mute" style="text-align:center">{{t (print "help." $p.State)}}</p>
-<p class="small mute" style="text-align:center">{{t "p.conversation"}}: {{if $p.Conversation}}<code>{{short $p.Conversation}}</code>{{else}}{{t "p.newconv"}}{{end}}</p>
 </div>
 
 <div class="card"><h2>{{t "p.wake"}}</h2>
