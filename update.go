@@ -75,21 +75,32 @@ func newer(tag, current string) bool {
 	return false
 }
 
-// Latest: the newest release (cached for an hour unless force).
+// releaseEvery: how often the box asks GitHub for a new release. The question carries the last answer's
+// ETag, so an unchanged answer (304) costs nothing against GitHub's limit.
+const releaseEvery = time.Minute
+
+// Latest: the newest release (cached for releaseEvery unless force).
 func Latest(force bool) (*release, error) {
 	updMu.Lock()
 	defer updMu.Unlock()
-	if !force && latestCache != nil && time.Since(latestAt) < 15*time.Minute {
+	if !force && latestCache != nil && time.Since(latestAt) < releaseEvery {
 		return latestCache, nil
 	}
 	c := &http.Client{Timeout: 20 * time.Second}
 	req, _ := http.NewRequest("GET", releasesAPI, nil)
 	req.Header.Set("Accept", "application/vnd.github+json")
+	if latestCache != nil && latestETag != "" {
+		req.Header.Set("If-None-Match", latestETag)
+	}
 	resp, err := c.Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotModified && latestCache != nil {
+		latestAt = time.Now()
+		return latestCache, nil
+	}
 	if resp.StatusCode == 404 {
 		return nil, fmt.Errorf("no release published yet")
 	}
@@ -100,7 +111,7 @@ func Latest(force bool) (*release, error) {
 	if err := json.NewDecoder(resp.Body).Decode(&r); err != nil {
 		return nil, err
 	}
-	latestCache, latestAt = &r, time.Now()
+	latestCache, latestAt, latestETag = &r, time.Now(), resp.Header.Get("ETag")
 	return &r, nil
 }
 
@@ -255,7 +266,33 @@ func (a *App) restartIfDue(exit func()) {
 }
 
 // autoUpdate: if turned on in Settings, once a day between 03:00 and 05:00, when idle.
+// autoUpdate: "asap" installs a new release as soon as it is seen (once per release); "on" (at night)
+// looks once a night, between 03 and 05. The restart still waits until no run is at work.
 func (a *App) autoUpdate(now time.Time) {
+	if a.setting("auto_update", "") == "asap" {
+		updMu.Lock()
+		r := latestCache
+		updMu.Unlock()
+		if r == nil || !newer(r.Tag, version) || a.setting("auto_update_tried", "") == r.Tag {
+			return
+		}
+		_ = a.S.Do(func(d *data) error {
+			if d.Settings == nil {
+				d.Settings = map[string]string{}
+			}
+			d.Settings["auto_update_tried"] = r.Tag
+			return nil
+		})
+		a.loadSettings()
+		go func() {
+			if msg, err := a.UpdateNow(); err != nil {
+				fmt.Fprintf(os.Stderr, "[notturno] auto-update: %v\n", err)
+			} else {
+				fmt.Println("[notturno] auto-update:", msg)
+			}
+		}()
+		return
+	}
 	if a.setting("auto_update", "") != "on" || now.Hour() < 3 || now.Hour() >= 5 {
 		return
 	}
@@ -279,10 +316,10 @@ func (a *App) autoUpdate(now time.Time) {
 	}()
 }
 
-// lookForRelease: in the background, at most every 15 minutes, so admins see "update available" by themselves.
+// lookForRelease: in the background, every releaseEvery, so admins see "update available" by themselves.
 func (a *App) lookForRelease() {
 	updMu.Lock()
-	due := !releaseLooking && (latestCache == nil || time.Since(latestAt) >= 15*time.Minute) && time.Since(lastLook) >= 15*time.Minute
+	due := !releaseLooking && (latestCache == nil || time.Since(latestAt) >= releaseEvery) && time.Since(lastLook) >= releaseEvery
 	if due {
 		releaseLooking, lastLook = true, time.Now()
 	}
@@ -301,4 +338,5 @@ func (a *App) lookForRelease() {
 var (
 	releaseLooking bool
 	lastLook       time.Time
+	latestETag     string
 )

@@ -765,7 +765,10 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			if d.Settings == nil {
 				d.Settings = map[string]string{}
 			}
-			d.Settings["auto_update"] = map[bool]string{true: "on", false: "off"}[r.FormValue("on") == "1"]
+			switch m := r.FormValue("mode"); m {
+			case "asap", "on", "off":
+				d.Settings["auto_update"] = m
+			}
 			return nil
 		})
 		a.loadSettings()
