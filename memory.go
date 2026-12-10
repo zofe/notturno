@@ -69,17 +69,17 @@ func projectPerms(p *Project) permsInfo {
 func (a *App) memoryLine(p *Project) (string, bool) {
 	m := projectMemory(p)
 	if !m.HasGoals {
-		return a.T("mem.nogoals"), true
+		return a.UI("mem.nogoals"), true
 	}
-	return strings.NewReplacer("{d}", itoa(m.GoalsDone), "{t}", itoa(m.GoalsTotal)).Replace(a.T("mem.goals")), false
+	return strings.NewReplacer("{d}", itoa(m.GoalsDone), "{t}", itoa(m.GoalsTotal)).Replace(a.UI("mem.goals")), false
 }
 
 func (a *App) permsLine(p *Project) (string, bool) {
 	pi := projectPerms(p)
 	if pi.Allow == 0 && pi.Deny == 0 {
-		return a.T("perm.none"), true
+		return a.UI("perm.none"), true
 	}
-	return strings.NewReplacer("{a}", itoa(pi.Allow)).Replace(a.T("perm.rules")), false
+	return strings.NewReplacer("{a}", itoa(pi.Allow)).Replace(a.UI("perm.rules")), false
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }

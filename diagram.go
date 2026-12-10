@@ -49,35 +49,35 @@ func (a *App) projectVals(v viewProject) dgVals {
 			nWake++
 		}
 	}
-	g.sched, g.schedWarn = a.T("dg.notimers"), true
+	g.sched, g.schedWarn = a.UI("dg.notimers"), true
 	if v.Next != nil {
-		g.sched, g.schedWarn = fmt.Sprintf(a.T("dg.next"), a.when(*v.Next)), false
+		g.sched, g.schedWarn = fmt.Sprintf(a.UI("dg.next"), a.when(*v.Next)), false
 	} else if nWake > 0 {
-		g.sched, g.schedWarn = a.T("dg.recaponly"), false
+		g.sched, g.schedWarn = a.UI("dg.recaponly"), false
 	}
-	g.follow = a.T("dg.nofollow")
+	g.follow = a.UI("dg.nofollow")
 	if !nextFollow.IsZero() {
-		g.follow = fmt.Sprintf(a.T("dg.followat"), a.when(nextFollow))
+		g.follow = fmt.Sprintf(a.UI("dg.followat"), a.when(nextFollow))
 	}
 	pending := len(v.Queue)
-	g.inbox = a.T("dg.empty")
+	g.inbox = a.UI("dg.empty")
 	if pending > 0 {
-		g.inbox = fmt.Sprintf(a.T("dg.waiting"), pending)
+		g.inbox = fmt.Sprintf(a.UI("dg.waiting"), pending)
 	}
-	g.run = a.T("dg.insession")
+	g.run = a.UI("dg.insession")
 	switch v.State {
 	case "working":
-		g.run = fmt.Sprintf(a.T("dg.working"), v.Working.ID, a.ago(v.Working.Started))
+		g.run = fmt.Sprintf(a.UI("dg.working"), v.Working.ID, a.ago(v.Working.Started))
 	case "yours":
-		g.run = a.T("state.yours")
+		g.run = a.UI("state.yours")
 	case "limited":
-		g.run, g.runWarn = fmt.Sprintf(a.T("dg.limited"), v.LimitedUntil.Format("15:04")), true
+		g.run, g.runWarn = fmt.Sprintf(a.UI("dg.limited"), v.LimitedUntil.Format("15:04")), true
 	case "paused":
-		g.run = a.T("state.paused")
+		g.run = a.UI("state.paused")
 	}
 	g.mem, g.memWarn = a.memoryLine(v.Project)
 	g.perm, g.permWarn = a.permsLine(v.Project)
-	g.out, g.outWarn = a.T("tg.nogroup"), true
+	g.out, g.outWarn = a.UI("tg.nogroup"), true
 	if v.ChatTitle != "" {
 		g.out, g.outWarn = "“"+v.ChatTitle+"”", false
 	}
@@ -130,38 +130,38 @@ func (a *App) allVals(ps []viewProject) dgVals {
 			noGroup++
 		}
 	}
-	g.sched, g.schedWarn = a.T("dg.notimers"), true
+	g.sched, g.schedWarn = a.UI("dg.notimers"), true
 	if next != nil {
-		g.sched, g.schedWarn = fmt.Sprintf(a.T("dg.nextof"), a.when(*next)), false
+		g.sched, g.schedWarn = fmt.Sprintf(a.UI("dg.nextof"), a.when(*next)), false
 	}
-	g.follow = a.T("dg.nofollow")
+	g.follow = a.UI("dg.nofollow")
 	if follows > 0 {
-		g.follow = fmt.Sprintf(a.T("dg.nfollow"), follows)
+		g.follow = fmt.Sprintf(a.UI("dg.nfollow"), follows)
 	}
-	g.inbox = a.T("dg.empty")
+	g.inbox = a.UI("dg.empty")
 	if pending > 0 {
-		g.inbox = fmt.Sprintf(a.T("dg.waiting"), pending)
+		g.inbox = fmt.Sprintf(a.UI("dg.waiting"), pending)
 	}
-	g.run = fmt.Sprintf(a.T("dg.nprojects"), len(ps))
+	g.run = fmt.Sprintf(a.UI("dg.nprojects"), len(ps))
 	if working > 0 {
-		g.run = fmt.Sprintf(a.T("dg.nworking"), working, len(ps))
+		g.run = fmt.Sprintf(a.UI("dg.nworking"), working, len(ps))
 	}
-	g.mem, g.memWarn = a.T("dg.allgood"), false
+	g.mem, g.memWarn = a.UI("dg.allgood"), false
 	if noGoals > 0 {
-		g.mem, g.memWarn = fmt.Sprintf(a.T("dg.nnogoals"), noGoals), true
+		g.mem, g.memWarn = fmt.Sprintf(a.UI("dg.nnogoals"), noGoals), true
 	}
-	g.perm, g.permWarn = a.T("dg.allgood"), false
+	g.perm, g.permWarn = a.UI("dg.allgood"), false
 	if noRules > 0 {
-		g.perm, g.permWarn = fmt.Sprintf(a.T("dg.nnorules"), noRules), true
+		g.perm, g.permWarn = fmt.Sprintf(a.UI("dg.nnorules"), noRules), true
 	}
-	g.out, g.outWarn = a.T("dg.nobot"), true
+	g.out, g.outWarn = a.UI("dg.nobot"), true
 	if a.tg != nil {
 		g.out, g.outWarn = "Telegram", false
 		if a.tg.me != "" {
 			g.out = "@" + a.tg.me
 		}
 		if noGroup > 0 && len(ps) > 0 {
-			g.out, g.outWarn = fmt.Sprintf(a.T("dg.nnogroup"), noGroup), true
+			g.out, g.outWarn = fmt.Sprintf(a.UI("dg.nnogroup"), noGroup), true
 		}
 	}
 	switch {
@@ -186,13 +186,13 @@ func (a *App) drawDiagram(g dgVals) template.HTML {
 	var b strings.Builder
 	w := func(f string, args ...any) { fmt.Fprintf(&b, f, args...) }
 	boxes := []*dBox{
-		{x: 30, y: 84, w: 166, h: 60, title: a.T("dg.timerst"), line: g.sched, ours: true, warn: g.schedWarn, hot: g.hot == "sched"},
-		{x: 30, y: 164, w: 166, h: 60, title: a.T("dg.follow"), line: g.follow, ours: true},
-		{x: 30, y: 254, w: 166, h: 64, title: a.T("dg.inbox"), line: g.inbox, ours: true, hot: g.hot == "inbox"},
-		{x: 334, y: 244, w: 206, h: 82, title: a.T("dg.run"), line: g.run, main: true, warn: g.runWarn, hot: g.hot == "run"},
-		{x: 262, y: 390, w: 168, h: 62, title: a.T("loop.memory"), line: g.mem, warn: g.memWarn},
-		{x: 446, y: 390, w: 168, h: 62, title: a.T("loop.perms"), line: g.perm, warn: g.permWarn},
-		{x: 680, y: 254, w: 132, h: 64, title: a.T("dg.outbox"), line: g.out, ours: true, warn: g.outWarn, hot: g.hot == "outbox"},
+		{x: 30, y: 84, w: 166, h: 60, title: a.UI("dg.timerst"), line: g.sched, ours: true, warn: g.schedWarn, hot: g.hot == "sched"},
+		{x: 30, y: 164, w: 166, h: 60, title: a.UI("dg.follow"), line: g.follow, ours: true},
+		{x: 30, y: 254, w: 166, h: 64, title: a.UI("dg.inbox"), line: g.inbox, ours: true, hot: g.hot == "inbox"},
+		{x: 334, y: 244, w: 206, h: 82, title: a.UI("dg.run"), line: g.run, main: true, warn: g.runWarn, hot: g.hot == "run"},
+		{x: 262, y: 390, w: 168, h: 62, title: a.UI("loop.memory"), line: g.mem, warn: g.memWarn},
+		{x: 446, y: 390, w: 168, h: 62, title: a.UI("loop.perms"), line: g.perm, warn: g.permWarn},
+		{x: 680, y: 254, w: 132, h: 64, title: a.UI("dg.outbox"), line: g.out, ours: true, warn: g.outWarn, hot: g.hot == "outbox"},
 	}
 
 	w(`<svg viewBox="0 0 960 590" class="dg" role="img">`)
@@ -201,10 +201,10 @@ func (a *App) drawDiagram(g dgVals) template.HTML {
 	col := func(x, wd float64, title string) {
 		w(`<rect x="%.0f" y="20" width="%.0f" height="470" rx="10" class="col"/><text x="%.0f" y="52" class="ct">%s</text>`, x, wd, x+wd/2, esc(title))
 	}
-	col(10, 206, a.T("dg.c1"))
-	col(228, 420, a.T("dg.c2"))
-	col(660, 172, a.T("dg.c3"))
-	w(`<rect x="244" y="160" width="388" height="310" rx="10" class="frame"/><text x="622" y="180" class="fl">%s</text>`, esc(a.T("dg.claude")))
+	col(10, 206, a.UI("dg.c1"))
+	col(228, 420, a.UI("dg.c2"))
+	col(660, 172, a.UI("dg.c3"))
+	w(`<rect x="244" y="160" width="388" height="310" rx="10" class="frame"/><text x="622" y="180" class="fl">%s</text>`, esc(a.UI("dg.claude")))
 
 	label := func(x, y float64, anchor, text string) {
 		for i, line := range strings.Split(text, "\n") {
@@ -225,18 +225,18 @@ func (a *App) drawDiagram(g dgVals) template.HTML {
 	arrow(pSched, false, false)
 	arrow("M110,224 L110,250", false, false)
 	arrow(pStart, true, false)
-	label(206, 266, "start", a.T("dg.starts"))
+	label(206, 266, "start", a.UI("dg.starts"))
 	arrow("M400,244 L400,194 L200,194", false, false)
-	label(216, 186, "start", a.T("dg.followup"))
+	label(216, 186, "start", a.UI("dg.followup"))
 	arrow("M356,326 L356,386", false, true)
-	label(366, 350, "start", a.T("dg.reads"))
+	label(366, 350, "start", a.UI("dg.reads"))
 	arrow("M524,326 L524,386", false, false)
-	label(532, 350, "start", a.T("dg.checked"))
+	label(532, 350, "start", a.UI("dg.checked"))
 	arrow(pSend, true, false)
-	label(608, 266, "middle", a.T("dg.sends"))
+	label(608, 266, "middle", a.UI("dg.sends"))
 	arrow("M812,286 L858,286", true, false)
 	arrow(pAnswer, false, false)
-	label(500, 524, "middle", a.T("dg.answer"))
+	label(500, 524, "middle", a.UI("dg.answer"))
 
 	for _, bx := range boxes {
 		cls := "bx"
@@ -265,12 +265,12 @@ func (a *App) drawDiagram(g dgVals) template.HTML {
 		ucls += " hot"
 	}
 	w(`<g class="%s"><circle cx="886" cy="266" r="13"/><path d="M864,310 Q864,282 886,282 Q908,282 908,310 Z"/><text x="886" y="326" class="ut">%s</text></g>`,
-		ucls, esc(a.T("dg.you")))
+		ucls, esc(a.UI("dg.you")))
 	if g.moving != "" {
 		w(`<circle r="5.5" class="mv"><animateMotion dur="1.8s" repeatCount="indefinite" path="%s"/></circle>`, g.moving)
 	}
-	w(`<rect x="300" y="560" width="14" height="14" rx="3" class="lg ours"/><text x="320" y="572" class="al">%s</text>`, esc(a.T("dg.legend1")))
-	w(`<rect x="520" y="560" width="14" height="14" rx="3" class="lg"/><text x="540" y="572" class="al">%s</text>`, esc(a.T("dg.legend2")))
+	w(`<rect x="300" y="560" width="14" height="14" rx="3" class="lg ours"/><text x="320" y="572" class="al">%s</text>`, esc(a.UI("dg.legend1")))
+	w(`<rect x="520" y="560" width="14" height="14" rx="3" class="lg"/><text x="540" y="572" class="al">%s</text>`, esc(a.UI("dg.legend2")))
 	w(`</svg>`)
 	return template.HTML(b.String())
 }

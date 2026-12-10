@@ -53,7 +53,10 @@ func NewApp(cfg Config) (*App, error) {
 	return a, nil
 }
 
+// T: words for Telegram and the agent, in the configured language. UI: words of the panel, in English.
 func (a *App) T(key string) string { return tr(a.Cfg.Lang, key) }
+
+func (a *App) UI(key string) string { return tr("en", key) }
 
 // Wake the dispatcher now (a message arrived, a run ended…).
 func (a *App) Wake() {

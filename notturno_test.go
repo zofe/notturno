@@ -521,9 +521,14 @@ func TestPanelPages(t *testing.T) {
 			t.Errorf("%s: %d %q", path, code, tail(body, 300))
 		}
 	}
-	e.a.Cfg.Lang = "it"
-	if _, body := get("/p/game", cookie); !strings.Contains(body, "Schedulazione") || !strings.Contains(body, "Cosa avvia una run") {
-		t.Error("italian")
+	e.a.Cfg.Lang = "it" // the panel stays in English; the language is for Telegram and the agent
+	if _, body := get("/p/game", cookie); !strings.Contains(body, "What starts a run") {
+		t.Error("panel language")
+	}
+	var recap string
+	e.a.S.View(func(d *data) { recap = e.a.Recap(d, d.Project("game")) })
+	if !strings.Contains(recap, "Obiettivi") {
+		t.Errorf("recap in italian: %s", recap)
 	}
 }
 

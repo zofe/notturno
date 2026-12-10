@@ -59,8 +59,8 @@ type view struct {
 
 func (a *App) tmpl() *template.Template {
 	funcs := template.FuncMap{
-		"t":          a.T,
-		"tf":         func(key string, args ...any) string { return fmt.Sprintf(a.T(key), args...) },
+		"t":          a.UI,
+		"tf":         func(key string, args ...any) string { return fmt.Sprintf(a.UI(key), args...) },
 		"ago":        func(t time.Time) string { return a.ago(t) },
 		"when":       a.when,
 		"diagram":    a.diagram,
@@ -93,13 +93,13 @@ func (a *App) ago(t time.Time) string {
 	d := a.now().Sub(t)
 	switch {
 	case d < time.Minute:
-		return a.T("ago.now")
+		return a.UI("ago.now")
 	case d < time.Hour:
-		return fmt.Sprintf(a.T("ago.min"), int(d.Minutes()))
+		return fmt.Sprintf(a.UI("ago.min"), int(d.Minutes()))
 	case d < 24*time.Hour:
-		return fmt.Sprintf(a.T("ago.hours"), int(d.Hours()))
+		return fmt.Sprintf(a.UI("ago.hours"), int(d.Hours()))
 	}
-	return fmt.Sprintf(a.T("ago.days"), int(d.Hours()/24))
+	return fmt.Sprintf(a.UI("ago.days"), int(d.Hours()/24))
 }
 
 func (a *App) viewOf(d *data, p *Project, full bool) viewProject {
@@ -131,16 +131,16 @@ func (a *App) viewOf(d *data, p *Project, full bool) viewProject {
 func (a *App) warns(v viewProject) []string {
 	var out []string
 	if v.ChatID == 0 {
-		out = append(out, a.T("home.warn.group"))
+		out = append(out, a.UI("home.warn.group"))
 	}
 	if v.Next == nil {
-		out = append(out, a.T("home.warn.timers"))
+		out = append(out, a.UI("home.warn.timers"))
 	}
 	if _, w := a.memoryLine(v.Project); w {
-		out = append(out, a.T("home.warn.goals"))
+		out = append(out, a.UI("home.warn.goals"))
 	}
 	if _, w := a.permsLine(v.Project); w {
-		out = append(out, a.T("home.warn.rules"))
+		out = append(out, a.UI("home.warn.rules"))
 	}
 	return out
 }
@@ -217,7 +217,7 @@ func (a *App) Handler() http.Handler {
 			return
 		}
 		time.Sleep(time.Second)
-		render(w, "login.html", view{Title: "login", Flash: a.T("login.wrong")})
+		render(w, "login.html", view{Title: "login", Flash: a.UI("login.wrong")})
 	})
 	mux.HandleFunc("GET /{$}", guard(func(w http.ResponseWriter, r *http.Request) {
 		var v view
@@ -227,7 +227,7 @@ func (a *App) Handler() http.Handler {
 			}
 			v.Groups = append(v.Groups, d.Groups...)
 		})
-		v.Title, v.Flash = a.T("nav.projects"), r.URL.Query().Get("msg")
+		v.Title, v.Flash = a.UI("nav.projects"), r.URL.Query().Get("msg")
 		render(w, "home.html", v)
 	}))
 	mux.HandleFunc("GET /p/{name}", guard(func(w http.ResponseWriter, r *http.Request) {
@@ -289,7 +289,7 @@ func (a *App) Handler() http.Handler {
 		render(w, "telegram.html", v)
 	}))
 	mux.HandleFunc("GET /about", guard(func(w http.ResponseWriter, r *http.Request) {
-		render(w, "about.html", view{Title: a.T("nav.about"), Log: aboutMD})
+		render(w, "about.html", view{Title: a.UI("nav.about"), Log: aboutMD})
 	}))
 	mux.HandleFunc("POST /act", guard(a.act))
 	return mux
@@ -311,7 +311,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			fail(err)
 			back = "/"
 		} else {
-			back, msg = "/p/"+r.FormValue("name"), a.T("msg.added")
+			back, msg = "/p/"+r.FormValue("name"), a.UI("msg.added")
 		}
 	case "run":
 		body := strings.TrimSpace(r.FormValue("text"))
@@ -320,7 +320,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		}
 		_ = a.S.Do(func(d *data) error { d.AddEvent(name, "panel", "", body, 0); return nil })
 		a.Wake()
-		msg = a.T("tg.runqueued")
+		msg = a.UI("tg.runqueued")
 	case "pause", "resume":
 		_ = a.S.Do(func(d *data) error {
 			if p := d.Project(name); p != nil {
@@ -331,7 +331,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		a.Wake()
 	case "new_conversation":
 		_ = a.S.Do(func(d *data) error { d.Project(name).Conversation = ""; return nil })
-		msg = a.T("tg.newconv")
+		msg = a.UI("tg.newconv")
 	case "cancel_event":
 		id, _ := strconv.Atoi(r.FormValue("event"))
 		_ = a.S.Do(func(d *data) error {
@@ -390,11 +390,11 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			if title == "" {
-				return errors.New(a.T("msg.nogroup"))
+				return errors.New(a.UI("msg.nogroup"))
 			}
 			p.ChatID, p.ChatTitle = chat, title
 			d.RemoveGroup(chat)
-			d.Note(name, fmt.Sprintf(a.T("tg.linked"), title))
+			d.Note(name, fmt.Sprintf(a.UI("tg.linked"), title))
 			d.Send(chat, name, 0, fmt.Sprintf(a.T("tg.hello"), name))
 			return nil
 		})
@@ -420,11 +420,11 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		} else if warn := a.RemoteCheck(name, 8*time.Second); warn != "" {
 			msg = warn
 		} else {
-			msg = fmt.Sprintf(a.T("session.ready"), name, a.Cfg.IdleClose)
+			msg = fmt.Sprintf(a.UI("session.ready"), name, a.Cfg.IdleClose)
 		}
 	case "close_session":
 		a.CloseSession(name)
-		msg = a.T("session.closed")
+		msg = a.UI("session.closed")
 	}
 	if msg != "" {
 		sep := "?"
@@ -444,7 +444,7 @@ func urlq(s string) string {
 func (a *App) AddProject(name, path, repo, owner string) error {
 	name = strings.TrimSpace(name)
 	if !reName.MatchString(name) {
-		return errors.New(a.T("msg.badname"))
+		return errors.New(a.UI("msg.badname"))
 	}
 	if path == "" {
 		home, _ := os.UserHomeDir()
@@ -453,7 +453,7 @@ func (a *App) AddProject(name, path, repo, owner string) error {
 	path = filepath.Clean(path)
 	if _, err := os.Stat(path); os.IsNotExist(err) {
 		if repo == "" {
-			return fmt.Errorf(a.T("msg.nopath"), path)
+			return fmt.Errorf(a.UI("msg.nopath"), path)
 		}
 		out, err := exec.Command("git", "clone", "--", repo, path).CombinedOutput()
 		if err != nil {
@@ -465,11 +465,11 @@ func (a *App) AddProject(name, path, repo, owner string) error {
 	}
 	return a.S.Do(func(d *data) error {
 		if d.Project(name) != nil {
-			return fmt.Errorf(a.T("msg.exists"), name)
+			return fmt.Errorf(a.UI("msg.exists"), name)
 		}
 		d.Projects = append(d.Projects, &Project{Name: name, Path: path, Repo: repo, Owner: owner,
 			GoalsFile: "agent/goals.md", Created: time.Now()})
-		d.Note(name, a.T("msg.added"))
+		d.Note(name, a.UI("msg.added"))
 		return nil
 	})
 }
