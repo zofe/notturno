@@ -4,6 +4,7 @@
 <div class="card"><h2>Claude</h2>
 {{if eq (index .Settings "mine") "set"}}<p>✅ Connected: your runs use your Claude subscription.{{with index .Settings "expires"}} <span class="small mute">Until {{.}}.</span>{{end}}</p>
 {{if eq (index .Settings "expiring") "yes"}}<p class="problem">⚠ It expires soon: connect again.</p>{{end}}
+{{else if eq (index .Settings "login") "yes"}}<p>✅ Connected with your Claude login.</p><p class="small mute">That login can expire within days, and the night's work would stop: Connect Claude gives your runs a token that lasts a year.</p>
 {{else if index .Settings "claude"}}<p class="small">Your runs use the box's Claude account. Connect yours:</p>
 {{else}}<p class="problem">⚠ Not connected: your projects cannot run.</p>{{end}}
 <form method="post" action="/act" style="margin-top:10px"><input type="hidden" name="action" value="connect_claude">
