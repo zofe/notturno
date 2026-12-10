@@ -25,6 +25,7 @@ type Config struct {
 	MaxParallel int           // runs at the same time, across projects
 	IdleClose   time.Duration // an open session with no activity closes after…
 	Open        bool          // no login at all (tests, or NOTTURNO_OPEN=1 behind your own auth)
+	MultiUser   bool          // installed with sudo: projects run as their owners (asuser.go)
 }
 
 func defaultConfig() Config {
@@ -54,6 +55,7 @@ func NewApp(cfg Config) (*App, error) {
 	a := &App{Cfg: cfg, S: s, wake: make(chan struct{}, 1), now: time.Now}
 	a.loadSettings()
 	a.recover()
+	a.refreshOwners()
 	return a, nil
 }
 
@@ -103,6 +105,17 @@ func (a *App) State(d *data, p *Project) string {
 		return "limited"
 	}
 	return "idle"
+}
+
+// refreshOwners: who owns which project, for the session helpers (they cannot read the locked store).
+func (a *App) refreshOwners() {
+	m := map[string]string{}
+	a.S.View(func(d *data) {
+		for _, p := range d.Projects {
+			m[p.Name] = p.Owner
+		}
+	})
+	setOwners(m, a.Cfg.MultiUser)
 }
 
 // Tick: due timers become events (or recaps), then projects with something to do start a run.
@@ -206,7 +219,7 @@ var reGoal = regexp.MustCompile(`^\s*[-*]\s*\[( |x|X)\]\s*(.+)$`)
 // Recap: goals done / open (from the project's goals file), what is happening, the last report.
 func (a *App) Recap(d *data, p *Project) string {
 	var done, open []string
-	if b, err := os.ReadFile(filepath.Join(p.Path, p.GoalsFile)); err == nil {
+	if b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile)); err == nil {
 		for _, l := range strings.Split(string(b), "\n") {
 			if m := reGoal.FindStringSubmatch(l); m != nil {
 				if m[1] == " " {

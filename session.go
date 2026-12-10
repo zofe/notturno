@@ -45,22 +45,59 @@ var (
 	lookPath = exec.LookPath
 )
 
+// owners: project → owner, kept outside the store (sessions are checked while the store is locked).
+var (
+	ownMu     sync.RWMutex
+	owners    = map[string]string{}
+	multiMode bool
+)
+
+func setOwners(m map[string]string, multi bool) {
+	ownMu.Lock()
+	owners, multiMode = m, multi
+	ownMu.Unlock()
+}
+
+// asProjectOwner: the prefix that runs a command as the project's owner (nil: directly).
+func asProjectOwner(project string) []string {
+	ownMu.RLock()
+	defer ownMu.RUnlock()
+	o := owners[project]
+	if !multiMode || o == "" || o == currentUser() {
+		return nil
+	}
+	return []string{"sudo", "-n", "-H", "-u", o, "--"}
+}
+
+// tmuxP: tmux for a project, as its owner.
+func tmuxP(project string, args ...string) (string, error) {
+	pre := asProjectOwner(project)
+	if pre == nil {
+		return tmux(args...)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	full := append(append(pre, "tmux"), args...)
+	out, err := exec.CommandContext(ctx, full[0], full[1:]...).Output()
+	return string(out), err
+}
+
 func tmuxName(project string) string {
 	return "nt-" + regexp.MustCompile(`[^\w-]`).ReplaceAllString(project, "_")
 }
 
 func sessionOpen(project string) bool {
-	_, err := tmux("has-session", "-t", "="+tmuxName(project))
+	_, err := tmuxP(project, "has-session", "-t", "="+tmuxName(project))
 	return err == nil
 }
 
 func sessionScreen(project string) string {
-	out, _ := tmux("capture-pane", "-p", "-t", "="+tmuxName(project)+":", "-S", "-40")
+	out, _ := tmuxP(project, "capture-pane", "-p", "-t", "="+tmuxName(project)+":", "-S", "-40")
 	return out
 }
 
 func idleFor(project string) time.Duration {
-	out, err := tmux("display-message", "-p", "-t", "="+tmuxName(project)+":", "#{window_activity}")
+	out, err := tmuxP(project, "display-message", "-p", "-t", "="+tmuxName(project)+":", "#{window_activity}")
 	sec, err2 := strconv.ParseInt(strings.TrimSpace(out), 10, 64)
 	if err != nil || err2 != nil {
 		return 0
@@ -70,10 +107,8 @@ func idleFor(project string) time.Duration {
 
 // OpenSession opens (or finds) the project's session. With a run at work: refused, or stopped first (stop).
 func (a *App) OpenSession(name string, stop bool) (string, error) {
-	for _, tool := range []string{"tmux", "claude"} {
-		if _, err := lookPath(tool); err != nil {
-			return "", fmt.Errorf(a.T("session.missing"), tool)
-		}
+	if _, err := lookPath("tmux"); err != nil {
+		return "", fmt.Errorf(a.T("session.missing"), "tmux")
 	}
 	var p Project
 	var working *Run
@@ -85,6 +120,13 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 	})
 	if p.Name == "" {
 		return "", fmt.Errorf("no project %q", name)
+	}
+	if a.multiUser() { // claude is the owner's, in their PATH
+		if _, err := a.runAs(p.Owner, "", nil, "sh", "-c", "command -v claude"); err != nil {
+			return "", fmt.Errorf("claude is not installed for %s: in your terminal (Settings): curl -fsSL https://claude.ai/install.sh | bash", p.Owner)
+		}
+	} else if _, err := lookPath("claude"); err != nil {
+		return "", fmt.Errorf(a.T("session.missing"), "claude")
 	}
 	if sessionOpen(name) {
 		return p.Conversation, nil
@@ -113,6 +155,10 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 		}
 	}
 	argv := []string{"env", "-u", "CLAUDE_CODE_OAUTH_TOKEN", "claude"}
+	if a.multiUser() { // the owner's claude, from their PATH
+		home := homeOf(p.Owner)
+		argv = []string{"env", "-u", "CLAUDE_CODE_OAUTH_TOKEN", "PATH=" + home + "/.local/bin:/usr/local/bin:/usr/bin:/bin", "HOME=" + home, "claude"}
+	}
 	if p.Model != "" {
 		argv = append(argv, "--model", p.Model)
 	}
@@ -120,8 +166,26 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 		argv = append(argv, "--resume", p.Conversation)
 	}
 	argv = append(argv, "--remote-control", p.Name)
-	if _, err := tmux("new-session", "-d", "-s", tmuxName(name), "-x", "160", "-y", "45", "-c", p.Path,
-		shellJoin(argv)); err != nil && !sessionOpen(name) {
+	targs := []string{"new-session", "-d", "-s", tmuxName(name), "-x", "160", "-y", "45", "-c", p.Path}
+	for _, e := range repoEnv(&p) { // the repository's token, also for you in the session
+		targs = append(targs, "-e", e)
+	}
+	targs = append(targs, shellJoin(argv))
+	var err error
+	if pre := asProjectOwner(name); pre != nil {
+		// in the owner's own systemd scope: it survives a restart of Notturno
+		full := append(append(pre, "env", "XDG_RUNTIME_DIR=/run/user/"+uidOf(p.Owner),
+			"systemd-run", "--user", "--scope", "--quiet", "--collect", "tmux"), targs...)
+		if out, e := exec.Command(full[0], full[1:]...).CombinedOutput(); e != nil && !sessionOpen(name) {
+			full = append(append(pre, "tmux"), targs...) // no user manager: plain tmux
+			if out2, e2 := exec.Command(full[0], full[1:]...).CombinedOutput(); e2 != nil {
+				err = fmt.Errorf("%v %s %s", e2, out, out2)
+			}
+		}
+	} else {
+		_, err = tmux(targs...)
+	}
+	if err != nil && !sessionOpen(name) {
 		return "", fmt.Errorf("tmux: %v", err)
 	}
 	_ = a.S.Do(func(d *data) error {
@@ -141,7 +205,7 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 }
 
 func (a *App) CloseSession(name string) {
-	_, _ = tmux("kill-session", "-t", "="+tmuxName(name))
+	_, _ = tmuxP(name, "kill-session", "-t", "="+tmuxName(name))
 	closeTerminal(name)
 }
 
@@ -218,13 +282,50 @@ func (a *App) OpenTerminal(name string, stop bool) (string, error) {
 	_, _ = rand.Read(b)
 	path := "/" + base64.RawURLEncoding.EncodeToString(b) + "/"
 	host := strings.Split(a.Cfg.Listen, ":")[0]
-	cmd, err := startTTYD("--once", "--writable", "-p", strconv.Itoa(a.Cfg.TermPort), "-i", host,
-		"-b", strings.TrimSuffix(path, "/"), "-t", "fontSize=15", "-t", "titleFixed=notturno · "+name,
-		"tmux", "attach-session", "-t", "="+tmuxName(name))
+	args := []string{"--once", "--writable", "-p", strconv.Itoa(a.Cfg.TermPort), "-i", host,
+		"-b", strings.TrimSuffix(path, "/"), "-t", "fontSize=15", "-t", "titleFixed=notturno · " + name}
+	args = append(append(args, asProjectOwner(name)...), "tmux", "attach-session", "-t", "="+tmuxName(name))
+	cmd, err := startTTYD(args...)
 	if err != nil {
 		return "", err
 	}
 	terminals[name] = &terminal{cmd: cmd, path: path}
+	go func() { _ = cmd.Wait() }()
+	return path, nil
+}
+
+// OpenShell: a terminal in the browser for a person, as their Linux user (claude auth login, git config…).
+func (a *App) OpenShell(person string) (string, error) {
+	if _, err := lookPath("ttyd"); err != nil {
+		return "", fmt.Errorf(a.T("session.missing"), "ttyd")
+	}
+	key := "~" + person
+	sessMu.Lock()
+	defer sessMu.Unlock()
+	if t := terminals[key]; t != nil && t.cmd.ProcessState == nil {
+		return t.path, nil
+	}
+	for other, t := range terminals {
+		if other != key && t.cmd.ProcessState == nil {
+			return "", fmt.Errorf(a.T("session.otherterm"), strings.TrimPrefix(other, "~"))
+		}
+	}
+	b := make([]byte, 18)
+	_, _ = rand.Read(b)
+	path := "/" + base64.RawURLEncoding.EncodeToString(b) + "/"
+	host := strings.Split(a.Cfg.Listen, ":")[0]
+	args := []string{"--once", "--writable", "-p", strconv.Itoa(a.Cfg.TermPort), "-i", host,
+		"-b", strings.TrimSuffix(path, "/"), "-t", "fontSize=15", "-t", "titleFixed=notturno · " + person}
+	if a.multiUser() && person != currentUser() {
+		args = append(args, "sudo", "-n", "-H", "-u", person, "-i")
+	} else {
+		args = append(args, "bash", "-l")
+	}
+	cmd, err := startTTYD(args...)
+	if err != nil {
+		return "", err
+	}
+	terminals[key] = &terminal{cmd: cmd, path: path}
 	go func() { _ = cmd.Wait() }()
 	return path, nil
 }

@@ -1,0 +1,20 @@
+{{template "head" .}}
+<h1>People</h1><p class="mute">Each person is a Linux user of this box, with their own Claude account and projects.</p>
+{{if .Invite}}<div class="card flash"><b>Invite link</b> — send it to the person (valid 7 days, once):
+<div class="row" style="margin-top:8px"><input id="inv" value="{{.Invite}}" readonly style="flex:1"><button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('inv').value);this.textContent='Copied'">Copy</button></div></div>{{end}}
+<div class="grid"><div>
+<div class="card"><table><tr><th>person</th><th>projects</th><th>state</th><th></th></tr>
+{{range .Users}}<tr><td><b>{{.Name}}</b>{{if .Admin}} <span class="chip">admin</span>{{end}}</td><td>{{index $.Counts .Name}}</td>
+<td class="small">{{if .PassHash}}active{{else if .Invite}}invited{{else}}—{{end}}</td>
+<td style="white-space:nowrap"><form method="post" action="/act" class="in"><input type="hidden" name="action" value="new_invite"><input type="hidden" name="user" value="{{.Name}}"><button class="btn mini">new link</button></form>
+{{if ne .Name $.Me.Name}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="toggle_admin"><input type="hidden" name="user" value="{{.Name}}"><button class="btn mini">{{if .Admin}}not admin{{else}}make admin{{end}}</button></form>{{end}}</td></tr>{{end}}</table></div>
+</div><div>
+<div class="card"><h2>Add a person</h2>
+{{if .Multi}}<form method="post" action="/act" class="stack"><input type="hidden" name="action" value="add_user">
+<input name="name" placeholder="name (becomes their Linux user)" required pattern="[a-z][a-z0-9-]+">
+<label class="small"><input type="checkbox" name="admin" value="1"> admin (manages people and the box)</label>
+<button class="btn go">Add and get an invite link</button></form>
+<p class="small mute">Notturno creates the Linux user; the person opens the link, chooses a password, adds their Claude token and their projects.</p>
+{{else}}<p class="problem">⚠ More people need the box install: <code>sudo notturno install</code>.</p>{{end}}</div>
+</div></div>
+{{template "foot" .}}

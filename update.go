@@ -213,7 +213,11 @@ func (a *App) UpdateNow() (string, error) {
 	if !newer(r.Tag, version) {
 		return fmt.Sprintf("Already up to date (%s).", version), nil
 	}
-	if err := Update(r); err != nil {
+	if a.multiUser() { // /usr/local/bin belongs to root: the helper installs it
+		if out, err := a.rootHelper("update"); err != nil {
+			return "", fmt.Errorf("update failed: %s", tail(out, 300))
+		}
+	} else if err := Update(r); err != nil {
 		return "", err
 	}
 	updMu.Lock()

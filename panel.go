@@ -15,7 +15,6 @@ import (
 	"html/template"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -57,6 +56,11 @@ type view struct {
 	HasTg    bool
 	Settings map[string]string
 	Update   bool // a newer release is known
+	Me       *User
+	Users    []*User
+	Counts   map[string]int
+	Invite   string
+	Multi    bool
 }
 
 func (a *App) tmpl() *template.Template {
@@ -78,6 +82,11 @@ func (a *App) tmpl() *template.Template {
 			return s
 		},
 		"chat": func(id int64) string { return strconv.FormatInt(id, 10) },
+		"tokenlink": func(repo, project string) []string {
+			u, how := TokenLink(repo, project)
+			return []string{u, how}
+		},
+		"prefix": strings.HasPrefix,
 	}
 	return template.Must(template.New("").Funcs(funcs).ParseFS(webFS, "web/*.html"))
 }
@@ -135,6 +144,9 @@ func (a *App) warns(v viewProject) []string {
 	if v.ChatID == 0 {
 		out = append(out, a.UI("home.warn.group"))
 	}
+	if v.Repo != "" && v.RepoAccess != "push" {
+		out = append(out, "no push")
+	}
 	if v.Next == nil {
 		out = append(out, a.UI("home.warn.timers"))
 	}
@@ -166,35 +178,22 @@ func (a *App) sign(v string) string {
 	return v + "." + hex.EncodeToString(m.Sum(nil))
 }
 
-func (a *App) authed(r *http.Request) bool {
-	if a.Cfg.Password == "" && a.setting("password_hash", "") == "" {
-		return a.Cfg.Open // tests and NOTTURNO_OPEN=1 only; otherwise the first run asks for a password
-	}
-	c, err := r.Cookie("notturno")
-	if err != nil {
-		return false
-	}
-	i := strings.LastIndex(c.Value, ".")
-	if i < 0 || !hmac.Equal([]byte(a.sign(c.Value[:i])), []byte(c.Value)) {
-		return false
-	}
-	exp, _ := strconv.ParseInt(c.Value[:i], 10, 64)
-	return time.Now().Unix() < exp
-}
-
 // ----------------------------------------------------------------------------- handlers
 
 func (a *App) Handler() http.Handler {
 	t := a.tmpl()
 	mux := http.NewServeMux()
-	render := func(w http.ResponseWriter, name string, v view) {
+	render := func(w http.ResponseWriter, r *http.Request, name string, v view) {
 		bot := a.bot()
-		v.A, v.Lang, v.HasTg = a, "en", bot != nil
+		v.A, v.Lang, v.HasTg, v.Me = a, "en", bot != nil, Me(r)
 		updMu.Lock()
-		v.Update = latestCache != nil && newer(latestCache.Tag, version)
+		v.Update = v.Me.Admin && latestCache != nil && newer(latestCache.Tag, version)
 		updMu.Unlock()
 		if bot != nil {
 			v.BotName = bot.me
+		}
+		if v.Flash == "" {
+			v.Flash = r.URL.Query().Get("msg")
 		}
 		var buf bytes.Buffer // the whole page first: an error never leaves half a page
 		if err := t.ExecuteTemplate(&buf, name, v); err != nil {
@@ -204,106 +203,149 @@ func (a *App) Handler() http.Handler {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = buf.WriteTo(w)
 	}
-	login := func(w http.ResponseWriter) {
-		exp := strconv.FormatInt(time.Now().Add(30*24*time.Hour).Unix(), 10)
-		http.SetCookie(w, &http.Cookie{Name: "notturno", Value: a.sign(exp), Path: "/", HttpOnly: true,
-			SameSite: http.SameSiteLaxMode, MaxAge: 30 * 24 * 3600})
-	}
 	guard := func(h http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			if a.needsSetup() {
 				http.Redirect(w, r, "/setup", http.StatusSeeOther)
 				return
 			}
-			if !a.authed(r) {
+			u := a.whoFromCookie(r)
+			if u == nil {
 				http.Redirect(w, r, "/login", http.StatusSeeOther)
 				return
 			}
-			h(w, r)
+			h(w, withUser(r, u))
 		}
 	}
+	admin := func(h http.HandlerFunc) http.HandlerFunc {
+		return guard(func(w http.ResponseWriter, r *http.Request) {
+			if !Me(r).Admin {
+				http.Error(w, "for admins", http.StatusForbidden)
+				return
+			}
+			h(w, r)
+		})
+	}
+	// the project in the path, if this person may see it
+	project := func(w http.ResponseWriter, r *http.Request) *viewProject {
+		var vp *viewProject
+		a.S.View(func(d *data) {
+			if p := d.Project(r.PathValue("name")); can(Me(r), p) {
+				x := a.viewOf(d, p, true)
+				vp = &x
+			}
+		})
+		if vp == nil {
+			http.NotFound(w, r)
+		}
+		return vp
+	}
+
 	mux.HandleFunc("GET /setup", func(w http.ResponseWriter, r *http.Request) {
 		if !a.needsSetup() {
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 			return
 		}
 		a.SetupCode()
-		render(w, "setup.html", view{Title: "setup", Flash: r.URL.Query().Get("msg")})
+		render(w, r, "setup.html", view{Title: "setup", Log: a.setupAdmin()})
 	})
 	mux.HandleFunc("POST /setup", func(w http.ResponseWriter, r *http.Request) {
-		err := a.FinishSetup(r.FormValue("code"), r.FormValue("password"), r.FormValue("tg_token"),
+		name, err := a.FinishSetup(r.FormValue("code"), r.FormValue("password"), r.FormValue("tg_token"),
 			r.FormValue("claude_token"), r.FormValue("lang"))
 		if err != nil {
 			time.Sleep(time.Second)
 			http.Redirect(w, r, "/setup?msg="+urlq("⚠️ "+err.Error()), http.StatusSeeOther)
 			return
 		}
-		login(w)
+		a.loginCookie(w, name)
 		http.Redirect(w, r, "/?msg="+urlq("☾ Welcome: add your first project."), http.StatusSeeOther)
 	})
-	mux.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) { render(w, "login.html", view{Title: "login"}) })
+	mux.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) { render(w, r, "login.html", view{Title: "login"}) })
 	mux.HandleFunc("POST /login", func(w http.ResponseWriter, r *http.Request) {
-		if a.checkPassword(r.FormValue("password")) {
-			login(w)
+		if name, ok := a.checkLogin(r.FormValue("user"), r.FormValue("password")); ok {
+			a.loginCookie(w, name)
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 			return
 		}
 		time.Sleep(time.Second)
-		render(w, "login.html", view{Title: "login", Flash: a.UI("login.wrong")})
+		render(w, r, "login.html", view{Title: "login", Flash: a.UI("login.wrong")})
 	})
+	mux.HandleFunc("GET /logout", func(w http.ResponseWriter, r *http.Request) {
+		http.SetCookie(w, &http.Cookie{Name: "notturno", Value: "", Path: "/", MaxAge: -1})
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+	})
+	mux.HandleFunc("GET /invite/{token}", func(w http.ResponseWriter, r *http.Request) {
+		u := a.inviteUser(r.PathValue("token"))
+		if u == nil {
+			render(w, r, "login.html", view{Title: "login", Flash: "This invite link is not valid any more: ask for a new one."})
+			return
+		}
+		render(w, r, "invite.html", view{Title: "welcome", Log: u.Name, Invite: r.PathValue("token")})
+	})
+	mux.HandleFunc("POST /invite/{token}", func(w http.ResponseWriter, r *http.Request) {
+		name, err := a.AcceptInvite(r.PathValue("token"), r.FormValue("password"))
+		if err != nil {
+			time.Sleep(time.Second)
+			http.Redirect(w, r, r.URL.Path+"?msg="+urlq("⚠️ "+err.Error()), http.StatusSeeOther)
+			return
+		}
+		a.loginCookie(w, name)
+		http.Redirect(w, r, "/settings?msg="+urlq("☾ Welcome, "+name+": add your Claude token, then your first project."), http.StatusSeeOther)
+	})
+
 	mux.HandleFunc("GET /{$}", guard(func(w http.ResponseWriter, r *http.Request) {
 		var v view
+		me := Me(r)
 		a.S.View(func(d *data) {
 			for _, p := range d.Projects {
-				v.Projects = append(v.Projects, a.viewOf(d, p, true))
+				if can(me, p) {
+					v.Projects = append(v.Projects, a.viewOf(d, p, true))
+				}
 			}
 			v.Groups = append(v.Groups, d.Groups...)
+			for _, u := range d.Users {
+				v.Users = append(v.Users, u)
+			}
 		})
-		v.Title, v.Flash = a.UI("nav.projects"), r.URL.Query().Get("msg")
-		render(w, "home.html", v)
+		v.Title = a.UI("nav.projects")
+		render(w, r, "home.html", v)
 	}))
 	mux.HandleFunc("GET /p/{name}", guard(func(w http.ResponseWriter, r *http.Request) {
-		var v view
-		a.S.View(func(d *data) {
-			if p := d.Project(r.PathValue("name")); p != nil {
-				vp := a.viewOf(d, p, true)
-				v.P = &vp
-			}
-			v.Groups = append(v.Groups, d.Groups...)
-		})
-		if v.P == nil {
-			http.NotFound(w, r)
+		vp := project(w, r)
+		if vp == nil {
 			return
 		}
-		v.Title, v.Flash = v.P.Name, r.URL.Query().Get("msg")
-		render(w, "project.html", v)
+		v := view{P: vp, Title: vp.Name}
+		a.S.View(func(d *data) { v.Groups = append(v.Groups, d.Groups...) })
+		render(w, r, "project.html", v)
 	}))
 	mux.HandleFunc("GET /p/{name}/terminal", guard(func(w http.ResponseWriter, r *http.Request) {
-		var v view
-		a.S.View(func(d *data) {
-			if p := d.Project(r.PathValue("name")); p != nil {
-				vp := a.viewOf(d, p, true)
-				v.P = &vp
-			}
-		})
-		if v.P == nil {
-			http.NotFound(w, r)
+		vp := project(w, r)
+		if vp == nil {
 			return
 		}
-		if v.P.Term != "" {
-			host := a.Cfg.PublicHost
-			if host == "" {
-				host = strings.Split(r.Host, ":")[0]
-			}
-			v.TermURL = fmt.Sprintf("http://%s:%d%s", host, a.Cfg.TermPort, v.P.Term)
+		v := view{P: vp, Title: vp.Name + " · terminal"}
+		if vp.Term != "" {
+			v.TermURL = a.termURL(r, vp.Term)
 		}
-		v.Title, v.Flash = v.P.Name+" · terminal", r.URL.Query().Get("msg")
-		render(w, "terminal.html", v)
+		render(w, r, "terminal.html", v)
+	}))
+	mux.HandleFunc("GET /me/terminal", guard(func(w http.ResponseWriter, r *http.Request) {
+		v := view{Title: "your terminal"}
+		if path := terminalPath("~" + Me(r).Name); path != "" {
+			v.TermURL = a.termURL(r, path)
+		}
+		render(w, r, "shell.html", v)
 	}))
 	mux.HandleFunc("GET /run/{id}", guard(func(w http.ResponseWriter, r *http.Request) {
 		id, _ := strconv.Atoi(r.PathValue("id"))
 		var v view
-		a.S.View(func(d *data) { v.Run = d.Run(id) })
+		a.S.View(func(d *data) {
+			if run := d.Run(id); run != nil && can(Me(r), d.Project(run.Project)) {
+				cp := *run
+				v.Run = &cp
+			}
+		})
 		if v.Run == nil {
 			http.NotFound(w, r)
 			return
@@ -312,19 +354,38 @@ func (a *App) Handler() http.Handler {
 			v.Log = tail(string(b), 20000)
 		}
 		v.Title = fmt.Sprintf("run #%d", id)
-		render(w, "run.html", v)
+		render(w, r, "run.html", v)
 	}))
 	mux.HandleFunc("GET /setup/telegram", guard(func(w http.ResponseWriter, r *http.Request) {
 		var v view
 		a.S.View(func(d *data) { v.Groups = append(v.Groups, d.Groups...) })
 		v.Title = "Telegram"
-		render(w, "telegram.html", v)
+		render(w, r, "telegram.html", v)
 	}))
 	mux.HandleFunc("GET /about", guard(func(w http.ResponseWriter, r *http.Request) {
-		render(w, "about.html", view{Title: a.UI("nav.about"), Log: aboutMD})
+		render(w, r, "about.html", view{Title: a.UI("nav.about"), Log: aboutMD})
+	}))
+	mux.HandleFunc("GET /users", admin(func(w http.ResponseWriter, r *http.Request) {
+		v := view{Title: "People", Multi: a.multiUser()}
+		count := map[string]int{}
+		a.S.View(func(d *data) {
+			for _, p := range d.Projects {
+				count[p.Owner]++
+			}
+			for _, u := range d.Users {
+				cp := *u
+				v.Users = append(v.Users, &cp)
+			}
+		})
+		v.Counts = count
+		if tok := r.URL.Query().Get("invite"); tok != "" {
+			v.Invite = a.baseURL(r) + "/invite/" + tok
+		}
+		render(w, r, "users.html", v)
 	}))
 	mux.HandleFunc("GET /settings", guard(func(w http.ResponseWriter, r *http.Request) {
-		v := view{Title: "Settings", Flash: r.URL.Query().Get("msg")}
+		me := Me(r)
+		v := view{Title: "Settings"}
 		v.Settings = map[string]string{"lang": a.lang(), "version": version, "auto": a.setting("auto_update", "off")}
 		updMu.Lock()
 		if latestCache != nil {
@@ -337,15 +398,36 @@ func (a *App) Handler() http.Handler {
 		if a.setting("tg_token", a.Cfg.TgToken) != "" {
 			v.Settings["tg"] = "set"
 		}
+		a.S.View(func(d *data) {
+			if u := d.User(me.Name); u != nil && u.ClaudeToken != "" {
+				v.Settings["mine"] = "set"
+			}
+		})
 		if a.claudeToken() != "" {
 			v.Settings["claude"] = "set"
 		} else if os.Getenv("CLAUDE_CODE_OAUTH_TOKEN") != "" {
 			v.Settings["claude"] = "env"
 		}
-		render(w, "settings.html", v)
+		render(w, r, "settings.html", v)
 	}))
 	mux.HandleFunc("POST /act", guard(a.act))
 	return mux
+}
+
+func (a *App) baseURL(r *http.Request) string {
+	scheme := "http"
+	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
+		scheme = "https"
+	}
+	return scheme + "://" + r.Host
+}
+
+func (a *App) termURL(r *http.Request, path string) string {
+	host := a.Cfg.PublicHost
+	if host == "" {
+		host = strings.Split(r.Host, ":")[0]
+	}
+	return fmt.Sprintf("http://%s:%d%s", host, a.Cfg.TermPort, path)
 }
 
 var reName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
@@ -358,9 +440,83 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	}
 	msg := ""
 	fail := func(err error) { msg = "⚠️ " + err.Error() }
-	switch r.FormValue("action") {
+	me, action := Me(r), r.FormValue("action")
+	// who may do what: a project's actions to its owner (and admins); the box's to admins
+	projectActions := map[string]bool{"run": true, "pause": true, "resume": true, "new_conversation": true,
+		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true, "link_group": true,
+		"unlink_group": true, "open_terminal": true, "open_session": true, "connect_repo": true, "close_session": true}
+	adminActions := map[string]bool{"update_check": true, "update_now": true, "auto_update": true,
+		"settings_save": true, "add_user": true, "new_invite": true, "toggle_admin": true}
+	if projectActions[action] {
+		allowed := false
+		a.S.View(func(d *data) { allowed = can(me, d.Project(name)) })
+		if !allowed {
+			http.Error(w, "not your project", http.StatusForbidden)
+			return
+		}
+	}
+	if adminActions[action] && !me.Admin {
+		http.Error(w, "for admins", http.StatusForbidden)
+		return
+	}
+	switch action {
+	case "add_user":
+		back = "/users"
+		if tok, err := a.AddUser(r.FormValue("name"), r.FormValue("admin") == "1"); err != nil {
+			fail(err)
+		} else {
+			back = "/users?invite=" + tok
+			msg = r.FormValue("name") + " is in: send them the invite link."
+		}
+	case "new_invite":
+		back = "/users"
+		if tok, err := a.NewInvite(r.FormValue("user")); err != nil {
+			fail(err)
+		} else {
+			back = "/users?invite=" + tok
+		}
+	case "toggle_admin":
+		back = "/users"
+		_ = a.S.Do(func(d *data) error {
+			if u := d.User(r.FormValue("user")); u != nil && u.Name != me.Name {
+				u.Admin = !u.Admin
+			}
+			return nil
+		})
+	case "my_settings":
+		back, msg = "/settings", "Saved."
+		tok, pw := strings.TrimSpace(r.FormValue("claude_token")), r.FormValue("password")
+		if pw != "" && len(pw) < 8 {
+			fail(fmt.Errorf("the password needs at least 8 characters"))
+			break
+		}
+		_ = a.S.Do(func(d *data) error {
+			u := d.User(me.Name)
+			if u == nil { // the box's single password: no account to keep these in
+				return nil
+			}
+			if tok != "" {
+				u.ClaudeToken = tok
+			}
+			if r.FormValue("clear_claude") == "1" {
+				u.ClaudeToken = ""
+			}
+			if pw != "" {
+				u.PassHash = newHash(pw)
+			}
+			return nil
+		})
+	case "open_shell":
+		back = "/me/terminal"
+		if _, err := a.OpenShell(me.Name); err != nil {
+			fail(err)
+		}
 	case "add_project":
-		if err := a.AddProject(r.FormValue("name"), r.FormValue("path"), r.FormValue("repo"), r.FormValue("owner")); err != nil {
+		owner := me.Name
+		if me.Admin && r.FormValue("owner") != "" {
+			owner = r.FormValue("owner")
+		}
+		if err := a.AddProject(r.FormValue("name"), r.FormValue("path"), r.FormValue("repo"), owner, r.FormValue("token")); err != nil {
 			fail(err)
 			back = "/"
 		} else {
@@ -475,6 +631,14 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		} else {
 			msg = fmt.Sprintf(a.UI("session.ready"), name, a.Cfg.IdleClose)
 		}
+	case "connect_repo":
+		if st, err := a.ConnectRepo(name, r.FormValue("repo"), r.FormValue("token")); err != nil {
+			fail(err)
+		} else if st == "push" {
+			msg = "Repository connected: the agent can push."
+		} else {
+			msg = "Connected, but " + st
+		}
 	case "update_check":
 		back = "/settings"
 		if r, err := Latest(true); err != nil {
@@ -525,29 +689,23 @@ func urlq(s string) string {
 }
 
 // AddProject: a project from a folder on this box, or cloned from its repository.
-func (a *App) AddProject(name, path, repo, owner string) error {
+func (a *App) AddProject(name, path, repo, owner string, token ...string) error {
 	name = strings.TrimSpace(name)
 	if !reName.MatchString(name) {
 		return errors.New(a.UI("msg.badname"))
 	}
+	if owner == "" {
+		owner = currentUser()
+	}
 	if path == "" {
-		home, _ := os.UserHomeDir()
-		path = filepath.Join(home, "projects", name)
+		path = filepath.Join(homeOf(owner), "projects", name)
 	}
 	path = filepath.Clean(path)
-	if _, err := os.Stat(path); os.IsNotExist(err) {
-		if repo == "" {
-			return fmt.Errorf(a.UI("msg.nopath"), path)
-		}
-		out, err := exec.Command("git", "clone", "--", repo, path).CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("git clone: %s", tail(string(out), 300))
-		}
+	repo = strings.TrimSpace(repo)
+	if !a.existsAs(owner, path) && repo == "" {
+		return fmt.Errorf(a.UI("msg.nopath"), path)
 	}
-	if owner == "" {
-		owner = os.Getenv("USER")
-	}
-	return a.S.Do(func(d *data) error {
+	err := a.S.Do(func(d *data) error {
 		if d.Project(name) != nil {
 			return fmt.Errorf(a.UI("msg.exists"), name)
 		}
@@ -556,6 +714,31 @@ func (a *App) AddProject(name, path, repo, owner string) error {
 		d.Note(name, a.UI("msg.added"))
 		return nil
 	})
+	a.refreshOwners()
+	if err != nil || repo == "" {
+		return err
+	}
+	tok := ""
+	if len(token) > 0 {
+		tok = token[0]
+	}
+	if a.existsAs(owner, path) && tok == "" {
+		return nil // already here: the token can come later
+	}
+	if _, err := a.ConnectRepo(name, repo, tok); err != nil { // clones it
+		_ = a.S.Do(func(d *data) error { // nothing half-made stays behind
+			out := d.Projects[:0]
+			for _, p := range d.Projects {
+				if p.Name != name {
+					out = append(out, p)
+				}
+			}
+			d.Projects = out
+			return nil
+		})
+		return err
+	}
+	return nil
 }
 
 // ----------------------------------------------------------------------------- markdown (just enough)

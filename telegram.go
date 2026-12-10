@@ -105,9 +105,12 @@ func (t *Telegram) Send(chat int64, text string, replyTo int) (int, error) {
 	return m.MessageID, err
 }
 
-func (t *Telegram) SendFile(chat int64, path string, replyTo int) error {
+func (t *Telegram) SendFile(chat int64, name string, data []byte, replyTo int) error {
+	if len(data) > 50<<20 {
+		return fmt.Errorf("too big for Telegram (50 MB)")
+	}
 	method, field := "sendDocument", "document"
-	switch strings.ToLower(filepath.Ext(path)) {
+	switch strings.ToLower(filepath.Ext(name)) {
 	case ".png", ".jpg", ".jpeg", ".webp":
 		method, field = "sendPhoto", "photo"
 	case ".mp4", ".webm":
@@ -115,20 +118,15 @@ func (t *Telegram) SendFile(chat int64, path string, replyTo int) error {
 	case ".gif":
 		method, field = "sendAnimation", "animation"
 	}
-	f, err := os.Open(path)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
 	var body bytes.Buffer
 	w := multipart.NewWriter(&body)
 	_ = w.WriteField("chat_id", fmt.Sprint(chat))
 	if replyTo != 0 {
 		_ = w.WriteField("reply_to_message_id", fmt.Sprint(replyTo))
 	}
-	_ = w.WriteField("caption", filepath.Base(path))
-	fw, _ := w.CreateFormFile(field, filepath.Base(path))
-	if _, err := io.Copy(fw, f); err != nil {
+	_ = w.WriteField("caption", name)
+	fw, _ := w.CreateFormFile(field, name)
+	if _, err := fw.Write(data); err != nil {
 		return err
 	}
 	_ = w.Close()
@@ -381,8 +379,18 @@ func (a *App) Deliver() {
 			fmt.Fprintf(os.Stderr, "[telegram] send: %v\n", err)
 			continue
 		}
+		owner := ""
+		a.S.View(func(d *data) {
+			if p := d.Project(m.Project); p != nil {
+				owner = p.Owner
+			}
+		})
 		for _, f := range m.Files {
-			if err := tg.SendFile(m.ChatID, f, id); err != nil {
+			b, err := a.readAs(owner, f) // the owner's file: read as them
+			if err == nil {
+				err = tg.SendFile(m.ChatID, filepath.Base(f), b, id)
+			}
+			if err != nil {
 				_, _ = tg.Send(m.ChatID, fmt.Sprintf("⚠️ %s: %v", filepath.Base(f), err), id)
 			}
 		}

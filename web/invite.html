@@ -1,0 +1,7 @@
+{{template "head" .}}
+<div class="card" style="max-width:460px;margin:50px auto"><h1>☾ Welcome, {{.Log}}</h1>
+<p class="mute">Choose a password for Notturno. Your user name is <b>{{.Log}}</b>.</p>
+<form method="post" action="/invite/{{.Invite}}" class="stack">
+<input type="password" name="password" required minlength="8" placeholder="password (8+ characters)" autocomplete="new-password" autofocus>
+<button class="btn go">Start</button></form></div>
+{{template "foot" .}}

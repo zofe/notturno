@@ -67,6 +67,19 @@
 {{else}}<p class="small mute">{{t "tg.waiting"}}</p>{{end}}</div>{{end}}{{end}}
 </div>
 
+<div class="card small" id="repo"><h2>Repository</h2>
+{{if $p.Repo}}<p><code>{{$p.Repo}}</code></p>
+{{if eq $p.RepoAccess "push"}}<p>✅ the agent can push · checked {{when $p.RepoChecked}}</p>
+{{else if $p.RepoToken}}<p class="problem">⚠ {{$p.RepoAccess}}</p>
+{{else}}<p class="problem">⚠ No token: the agent cannot push.</p>{{end}}{{end}}
+<details id="repoform"{{if not $p.Repo}} open{{end}}><summary class="btn mini">{{if $p.RepoToken}}Replace token{{else}}Connect a repository{{end}}</summary>
+<form method="post" action="/act" class="stack" style="margin-top:8px"><input type="hidden" name="action" value="connect_repo"><input type="hidden" name="project" value="{{$p.Name}}">
+<input name="repo" value="{{$p.Repo}}" placeholder="https://github.com/you/app">
+<input type="password" name="token" placeholder="access token for this repository only" autocomplete="off">
+{{if $p.Repo}}{{$l := tokenlink $p.Repo $p.Name}}<p class="mute">{{index $l 1}}{{if index $l 0}} · <a href="{{index $l 0}}" target="_blank" rel="noopener">create it →</a>{{end}}</p>{{end}}
+<button class="btn go">Connect and test push</button></form></details>
+<p class="mute" style="margin-top:8px">The token stays on this box and reaches only this project's runs (git, gh, glab).</p></div>
+
 <div class="card small"><h2>{{t "p.files"}}</h2><p>{{t "p.goals"}}: <code>{{$p.GoalsFile}}</code></p>
 <form method="post" action="/act" class="in"><input type="hidden" name="action" value="new_conversation"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn mini">{{t "p.newconvbtn"}}</button></form></div>
 </div></div>

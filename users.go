@@ -1,0 +1,213 @@
+package main
+
+// People. Each one is a Linux user (created from the panel by an admin, see admin.go) with a login to the
+// panel, their own Claude token for the runs and their own projects. Admins also see everyone's projects and
+// manage the box (Telegram bot, updates, people).
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"encoding/hex"
+	"fmt"
+	"net/http"
+	"regexp"
+	"strings"
+	"time"
+)
+
+type User struct {
+	Name        string    `json:"name"` // the Linux user
+	Admin       bool      `json:"admin,omitempty"`
+	PassHash    string    `json:"pass_hash,omitempty"`
+	ClaudeToken string    `json:"claude_token,omitempty"` // for this person's runs
+	Invite      string    `json:"invite,omitempty"`       // one-time link to choose the password
+	InviteExp   time.Time `json:"invite_exp,omitempty"`
+	Created     time.Time `json:"created"`
+}
+
+var reUser = regexp.MustCompile(`^[a-z][a-z0-9-]{1,30}$`)
+
+func (d *data) User(name string) *User {
+	for _, u := range d.Users {
+		if u.Name == name {
+			return u
+		}
+	}
+	return nil
+}
+
+func randToken(n int) string {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+func newHash(pw string) string {
+	salt := make([]byte, 12)
+	_, _ = rand.Read(salt)
+	return hashPassword(pw, hex.EncodeToString(salt))
+}
+
+// ----------------------------------------------------------------------------- who is asking
+
+type ctxKey struct{}
+
+// Me: who is using the panel (set by the guard).
+func Me(r *http.Request) *User {
+	if u, ok := r.Context().Value(ctxKey{}).(*User); ok {
+		return u
+	}
+	return &User{}
+}
+
+// whoFromCookie: the user a signed cookie names, if still valid.
+func (a *App) whoFromCookie(r *http.Request) *User {
+	if a.Cfg.Open {
+		return &User{Name: currentUser(), Admin: true}
+	}
+	c, err := r.Cookie("notturno")
+	if err != nil {
+		return nil
+	}
+	i := strings.LastIndex(c.Value, ".")
+	if i < 0 || a.sign(c.Value[:i]) != c.Value {
+		return nil
+	}
+	name, exp, _ := strings.Cut(c.Value[:i], "|")
+	var e int64
+	fmt.Sscan(exp, &e)
+	if time.Now().Unix() > e {
+		return nil
+	}
+	if name == "" && a.Cfg.Password != "" { // the single password of a one-person box
+		return &User{Name: currentUser(), Admin: true}
+	}
+	var u *User
+	a.S.View(func(d *data) {
+		if x := d.User(name); x != nil && x.PassHash != "" {
+			cp := *x
+			u = &cp
+		}
+	})
+	return u
+}
+
+func (a *App) loginCookie(w http.ResponseWriter, name string) {
+	exp := fmt.Sprint(time.Now().Add(30 * 24 * time.Hour).Unix())
+	http.SetCookie(w, &http.Cookie{Name: "notturno", Value: a.sign(name + "|" + exp), Path: "/", HttpOnly: true,
+		SameSite: http.SameSiteLaxMode, MaxAge: 30 * 24 * 3600})
+}
+
+func withUser(r *http.Request, u *User) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), ctxKey{}, u))
+}
+
+// checkLogin: name + password (or the box's single password, name empty).
+func (a *App) checkLogin(name, pw string) (string, bool) {
+	name = strings.TrimSpace(strings.ToLower(name))
+	if a.Cfg.Password != "" && (name == "" || name == currentUser()) && a.checkPassword(pw) {
+		return "", true
+	}
+	ok := false
+	a.S.View(func(d *data) {
+		if u := d.User(name); u != nil && u.PassHash != "" {
+			salt, _, _ := strings.Cut(u.PassHash, ":")
+			ok = hashPassword(pw, salt) == u.PassHash
+		}
+	})
+	return name, ok
+}
+
+// can: may u act on project p? Its owner, or an admin.
+func can(u *User, p *Project) bool { return u != nil && p != nil && (u.Admin || p.Owner == u.Name) }
+
+// ----------------------------------------------------------------------------- people
+
+// AddUser (admin): the Linux user is created by the root helper; here the person gets an invite.
+func (a *App) AddUser(name string, admin bool) (string, error) {
+	name = strings.TrimSpace(strings.ToLower(name))
+	if !reUser.MatchString(name) {
+		return "", fmt.Errorf("a name: lowercase letters, digits, dashes (it becomes a Linux user)")
+	}
+	var exists bool
+	a.S.View(func(d *data) { exists = d.User(name) != nil })
+	if exists {
+		return "", fmt.Errorf("%s is already here", name)
+	}
+	if !a.multiUser() {
+		return "", fmt.Errorf("more people need the multi-user install: sudo notturno install")
+	}
+	if out, err := a.rootHelper("user-add", name); err != nil {
+		return "", fmt.Errorf("could not create the Linux user: %s", tail(out, 300))
+	}
+	invite := randToken(18)
+	err := a.S.Do(func(d *data) error {
+		d.Users = append(d.Users, &User{Name: name, Admin: admin, Invite: invite,
+			InviteExp: time.Now().Add(7 * 24 * time.Hour), Created: time.Now()})
+		return nil
+	})
+	return invite, err
+}
+
+// NewInvite: a fresh link for someone who lost theirs (or forgot the password).
+func (a *App) NewInvite(name string) (string, error) {
+	invite := randToken(18)
+	err := a.S.Do(func(d *data) error {
+		u := d.User(name)
+		if u == nil {
+			return fmt.Errorf("no such person")
+		}
+		u.Invite, u.InviteExp = invite, time.Now().Add(7*24*time.Hour)
+		return nil
+	})
+	return invite, err
+}
+
+// AcceptInvite: the person chooses a password; the link is used up.
+func (a *App) AcceptInvite(token, password string) (string, error) {
+	if len(password) < 8 {
+		return "", fmt.Errorf("the password needs at least 8 characters")
+	}
+	name := ""
+	err := a.S.Do(func(d *data) error {
+		for _, u := range d.Users {
+			if token != "" && u.Invite == token {
+				if time.Now().After(u.InviteExp) {
+					return fmt.Errorf("this link has expired: ask for a new one")
+				}
+				u.PassHash, u.Invite, name = newHash(password), "", u.Name
+				return nil
+			}
+		}
+		return fmt.Errorf("this link is not valid (already used?)")
+	})
+	return name, err
+}
+
+func (a *App) inviteUser(token string) *User {
+	var u *User
+	a.S.View(func(d *data) {
+		for _, x := range d.Users {
+			if token != "" && x.Invite == token && time.Now().Before(x.InviteExp) {
+				cp := *x
+				u = &cp
+			}
+		}
+	})
+	return u
+}
+
+// claudeTokenOf: the token for an owner's runs: theirs, else the box's (Settings), else the environment.
+func (a *App) claudeTokenOf(owner string) string {
+	tok := ""
+	a.S.View(func(d *data) {
+		if u := d.User(owner); u != nil {
+			tok = u.ClaudeToken
+		}
+	})
+	if tok == "" {
+		tok = a.claudeToken()
+	}
+	return tok
+}

@@ -24,11 +24,11 @@
 <div class="card"><h2>{{t "add.title"}}</h2>
 <form method="post" action="/act" class="stack"><input type="hidden" name="action" value="add_project">
 <input name="name" placeholder="{{t "add.name"}}" required pattern="[a-z0-9][a-z0-9-]*">
-<input name="repo" placeholder="{{t "add.repo"}}"><input name="path" placeholder="{{t "add.path"}}">
-<input name="owner" placeholder="{{t "add.owner"}}"><button class="btn go">{{t "add.go"}}</button></form>
+<input name="repo" placeholder="{{t "add.repo"}} (https://github.com/you/app)"><input type="password" name="token" placeholder="access token for that repository" autocomplete="off"><input name="path" placeholder="{{t "add.path"}}">
+{{if .Me.Admin}}{{if gt (len .Users) 1}}<select name="owner">{{range .Users}}<option{{if eq .Name $.Me.Name}} selected{{end}}>{{.Name}}</option>{{end}}</select>{{end}}{{end}}<button class="btn go">{{t "add.go"}}</button></form>
 <p class="small mute">{{t "add.help"}}</p></div>
 
 <div class="card small"><h2>{{t "home.bot"}}</h2>
-{{if .HasTg}}<p>✅ {{if .BotName}}@{{.BotName}}{{else}}{{t "tgs.botok"}}{{end}}</p>{{else}}<p class="problem">⚠ {{t "tg.nobot"}} <a href="/setup/telegram">{{t "tg.setup"}}</a></p>{{end}}</div>
+{{if .HasTg}}<p>✅ {{if .BotName}}@{{.BotName}}{{else}}{{t "tgs.botok"}}{{end}} · <a href="/setup/telegram">groups</a></p>{{else}}<p class="problem">⚠ {{t "tg.nobot"}} {{if .Me.Admin}}<a href="/settings">Settings</a>{{end}}</p>{{end}}</div>
 </div></div>
 {{template "foot" .}}

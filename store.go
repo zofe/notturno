@@ -17,6 +17,9 @@ type Project struct {
 	Name         string    `json:"name"`
 	Path         string    `json:"path"`
 	Repo         string    `json:"repo,omitempty"`
+	RepoToken    string    `json:"repo_token,omitempty"`  // limited to this repository (see repo.go)
+	RepoAccess   string    `json:"repo_access,omitempty"` // push | read | read only: why
+	RepoChecked  time.Time `json:"repo_checked,omitempty"`
 	Owner        string    `json:"owner"`
 	GoalsFile    string    `json:"goals_file"`
 	Model        string    `json:"model,omitempty"`
@@ -94,6 +97,7 @@ type data struct {
 	Runs     []*Run            `json:"runs"`
 	Outbox   []*Message        `json:"outbox"`
 	Groups   []*Group          `json:"groups"`
+	Users    []*User           `json:"users,omitempty"`
 	TgOffset int               `json:"tg_offset"`
 	Settings map[string]string `json:"settings,omitempty"`
 	Seq      int               `json:"seq"`

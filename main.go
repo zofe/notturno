@@ -36,6 +36,7 @@ func configFromEnv() Config {
 	str("NOTTURNO_LANG", &c.Lang)
 	str("NOTTURNO_PUBLIC_HOST", &c.PublicHost)
 	c.Open = os.Getenv("NOTTURNO_OPEN") == "1"
+	c.MultiUser = os.Getenv("NOTTURNO_MULTIUSER") == "1"
 	if v, err := strconv.Atoi(os.Getenv("NOTTURNO_TERM_PORT")); err == nil {
 		c.TermPort = v
 	}
@@ -72,8 +73,17 @@ func main() {
 				}()))
 			}
 		})
+	case "admin":
+		if err := adminCmd(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
 	case "install":
-		if err := install(); err != nil {
+		inst := install // one user, no sudo
+		if os.Geteuid() == 0 {
+			inst = installSystem // sudo notturno install: the box, for several people
+		}
+		if err := inst(); err != nil {
 			fmt.Fprintln(os.Stderr, red("✗ "+err.Error()))
 			os.Exit(1)
 		}
@@ -106,7 +116,7 @@ func main() {
 	case "version":
 		fmt.Println("notturno", version)
 	default:
-		fmt.Println("notturno", version, "— the night shift for your coding agents\n\n  notturno install  guided setup: questions, then the service starts\n  notturno serve    start the control plane (panel, scheduler, Telegram)\n  notturno update   install the latest release (notturno rollback goes back)\n  notturno status   one line per project\n  notturno version")
+		fmt.Println("notturno", version, "— the night shift for your coding agents\n\n  sudo notturno install   set up the box (service, people, sudo rule) · without sudo: just you\n  notturno serve    start the control plane (panel, scheduler, Telegram)\n  notturno update   install the latest release (notturno rollback goes back)\n  notturno status   one line per project\n  notturno version")
 	}
 }
 

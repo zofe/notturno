@@ -145,13 +145,12 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	argv := runCommand(p, prompt, resume, newID)
 	ctx, cancel := context.WithTimeout(context.Background(), a.Cfg.RunTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
-	cmd.Dir = p.Path
-	cmd.Env = append(os.Environ(), "NOTTURNO_PROJECT="+p.Name, fmt.Sprintf("NOTTURNO_RUN=%d", runID))
-	if tok := a.claudeToken(); tok != "" { // set in the panel: wins over the environment
-		cmd.Env = append(cmd.Env, "CLAUDE_CODE_OAUTH_TOKEN="+tok)
+	env := append([]string{"NOTTURNO_PROJECT=" + p.Name, fmt.Sprintf("NOTTURNO_RUN=%d", runID)}, repoEnv(p)...)
+	if tok := a.claudeTokenOf(p.Owner); tok != "" { // the owner's (Settings), else the box's
+		env = append(env, "CLAUDE_CODE_OAUTH_TOKEN="+tok)
 	}
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true} // stop takes its children too
+	cmd := a.commandAs(ctx, p.Owner, p.Path, env, argv...) // as the project's owner
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}  // stop takes its children too
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
 	cmd.WaitDelay = 20 * time.Second
 	var out, errb strings.Builder
@@ -249,7 +248,7 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 					text = "❓ " + text
 				}
 				d.Send(pp.ChatID, pp.Name, runID, fmt.Sprintf("%s\n\n— %s · run #%d", text, pp.Name, runID),
-					citedMedia(p.Path, report)...)
+					a.citedMedia(p, report)...)
 			}
 		}
 		if pp != nil && r.Status != "limited" {
@@ -286,17 +285,18 @@ func isQuestion(s string) bool {
 }
 
 // Images and videos the report names, that exist in the project: they go with the message (at most 5).
-func citedMedia(root, report string) []string {
+func (a *App) citedMedia(p *Project, report string) []string {
+	root, owner := p.Path, p.Owner
 	var out []string
 	seen := map[string]bool{}
 	for _, m := range reMedia.FindAllString(report, -1) {
-		p := filepath.Clean(filepath.Join(root, m))
-		if seen[p] || !strings.HasPrefix(p, filepath.Clean(root)+string(os.PathSeparator)) {
+		f := filepath.Clean(filepath.Join(root, m))
+		if seen[f] || !strings.HasPrefix(f, filepath.Clean(root)+string(os.PathSeparator)) {
 			continue
 		}
-		if st, err := os.Stat(p); err == nil && !st.IsDir() && st.Size() < 50<<20 {
-			seen[p] = true
-			out = append(out, p)
+		if a.existsAs(owner, f) {
+			seen[f] = true
+			out = append(out, f)
 		}
 		if len(out) == 5 {
 			break

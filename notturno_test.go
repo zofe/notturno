@@ -496,7 +496,7 @@ func TestSessionPausesTheProjectAndResumesTheConversation(t *testing.T) {
 func TestPanelPages(t *testing.T) {
 	e := newEnv(t)
 	e.runOnce("first")
-	e.a.Cfg.Password = "pw"
+	e.a.Cfg.Password, e.a.Cfg.Open = "pw", false
 	h := e.a.Handler()
 	get := func(path, cookie string) (int, string) {
 		req := httptest.NewRequest("GET", path, nil)

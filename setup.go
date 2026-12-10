@@ -13,13 +13,39 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 func (a *App) setupCodePath() string { return filepath.Join(a.Cfg.Data, "setup-code") }
 
-// needsSetup: no password in the environment nor in the settings.
+// needsSetup: nobody can log in yet (no password in the environment, no person with a password).
 func (a *App) needsSetup() bool {
-	return a.Cfg.Password == "" && a.setting("password_hash", "") == "" && !a.Cfg.Open
+	if a.Cfg.Password != "" || a.Cfg.Open {
+		return false
+	}
+	ready := false
+	a.S.View(func(d *data) {
+		for _, u := range d.Users {
+			ready = ready || u.PassHash != ""
+		}
+	})
+	return !ready
+}
+
+// setupAdmin: who the first run is for (the admin `sudo notturno install` added, or this account).
+func (a *App) setupAdmin() string {
+	name := ""
+	a.S.View(func(d *data) {
+		for _, u := range d.Users {
+			if u.Admin && name == "" {
+				name = u.Name
+			}
+		}
+	})
+	if name == "" {
+		name = currentUser()
+	}
+	return name
 }
 
 // SetupCode: the one-time code for the first run (created when needed).
@@ -45,40 +71,38 @@ func hashPassword(pw, salt string) string {
 }
 
 func (a *App) checkPassword(pw string) bool {
-	if a.Cfg.Password != "" && hmac.Equal([]byte(pw), []byte(a.Cfg.Password)) {
-		return true
-	}
-	stored := a.setting("password_hash", "")
-	salt, _, ok := strings.Cut(stored, ":")
-	return ok && hmac.Equal([]byte(hashPassword(pw, salt)), []byte(stored))
+	return a.Cfg.Password != "" && hmac.Equal([]byte(pw), []byte(a.Cfg.Password))
 }
 
-// FinishSetup: the code must match; then the password (and what else was given) is saved.
-func (a *App) FinishSetup(code, password, tgToken, claudeToken, lang string) error {
+// FinishSetup: the code must match; then the first admin gets a password (and what else was given).
+func (a *App) FinishSetup(code, password, tgToken, claudeToken, lang string) (string, error) {
 	if !a.needsSetup() {
-		return fmt.Errorf("already set up")
+		return "", fmt.Errorf("already set up")
 	}
 	if !hmac.Equal([]byte(strings.ToUpper(strings.TrimSpace(code))), []byte(a.SetupCode())) {
-		return fmt.Errorf("wrong setup code: it is printed by `notturno install` and in ~/.notturno/setup-code")
+		return "", fmt.Errorf("wrong setup code: it is printed by `notturno install` (and kept in the data folder, setup-code)")
 	}
 	if len(password) < 8 {
-		return fmt.Errorf("the password needs at least 8 characters")
+		return "", fmt.Errorf("the password needs at least 8 characters")
 	}
-	if err := a.SaveSettings(tgToken, claudeToken, lang, false); err != nil {
-		return err
+	if err := a.SaveSettings(tgToken, "", lang, false); err != nil {
+		return "", err
 	}
-	salt := make([]byte, 12)
-	_, _ = rand.Read(salt)
+	name := a.setupAdmin()
 	err := a.S.Do(func(d *data) error {
-		if d.Settings == nil {
-			d.Settings = map[string]string{}
+		u := d.User(name)
+		if u == nil {
+			u = &User{Name: name, Admin: true, Created: time.Now()}
+			d.Users = append(d.Users, u)
 		}
-		d.Settings["password_hash"] = hashPassword(password, hex.EncodeToString(salt))
+		u.PassHash = newHash(password)
+		if strings.TrimSpace(claudeToken) != "" {
+			u.ClaudeToken = strings.TrimSpace(claudeToken)
+		}
 		return nil
 	})
-	a.loadSettings()
 	if err == nil {
 		_ = os.Remove(a.setupCodePath())
 	}
-	return err
+	return name, err
 }

@@ -8,7 +8,6 @@ package main
 
 import (
 	"encoding/json"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -25,9 +24,9 @@ type permsInfo struct {
 	Files       []string
 }
 
-func projectMemory(p *Project) memoryInfo {
+func (a *App) projectMemory(p *Project) memoryInfo {
 	m := memoryInfo{Conversation: p.Conversation}
-	if b, err := os.ReadFile(filepath.Join(p.Path, p.GoalsFile)); err == nil {
+	if b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile)); err == nil {
 		m.HasGoals = true
 		for _, l := range strings.Split(string(b), "\n") {
 			if g := reGoal.FindStringSubmatch(l); g != nil {
@@ -38,15 +37,14 @@ func projectMemory(p *Project) memoryInfo {
 			}
 		}
 	}
-	_, err := os.Stat(filepath.Join(p.Path, "CLAUDE.md"))
-	m.HasRules = err == nil
+	m.HasRules = a.existsAs(p.Owner, filepath.Join(p.Path, "CLAUDE.md"))
 	return m
 }
 
-func projectPerms(p *Project) permsInfo {
+func (a *App) projectPerms(p *Project) permsInfo {
 	var out permsInfo
 	for _, f := range []string{".claude/settings.json", ".claude/settings.local.json"} {
-		b, err := os.ReadFile(filepath.Join(p.Path, f))
+		b, err := a.readAs(p.Owner, filepath.Join(p.Path, f))
 		if err != nil {
 			continue
 		}
@@ -67,7 +65,7 @@ func projectPerms(p *Project) permsInfo {
 
 // One short line under each box of the diagram (the details are in the files themselves).
 func (a *App) memoryLine(p *Project) (string, bool) {
-	m := projectMemory(p)
+	m := a.projectMemory(p)
 	if !m.HasGoals {
 		return a.UI("mem.nogoals"), true
 	}
@@ -75,7 +73,7 @@ func (a *App) memoryLine(p *Project) (string, bool) {
 }
 
 func (a *App) permsLine(p *Project) (string, bool) {
-	pi := projectPerms(p)
+	pi := a.projectPerms(p)
 	if pi.Allow == 0 && pi.Deny == 0 {
 		return a.UI("perm.none"), true
 	}

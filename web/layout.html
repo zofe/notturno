@@ -55,7 +55,7 @@ details>summary{list-style:none;display:inline-block}details>summary::-webkit-de
 .dg .lg{fill:#fff;stroke:#bdb8ab;stroke-width:1.3}.dg .lg.ours{stroke:var(--or);stroke-width:1.8}
 iframe.term{width:100%;height:calc(100vh - 190px);border:0;border-radius:10px;background:#000}
 </style>
-<header><b>☾ notturno</b><a href="/">{{t "nav.projects"}}</a><a href="/setup/telegram">Telegram</a><a href="/about">{{t "nav.about"}}</a><a href="/settings">Settings</a><span class="sp"></span>{{if .Update}}<a href="/settings" class="small" style="color:#ffd2b0">⬆ update available</a>{{end}}<span class="small">{{if .BotName}}@{{.BotName}}{{else if not .HasTg}}{{t "nav.notg"}}{{end}}</span></header>
+<header><b>☾ notturno</b><a href="/">{{t "nav.projects"}}</a><a href="/setup/telegram">Telegram</a>{{if .Me}}{{if .Me.Admin}}<a href="/users">People</a>{{end}}{{end}}<a href="/settings">Settings</a><a href="/about">{{t "nav.about"}}</a><span class="sp"></span>{{if .Update}}<a href="/settings" class="small" style="color:#ffd2b0">⬆ update available</a>{{end}}{{if .Me}}{{if .Me.Name}}<span class="small">{{.Me.Name}} · <a href="/logout">log out</a></span>{{end}}{{end}}</header>
 <main>{{if .Flash}}<div class="card flash">{{.Flash}}</div>{{end}}{{end}}
 
 {{define "foot"}}</main>
