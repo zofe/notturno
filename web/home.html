@@ -1,6 +1,21 @@
 {{template "head" .}}
 <div id="home" data-live>
 <div class="bento">
+<section class="tile wide hero">
+<div class="herotext">
+{{if .Projects}}<h1>{{index .Box "headline"}}</h1>
+<p class="mute" style="margin:0;max-width:440px;line-height:1.6">{{index .Box "sub"}}</p>
+{{else}}<h1>Welcome to notturno</h1>
+<p class="mute" style="margin:0;max-width:440px;line-height:1.6">Projects keep moving while you are away: each one wakes up on its schedule, works on its goals with Claude Code, and reports to its Telegram group.</p>
+<ol class="steps">
+<li class="{{if eq (index .Box "claude") "yes"}}ok{{end}}">{{if eq (index .Box "claude") "yes"}}Claude is connected{{else}}<a href="/account">Connect Claude</a> <span class="mute">in My account</span>{{end}}</li>
+<li class="{{if .HasTg}}ok{{end}}">{{if .HasTg}}Telegram bot ready{{if .BotName}} <span class="mute">@{{.BotName}}</span>{{end}}{{else if .Me.Admin}}<a href="/admin/telegram">Set up the Telegram bot</a>{{else}}Telegram bot <span class="mute">(ask an admin)</span>{{end}}</li>
+<li><a href="#add" onclick="document.getElementById('add').open=true">Add your first project</a> <span class="mute">a repository or a folder</span></li>
+</ol>{{end}}
+<a class="small mute" href="/about" style="margin-top:auto">How it works, from Anthropic’s article</a>
+</div>
+<div class="herodg">{{diagramAll .Projects}}</div>
+</section>
 {{with .Big}}<section class="tile big">
 <span>{{template "badge" .State}}{{if .Working}} <span class="mute small">{{ago .Working.Started}}</span>{{end}}</span>
 <h1><a href="/p/{{.Name}}" style="text-decoration:none">{{.Name}}</a></h1>
@@ -22,17 +37,7 @@
 <span class="small" style="color:var(--dim);margin-top:auto">{{if .Next}}{{t "p.nextat"}} {{when .Next}}{{else}}{{t "home.warn.timers"}}{{end}}{{if .Queue}} · {{tf "dg.waiting" (len .Queue)}}{{end}}</span>
 </a>{{end}}
 
-{{if not .Projects}}<section class="tile big">
-<h1>Welcome to notturno</h1>
-<p class="mute" style="margin:0;max-width:560px;line-height:1.6">Projects keep moving while you are away: each one wakes up on its schedule, works on its goals with Claude Code, and reports to its Telegram group. Three steps to the first one:</p>
-<ol style="margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:10px;line-height:1.5">
-<li>{{if eq (index .Box "claude") "yes"}}<b>Claude is connected</b> <span style="color:var(--yours)">✓</span>{{else}}<a href="/account"><b>Connect Claude</b></a> <span class="mute">in My account: sign in once, Notturno keeps the token.</span>{{end}}</li>
-<li>{{if .HasTg}}<b>The Telegram bot is ready</b> <span style="color:var(--yours)">✓</span>{{if .BotName}} <span class="mute">@{{.BotName}}</span>{{end}}{{else if .Me.Admin}}<a href="/admin/telegram"><b>Set up the Telegram bot</b></a> <span class="mute">to get reports and talk to the agents.</span>{{else}}<b>Telegram bot</b> <span class="mute">not set up yet: ask an admin.</span>{{end}}</li>
-<li><b>Add your first project</b> <span class="mute">with the tile on the right: a repository or a folder.</span></li>
-</ol>
-<div style="flex:1"></div>
-<a class="small mute" href="/about">How it works</a>
-</section>{{end}}
+
 
 <details class="tile add" id="add"{{if not .Projects}} open{{end}}>
 <summary style="display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer"><span class="plus">+</span><b style="color:var(--ink)">{{t "add.title"}}</b><span class="small">repository or folder</span></summary>

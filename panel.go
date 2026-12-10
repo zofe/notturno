@@ -326,6 +326,7 @@ func (a *App) Handler() http.Handler {
 		for i := range v.Projects {
 			p := &v.Projects[i]
 			v.Counts2["waiting"] += len(p.Queue)
+			v.Counts2["s:"+p.State]++
 			if v.Big == nil && (p.State == "working" || p.State == "yours") {
 				v.Big = p
 			}
@@ -350,6 +351,7 @@ func (a *App) Handler() http.Handler {
 				v.Small = append(v.Small, v.Projects[i])
 			}
 		}
+		v.Box["headline"], v.Box["sub"] = homeLine(v.Projects, v.Counts2, a.when)
 		v.Box["span"] = "1" // the box tile fills the last row of small tiles (four to a row, after the first two rows)
 		if k := len(v.Small) + 2; k > 4 && (k-4)%4 != 0 {
 			v.Box["span"] = strconv.Itoa(4 - (k-4)%4 + 1)
@@ -902,4 +904,47 @@ func renderMD(s string) template.HTML {
 		b.WriteString("</ul>")
 	}
 	return template.HTML(b.String())
+}
+
+// homeLine: the home's headline and the line under it, from the projects' states.
+func homeLine(ps []viewProject, c map[string]int, when func(time.Time) string) (string, string) {
+	plural := func(n int, one, many string) string {
+		if n == 1 {
+			return "1 " + one
+		}
+		return strconv.Itoa(n) + " " + many
+	}
+	head := "All quiet."
+	switch {
+	case c["s:working"] > 0:
+		head = plural(c["s:working"], "agent at work.", "agents at work.")
+	case c["s:yours"] > 0:
+		head = "You are in a session."
+	}
+	var sub []string
+	if n := c["s:yours"]; n > 0 && c["s:working"] > 0 {
+		sub = append(sub, plural(n, "session is yours", "sessions are yours"))
+	}
+	if n := c["s:idle"] + c["s:limited"]; n > 0 {
+		sub = append(sub, plural(n, "project resting", "projects resting"))
+	}
+	if n := c["s:paused"]; n > 0 {
+		sub = append(sub, plural(n, "paused", "paused"))
+	}
+	var next *viewProject
+	for i := range ps {
+		if ps[i].Next != nil && (next == nil || ps[i].Next.Before(*next.Next)) {
+			next = &ps[i]
+		}
+	}
+	if next != nil {
+		sub = append(sub, "next wake-up "+when(*next.Next)+" ("+next.Name+")")
+	}
+	if c["waiting"] > 0 {
+		sub = append(sub, plural(c["waiting"], "message waiting", "messages waiting"))
+	}
+	if len(sub) == 0 {
+		return head, ""
+	}
+	return head, strings.Join(sub, ", ") + "."
 }
