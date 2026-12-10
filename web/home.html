@@ -62,7 +62,7 @@
 <span class="small mute">{{index .Counts2 "runs"}} runs</span><span class="small mute">{{index .Counts2 "waiting"}} events waiting</span><a class="small mute" href="/about">how it works</a></div>
 <div class="tl">
 <div class="hrs"><span></span><div style="grid-template-columns:repeat({{len .TL.Hours}},minmax(0,1fr))">{{range .TL.Hours}}<span>{{.}}</span>{{end}}</div></div>
-{{range .TL.Lanes}}<div class="lane"><span>{{.Name}}</span><div class="track" style="background:repeating-linear-gradient(90deg,#1a1a21 0 1px,transparent 1px calc(100%/15))">{{range .Bars}}<span class="bar {{.Class}}" style="left:{{.X}};width:{{.W}}" title="{{.Title}}"></span>{{end}}</div></div>{{end}}
+{{range .TL.Lanes}}<div class="lane"><span>{{.Name}}</span><div class="track" style="background:repeating-linear-gradient(90deg,var(--grid) 0 1px,transparent 1px calc(100%/15))">{{range .Bars}}<span class="bar {{.Class}}" style="left:{{.X}};width:{{.W}}" title="{{.Title}}"></span>{{end}}</div></div>{{end}}
 <div class="now" style="left:{{.TL.Now}}" aria-hidden="true"><b>{{.TL.Clock}}</b></div>
 </div>
 </section>{{end}}
