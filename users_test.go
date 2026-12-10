@@ -70,7 +70,7 @@ func TestPeopleInvitesAndWhoSeesWhat(t *testing.T) {
 	if code, _ := get("/p/game", mario); code != http.StatusNotFound {
 		t.Errorf("mario on felice's project: %d", code)
 	}
-	if code, _ := get("/users", mario); code != http.StatusForbidden {
+	if code, _ := get("/admin/people", mario); code != http.StatusForbidden {
 		t.Errorf("people page for admins only: %d", code)
 	}
 	if _, body := get("/", felice); !strings.Contains(body, "mario-app") || !strings.Contains(body, "game") {

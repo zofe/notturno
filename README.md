@@ -55,10 +55,11 @@ That is the only command. It installs the service (system user `notturno`), the 
 narrow sudo rule and you as the first admin, then prints the panel's address with a one-time **setup code**.
 Everything else is in the panel:
 
-- **People** (admins): add a person: Notturno creates their Linux user and gives you an invite link. Each
-  person logs in with their own password and works as their own Linux user, with their own Claude account.
-- **Settings**: your Claude token for your runs (`claude setup-token`) and your password; a terminal as yourself
-  for `claude auth login` (needed by *Open in Claude app*). Admins: the Telegram bot, the language, updates.
+- **⚙ Admin** (admins only): *People*: add a person: Notturno creates their Linux user and gives you an invite
+  link; each person logs in with their own password and works as their own Linux user, with their own Claude
+  account. *Telegram*: the bot and the language. *Updates*.
+- **My account** (under your name): your Claude token for your runs (`claude setup-token`) and your password; a
+  terminal as yourself for `claude auth login` (needed by *Open in Claude app*).
 - **Projects**: from a repository URL plus an access token limited to that repository (the panel links to the
   right page on GitHub or GitLab and tests a push), or from a folder.
 
@@ -75,7 +76,7 @@ prepare a repository for an agent that works alone.
 
 ## Updates
 
-**Settings → Update** (or `notturno update`) installs the latest published release: checked against its
+**⚙ → Updates** (or `notturno update`) installs the latest published release: checked against its
 checksums, the previous binary kept (`notturno rollback`), and the restart waits until no run is at work.
 Automatic updates can be turned on (at night, when idle). A release is a tag: `gh release create v0.3.0
 --target main --generate-notes` builds and publishes the binaries.

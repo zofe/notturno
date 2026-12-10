@@ -61,6 +61,7 @@ type view struct {
 	Counts   map[string]int
 	Invite   string
 	Multi    bool
+	Section  string // admin page: people, telegram, updates
 }
 
 func (a *App) tmpl() *template.Template {
@@ -365,8 +366,8 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /about", guard(func(w http.ResponseWriter, r *http.Request) {
 		render(w, r, "about.html", view{Title: a.UI("nav.about"), Log: aboutMD})
 	}))
-	mux.HandleFunc("GET /users", admin(func(w http.ResponseWriter, r *http.Request) {
-		v := view{Title: "People", Multi: a.multiUser()}
+	mux.HandleFunc("GET /admin/people", admin(func(w http.ResponseWriter, r *http.Request) {
+		v := view{Title: "People", Multi: a.multiUser(), Section: "people"}
 		count := map[string]int{}
 		a.S.View(func(d *data) {
 			for _, p := range d.Projects {
@@ -383,9 +384,9 @@ func (a *App) Handler() http.Handler {
 		}
 		render(w, r, "users.html", v)
 	}))
-	mux.HandleFunc("GET /settings", guard(func(w http.ResponseWriter, r *http.Request) {
+	settingsView := func(r *http.Request, title, section string) view {
 		me := Me(r)
-		v := view{Title: "Settings"}
+		v := view{Title: title, Section: section}
 		v.Settings = map[string]string{"lang": a.lang(), "version": version, "auto": a.setting("auto_update", "off")}
 		updMu.Lock()
 		if latestCache != nil {
@@ -408,8 +409,23 @@ func (a *App) Handler() http.Handler {
 		} else if os.Getenv("CLAUDE_CODE_OAUTH_TOKEN") != "" {
 			v.Settings["claude"] = "env"
 		}
-		render(w, r, "settings.html", v)
+		return v
+	}
+	mux.HandleFunc("GET /account", guard(func(w http.ResponseWriter, r *http.Request) {
+		render(w, r, "settings.html", settingsView(r, "My account", ""))
 	}))
+	mux.HandleFunc("GET /admin/telegram", admin(func(w http.ResponseWriter, r *http.Request) {
+		v := settingsView(r, "Telegram", "telegram")
+		a.S.View(func(d *data) { v.Groups = append(v.Groups, d.Groups...) })
+		render(w, r, "telegram.html", v)
+	}))
+	mux.HandleFunc("GET /admin/updates", admin(func(w http.ResponseWriter, r *http.Request) {
+		render(w, r, "updates.html", settingsView(r, "Updates", "updates"))
+	}))
+	for from, to := range map[string]string{"/settings": "/account", "/users": "/admin/people", "/admin": "/admin/people"} {
+		to := to
+		mux.HandleFunc("GET "+from, func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, to, http.StatusSeeOther) })
+	}
 	mux.HandleFunc("POST /act", guard(a.act))
 	return mux
 }
@@ -461,22 +477,22 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	}
 	switch action {
 	case "add_user":
-		back = "/users"
+		back = "/admin/people"
 		if tok, err := a.AddUser(r.FormValue("name"), r.FormValue("admin") == "1"); err != nil {
 			fail(err)
 		} else {
-			back = "/users?invite=" + tok
+			back = "/admin/people?invite=" + tok
 			msg = r.FormValue("name") + " is in: send them the invite link."
 		}
 	case "new_invite":
-		back = "/users"
+		back = "/admin/people"
 		if tok, err := a.NewInvite(r.FormValue("user")); err != nil {
 			fail(err)
 		} else {
-			back = "/users?invite=" + tok
+			back = "/admin/people?invite=" + tok
 		}
 	case "toggle_admin":
-		back = "/users"
+		back = "/admin/people"
 		_ = a.S.Do(func(d *data) error {
 			if u := d.User(r.FormValue("user")); u != nil && u.Name != me.Name {
 				u.Admin = !u.Admin
@@ -484,7 +500,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			return nil
 		})
 	case "my_settings":
-		back, msg = "/settings", "Saved."
+		back, msg = "/account", "Saved."
 		tok, pw := strings.TrimSpace(r.FormValue("claude_token")), r.FormValue("password")
 		if pw != "" && len(pw) < 8 {
 			fail(fmt.Errorf("the password needs at least 8 characters"))
@@ -640,7 +656,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			msg = "Connected, but " + st
 		}
 	case "update_check":
-		back = "/settings"
+		back = "/admin/updates"
 		if r, err := Latest(true); err != nil {
 			fail(err)
 		} else if newer(r.Tag, version) {
@@ -649,14 +665,14 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			msg = fmt.Sprintf("Up to date (%s).", version)
 		}
 	case "update_now":
-		back = "/settings"
+		back = "/admin/updates"
 		if m, err := a.UpdateNow(); err != nil {
 			fail(err)
 		} else {
 			msg = m
 		}
 	case "auto_update":
-		back = "/settings"
+		back = "/admin/updates"
 		_ = a.S.Do(func(d *data) error {
 			if d.Settings == nil {
 				d.Settings = map[string]string{}
@@ -666,7 +682,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		})
 		a.loadSettings()
 	case "settings_save":
-		back, msg = "/settings", "Saved."
+		back, msg = "/admin/telegram", "Saved."
 		if err := a.SaveSettings(r.FormValue("tg_token"), r.FormValue("claude_token"), r.FormValue("lang"), r.FormValue("clear_claude") == "1"); err != nil {
 			fail(err)
 		}

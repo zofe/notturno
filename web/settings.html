@@ -1,33 +1,13 @@
 {{template "head" .}}
-<h1>Settings</h1>
-<div class="grid"><div>
+<h1>My account</h1>
+<div style="max-width:620px">
 <form method="post" action="/act"><input type="hidden" name="action" value="my_settings">
-<div class="card"><h2>You · {{.Me.Name}}</h2>
+<div class="card"><h2>{{.Me.Name}}</h2>
 <p class="small">Claude token for your runs: {{if eq (index .Settings "mine") "set"}}✅ set{{else if index .Settings "claude"}}using the box's{{else}}<span class="problem">⚠ not set</span>{{end}}</p>
 <input type="password" name="claude_token" placeholder="CLAUDE_CODE_OAUTH_TOKEN" autocomplete="off" style="width:100%">
 {{if eq (index .Settings "mine") "set"}}<label class="small"><input type="checkbox" name="clear_claude" value="1"> remove it</label>{{end}}
 <p class="small mute">In <a href="/me/terminal">your terminal</a>: <code>claude setup-token</code> prints this token (runs on your subscription), and <code>claude auth login</code>, once, enables “Open in Claude app”.</p>
 <input type="password" name="password" placeholder="new password (empty: keep it)" autocomplete="new-password" style="width:100%;margin-top:8px">
 <button class="btn go" style="margin-top:10px">Save</button></div></form>
-</div><div>
-{{if .Me.Admin}}
-<form method="post" action="/act"><input type="hidden" name="action" value="settings_save">
-<div class="card"><h2>Telegram bot · the box</h2>
-<p class="small">{{if eq (index .Settings "tg") "set"}}✅ {{if .BotName}}@{{.BotName}}{{else}}set{{end}}{{else}}<span class="problem">⚠ not set</span>{{end}}</p>
-<input type="password" name="tg_token" placeholder="bot token from @BotFather" autocomplete="off" style="width:100%">
-<p class="small mute">@BotFather → /newbot · then /setprivacy → Disable. One bot for everyone; each project has its group.</p>
-<h2 style="margin-top:14px">Language of Telegram and the agent</h2>
-<select name="lang"><option value="en"{{if eq (index .Settings "lang") "en"}} selected{{end}}>English</option><option value="it"{{if eq (index .Settings "lang") "it"}} selected{{end}}>Italiano</option></select>
-<button class="btn go" style="margin-left:8px">Save</button></div></form>
-<div class="card"><h2>Updates · the box</h2>
-<p class="small">This box runs <b>{{index .Settings "version"}}</b>.{{with index .Settings "latest"}} Latest: <a href="{{index $.Settings "latest_url"}}" target="_blank" rel="noopener">{{.}}</a>.{{end}}</p>
-<div class="row">
-<form method="post" action="/act" class="in"><input type="hidden" name="action" value="update_check"><button class="btn">Check now</button></form>
-{{if eq (index .Settings "newer") "yes"}}<form method="post" action="/act" class="in" onsubmit="return confirm('Install {{index .Settings "latest"}}? Notturno restarts when no run is at work.')"><input type="hidden" name="action" value="update_now"><button class="btn go">⬆ Update to {{index .Settings "latest"}}</button></form>{{end}}
 </div>
-<form method="post" action="/act" style="margin-top:12px"><input type="hidden" name="action" value="auto_update">
-<label class="small"><input type="checkbox" name="on" value="1" onchange="this.form.submit()"{{if eq (index .Settings "auto") "on"}} checked{{end}}> Update by itself (published releases, at night, when idle)</label></form>
-<p class="small mute">Checked against checksums; the previous version is kept (<code>notturno rollback</code>).</p></div>
-{{end}}
-</div></div>
 {{template "foot" .}}

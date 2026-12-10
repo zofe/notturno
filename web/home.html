@@ -29,6 +29,6 @@
 <p class="small mute">{{t "add.help"}}</p></div>
 
 <div class="card small"><h2>{{t "home.bot"}}</h2>
-{{if .HasTg}}<p>✅ {{if .BotName}}@{{.BotName}}{{else}}{{t "tgs.botok"}}{{end}} · <a href="/setup/telegram">groups</a></p>{{else}}<p class="problem">⚠ {{t "tg.nobot"}} {{if .Me.Admin}}<a href="/settings">Settings</a>{{end}}</p>{{end}}</div>
+{{if .HasTg}}<p>✅ {{if .BotName}}@{{.BotName}}{{else}}{{t "tgs.botok"}}{{end}} · <a href="/setup/telegram">groups</a></p>{{else}}<p class="problem">⚠ {{t "tg.nobot"}} {{if .Me.Admin}}<a href="/admin/telegram">Telegram settings</a>{{end}}</p>{{end}}</div>
 </div></div>
 {{template "foot" .}}

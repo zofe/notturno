@@ -1,5 +1,5 @@
 {{template "head" .}}
-<div class="row" style="margin-bottom:10px"><a href="/settings">← Settings</a>
+<div class="row" style="margin-bottom:10px"><a href="/account">← My account</a>
 <span class="small mute" style="flex:1">A terminal as <b>{{.Me.Name}}</b> on this box: for <code>claude auth login</code>, <code>claude setup-token</code>, git settings.</span></div>
 {{if .TermURL}}<iframe class="term" src="{{.TermURL}}"></iframe>
 {{else}}<div class="card"><p>The terminal is closed.</p>

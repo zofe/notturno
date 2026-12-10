@@ -1,4 +1,4 @@
-{{template "head" .}}
+{{template "head" .}}{{template "admin" .}}
 <h1>People</h1><p class="mute">Each person is a Linux user of this box, with their own Claude account and projects.</p>
 {{if .Invite}}<div class="card flash"><b>Invite link</b> — send it to the person (valid 7 days, once):
 <div class="row" style="margin-top:8px"><input id="inv" value="{{.Invite}}" readonly style="flex:1"><button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('inv').value);this.textContent='Copied'">Copy</button></div></div>{{end}}
@@ -17,4 +17,5 @@
 <p class="small mute">Notturno creates the Linux user; the person opens the link, chooses a password, adds their Claude token and their projects.</p>
 {{else}}<p class="problem">⚠ More people need the box install: <code>sudo notturno install</code>.</p>{{end}}</div>
 </div></div>
+{{template "/admin" .}}
 {{template "foot" .}}
