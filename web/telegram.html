@@ -1,0 +1,10 @@
+{{template "head" .}}
+<h1>Telegram</h1><p class="mute">{{t "tgs.lead"}}</p>
+<div class="card"><h2>{{t "tgs.bot"}}</h2>
+{{if .HasTg}}<p>✅ {{if .BotName}}@{{.BotName}}{{else}}{{t "tgs.botok"}}{{end}}</p>{{end}}
+<ol class="steps{{if .HasTg}} small mute{{end}}"><li>{{t "tgs.b1"}}</li><li>{{t "tgs.b2"}}</li><li>{{t "tgs.b3"}}</li><li>{{t "tgs.b4"}}</li></ol></div>
+<div class="card"><h2>{{t "tgs.group"}}</h2><ol class="steps"><li>{{t "tgs.g1"}}</li><li>{{tf "tgs.g2" .BotName}}</li><li>{{t "tgs.g3"}}</li><li>{{t "tgs.g4"}}</li></ol>
+<p class="small mute">{{t "tgs.why"}}</p></div>
+<div class="card" id="glist" data-live><h2>{{t "groups.waiting"}}</h2>{{range .Groups}}<div>👥 <b>{{.Title}}</b> <span class="small mute">{{ago .Seen}}</span></div>{{else}}<p class="small mute">{{t "tg.waiting"}}</p>{{end}}</div>
+<div class="card"><h2>{{t "tgs.commands"}}</h2><p class="small">{{t "tg.cmds"}}</p></div>
+{{template "foot" .}}

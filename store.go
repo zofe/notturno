@@ -1,0 +1,270 @@
+package main
+
+// The store: everything Notturno knows, in one JSON file written atomically by the control plane (the only
+// writer). Small enough for the prototype; SQLite comes later behind the same methods.
+
+import (
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"sort"
+	"sync"
+	"time"
+)
+
+type Project struct {
+	Name         string    `json:"name"`
+	Path         string    `json:"path"`
+	Repo         string    `json:"repo,omitempty"`
+	Owner        string    `json:"owner"`
+	GoalsFile    string    `json:"goals_file"`
+	Model        string    `json:"model,omitempty"`
+	Command      []string  `json:"command,omitempty"` // empty: claude -p (see agent.go)
+	ChatID       int64     `json:"chat_id,omitempty"` // its Telegram group
+	ChatTitle    string    `json:"chat_title,omitempty"`
+	Paused       bool      `json:"paused,omitempty"`
+	Conversation string    `json:"conversation,omitempty"` // the Claude session its runs continue
+	LimitedUntil time.Time `json:"limited_until,omitempty"`
+	Parent       string    `json:"parent,omitempty"` // forked from
+	Created      time.Time `json:"created"`
+}
+
+type Timer struct {
+	ID      int       `json:"id"`
+	Project string    `json:"project"`
+	Kind    string    `json:"kind"` // wake | recap
+	Spec    string    `json:"spec"` // every 3h | daily 08:00 | every 2h 08:00-21:00
+	Text    string    `json:"text,omitempty"`
+	Enabled bool      `json:"enabled"`
+	Next    time.Time `json:"next"`
+}
+
+type Event struct {
+	ID         int       `json:"id"`
+	Project    string    `json:"project"`
+	Source     string    `json:"source"` // timer | telegram | panel | cli | note
+	From       string    `json:"from,omitempty"`
+	Body       string    `json:"body"`
+	ReplyToRun int       `json:"reply_to_run,omitempty"`
+	Status     string    `json:"status"` // pending | done | cancelled
+	Created    time.Time `json:"created"`
+}
+
+type Run struct {
+	ID           int       `json:"id"`
+	Project      string    `json:"project"`
+	Events       []int     `json:"events"`
+	Conversation string    `json:"conversation,omitempty"`
+	Started      time.Time `json:"started"`
+	Finished     time.Time `json:"finished,omitempty"`
+	Status       string    `json:"status"` // working | done | failed | limited | stopped
+	Report       string    `json:"report,omitempty"`
+	ExitCode     int       `json:"exit_code"`
+	Tokens       int       `json:"tokens,omitempty"`
+	Log          string    `json:"log,omitempty"`
+}
+
+type Message struct {
+	ID       int       `json:"id"`
+	ChatID   int64     `json:"chat_id"`
+	Project  string    `json:"project,omitempty"`
+	RunID    int       `json:"run_id,omitempty"`
+	Text     string    `json:"text"`
+	Files    []string  `json:"files,omitempty"`
+	Status   string    `json:"status"` // pending | sent | failed
+	Attempts int       `json:"attempts,omitempty"`
+	RetryAt  time.Time `json:"retry_at,omitempty"`
+	TgID     int       `json:"tg_id,omitempty"`
+	Created  time.Time `json:"created"`
+}
+
+// A Telegram group the bot was added to, not yet linked to a project.
+type Group struct {
+	ChatID  int64     `json:"chat_id"`
+	Title   string    `json:"title"`
+	AddedBy string    `json:"added_by,omitempty"`
+	Seen    time.Time `json:"seen"`
+}
+
+type data struct {
+	Projects []*Project `json:"projects"`
+	Timers   []*Timer   `json:"timers"`
+	Events   []*Event   `json:"events"`
+	Runs     []*Run     `json:"runs"`
+	Outbox   []*Message `json:"outbox"`
+	Groups   []*Group   `json:"groups"`
+	TgOffset int        `json:"tg_offset"`
+	Seq      int        `json:"seq"`
+}
+
+type Store struct {
+	mu   sync.Mutex
+	path string
+	d    data
+}
+
+func OpenStore(dir string) (*Store, error) {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, err
+	}
+	s := &Store{path: filepath.Join(dir, "state.json")}
+	b, err := os.ReadFile(s.path)
+	if errors.Is(err, os.ErrNotExist) {
+		return s, s.saveLocked()
+	}
+	if err != nil {
+		return nil, err
+	}
+	return s, json.Unmarshal(b, &s.d)
+}
+
+// Do runs f with the store locked and saves it afterwards. Every change goes through here.
+func (s *Store) Do(f func(d *data) error) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := f(&s.d); err != nil {
+		return err
+	}
+	return s.saveLocked()
+}
+
+// View runs f with the store locked, without saving.
+func (s *Store) View(f func(d *data)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f(&s.d)
+}
+
+func (s *Store) saveLocked() error {
+	s.trimLocked()
+	b, err := json.MarshalIndent(&s.d, "", " ")
+	if err != nil {
+		return err
+	}
+	tmp := s.path + ".tmp"
+	if err := os.WriteFile(tmp, b, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, s.path)
+}
+
+// keep the file small: old delivered messages and finished events go, runs stay (they are the history).
+func (s *Store) trimLocked() {
+	cut := time.Now().Add(-14 * 24 * time.Hour)
+	out := s.d.Outbox[:0]
+	for _, m := range s.d.Outbox {
+		if m.Status == "pending" || m.Created.After(cut) {
+			out = append(out, m)
+		}
+	}
+	s.d.Outbox = out
+}
+
+func (d *data) next() int { d.Seq++; return d.Seq }
+
+func (d *data) Project(name string) *Project {
+	for _, p := range d.Projects {
+		if p.Name == name {
+			return p
+		}
+	}
+	return nil
+}
+
+func (d *data) ProjectByChat(chat int64) *Project {
+	for _, p := range d.Projects {
+		if chat != 0 && p.ChatID == chat {
+			return p
+		}
+	}
+	return nil
+}
+
+func (d *data) Run(id int) *Run {
+	for _, r := range d.Runs {
+		if r.ID == id {
+			return r
+		}
+	}
+	return nil
+}
+
+func (d *data) Working(project string) *Run {
+	for _, r := range d.Runs {
+		if r.Project == project && r.Status == "working" {
+			return r
+		}
+	}
+	return nil
+}
+
+func (d *data) LastRun(project string) *Run {
+	for i := len(d.Runs) - 1; i >= 0; i-- {
+		if d.Runs[i].Project == project {
+			return d.Runs[i]
+		}
+	}
+	return nil
+}
+
+func (d *data) RunsOf(project string, n int) []*Run {
+	var out []*Run
+	for i := len(d.Runs) - 1; i >= 0 && len(out) < n; i-- {
+		if d.Runs[i].Project == project {
+			out = append(out, d.Runs[i])
+		}
+	}
+	return out
+}
+
+func (d *data) Pending(project string) []*Event {
+	var out []*Event
+	for _, e := range d.Events {
+		if e.Project == project && e.Status == "pending" {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+func (d *data) TimersOf(project string) []*Timer {
+	var out []*Timer
+	for _, t := range d.Timers {
+		if t.Project == project {
+			out = append(out, t)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
+func (d *data) AddEvent(project, source, from, body string, replyTo int) *Event {
+	e := &Event{ID: d.next(), Project: project, Source: source, From: from, Body: body, ReplyToRun: replyTo,
+		Status: "pending", Created: time.Now()}
+	d.Events = append(d.Events, e)
+	return e
+}
+
+// A line in the project's history that wakes nobody (sessions opened and closed, links…).
+func (d *data) Note(project, body string) {
+	e := d.AddEvent(project, "note", "", body, 0)
+	e.Status = "done"
+}
+
+func (d *data) Send(chat int64, project string, run int, text string, files ...string) *Message {
+	m := &Message{ID: d.next(), ChatID: chat, Project: project, RunID: run, Text: text, Files: files,
+		Status: "pending", Created: time.Now()}
+	d.Outbox = append(d.Outbox, m)
+	return m
+}
+
+func (d *data) RemoveGroup(chat int64) {
+	out := d.Groups[:0]
+	for _, g := range d.Groups {
+		if g.ChatID != chat {
+			out = append(out, g)
+		}
+	}
+	d.Groups = out
+}

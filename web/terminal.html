@@ -1,0 +1,9 @@
+{{template "head" .}}{{$p := .P}}
+<div class="row" style="margin-bottom:10px"><a href="/p/{{$p.Name}}">← {{$p.Name}}</a>{{template "badge" $p.State}}
+<span class="small mute" style="flex:1">{{t "term.help"}}</span>
+{{if eq $p.State "yours"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="close_session"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="back" value="/p/{{$p.Name}}"><button class="btn">{{t "p.close"}}</button></form>{{end}}</div>
+{{if .TermURL}}<iframe class="term" src="{{.TermURL}}"></iframe>
+{{else}}<div class="card"><p>{{t "term.closed"}}</p>
+<form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{$p.Name}}">{{if eq $p.State "working"}}<input type="hidden" name="stop" value="1">{{end}}
+<button class="btn go">🖥 {{if eq $p.State "working"}}{{t "p.stopopen"}}{{else}}{{t "p.terminal"}}{{end}}</button></form></div>{{end}}
+{{template "foot" .}}

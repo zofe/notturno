@@ -1,0 +1,16 @@
+# ~/.config/systemd/user/notturno.service  (then: systemctl --user enable --now notturno; loginctl enable-linger $USER)
+[Unit]
+Description=Notturno: the night shift for your coding agents
+After=network-online.target
+
+[Service]
+EnvironmentFile=%h/.notturno/env
+ExecStart=%h/.local/bin/notturno serve
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Restart=on-failure
+# a stop lets the runs at work finish: only the main process gets SIGTERM, and it may take a while
+KillMode=mixed
+TimeoutStopSec=65min
+
+[Install]
+WantedBy=default.target

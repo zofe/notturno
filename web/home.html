@@ -1,0 +1,26 @@
+{{template "head" .}}
+<h1>{{t "nav.projects"}}</h1><p class="mute">{{t "home.lead"}}</p>
+
+{{if .Groups}}<div class="card" id="groups" data-live><h2>{{t "groups.waiting"}}</h2>
+<p class="small mute">{{t "groups.lead"}}</p>
+<table>{{range .Groups}}<tr><td><b>{{.Title}}</b><div class="small mute">{{if .AddedBy}}{{tf "groups.by" .AddedBy}} · {{end}}{{ago .Seen}}</div></td>
+<td>{{$g := .}}<form method="post" action="/act" class="row"><input type="hidden" name="action" value="link_group"><input type="hidden" name="chat" value="{{chat .ChatID}}">
+<input type="hidden" name="back" value="/"><select name="project">{{range $.Projects}}{{if not .ChatID}}<option>{{.Name}}</option>{{end}}{{end}}</select>
+<button class="btn go">{{t "groups.link"}}</button></form></td></tr>{{end}}</table></div>{{end}}
+
+<div class="card" id="list" data-live>
+{{if .Projects}}<table><tr><th>{{t "col.project"}}</th><th>{{t "col.state"}}</th><th>{{t "col.next"}}</th><th>{{t "col.last"}}</th><th>Telegram</th></tr>
+{{range .Projects}}<tr><td><a href="/p/{{.Name}}"><b>{{.Name}}</b></a><div class="small mute">{{.Owner}}{{if .Parent}} · {{tf "fork.of" .Parent}}{{end}}</div></td>
+<td>{{template "badge" .State}}</td>
+<td class="small">{{if .Next}}{{when .Next}}{{else}}<span class="mute">—</span>{{end}}</td>
+<td class="small">{{with .Last}}<a href="/run/{{.ID}}">#{{.ID}}</a> {{ago .Finished}} — {{first .Report}}{{else}}<span class="mute">{{t "never"}}</span>{{end}}</td>
+<td class="small">{{if .ChatTitle}}{{.ChatTitle}}{{else}}<span class="mute">{{t "tg.nogroup"}}</span>{{end}}</td></tr>{{end}}</table>
+{{else}}<p class="mute">{{t "home.empty"}}</p>{{end}}</div>
+
+<div class="card"><h2>{{t "add.title"}}</h2>
+<form method="post" action="/act" class="row"><input type="hidden" name="action" value="add_project">
+<input name="name" placeholder="{{t "add.name"}}" required pattern="[a-z0-9][a-z0-9-]*" size="14">
+<input name="repo" placeholder="{{t "add.repo"}}" size="34"><input name="path" placeholder="{{t "add.path"}}" size="24">
+<input name="owner" placeholder="{{t "add.owner"}}" size="10"><button class="btn go">{{t "add.go"}}</button></form>
+<p class="small mute">{{t "add.help"}}</p></div>
+{{template "foot" .}}

@@ -1,0 +1,69 @@
+{{template "head" .}}{{$p := .P}}
+<div class="row" style="justify-content:space-between;margin-bottom:14px"><div><h1>{{$p.Name}}</h1>
+<div class="small mute">{{$p.Owner}} · <code>{{$p.Path}}</code>{{if $p.Parent}} · {{tf "fork.of" $p.Parent}}{{end}}</div></div></div>
+
+<div class="grid"><div>
+<div class="card" id="state" data-live><h2>{{t "p.now"}}</h2>
+{{loop $p}}
+<div class="row" style="justify-content:center;margin-top:8px">
+{{if eq $p.State "working"}}
+ <form method="post" action="/act" class="in" onsubmit="return confirm('{{tf "p.stopconfirm" $p.Working.ID}}')"><input type="hidden" name="action" value="open_session"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="stop" value="1"><button class="btn">⏹ {{t "p.stopopen"}}</button></form>
+{{else if eq $p.State "yours"}}
+ <a class="btn go" href="/p/{{$p.Name}}/terminal">🖥 {{t "p.terminal"}}</a>
+ <form method="post" action="/act" class="in"><input type="hidden" name="action" value="close_session"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">{{t "p.close"}}</button></form>
+{{else}}
+ <form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_session"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn go">📱 {{t "p.open"}}</button></form>
+ <form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">🖥 {{t "p.terminal"}}</button></form>
+{{end}}
+{{if $p.Paused}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="resume"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">▶ {{t "p.resume"}}</button></form>
+{{else}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="pause"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">⏸ {{t "p.pause"}}</button></form>{{end}}
+</div>
+<p class="small mute" style="text-align:center">{{t (print "help." $p.State)}}</p>
+<p class="small mute" style="text-align:center">{{t "p.conversation"}}: {{if $p.Conversation}}<code>{{short $p.Conversation}}</code>{{else}}{{t "p.newconv"}}{{end}}</p>
+</div>
+
+<div class="card"><h2>{{t "p.wake"}}</h2>
+<form method="post" action="/act"><input type="hidden" name="action" value="run"><input type="hidden" name="project" value="{{$p.Name}}">
+<textarea name="text" placeholder="{{t "p.wakeph"}}"></textarea><div class="row" style="margin-top:8px"><button class="btn go">{{t "p.wakego"}}</button>
+<span class="small mute">{{t "p.wakehelp"}}</span></div></form>
+<div id="queue" data-live>{{if $p.Queue}}<h2 style="margin-top:16px">{{tf "p.queue" (len $p.Queue)}}</h2>
+{{range $p.Queue}}<div class="row small" style="border-top:1px solid var(--line);padding:6px 0"><span style="flex:1"><b>{{.Source}}</b>{{if .From}} · {{.From}}{{end}} · {{when .Created}} — {{.Body}}</span>
+<form method="post" action="/act" class="in"><input type="hidden" name="action" value="cancel_event"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="event" value="{{.ID}}"><button class="btn mini">✕</button></form></div>{{end}}{{end}}</div>
+</div>
+
+<div class="card" id="runs" data-live><h2>{{t "p.history"}}</h2>
+{{range $p.Runs}}<details class="run" id="run-{{.ID}}"><summary><span class="row"><a href="/run/{{.ID}}">#{{.ID}}</a>{{if ne .Status "done"}}{{template "badge" (print "r-" .Status)}}{{end}}
+<span class="small mute">{{when .Started}}{{if not .Finished.IsZero}} · {{ago .Finished}}{{end}}</span></span>
+<div class="small">{{first .Report}}</div></summary><div class="report small">{{md .Report}}</div></details>
+{{else}}<p class="mute small">{{t "p.noruns"}}</p>{{end}}
+{{if $p.Notes}}<div class="small mute" style="margin-top:12px">{{range $p.Notes}}<div>· {{when .Created}} {{.Body}}</div>{{end}}</div>{{end}}
+</div>
+</div>
+
+<div>
+<div class="card"><h2>{{t "p.schedule"}}</h2>
+<p class="small mute">{{t "p.schedhelp"}}</p>
+<table class="small">{{range $p.Timers}}<tr><td>{{if eq .Kind "recap"}}📋{{else}}⏰{{end}} <b>{{.Spec}}</b>{{if .Text}}<div class="mute">{{.Text}}</div>{{end}}</td>
+<td>{{if .Enabled}}{{t "p.nextat"}} {{when .Next}}{{else}}<span class="mute">{{t "p.off"}}</span>{{end}}</td>
+<td style="white-space:nowrap"><form method="post" action="/act" class="in"><input type="hidden" name="action" value="timer_toggle"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini">{{if .Enabled}}{{t "p.disable"}}{{else}}{{t "p.enable"}}{{end}}</button></form>
+<form method="post" action="/act" class="in"><input type="hidden" name="action" value="timer_del"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini warn">✕</button></form></td></tr>
+{{else}}<tr><td class="mute">{{t "p.notimers"}}</td></tr>{{end}}</table>
+<form method="post" action="/act" class="row" style="margin-top:12px"><input type="hidden" name="action" value="timer_add"><input type="hidden" name="project" value="{{$p.Name}}">
+<select name="kind"><option value="wake">⏰ {{t "p.kwake"}}</option><option value="recap">📋 {{t "p.krecap"}}</option></select>
+<input name="spec" placeholder="every 3h 08:00-21:00" required size="20"><input name="text" placeholder="{{t "p.timertext"}}" size="22"><button class="btn">{{t "p.add"}}</button></form>
+<p class="small mute">{{t "p.specs"}}</p></div>
+
+<div class="card"><h2>Telegram</h2>
+{{if $p.ChatID}}<p>{{tf "tg.linkedto" $p.ChatTitle}}</p><p class="small mute">{{t "tg.cmds"}}</p>
+<form method="post" action="/act" class="in"><input type="hidden" name="action" value="unlink_group"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn mini">{{t "tg.unlink"}}</button></form>
+{{else}}{{if not .HasTg}}<p class="mute">{{t "tg.nobot"}} <a href="/setup/telegram">{{t "tg.setup"}}</a></p>{{else}}
+<ol class="steps small"><li>{{tf "tg.step1" $p.Name}}</li><li>{{tf "tg.step2" .BotName}}</li><li>{{t "tg.step3"}}</li></ol>
+<div id="glink" data-live>{{range .Groups}}<form method="post" action="/act" class="row"><input type="hidden" name="action" value="link_group"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="chat" value="{{chat .ChatID}}">
+<span style="flex:1">👥 <b>{{.Title}}</b> <span class="small mute">{{ago .Seen}}</span></span><button class="btn go">{{t "groups.link"}}</button></form>
+{{else}}<p class="small mute">{{t "tg.waiting"}}</p>{{end}}</div>{{end}}{{end}}
+</div>
+
+<div class="card small"><h2>{{t "p.files"}}</h2><p>{{t "p.goals"}}: <code>{{$p.GoalsFile}}</code></p>
+<form method="post" action="/act" class="in"><input type="hidden" name="action" value="new_conversation"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn mini">{{t "p.newconvbtn"}}</button></form></div>
+</div></div>
+{{template "foot" .}}

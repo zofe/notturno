@@ -1,0 +1,74 @@
+# Notturno — design
+
+*The night shift for your coding agents.*
+
+Notturno keeps coding agents (Claude Code) working on your projects from an always-on Linux box. It wakes them
+on a schedule or when you write, lets them work, tells you what they did, and lets you step into their
+conversation from the Claude app or a terminal whenever you want. One binary, a web panel, Telegram.
+
+## Words
+
+| Word | Meaning |
+|---|---|
+| **Project** | A git repository on the box, with an owner, goals, timers and a Telegram group. |
+| **Owner** | The person whose Claude account runs the project. Only the owner (and admins) change it. |
+| **Run** | One headless `claude -p` turn on a project: wake up, work, report. |
+| **Conversation** | The Claude session a project's runs continue. Runs resume it; you can step into it. |
+| **Event** | Something that wakes a project: a timer, a message, a reply, a follow-up the agent asked for. |
+| **Timer** | When a project wakes up by itself: `every 3h`, `daily 08:00`, `every 2h 08:00-21:00`. |
+| **Session** | You inside the project's conversation (Remote Control + terminal). The project waits meanwhile. |
+| **Fork** | A new project born from another at a crossroads: its own repo, goals and group, linked to its parent. |
+
+## States of a project
+
+Shown everywhere with the same words:
+
+- **idle** — nothing to do; sleeping until the next timer;
+- **working** — a run is at work;
+- **yours** — you have a session open: events wait in the queue;
+- **limited** — the owner's Claude usage limit was hit: it retries by itself later;
+- **paused** — you paused it: events wait until you resume.
+
+## The loop
+
+```
+ timer ──┐
+ message ┼──▶ queue ──▶ run (claude -p, resumes the conversation) ──▶ report ──▶ Telegram group
+ reply ──┘      ▲                                                         │
+                └──────────── sleeps until the next event ◀───────────────┘
+```
+
+One run at a time per project; events that arrive during a run are handled together in the next one, in the
+same conversation. Answers, recaps and reports go out while runs work.
+
+## Pieces
+
+- **Control plane** (`notturno serve`): store, scheduler, Telegram bot, web panel. Sees every project.
+- **Runner**: starts `claude` for a project, as the project's owner. In the prototype it is in-process and
+  runs as the service user; next it becomes one worker per Linux user (`notturno-worker@<user>`), so each
+  person's runs, sessions and Claude login are isolated by Linux itself.
+- **Telegram**: one bot per installation, one group per project. When the bot is added to a group the panel
+  lists it as "waiting to be linked"; one click links it to a project. Commands: `/status`, `/run`, `/open`,
+  `/close`, `/recap` (Italian aliases `/apri`, `/chiudi`); a reply to a report or a question goes back into the conversation.
+- **Session**: `claude --resume <conversation> --remote-control <project>` in tmux. Reachable from the Claude
+  app (Code) and claude.ai/code with no VPN, and from the panel's terminal (ttyd attached to the same tmux).
+  Remote Control needs a full `claude auth login` for the owner; runs can use a `setup-token`.
+- **Language**: panel and messages in English or Italian (`lang` in the config).
+- **Panel**: projects and states, the schedule with the loop, Telegram linking with step-by-step instructions,
+  the terminal. No chat (the Claude app does it better), no cost page (it cannot be accurate).
+
+## What a project asks of the repository
+
+Very little: a goals file (default `agent/goals.md`) and permissions for headless runs
+(`.claude/settings.local.json`). Everything else the agent reads by itself through Claude Code: `CLAUDE.md`,
+skills, ADRs. An optional starter (`docs/starter.md`) suggests a CONTEXT.md, ADRs and skills such as grilling,
+tdd and code-review: useful memory for an agent that works alone, never imposed.
+
+## Prototype (now) and next
+
+Prototype: one binary with no dependencies (Go standard library), a JSON store, projects, timers, runs,
+Telegram groups, sessions, panel.
+
+Next: SQLite store; per-user workers and `notturno user add`; `notturno install`; forks (new repository from a
+project at a crossroads, proposed by the agent with `[FORK]` or started by the owner); terminal UI (Bubble Tea,
+also served over SSH); per-project containers built from the repository's Dockerfile/devcontainer.

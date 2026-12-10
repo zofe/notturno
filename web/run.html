@@ -1,0 +1,7 @@
+{{template "head" .}}{{$r := .Run}}
+<p><a href="/p/{{$r.Project}}">← {{$r.Project}}</a></p>
+<div class="card"><h1>run #{{$r.ID}} {{template "badge" (print "r-" $r.Status)}}</h1>
+<p class="small mute">{{when $r.Started}} → {{when $r.Finished}} · exit {{$r.ExitCode}}{{if $r.Tokens}} · {{$r.Tokens}} token{{end}}{{if $r.Conversation}} · <code>{{short $r.Conversation}}</code>{{end}}</p>
+<div class="report">{{md $r.Report}}</div></div>
+{{if .Log}}<div class="card"><h2>log</h2><pre>{{.Log}}</pre></div>{{end}}
+{{template "foot" .}}

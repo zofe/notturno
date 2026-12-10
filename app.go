@@ -1,0 +1,213 @@
+package main
+
+// The control plane: the clock (timers), the dispatcher (which project runs next) and the shared state.
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+)
+
+type Config struct {
+	Data        string        // where the store, logs and secrets live
+	Listen      string        // panel address
+	PublicHost  string        // how the browser reaches this box (for the terminal)
+	TermPort    int           // ttyd
+	Lang        string        // en | it
+	Password    string        // panel
+	TgToken     string        // Telegram bot
+	RunTimeout  time.Duration // a run longer than this is stopped
+	LimitRetry  time.Duration // after a usage limit, try again in…
+	BatchDelay  time.Duration // a Telegram message waits this long for others written right after it
+	MaxParallel int           // runs at the same time, across projects
+	IdleClose   time.Duration // an open session with no activity closes after…
+}
+
+func defaultConfig() Config {
+	home, _ := os.UserHomeDir()
+	return Config{
+		Data: filepath.Join(home, ".notturno"), Listen: "0.0.0.0:8790", TermPort: 8791, Lang: "en",
+		RunTimeout: 60 * time.Minute, LimitRetry: 30 * time.Minute, BatchDelay: 20 * time.Second,
+		MaxParallel: 2, IdleClose: 60 * time.Minute,
+	}
+}
+
+type App struct {
+	Cfg  Config
+	S    *Store
+	wake chan struct{}
+	now  func() time.Time
+	tg   *Telegram
+}
+
+func NewApp(cfg Config) (*App, error) {
+	s, err := OpenStore(cfg.Data)
+	if err != nil {
+		return nil, err
+	}
+	a := &App{Cfg: cfg, S: s, wake: make(chan struct{}, 1), now: time.Now}
+	a.recover()
+	return a, nil
+}
+
+func (a *App) T(key string) string { return tr(a.Cfg.Lang, key) }
+
+// Wake the dispatcher now (a message arrived, a run ended…).
+func (a *App) Wake() {
+	select {
+	case a.wake <- struct{}{}:
+	default:
+	}
+}
+
+// Runs left "working" by a previous process were interrupted: their events go back in the queue.
+func (a *App) recover() {
+	_ = a.S.Do(func(d *data) error {
+		for _, r := range d.Runs {
+			if r.Status != "working" {
+				continue
+			}
+			r.Status, r.Finished, r.Report = "failed", time.Now(), a.T("run.interrupted")
+			for _, id := range r.Events {
+				for _, e := range d.Events {
+					if e.ID == id {
+						e.Status = "pending"
+					}
+				}
+			}
+		}
+		return nil
+	})
+}
+
+// State of a project, in the words the panel and Telegram use.
+func (a *App) State(d *data, p *Project) string {
+	switch {
+	case d.Working(p.Name) != nil:
+		return "working"
+	case sessionOpen(p.Name):
+		return "yours"
+	case p.Paused:
+		return "paused"
+	case p.LimitedUntil.After(a.now()):
+		return "limited"
+	}
+	return "idle"
+}
+
+// Tick: due timers become events (or recaps), then projects with something to do start a run.
+func (a *App) Tick() {
+	now := a.now()
+	_ = a.S.Do(func(d *data) error {
+		for _, t := range d.Timers {
+			if !t.Enabled || t.Next.After(now) {
+				continue
+			}
+			if p := d.Project(t.Project); p != nil {
+				if t.Kind == "recap" {
+					if p.ChatID != 0 {
+						d.Send(p.ChatID, p.Name, 0, a.Recap(d, p))
+					}
+				} else {
+					text := t.Text
+					if text == "" {
+						text = a.T("timer.default")
+					}
+					d.AddEvent(p.Name, "timer", t.Spec, text, 0)
+				}
+			}
+			next, err := NextFire(t.Spec, now)
+			if err != nil {
+				t.Enabled = false
+				continue
+			}
+			t.Next = next
+		}
+		return nil
+	})
+
+	var ready []string
+	a.S.View(func(d *data) {
+		working := 0
+		for _, r := range d.Runs {
+			if r.Status == "working" {
+				working++
+			}
+		}
+		for _, p := range d.Projects {
+			if working+len(ready) >= a.Cfg.MaxParallel {
+				break
+			}
+			if a.State(d, p) != "idle" {
+				continue
+			}
+			ev := d.Pending(p.Name)
+			if len(ev) == 0 {
+				continue
+			}
+			// wait a little after the last message, so a few lines written in a row go together
+			last := ev[len(ev)-1]
+			if last.Source == "telegram" && now.Sub(last.Created) < a.Cfg.BatchDelay {
+				continue
+			}
+			ready = append(ready, p.Name)
+		}
+	})
+	for _, name := range ready {
+		if _, err := a.StartRun(name); err == nil {
+			fmt.Printf("[notturno] %s: run started\n", name)
+		}
+	}
+}
+
+func (a *App) Loop(stop <-chan struct{}) {
+	t := time.NewTicker(5 * time.Second)
+	defer t.Stop()
+	for {
+		a.Tick()
+		select {
+		case <-stop:
+			return
+		case <-t.C:
+		case <-a.wake:
+		}
+	}
+}
+
+var reGoal = regexp.MustCompile(`^\s*[-*]\s*\[( |x|X)\]\s*(.+)$`)
+
+// Recap: goals done / open (from the project's goals file), what is happening, the last report.
+func (a *App) Recap(d *data, p *Project) string {
+	var done, open []string
+	if b, err := os.ReadFile(filepath.Join(p.Path, p.GoalsFile)); err == nil {
+		for _, l := range strings.Split(string(b), "\n") {
+			if m := reGoal.FindStringSubmatch(l); m != nil {
+				if m[1] == " " {
+					open = append(open, strings.TrimSpace(m[2]))
+				} else {
+					done = append(done, strings.TrimSpace(m[2]))
+				}
+			}
+		}
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "📋 %s · %s\n", p.Name, a.T("state."+a.State(d, p)))
+	fmt.Fprintf(&b, a.T("recap.goals")+"\n", len(done), len(done)+len(open))
+	for i, g := range open {
+		if i == 5 {
+			fmt.Fprintf(&b, "  … +%d\n", len(open)-5)
+			break
+		}
+		b.WriteString("  ☐ " + g + "\n")
+	}
+	if r := d.LastRun(p.Name); r != nil && r.Report != "" {
+		fmt.Fprintf(&b, "\n%s #%d: %s", a.T("recap.last"), r.ID, firstLine(reTag.ReplaceAllString(r.Report, "")))
+	}
+	if n := len(d.Pending(p.Name)); n > 0 {
+		fmt.Fprintf(&b, "\n"+a.T("recap.queue"), n)
+	}
+	return b.String()
+}

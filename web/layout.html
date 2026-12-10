@@ -1,0 +1,48 @@
+{{define "head"}}<!doctype html>
+<html lang="{{.Lang}}">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>{{.Title}} · notturno</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mute:#6f6d66;--line:#e4e1d8;--line2:#c9c5b9;--acc:#24325f;--work:#d9822b;--yours:#2f7d5b;--warn:#b23b3b;--lim:#8a6d1c}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;z-index:5;display:flex;gap:18px;align-items:center;padding:12px 24px;background:var(--acc);color:#fff}
+header a{color:#dfe3f3;text-decoration:none}header a:hover{color:#fff}header b{font-weight:650;letter-spacing:.02em;margin-right:8px}
+header .sp{flex:1}main{max-width:1180px;margin:0 auto;padding:22px 24px 60px}
+a{color:var(--acc)}h1{font-size:22px;margin:0 0 4px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}header{flex-wrap:wrap;padding:10px 14px}main{padding:14px}}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;color:var(--mute);font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:2px 10px;border-radius:99px;background:#eceae3;color:var(--mute);white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.badge.working{background:#fbeedd;color:var(--work)}.badge.yours{background:#e1f1e9;color:var(--yours)}.badge.limited{background:#f5eed6;color:var(--lim)}.badge.paused{background:#eee;color:#555}
+.badge.r-working{background:#fbeedd;color:var(--work)}.badge.r-failed{background:#f8e3e3;color:var(--warn)}.badge.r-limited{background:#f5eed6;color:var(--lim)}.badge.r-stopped{background:#e1f1e9;color:var(--yours)}.badge.r-done{background:#e8ecf7;color:var(--acc)}
+.mute{color:var(--mute)}.small{font-size:13px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid var(--line2);background:#fff;color:var(--ink);border-radius:8px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn:hover{border-color:var(--acc)}.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}.btn.warn{color:var(--warn)}.btn.mini{padding:2px 9px;font-size:12.5px}
+form.in{display:inline}input,select,textarea{font:inherit;padding:7px 10px;border:1px solid var(--line2);border-radius:8px;background:#fff}textarea{width:100%;min-height:64px}
+.flash{background:#eef0f8;border-color:#cdd3ea}
+.loop{width:100%;max-width:400px;display:block;margin:0 auto}.loop .step circle{fill:#f1efe9;stroke:var(--line2);stroke-width:2}
+.loop .step.on circle{fill:#24325f;stroke:#24325f}.loop .ic{text-anchor:middle;font-size:19px;dominant-baseline:middle}.loop .lb{text-anchor:middle;font-size:11px;fill:var(--mute)}
+.loop .step.on .ic{fill:#fff}.loop .step.on .lb{fill:#fff;font-weight:600}
+.loop .c1{text-anchor:middle;font-size:17px;font-weight:650}.loop .c2{text-anchor:middle;font-size:12.5px;fill:var(--mute)}
+.loop .st-working{fill:var(--work)}.loop .st-yours{fill:var(--yours)}.loop .st-limited{fill:var(--lim)}
+.report p{margin:.4em 0}.report ul{margin:.3em 0;padding-left:20px}details.run{border-top:1px solid var(--line);padding:8px 0}details.run summary{cursor:pointer;list-style:none}
+details.run summary::-webkit-details-marker{display:none}.steps li{margin:6px 0}code{background:#f0eee8;padding:1px 5px;border-radius:5px;font-size:13px}
+pre{white-space:pre-wrap;background:#f7f6f2;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:12.5px;max-height:70vh;overflow:auto}
+iframe.term{width:100%;height:calc(100vh - 190px);border:0;border-radius:10px;background:#000}
+</style>
+<header><b>☾ notturno</b><a href="/">{{t "nav.projects"}}</a><a href="/setup/telegram">Telegram</a><span class="sp"></span><span class="small">{{if .BotName}}@{{.BotName}}{{else if not .HasTg}}{{t "nav.notg"}}{{end}}</span></header>
+<main>{{if .Flash}}<div class="card flash">{{.Flash}}</div>{{end}}{{end}}
+
+{{define "foot"}}</main>
+<script>
+// what is on screen updates by itself (every 10 s), without reloading the page and never while you write
+setInterval(async()=>{const a=document.activeElement;if(document.hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return;
+const r=await fetch(location.pathname+location.search.replace(/[?&]msg=[^&]*/,''));if(!r.ok)return;
+const d=new DOMParser().parseFromString(await r.text(),'text/html');
+document.querySelectorAll('[data-live]').forEach(el=>{const n=d.getElementById(el.id);if(n&&n.innerHTML!==el.innerHTML){
+const open=[...el.querySelectorAll('details[open]')].map(x=>x.id);el.innerHTML=n.innerHTML;open.forEach(id=>{const x=document.getElementById(id);if(x)x.open=true})}})},10000);
+</script></html>{{end}}
+
+{{define "badge"}}<span class="badge {{.}}">{{t (print "state." .)}}</span>{{end}}
