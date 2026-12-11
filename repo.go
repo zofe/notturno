@@ -10,10 +10,13 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
+	"net/http"
 	"net/url"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -31,12 +34,46 @@ func forge(repo string) (kind, host, path string) {
 	switch {
 	case host == "github.com":
 		kind = "github"
-	case strings.Contains(host, "gitlab"):
+	case strings.Contains(host, "gitlab") || isGitLab(host):
 		kind = "gitlab"
 	default:
 		kind = "git"
 	}
 	return
+}
+
+// isGitLab: a self-hosted forge whose name says nothing (git.example.com) is GitLab if its API answers like
+// GitLab. Asked once per host, remembered for the life of the process.
+var (
+	gitlabMu    sync.Mutex
+	gitlabHosts = map[string]bool{}
+	gitlabProbe = func(host string) bool {
+		c := &http.Client{Timeout: 4 * time.Second}
+		resp, err := c.Get("https://" + host + "/api/v4/version")
+		if err != nil {
+			return false
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
+		return (resp.StatusCode == 401 || resp.StatusCode == 200) && strings.Contains(string(b), "\"message\"") ||
+			resp.StatusCode == 200 && strings.Contains(string(b), "\"version\"")
+	}
+)
+
+func isGitLab(host string) bool {
+	if host == "" || strings.HasSuffix(host, "github.com") || host == "bitbucket.org" {
+		return false
+	}
+	gitlabMu.Lock()
+	v, ok := gitlabHosts[host]
+	gitlabMu.Unlock()
+	if !ok {
+		v = gitlabProbe(host)
+		gitlabMu.Lock()
+		gitlabHosts[host] = v
+		gitlabMu.Unlock()
+	}
+	return v
 }
 
 // httpsURL: tokens work over HTTPS (git@host:a/b → https://host/a/b.git).

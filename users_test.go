@@ -191,3 +191,18 @@ func TestReferenceFoldersAreReadOnlyDirs(t *testing.T) {
 		}
 	}
 }
+
+func TestSelfHostedGitLabIsRecognized(t *testing.T) {
+	old := gitlabProbe
+	defer func() { gitlabProbe = old }()
+	gitlabProbe = func(host string) bool { return host == "dev.example.cloud" }
+	if k, h, _ := forge("https://dev.example.cloud/team/app.git"); k != "gitlab" || h != "dev.example.cloud" {
+		t.Fatalf("self-hosted GitLab: %s %s", k, h)
+	}
+	if k, _, _ := forge("https://git.other.org/team/app.git"); k != "git" {
+		t.Fatalf("plain git: %s", k)
+	}
+	if link, _ := TokenLink("https://dev.example.cloud/team/app.git", "app"); link != "https://dev.example.cloud/team/app/-/settings/access_tokens" {
+		t.Fatalf("token link: %s", link)
+	}
+}
