@@ -153,23 +153,48 @@ func installSystem() error {
 	admin := os.Getenv("SUDO_USER")
 	p.say(orange("   ☾  notturno") + dim("  "+version))
 	p.say(dim("   the night shift for your coding agents"))
-	if admin == "" || admin == "root" {
-		return fmt.Errorf("run it with sudo from your own account: it becomes the first admin")
+	if admin == "" || admin == "root" { // run as root, not through sudo: ask who the first admin is
+		admin = ""
+		for i := 0; i < 3 && !reUser.MatchString(admin); i++ {
+			fmt.Print("\n   Your name on this box, the first admin (lowercase, like felice): ")
+			if _, err := fmt.Scanln(&admin); err != nil && admin == "" {
+				return fmt.Errorf("run it from your own account with sudo, or answer the question")
+			}
+			admin = strings.ToLower(strings.TrimSpace(admin))
+		}
+		if !reUser.MatchString(admin) || admin == "root" || admin == "notturno" {
+			return fmt.Errorf("%q cannot be the admin's name", admin)
+		}
 	}
 
 	p.section("What this box needs")
 	var apt []string
-	for _, tool := range []string{"git", "tmux", "ttyd", "sudo"} {
+	for _, tool := range []string{"git", "tmux", "ttyd", "sudo", "curl"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			apt = append(apt, tool)
-			p.bad("%s %s", tool, dim("missing"))
-		} else {
-			p.ok("%s", tool)
 		}
 	}
 	if len(apt) > 0 {
-		p.say("    " + bold("apt -y install "+strings.Join(apt, " ")))
-		return fmt.Errorf("install what is missing, then run it again")
+		if _, err := exec.LookPath("apt-get"); err != nil {
+			p.say("    install: " + bold(strings.Join(apt, " ")))
+			return fmt.Errorf("install what is missing, then run it again")
+		}
+		p.note("installing " + strings.Join(apt, " ") + " (apt)")
+		if out, err := exec.Command("apt-get", "update", "-qq").CombinedOutput(); err != nil {
+			return fmt.Errorf("apt-get update: %s", tail(string(out), 300))
+		}
+		cmd := exec.Command("apt-get", append([]string{"install", "-y", "-qq"}, apt...)...)
+		cmd.Env = append(os.Environ(), "DEBIAN_FRONTEND=noninteractive")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			return fmt.Errorf("apt-get install: %s", tail(string(out), 300))
+		}
+	}
+	for _, tool := range []string{"git", "tmux", "ttyd", "sudo"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			p.bad("%s %s", tool, dim("missing"))
+			return fmt.Errorf("%s is still missing", tool)
+		}
+		p.ok("%s", tool)
 	}
 	p.note("Claude Code is installed by each person, in their own account (the panel says how)")
 
