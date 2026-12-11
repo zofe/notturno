@@ -52,7 +52,8 @@ curl -fsSL -o /tmp/notturno https://github.com/zofe/notturno/releases/latest/dow
   && chmod +x /tmp/notturno && sudo /tmp/notturno install
 ```
 
-That is the only command. It installs the service (system user `notturno`), the group `notturno-users`, a
+As root, leave out `sudo`: it asks your name and creates your account. It installs what is missing (sudo,
+git, tmux, ttyd, with apt), the service (system user `notturno`), the group `notturno-users`, a
 narrow sudo rule and you as the first admin, then prints the panel's address with a one-time **setup code**.
 Everything else is in the panel:
 
