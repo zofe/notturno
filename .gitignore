@@ -1,3 +1,4 @@
 /notturno
 /dist/
 *.png
+!docs/images/*.png
