@@ -186,7 +186,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	"tgs.b4":       {"Restart Notturno: this page shows the bot's name.", "Riavvia Notturno: questa pagina mostra il nome del bot."},
 	"tgs.group":    {"A group for each project", "Un gruppo per ogni progetto"},
 	"tgs.g1":       {"Create a group in Telegram, named like the project.", "Crea un gruppo su Telegram, con il nome del progetto."},
-	"tgs.g2":       {"Add @%s to it as an administrator, so it reads every message (and the people who follow the project).", "Aggiungi @%s come amministratore, così legge tutti i messaggi (e le persone che seguono il progetto)."},
+	"tgs.g2":       {"Add @%s to it as an administrator, so it reads every message, not only commands and replies (or turn its privacy off: /setprivacy → Disable to @BotFather). Add the people who follow the project.", "Aggiungi @%s come amministratore, così legge tutti i messaggi, non solo comandi e risposte (oppure togli la privacy: /setprivacy → Disable a @BotFather). Aggiungi le persone che seguono il progetto."},
 	"tgs.g3":       {"The group appears among the groups to link, here and on the projects page.", "Il gruppo compare tra i gruppi da collegare, qui e nella pagina dei progetti."},
 	"tgs.g4":       {"Link it: the bot greets the group and from then on reports go there.", "Collegalo: il bot saluta il gruppo e da lì in poi i report arrivano lì."},
 	"tgs.why":      {"A group per project keeps histories apart and lets each project have its own people.", "Un gruppo per progetto tiene separati gli storici e permette a ogni progetto di avere le sue persone."},

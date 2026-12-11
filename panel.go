@@ -317,7 +317,10 @@ func (a *App) Handler() http.Handler {
 			}
 		})
 		v.Title = a.UI("nav.projects")
-		a.S.View(func(d *data) { v.TL = a.timeline(d, v.Projects); v.Settings = map[string]string{"tggroup": d.groupState()} })
+		a.S.View(func(d *data) {
+			v.TL = a.timeline(d, v.Projects)
+			v.Settings = map[string]string{"tggroup": d.groupState(a.bot() != nil && a.bot().all)}
+		})
 		v.Multi = a.multiUser()
 		v.Box = map[string]string{"version": strings.TrimPrefix(version, "v"), "people": strconv.Itoa(max(len(v.Users), 1))}
 		if me != nil && (a.claudeTokenOf(me.Name) != "" || a.claudeLoggedIn(me.Name)) {

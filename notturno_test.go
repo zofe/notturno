@@ -373,15 +373,15 @@ func TestGroupsAreLinkedFromThePanel(t *testing.T) {
 		t.Fatal("group not waiting")
 	}
 	e.a.S.View(func(d *data) {
-		if d.groupState() != "member" {
-			t.Fatalf("bot only a member: %q", d.groupState())
+		if d.groupState(false) != "member" {
+			t.Fatalf("bot only a member: %q", d.groupState(false))
 		}
 	})
 	up.MyChatMember.NewChatMember.Status = "administrator" // promoted: now it reads everything
 	e.a.HandleUpdate(up)
 	e.a.S.View(func(d *data) {
-		if d.groupState() != "admin" || len(d.Groups) != 1 {
-			t.Fatalf("bot administrator: %q, %d groups", d.groupState(), len(d.Groups))
+		if d.groupState(false) != "admin" || len(d.Groups) != 1 {
+			t.Fatalf("bot administrator: %q, %d groups", d.groupState(false), len(d.Groups))
 		}
 	})
 	_ = e.a.AddProject("sled", e.proj, "", "felice")

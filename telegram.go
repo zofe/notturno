@@ -23,6 +23,7 @@ type Telegram struct {
 	base   string
 	client *http.Client
 	me     string // bot username, without @
+	all    bool   // privacy mode off (BotFather /setprivacy): it reads every group message, admin or not
 }
 
 type tgChat struct {
@@ -35,6 +36,7 @@ type tgUser struct {
 	ID        int64  `json:"id"`
 	Username  string `json:"username"`
 	FirstName string `json:"first_name"`
+	ReadsAll  bool   `json:"can_read_all_group_messages"` // getMe only
 }
 
 type tgMessage struct {
@@ -143,7 +145,7 @@ func (t *Telegram) SendFile(chat int64, name string, data []byte, replyTo int) e
 func (a *App) PollTelegram(t *Telegram, stop <-chan struct{}) {
 	var me tgUser
 	if err := t.call("getMe", nil, &me); err == nil {
-		t.me = me.Username
+		t.me, t.all = me.Username, me.ReadsAll
 		a.checkGroups(t, me.ID)
 	}
 	for {
@@ -453,12 +455,12 @@ func (a *App) checkGroups(t *Telegram, botID int64) {
 	}
 }
 
-// groupState: "admin" when the bot is an administrator of a group (it reads everything), "member" when it is
-// only a member somewhere, "" when it is in no group yet.
-func (d *data) groupState() string {
+// groupState: "admin" when the bot reads every message of a group (it is an administrator there, or its
+// privacy mode is off: readsAll), "member" when it is only a member somewhere, "" when it is in no group.
+func (d *data) groupState(readsAll bool) string {
 	st := ""
 	for _, admin := range d.ChatAdmin {
-		if admin {
+		if admin || readsAll {
 			return "admin"
 		}
 		st = "member"
