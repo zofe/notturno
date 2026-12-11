@@ -144,6 +144,7 @@ func (a *App) PollTelegram(t *Telegram, stop <-chan struct{}) {
 	var me tgUser
 	if err := t.call("getMe", nil, &me); err == nil {
 		t.me = me.Username
+		a.checkGroups(t, me.ID)
 	}
 	for {
 		select {
@@ -184,10 +185,12 @@ func displayName(u tgUser) string {
 func (a *App) HandleUpdate(u tgUpdate) {
 	if m := u.MyChatMember; m != nil && (m.Chat.Type == "group" || m.Chat.Type == "supergroup") {
 		switch m.NewChatMember.Status {
-		case "member", "administrator":
+		case "member", "administrator", "restricted":
 			a.seeGroup(m.Chat, displayName(m.From))
+			_ = a.S.Do(func(d *data) error { d.setChatAdmin(m.Chat.ID, m.NewChatMember.Status == "administrator"); return nil })
 		case "left", "kicked":
 			_ = a.S.Do(func(d *data) error {
+				delete(d.ChatAdmin, m.Chat.ID)
 				d.RemoveGroup(m.Chat.ID)
 				if p := d.ProjectByChat(m.Chat.ID); p != nil {
 					p.ChatID, p.ChatTitle = 0, ""
@@ -206,6 +209,10 @@ func (a *App) HandleUpdate(u tgUpdate) {
 		_ = a.S.Do(func(d *data) error {
 			if p := d.ProjectByChat(msg.Chat.ID); p != nil {
 				p.ChatID = msg.MigrateToChatID
+			}
+			if v, ok := d.ChatAdmin[msg.Chat.ID]; ok {
+				delete(d.ChatAdmin, msg.Chat.ID)
+				d.setChatAdmin(msg.MigrateToChatID, v)
 			}
 			for _, g := range d.Groups {
 				if g.ChatID == msg.Chat.ID {
@@ -406,4 +413,55 @@ func (a *App) DeliverLoop(stop <-chan struct{}) {
 		case <-time.After(2 * time.Second):
 		}
 	}
+}
+
+func (d *data) setChatAdmin(chat int64, admin bool) {
+	if d.ChatAdmin == nil {
+		d.ChatAdmin = map[int64]bool{}
+	}
+	d.ChatAdmin[chat] = admin
+}
+
+// checkGroups: asks Telegram what the bot is in each known group (linked or waiting), once at start.
+func (a *App) checkGroups(t *Telegram, botID int64) {
+	var chats []int64
+	a.S.View(func(d *data) {
+		for _, p := range d.Projects {
+			if p.ChatID != 0 {
+				chats = append(chats, p.ChatID)
+			}
+		}
+		for _, g := range d.Groups {
+			chats = append(chats, g.ChatID)
+		}
+	})
+	for _, c := range chats {
+		var m struct {
+			Status string `json:"status"`
+		}
+		if err := t.call("getChatMember", map[string]any{"chat_id": c, "user_id": botID}, &m); err != nil {
+			continue
+		}
+		_ = a.S.Do(func(d *data) error {
+			if m.Status == "left" || m.Status == "kicked" {
+				delete(d.ChatAdmin, c)
+			} else {
+				d.setChatAdmin(c, m.Status == "administrator")
+			}
+			return nil
+		})
+	}
+}
+
+// groupState: "admin" when the bot is an administrator of a group (it reads everything), "member" when it is
+// only a member somewhere, "" when it is in no group yet.
+func (d *data) groupState() string {
+	st := ""
+	for _, admin := range d.ChatAdmin {
+		if admin {
+			return "admin"
+		}
+		st = "member"
+	}
+	return st
 }

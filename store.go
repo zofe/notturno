@@ -101,6 +101,8 @@ type data struct {
 	TgOffset int               `json:"tg_offset"`
 	Settings map[string]string `json:"settings,omitempty"`
 	Seq      int               `json:"seq"`
+	// ChatAdmin: the groups the bot is in, and whether it is an administrator there (then it reads every message)
+	ChatAdmin map[int64]bool `json:"chat_admin,omitempty"`
 }
 
 type Store struct {

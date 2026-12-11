@@ -9,7 +9,7 @@
 <p class="mute" style="margin:0;max-width:440px;line-height:1.6">Projects keep moving while you are away: each one wakes up on its schedule, works on its goals with Claude Code, and reports to its Telegram group.</p>
 <ol class="steps">
 <li class="{{if eq (index .Box "claude") "yes"}}ok{{end}}">{{if eq (index .Box "claude") "yes"}}Claude is connected{{else}}<a href="/account">Connect Claude</a> <span class="mute">in My account</span>{{end}}</li>
-<li class="{{if .HasTg}}ok{{end}}">{{if .HasTg}}Telegram bot ready{{if .BotName}} <span class="mute">@{{.BotName}}</span>{{end}}{{else if .Me.Admin}}<a href="/admin/telegram">Set up the Telegram bot</a>{{else}}Telegram bot <span class="mute">(ask an admin)</span>{{end}}</li>
+<li class="{{if eq (index .Settings "tggroup") "admin"}}ok{{end}}">{{if not .HasTg}}{{if .Me.Admin}}<a href="/admin/telegram">Set up the Telegram bot</a>{{else}}Telegram bot <span class="mute">(ask an admin)</span>{{end}}{{else if eq (index .Settings "tggroup") "admin"}}Telegram is ready{{if .BotName}} <span class="mute">@{{.BotName}} reads its group</span>{{end}}{{else if eq (index .Settings "tggroup") "member"}}Make @{{.BotName}} an <b>administrator</b> of its group <span class="mute">so it reads every message</span>{{else}}Create a Telegram group and add @{{.BotName}} <span class="mute">as an administrator</span>{{end}}</li>
 <li><a href="#add" onclick="document.getElementById('add').open=true">Add your first project</a> <span class="mute">a repository or a folder</span></li>
 </ol>
 {{if .Me.Admin}}{{if .Multi}}<p class="small mute" style="margin:2px 0 0">Need more people? <a href="/admin/people">Add users</a>: each one gets an invite link, their own login and their own Claude.</p>{{end}}{{end}}{{end}}
@@ -53,7 +53,7 @@
 <span class="small mute">This box</span>
 <span class="name">v{{index .Box "version"}}</span>
 <span class="small">{{if eq (index .Box "claude") "yes"}}<span style="color:var(--yours)">●</span> Claude connected{{else}}<span style="color:var(--work)">●</span> <a href="/account">Connect Claude</a>{{end}}</span>
-<span class="small">{{if .HasTg}}<span style="color:var(--yours)">●</span> Telegram{{if .BotName}} @{{.BotName}}{{end}}{{else}}<span style="color:var(--work)">●</span> {{if .Me.Admin}}<a href="/admin/telegram">Set up Telegram</a>{{else}}no Telegram bot{{end}}{{end}}</span>
+<span class="small">{{if .HasTg}}<span style="color:{{if eq (index .Settings "tggroup") "admin"}}var(--yours){{else}}var(--work){{end}}">●</span> Telegram{{if .BotName}} @{{.BotName}}{{end}}{{if ne (index .Settings "tggroup") "admin"}} <span class="mute">· no group yet</span>{{end}}{{else}}<span style="color:var(--work)">●</span> {{if .Me.Admin}}<a href="/admin/telegram">Set up Telegram</a>{{else}}no Telegram bot{{end}}{{end}}</span>
 <span class="small mute" style="margin-top:auto">{{index .Box "people"}} {{if eq (index .Box "people") "1"}}person{{else}}people{{end}}{{if .Me.Admin}} · <a href="/admin/people">manage</a>{{end}}</span>
 </section>
 
