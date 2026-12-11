@@ -18,6 +18,7 @@ import (
 	"os/exec"
 	"os/user"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -183,10 +184,18 @@ func installSystem() error {
 		if out, err := exec.Command("apt-get", "update", "-qq").CombinedOutput(); err != nil {
 			return fmt.Errorf("apt-get update: %s", tail(string(out), 300))
 		}
-		cmd := exec.Command("apt-get", append([]string{"install", "-y", "-qq"}, apt...)...)
-		cmd.Env = append(os.Environ(), "DEBIAN_FRONTEND=noninteractive")
-		if out, err := cmd.CombinedOutput(); err != nil {
-			return fmt.Errorf("apt-get install: %s", tail(string(out), 300))
+		for _, pkg := range apt {
+			cmd := exec.Command("apt-get", "install", "-y", "-qq", pkg)
+			cmd.Env = append(os.Environ(), "DEBIAN_FRONTEND=noninteractive")
+			if out, err := cmd.CombinedOutput(); err != nil {
+				if pkg == "ttyd" { // not packaged everywhere (Debian 12): the project's own static build
+					if err := installTTYD(); err != nil {
+						return fmt.Errorf("ttyd: %v", err)
+					}
+					continue
+				}
+				return fmt.Errorf("apt-get install %s: %s", pkg, tail(string(out), 300))
+			}
 		}
 	}
 	for _, tool := range []string{"git", "tmux", "ttyd", "sudo"} {
@@ -325,4 +334,29 @@ func installSystem() error {
 	}
 	p.note("people, Telegram, Claude, updates: all in the panel · logs: journalctl -u notturno -f")
 	return nil
+}
+
+// installTTYD: the static build published by the ttyd project, into /usr/local/bin.
+func installTTYD() error {
+	arch := map[string]string{"amd64": "x86_64", "arm64": "aarch64"}[runtime.GOARCH]
+	if arch == "" {
+		return fmt.Errorf("no ttyd build for %s: install it by hand", runtime.GOARCH)
+	}
+	const dst = "/usr/local/bin/ttyd"
+	f, err := os.Create(dst + ".tmp")
+	if err != nil {
+		return err
+	}
+	err = download("https://github.com/tsl0922/ttyd/releases/latest/download/ttyd."+arch, f)
+	_ = f.Close()
+	if err != nil {
+		_ = os.Remove(dst + ".tmp")
+		return err
+	}
+	_ = os.Chmod(dst+".tmp", 0o755)
+	if out, err := exec.Command(dst+".tmp", "--version").CombinedOutput(); err != nil {
+		_ = os.Remove(dst + ".tmp")
+		return fmt.Errorf("the download does not run: %s", tail(string(out), 200))
+	}
+	return os.Rename(dst+".tmp", dst)
 }
