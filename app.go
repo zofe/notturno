@@ -205,7 +205,12 @@ func (a *App) Loop(stop <-chan struct{}) {
 		a.autoUpdate(a.now())
 		a.lookForRelease()
 		a.remindTokens(a.now())
-		a.restartIfDue(func() { os.Exit(0) })
+		a.restartIfDue(func() {
+			if err := reexec(); err != nil { // fall back on systemd's restart
+				fmt.Fprintln(os.Stderr, "[notturno] restart in place:", err)
+			}
+			os.Exit(0)
+		})
 		select {
 		case <-stop:
 			return

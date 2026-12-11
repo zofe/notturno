@@ -128,8 +128,13 @@ func serve(cfg Config) error {
 	go a.DeliverLoop(stop)
 	a.StartTelegram()
 	srv := &http.Server{Addr: cfg.Listen, Handler: a.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	ln, err := listen(cfg.Listen)
+	if err != nil {
+		return err
+	}
+	panelLn = ln
 	go func() {
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
@@ -139,6 +144,16 @@ func serve(cfg Config) error {
 		fmt.Printf("[notturno] first run: open the panel and use the setup code %s\n", a.SetupCode())
 	}
 
+	hup := make(chan os.Signal, 1) // SIGHUP: restart in place on the binary on disk, keeping the socket
+	signal.Notify(hup, syscall.SIGHUP)
+	go func() {
+		for range hup {
+			a.Deliver()
+			if err := reexec(); err != nil {
+				fmt.Fprintln(os.Stderr, "[notturno] restart in place:", err)
+			}
+		}
+	}()
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
 	<-sig
