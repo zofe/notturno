@@ -48,11 +48,10 @@ its report to the project's Telegram group, or says nothing. Your answer goes ba
 On the box (Linux, x86-64 or ARM64), from your own account:
 
 ```bash
-curl -fsSL -o /tmp/notturno https://github.com/zofe/notturno/releases/latest/download/notturno_linux_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/') \
-  && chmod +x /tmp/notturno && sudo /tmp/notturno install
+curl -fsSL https://raw.githubusercontent.com/zofe/notturno/main/install.sh | sh
 ```
 
-As root, leave out `sudo`: it asks your name and creates your account. It installs what is missing (sudo,
+As root it asks your name and creates your account; from your account it uses sudo. It installs what is missing (sudo,
 git, tmux, ttyd, with apt), the service (system user `notturno`), the group `notturno-users`, a
 narrow sudo rule and you as the first admin, then prints the panel's address with a one-time **setup code**.
 Everything else is in the panel:
