@@ -56,10 +56,25 @@ func runCommand(p *Project, prompt, resume, newID string) []string {
 	if p.Model != "" {
 		cmd = append(cmd, "--model", p.Model)
 	}
+	cmd = append(cmd, refArgs(p)...)
 	if resume != "" {
 		return append(cmd, "--resume", resume)
 	}
 	return append(cmd, "--session-id", newID)
+}
+
+// refArgs: the project's reference folders, added to Claude's working directories and closed to its file
+// editing tools, so the agent reads them but does not change them.
+func refArgs(p *Project) []string {
+	var out []string
+	for _, r := range p.Refs {
+		r = filepath.Clean(r)
+		out = append(out, "--add-dir", r)
+		for _, tool := range []string{"Edit", "Write", "MultiEdit", "NotebookEdit"} {
+			out = append(out, "--disallowedTools", tool+"(/"+r+"/**)")
+		}
+	}
+	return out
 }
 
 func buildPrompt(a *App, p *Project, run int, events []*Event, resumed bool) string {

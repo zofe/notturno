@@ -180,3 +180,14 @@ func TestTokenFromSetupTokenOutput(t *testing.T) {
 		t.Errorf("no token: got %q", got)
 	}
 }
+
+func TestReferenceFoldersAreReadOnlyDirs(t *testing.T) {
+	p := &Project{Name: "new", Refs: []string{"/home/felice/projects/legacy/"}}
+	got := strings.Join(runCommand(p, "go", "", "id-1"), " ")
+	for _, want := range []string{"--add-dir /home/felice/projects/legacy", "--disallowedTools Edit(//home/felice/projects/legacy/**)",
+		"--disallowedTools Write(//home/felice/projects/legacy/**)", "--session-id id-1"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in %s", want, got)
+		}
+	}
+}

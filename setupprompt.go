@@ -20,6 +20,9 @@ func (a *App) setupPrompt(p *Project) string {
 	fmt.Fprintf(&b, "This repository is now a Notturno project, %q. Notturno runs on this machine and keeps you working while I am away: "+
 		"on a schedule, on a follow-up you set, or when I write in %s, it wakes you with a headless turn in this same conversation "+
 		"(claude -p: file edits are allowed, commands only those allowed in .claude/settings*.json) and sends your final message to that group as a report.\n\n", p.Name, group)
+	if len(p.Refs) > 0 {
+		fmt.Fprintf(&b, "You can also read %s: reference only, you cannot change it (for example the code this project rewrites). Mention it in CLAUDE.md, with what to look for there.\n\n", strings.Join(p.Refs, ", "))
+	}
 	b.WriteString("Help me prepare the project for that, one step at a time, asking before you write anything:\n")
 	b.WriteString("1. Look around: README, structure, how to build, test and run it. Tell me in a few lines what you found.\n")
 	b.WriteString("2. CLAUDE.md: write it, or extend it keeping what is there, with what an agent working alone needs: build and test commands, conventions, what not to touch, how to commit (small verified commits).\n")

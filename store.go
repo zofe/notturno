@@ -30,6 +30,7 @@ type Project struct {
 	Conversation string    `json:"conversation,omitempty"` // the Claude session its runs continue
 	LimitedUntil time.Time `json:"limited_until,omitempty"`
 	Parent       string    `json:"parent,omitempty"` // forked from
+	Refs         []string  `json:"refs,omitempty"`   // folders the agent reads but does not change (a legacy codebase…)
 	Created      time.Time `json:"created"`
 }
 

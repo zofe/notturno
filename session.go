@@ -168,6 +168,7 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 	if p.Model != "" {
 		argv = append(argv, "--model", p.Model)
 	}
+	argv = append(argv, refArgs(&p)...)
 	if p.Conversation != "" {
 		argv = append(argv, "--resume", p.Conversation)
 	}

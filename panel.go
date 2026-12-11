@@ -556,7 +556,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	// who may do what: a project's actions to its owner (and admins); the box's to admins
 	projectActions := map[string]bool{"run": true, "pause": true, "resume": true, "new_conversation": true,
 		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true, "link_group": true,
-		"unlink_group": true, "open_terminal": true, "open_session": true, "connect_repo": true, "close_session": true}
+		"unlink_group": true, "open_terminal": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true}
 	adminActions := map[string]bool{"update_check": true, "update_now": true, "auto_update": true,
 		"settings_save": true, "add_user": true, "new_invite": true, "toggle_admin": true}
 	if projectActions[action] {
@@ -755,6 +755,38 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			msg = "Repository connected: the agent can push."
 		} else {
 			msg = "Connected, but " + st
+		}
+	case "set_refs":
+		var refs []string
+		var owner string
+		a.S.View(func(d *data) {
+			if p := d.Project(name); p != nil {
+				owner = p.Owner
+			}
+		})
+		for _, l := range strings.Split(r.FormValue("refs"), "\n") {
+			l = strings.TrimSpace(l)
+			if l == "" {
+				continue
+			}
+			if !filepath.IsAbs(l) {
+				fail(fmt.Errorf("%s: write the full path, starting with /", l))
+				break
+			}
+			if !a.existsAs(owner, l) {
+				fail(fmt.Errorf("%s: not found (or not readable by %s)", l, owner))
+				break
+			}
+			refs = append(refs, filepath.Clean(l))
+		}
+		if !strings.HasPrefix(msg, "⚠️") {
+			_ = a.S.Do(func(d *data) error {
+				if p := d.Project(name); p != nil {
+					p.Refs = refs
+				}
+				return nil
+			})
+			msg = "Reference folders saved: the next run and session will see them."
 		}
 	case "update_check":
 		back = "/admin/updates"

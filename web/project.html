@@ -78,6 +78,11 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 {{else}}<p class="small mute">{{t "tg.waiting"}}</p>{{end}}</div>{{end}}{{end}}
 </div>
 
+<div class="card small" id="refs"><h2>Reference folders</h2>
+<p class="mute" style="margin:0 0 8px">Folders on this box the agent reads but does not change, like the old codebase it rewrites. One full path per line.</p>
+<form method="post" action="/act" class="stack"><input type="hidden" name="action" value="set_refs"><input type="hidden" name="project" value="{{$p.Name}}">
+<textarea name="refs" placeholder="/home/{{$p.Owner}}/projects/legacy" style="min-height:56px">{{range $p.Refs}}{{.}}
+{{end}}</textarea><div><button class="btn">Save</button></div></form></div>
 <div class="card small" id="repo"><h2>Repository</h2>
 {{if $p.Repo}}<p><code>{{$p.Repo}}</code></p>
 {{if eq $p.RepoAccess "push"}}<p>✅ the agent can push · checked {{when $p.RepoChecked}}</p>
