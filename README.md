@@ -15,18 +15,19 @@ article and the goals of the project.
 
 > Prototype. It runs real projects, but the shape is still moving: see [docs/design.md](docs/design.md).
 
+![The panel's home: what is happening now, the projects, and the last hours](docs/images/home.png)
+
 ## How it works
 
-```
-                         memory: goals file, CLAUDE.md, the conversation
-                                    ▲ reads and writes
- timer ──┐                          │
- message ┼──▶ queue (inbox) ──▶ run: claude -p ──▶ report ──▶ Telegram group (outbox)
- reply ──┘        ▲                 │                              │
-                  │                 ▼ only what they allow         │
-                  │      permissions: .claude/settings*.json       │
-                  └──────── sleeps until the next event ◀──────────┘
-```
+![The loop: schedule, follow-ups and messages start a run; the run works with memory and permissions; the outbox brings the report to you, and your answer comes back as an event](docs/images/loop.png)
+
+Every project goes round the same loop, drawn after the article's diagram (in the panel it shows live values):
+a timer, a follow-up the agent set for itself, or your message lands in the **inbox** and starts a **run**: one
+turn of Claude Code in the project's conversation. The run reads and writes its **memory** (goals file,
+`CLAUDE.md`, the conversation) within its **permissions** (`.claude/settings*.json`), then the **outbox** sends
+its report to the project's Telegram group, or says nothing. Your answer goes back into the inbox.
+
+![A project: its loop, last report, schedule, Telegram group and repository](docs/images/project.png)
 
 - **Projects**: git repositories on the box, each with an owner, a goals file (`agent/goals.md`), timers and a
   Telegram group.
