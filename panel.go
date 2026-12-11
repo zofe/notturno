@@ -318,6 +318,7 @@ func (a *App) Handler() http.Handler {
 		})
 		v.Title = a.UI("nav.projects")
 		a.S.View(func(d *data) { v.TL = a.timeline(d, v.Projects) })
+		v.Multi = a.multiUser()
 		v.Box = map[string]string{"version": strings.TrimPrefix(version, "v"), "people": strconv.Itoa(max(len(v.Users), 1))}
 		if me != nil && (a.claudeTokenOf(me.Name) != "" || a.claudeLoggedIn(me.Name)) {
 			v.Box["claude"] = "yes"
@@ -363,8 +364,17 @@ func (a *App) Handler() http.Handler {
 		if vp == nil {
 			return
 		}
-		v := view{P: vp, Title: vp.Name}
-		a.S.View(func(d *data) { v.Groups = append(v.Groups, d.Groups...) })
+		v := view{P: vp, Title: vp.Name, Settings: map[string]string{}}
+		a.S.View(func(d *data) {
+			v.Groups = append(v.Groups, d.Groups...)
+			if p := d.Project(vp.Name); p != nil {
+				v.Settings["setup"] = a.setupPrompt(p)
+				m := a.projectMemory(p)
+				if !m.HasGoals || !m.HasRules || len(a.projectPerms(p).Files) == 0 {
+					v.Settings["unprepared"] = "yes"
+				}
+			}
+		})
 		render(w, r, "project.html", v)
 	}))
 	mux.HandleFunc("GET /p/{name}/terminal", guard(func(w http.ResponseWriter, r *http.Request) {

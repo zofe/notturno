@@ -43,6 +43,17 @@
 </div>
 
 <div>
+<details class="card" id="prep"{{if eq (index .Settings "unprepared") "yes"}} open{{end}}>
+<summary style="display:block;cursor:pointer"><h2 style="margin:0">Prepare with Claude{{if ne (index .Settings "unprepared") "yes"}} <span class="small mute" style="font-weight:400">· done, open to see the prompt</span>{{end}}</h2></summary>
+<p class="small" style="margin:10px 0">Open the project's session and paste this prompt: Claude reads the repository and, with you, writes CLAUDE.md, the goals and the permissions the night runs need. It happens in the project's conversation, so the night runs will know.</p>
+<textarea id="setupprompt" readonly style="min-height:120px;font-size:12.5px">{{index .Settings "setup"}}</textarea>
+<div class="row" style="margin-top:8px">
+<button type="button" class="btn go" onclick="copySetup(this)">Copy the prompt</button>
+{{if ne $p.State "yours"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_session"><input type="hidden" name="project" value="{{$p.Name}}">{{if eq $p.State "working"}}<input type="hidden" name="stop" value="1">{{end}}<button class="btn">Open in Claude app</button></form>{{else}}<span class="small mute">Your session is open: paste it there.</span>{{end}}
+</div>
+<script>function copySetup(b){const t=document.getElementById('setupprompt');const done=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy the prompt',2000)};
+if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.value).then(done)}else{t.select();document.execCommand('copy');t.blur();done()}}</script>
+</details>
 <div class="card" id="sched" data-live><h2>{{t "p.schedule"}}</h2>
 {{if $p.Timers}}<table class="small">{{range $p.Timers}}<tr><td>{{if eq .Kind "recap"}}📋{{else if eq .Kind "once"}}↩{{else}}⏰{{end}} <b>{{if eq .Kind "once"}}{{tf "p.once" (when .Next)}}{{else}}{{.Spec}}{{end}}</b>{{if .Text}}<div class="mute">{{.Text}}</div>{{end}}</td>
 <td>{{if .Enabled}}{{t "p.nextat"}} {{when .Next}}{{else}}<span class="mute">{{t "p.off"}}</span>{{end}}</td>

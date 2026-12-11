@@ -11,7 +11,8 @@
 <li class="{{if eq (index .Box "claude") "yes"}}ok{{end}}">{{if eq (index .Box "claude") "yes"}}Claude is connected{{else}}<a href="/account">Connect Claude</a> <span class="mute">in My account</span>{{end}}</li>
 <li class="{{if .HasTg}}ok{{end}}">{{if .HasTg}}Telegram bot ready{{if .BotName}} <span class="mute">@{{.BotName}}</span>{{end}}{{else if .Me.Admin}}<a href="/admin/telegram">Set up the Telegram bot</a>{{else}}Telegram bot <span class="mute">(ask an admin)</span>{{end}}</li>
 <li><a href="#add" onclick="document.getElementById('add').open=true">Add your first project</a> <span class="mute">a repository or a folder</span></li>
-</ol>{{end}}
+</ol>
+{{if .Me.Admin}}{{if .Multi}}<p class="small mute" style="margin:2px 0 0">Need more people? <a href="/admin/people">Add users</a>: each one gets an invite link, their own login and their own Claude.</p>{{end}}{{end}}{{end}}
 <a class="small mute" href="/about" style="margin-top:auto">How it works, from Anthropic’s article</a>
 </div>
 <div class="herodg">{{diagramAll .Projects}}</div>
