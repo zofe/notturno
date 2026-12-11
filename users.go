@@ -265,7 +265,10 @@ func tokenFromOutput(out string) string {
 // terminal ends Notturno reads the token from it, keeps it for the person's runs and removes the file.
 func (a *App) ConnectClaude(person string) (string, error) {
 	file := filepath.Join(homeOf(person), ".notturno-setup-token")
-	path, err := a.OpenShell(person, "bash", "-c", "umask 077; script -q -f -c 'claude setup-token' "+shellJoin([]string{file})+"; echo; echo '☾ Done: go back to My account.'")
+	// Claude Code missing for this person: its official installer first (into ~/.local/bin, no root needed).
+	install := `export PATH="$HOME/.local/bin:$PATH"; if ! command -v claude >/dev/null; then ` +
+		`echo '☾ Installing Claude Code for you…'; curl -fsSL https://claude.ai/install.sh | bash || { echo '☾ The install failed: see above.'; exit 1; }; fi; `
+	path, err := a.OpenShell(person, "bash", "-c", install+"umask 077; script -q -f -c 'claude setup-token' "+shellJoin([]string{file})+"; echo; echo '☾ Done: go back to My account.'")
 	if err != nil {
 		return "", err
 	}
