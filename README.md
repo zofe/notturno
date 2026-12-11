@@ -34,7 +34,8 @@ its report to the project's Telegram group, or says nothing. Your answer goes ba
 - **Runs**: headless `claude -p` turns that continue the project's conversation. Messages that arrive while
   it works go together into the next run. Usage limits pause the project and it retries by itself.
 - **Schedule**: `every 3h`, `daily 08:00`, `every 2h 08:00-21:00`; wake-ups (⏰) and recaps to the group (📋).
-- **Telegram**: one bot, one group per project. Add the bot to a group and link it from the panel. In the group:
+- **Telegram**: one bot, one group per project. Add the bot to a group as an administrator (so it reads every
+  message) and link it from the panel. In the group:
   plain messages go to the agent, a reply to a report goes back into its conversation, and `/status`, `/run`,
   `/open`, `/stepin` (stops a run at work and opens its conversation), `/close`, `/pause`, `/resume`, `/new`
   (Italian: `/stato`, `/vai`, `/apri`, `/intervieni`, `/chiudi`…).

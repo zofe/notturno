@@ -4,13 +4,13 @@
 <div class="card"><h2>Bot</h2>
 <p class="small">{{if eq (index .Settings "tg") "set"}}✅ {{if .BotName}}@{{.BotName}}{{else}}set{{end}}{{else}}<span class="problem">⚠ not set</span>{{end}}</p>
 <input type="password" name="tg_token" placeholder="bot token from @BotFather" autocomplete="off" style="width:100%">
-<p class="small mute">@BotFather → /newbot · then /setprivacy → Disable. One bot for everyone; each project has its group.</p>
+<p class="small mute">@BotFather → /newbot, then paste the token here. One bot for everyone; each project has its group, with the bot as an administrator.</p>
 <h2 style="margin-top:14px">Language of messages and the agent</h2>
 <select name="lang"><option value="en"{{if eq (index .Settings "lang") "en"}} selected{{end}}>English</option><option value="it"{{if eq (index .Settings "lang") "it"}} selected{{end}}>Italiano</option></select>
 <button class="btn go" style="margin-left:8px">Save</button></div></form>
 {{else}}<div class="card"><h2>{{t "tgs.bot"}}</h2>
 {{if .HasTg}}<p>✅ {{if .BotName}}@{{.BotName}}{{else}}{{t "tgs.botok"}}{{end}}</p>{{end}}
-<ol class="steps{{if .HasTg}} small mute{{end}}"><li>{{t "tgs.b1"}}</li><li>{{t "tgs.b2"}}</li><li>{{t "tgs.b3"}}</li><li>{{t "tgs.b4"}}</li></ol></div>
+<ol class="steps{{if .HasTg}} small mute{{end}}"><li>{{t "tgs.b1"}}</li><li>{{t "tgs.b2"}}</li><li>{{t "tgs.b3"}}</li></ol></div>
 {{end}}
 <div class="card"><h2>{{t "tgs.group"}}</h2><ol class="steps"><li>{{t "tgs.g1"}}</li><li>{{tf "tgs.g2" .BotName}}</li><li>{{t "tgs.g3"}}</li><li>{{t "tgs.g4"}}</li></ol>
 <p class="small mute">{{t "tgs.why"}}</p></div>
