@@ -73,8 +73,8 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 {{else}}{{if not .HasTg}}<p class="problem">⚠ {{t "tg.nobot"}} <a href="/setup/telegram">{{t "tg.setup"}}</a></p>{{else}}
 <p class="problem">⚠ {{t "tg.nogrouplong"}}</p>
 {{with index .Settings "tglink"}}<ol class="steps" style="margin:10px 0">
-<li><a class="btn" href="tg://new/group">Create the group</a> <span class="small mute">named</span> <code id="gname">{{$p.Name}}</code> <button type="button" class="btn mini" onclick="navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText('{{$p.Name}}'):(()=>{const r=document.createRange();r.selectNode(document.getElementById('gname'));getSelection().removeAllRanges();getSelection().addRange(r);document.execCommand('copy')})();this.textContent='Copied'">Copy name</button></li>
-<li><a class="btn go" href="{{.}}" target="_blank" rel="noopener">Add the bot</a> <span class="small mute">pick that group: the bot joins as an administrator and the group is linked here by itself.</span></li>
+<li>In Telegram create a <b>new group</b> and, as its first member, add <code id="gname">@{{$.BotName}}</code> <button type="button" class="btn mini" onclick="navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText('@{{$.BotName}}'):(()=>{const r=document.createRange();r.selectNode(document.getElementById('gname'));getSelection().removeAllRanges();getSelection().addRange(r);document.execCommand('copy')})();this.textContent='Copied'">Copy</button> <span class="small mute">Name the group like the project.</span></li>
+<li><a class="btn go" href="{{.}}" target="_blank" rel="noopener">Link the group</a> <span class="small mute">pick that group: the bot becomes its administrator (so it reads every message) and the group is linked here by itself.</span></li>
 </ol>
 <details class="small"><summary class="mute" style="cursor:pointer">or by hand</summary>{{end}}
 <ol class="steps small"><li>{{tf "tg.step1" $p.Name}}</li><li>{{tf "tg.step2" .BotName}}</li><li>{{t "tg.step3"}}</li></ol>{{if index .Settings "tglink"}}</details>{{end}}
