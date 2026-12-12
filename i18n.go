@@ -154,13 +154,13 @@ var texts = map[string][2]string{ // key: {en, it}
 
 	// Telegram
 	"tg.nogroup":     {"no group", "nessun gruppo"},
-	"tg.nogrouplong": {"No Telegram group: reports reach nobody.", "Nessun gruppo Telegram: report e riepiloghi non arrivano a nessuno."},
+	"tg.nogrouplong": {"No Telegram group: reports reach nobody. Each project has its own group: one already linked to another project is not offered here.", "Nessun gruppo Telegram: i report non arrivano a nessuno. Ogni progetto ha il suo gruppo: uno già collegato a un altro progetto qui non viene proposto."},
 	"tg.nobot":       {"The Telegram bot is not set up.", "Il bot Telegram non è configurato."},
 	"tg.setup":       {"How to set it up", "Come configurarlo"},
-	"tg.step1":       {"Create a Telegram group for this project (e.g. “%s”).", "Su Telegram crea un gruppo per questo progetto (es. «%s»)."},
-	"tg.step2":       {"Add @%s to it.", "Aggiungi al gruppo il bot @%s."},
+	"tg.step1":       {"Create a new Telegram group for this project (e.g. “%s”).", "Su Telegram crea un gruppo nuovo per questo progetto (es. «%s»)."},
+	"tg.step2":       {"Add @%s to it, as an administrator.", "Aggiungi al gruppo il bot @%s, come amministratore."},
 	"tg.step3":       {"Link it below when it appears.", "Il gruppo compare qui sotto: collegalo."},
-	"tg.waiting":     {"Waiting for a group…", "In attesa di un gruppo… (la pagina si aggiorna da sola)"},
+	"tg.waiting":     {"Waiting for a group… (this page updates by itself)", "In attesa di un gruppo… (la pagina si aggiorna da sola)"},
 	"tg.linkedto":    {"Reports and recaps go to “%s”; messages there go to the agent.", "Report e riepiloghi vanno nel gruppo «%s». Quello che scrivi lì va all'agente."},
 	"tg.unlink":      {"Unlink", "Scollega"},
 	"tg.cmds":        {"/status · /run [what] · /open · /stepin (stops a run and opens it) · /close · /pause · /resume · /new — a reply to a report goes back into its conversation.", "/stato · /vai [cosa] · /apri · /intervieni (ferma la run e apre) · /chiudi · /pausa · /riprendi · /nuova — una risposta a un report torna nella sua conversazione."},
