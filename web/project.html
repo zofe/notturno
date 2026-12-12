@@ -72,7 +72,10 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <form method="post" action="/act" class="in"><input type="hidden" name="action" value="unlink_group"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn mini">{{t "tg.unlink"}}</button></form>
 {{else}}{{if not .HasTg}}<p class="problem">⚠ {{t "tg.nobot"}} <a href="/setup/telegram">{{t "tg.setup"}}</a></p>{{else}}
 <p class="problem">⚠ {{t "tg.nogrouplong"}}</p>
-<ol class="steps small"><li>{{tf "tg.step1" $p.Name}}</li><li>{{tf "tg.step2" .BotName}}</li><li>{{t "tg.step3"}}</li></ol>
+{{with index .Settings "tglink"}}<p style="margin:10px 0 4px"><a class="btn go" href="{{.}}" target="_blank" rel="noopener">Add to Telegram</a></p>
+<p class="small mute" style="margin:0 0 8px">Opens Telegram: pick the project's group (create it first if it does not exist). The bot joins as an administrator and the group is linked to this project by itself.</p>
+<details class="small"><summary class="mute" style="cursor:pointer">or by hand</summary>{{end}}
+<ol class="steps small"><li>{{tf "tg.step1" $p.Name}}</li><li>{{tf "tg.step2" .BotName}}</li><li>{{t "tg.step3"}}</li></ol>{{if index .Settings "tglink"}}</details>{{end}}
 <div id="glink" data-live>{{range .Groups}}<form method="post" action="/act" class="row"><input type="hidden" name="action" value="link_group"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="chat" value="{{chat .ChatID}}">
 <span style="flex:1">👥 <b>{{.Title}}</b> <span class="small mute">{{ago .Seen}}</span></span><button class="btn go">{{t "groups.link"}}</button></form>
 {{else}}<p class="small mute">{{t "tg.waiting"}}</p>{{end}}</div>{{end}}{{end}}

@@ -574,3 +574,17 @@ func regexpAll(pat, s string) []string {
 	}
 	return out
 }
+
+func TestAddToTelegramLinksTheGroupByItself(t *testing.T) {
+	e := newEnv(t)
+	_ = e.a.AddProject("sled", e.proj, "", "felice")
+	_ = e.a.S.Do(func(d *data) error { d.Project("sled").LinkCode = "c0de"; return nil })
+	up := tgUpdate{UpdateID: 7, Message: &tgMessage{Chat: tgChat{ID: -300, Type: "group", Title: "Sled game"}, Text: "/start@notturno_bot c0de"}}
+	e.a.HandleUpdate(up)
+	e.a.S.View(func(d *data) {
+		p := d.Project("sled")
+		if p.ChatID != -300 || p.ChatTitle != "Sled game" || p.LinkCode != "" || len(d.Groups) != 0 {
+			t.Fatalf("not linked by the code: %+v, %d groups waiting", p, len(d.Groups))
+		}
+	})
+}

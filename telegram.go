@@ -241,6 +241,9 @@ func (a *App) HandleUpdate(u tgUpdate) {
 		}
 	})
 	if p == nil {
+		if code, ok := startParam(text); ok && a.linkByCode(msg.Chat, code) {
+			return
+		}
 		a.seeGroup(msg.Chat, displayName(msg.From))
 		if strings.HasPrefix(text, "/") {
 			a.reply(msg.Chat.ID, "", a.T("tg.notlinked"))
@@ -466,4 +469,33 @@ func (d *data) groupState(readsAll bool) string {
 		st = "member"
 	}
 	return st
+}
+
+// startParam: the parameter of "/start@bot CODE" (or "/start CODE"), which Telegram sends to the group when
+// the bot is added through a t.me/<bot>?startgroup=CODE link.
+func startParam(text string) (string, bool) {
+	f := strings.Fields(text)
+	if len(f) != 2 || (f[0] != "/start" && !strings.HasPrefix(f[0], "/start@")) {
+		return "", false
+	}
+	return f[1], true
+}
+
+// linkByCode: the group becomes the project whose "Add to Telegram" link carried this code (if that project
+// has no group yet); the code is then spent.
+func (a *App) linkByCode(c tgChat, code string) bool {
+	linked := ""
+	_ = a.S.Do(func(d *data) error {
+		for _, p := range d.Projects {
+			if p.LinkCode != "" && p.LinkCode == code && p.ChatID == 0 && d.ProjectByChat(c.ID) == nil {
+				p.ChatID, p.ChatTitle, p.LinkCode = c.ID, c.Title, ""
+				d.RemoveGroup(c.ID)
+				d.Note(p.Name, fmt.Sprintf(a.UI("tg.linked"), c.Title))
+				d.Send(c.ID, p.Name, 0, fmt.Sprintf(a.T("tg.hello"), p.Name))
+				linked = p.Name
+			}
+		}
+		return nil
+	})
+	return linked != ""
 }

@@ -10,6 +10,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"embed"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -369,10 +370,25 @@ func (a *App) Handler() http.Handler {
 			return
 		}
 		v := view{P: vp, Title: vp.Name, Settings: map[string]string{}}
+		if vp.ChatID == 0 && vp.LinkCode == "" { // a code for the "Add to Telegram" link
+			b := make([]byte, 12)
+			_, _ = rand.Read(b)
+			_ = a.S.Do(func(d *data) error {
+				if p := d.Project(vp.Name); p != nil && p.LinkCode == "" {
+					p.LinkCode = base64.RawURLEncoding.EncodeToString(b)
+				}
+				return nil
+			})
+		}
 		a.S.View(func(d *data) {
 			v.Groups = append(v.Groups, d.Groups...)
 			if p := d.Project(vp.Name); p != nil {
 				v.Settings["setup"] = a.setupPrompt(p)
+				if p.ChatID == 0 && p.LinkCode != "" {
+					if bot := a.bot(); bot != nil && bot.me != "" {
+						v.Settings["tglink"] = "https://t.me/" + bot.me + "?startgroup=" + p.LinkCode + "&admin=pin_messages+delete_messages"
+					}
+				}
 				m := a.projectMemory(p)
 				if !m.HasGoals || !m.HasRules || len(a.projectPerms(p).Files) == 0 {
 					v.Settings["unprepared"] = "yes"

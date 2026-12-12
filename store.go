@@ -29,8 +29,9 @@ type Project struct {
 	Paused       bool      `json:"paused,omitempty"`
 	Conversation string    `json:"conversation,omitempty"` // the Claude session its runs continue
 	LimitedUntil time.Time `json:"limited_until,omitempty"`
-	Parent       string    `json:"parent,omitempty"` // forked from
-	Refs         []string  `json:"refs,omitempty"`   // folders the agent reads but does not change (a legacy codebase…)
+	Parent       string    `json:"parent,omitempty"`    // forked from
+	Refs         []string  `json:"refs,omitempty"`      // folders the agent reads but does not change (a legacy codebase…)
+	LinkCode     string    `json:"link_code,omitempty"` // in the "Add to Telegram" link: the group it lands in becomes the project's
 	Created      time.Time `json:"created"`
 }
 
