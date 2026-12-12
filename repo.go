@@ -98,7 +98,7 @@ func TokenLink(repo, project string) (string, string) {
 			"target_name": {owner}, "expires_in": {"90"}, "contents": {"write"}, "pull_requests": {"write"},
 			"issues": {"write"}, "actions": {"read"}, "workflows": {"write"}}
 		return "https://github.com/settings/personal-access-tokens/new?" + q.Encode(),
-			"Fine-grained token · Repository access: only " + path + " · Contents, Pull requests, Issues: read and write"
+			"Fine-grained token, permissions already filled in. In Repository access choose Only select repositories → " + path + " (GitHub cannot fill that in)"
 	case "gitlab":
 		return "https://" + host + "/" + path + "/-/settings/access_tokens",
 			"Project access token · role Maintainer (Developer if main is not protected) · scopes api, write_repository"
