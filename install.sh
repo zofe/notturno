@@ -13,6 +13,14 @@ if command -v curl >/dev/null 2>&1; then curl -fsSL -o "$bin" "$url"
 elif command -v wget >/dev/null 2>&1; then wget -qO "$bin" "$url"
 else echo "notturno: curl or wget needed" >&2; exit 1; fi
 chmod +x "$bin"
+# already installed for everyone: only the binary changes, then the service restarts (no questions)
+if [ -x /usr/local/bin/notturno ] && [ -f /etc/notturno/env ]; then
+  run=""; [ "$(id -u)" = 0 ] || run=sudo
+  $run install -m 0755 "$bin" /usr/local/bin/notturno && rm -f "$bin"
+  $run systemctl restart notturno
+  echo "notturno updated to $(/usr/local/bin/notturno version 2>/dev/null)"
+  exit 0
+fi
 # the installer may ask a question: read it from the terminal, not from this pipe
 if [ "$(id -u)" = 0 ]; then "$bin" install </dev/tty
 elif command -v sudo >/dev/null 2>&1; then sudo "$bin" install </dev/tty
