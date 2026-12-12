@@ -51,7 +51,7 @@ func NewApp(cfg Config) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := &App{Cfg: cfg, S: s, wake: make(chan struct{}, 1), now: time.Now}
+	a := &App{Cfg: cfg, S: s, wake: make(chan struct{}, 1), now: time.Now, tgBase: os.Getenv("NOTTURNO_TELEGRAM_API")} // another Telegram API (a local fake, to try the bot flows)
 	a.loadSettings()
 	a.recover()
 	a.refreshOwners()
