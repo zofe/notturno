@@ -197,6 +197,9 @@ var texts = map[string][2]string{ // key: {en, it}
 	"session.otherterm":  {"a terminal is open on %s: close it first", "c'è un terminale aperto su %s: chiudilo prima"},
 	"session.confirm":    {"⚠️ The first time claude asks for a confirmation: open the terminal once (or `tmux attach -t %s`) and accept.", "⚠️ La prima volta claude chiede una conferma: apri il terminale una volta (o `tmux attach -t %s`) e accetta."},
 	"session.nologin":    {"⚠️ Remote Control did not start: the owner needs `claude auth login` on this box.", "⚠️ Remote Control non è partito: serve `claude auth login` del proprietario su questa macchina."},
+	"session.openedterm": {"Session opened in the panel's terminal.", "Sessione aperta nel terminale del pannello."},
+	"session.readyterm":  {"🟢 %s is yours, in the panel's terminal. Timers and messages wait until /close (or %s with no activity).", "🟢 %s è in mano a te, nel terminale del pannello. Timer e messaggi aspettano fino a /chiudi (o %s senza attività)."},
+	"session.noclaude":   {"Claude is not connected for this project's owner: My account → Connect Claude.", "Claude non è collegato per il proprietario del progetto: Il mio account → Connect Claude."},
 	"session.ready":      {"🟢 %s is yours: Claude app → Code, or claude.ai/code. Timers and messages wait until /close (or %s with no activity).", "🟢 %s è in mano a te: app Claude → Code, o claude.ai/code. Timer e messaggi aspettano fino a /chiudi (o %s senza attività)."},
 	"session.none":       {"No session open.", "Nessuna sessione aperta."},
 

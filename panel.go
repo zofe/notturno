@@ -35,6 +35,7 @@ var aboutMD string
 
 type viewProject struct {
 	*Project
+	App     bool // its session is also in the Claude app (the owner has a full claude login)
 	State   string
 	Next    *time.Time
 	Last    *Run
@@ -127,7 +128,7 @@ func (a *App) ago(t time.Time) string {
 }
 
 func (a *App) viewOf(d *data, p *Project, full bool) viewProject {
-	v := viewProject{Project: p, State: a.State(d, p), Working: d.Working(p.Name)}
+	v := viewProject{Project: p, State: a.State(d, p), Working: d.Working(p.Name), App: a.loggedInCached(p.Owner)}
 	for i := len(d.Runs) - 1; i >= 0; i-- { // the last run that has a report (not the one at work)
 		if r := d.Runs[i]; r.Project == p.Name && r.Status != "working" {
 			v.Last = r
@@ -757,12 +758,17 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		}
 		back = "/p/" + name + "/terminal"
 	case "open_session":
-		if _, err := a.OpenSession(name, r.FormValue("stop") == "1"); err != nil {
+		if !a.remoteSession(name) { // only the token: the session is the panel's terminal
+			if _, err := a.OpenTerminal(name, r.FormValue("stop") == "1"); err != nil {
+				fail(err)
+			}
+			back = "/p/" + name + "/terminal"
+		} else if _, err := a.OpenSession(name, r.FormValue("stop") == "1"); err != nil {
 			fail(err)
 		} else if warn := a.RemoteCheck(name, 8*time.Second); warn != "" {
 			msg = warn
 		} else {
-			msg = fmt.Sprintf(a.UI("session.ready"), name, a.Cfg.IdleClose)
+			msg = a.readyText(name, a.UI)
 		}
 	case "connect_repo":
 		if st, err := a.ConnectRepo(name, r.FormValue("repo"), r.FormValue("token")); err != nil {

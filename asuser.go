@@ -131,7 +131,20 @@ func (a *App) existsAs(owner, path string) bool {
 	return a.commandAs(context.Background(), owner, "", nil, "test", "-e", path).Run() == nil
 }
 
+// homeFor: the home the owner's commands run with: ours when one person runs everything here.
+func (a *App) homeFor(owner string) string {
+	if !a.multiUser() {
+		return homeOf(currentUser())
+	}
+	return homeOf(owner)
+}
+
 func homeOf(owner string) string {
+	if owner == "" || owner == currentUser() { // ours: $HOME, as the commands we run see it
+		if home, err := os.UserHomeDir(); err == nil {
+			return home
+		}
+	}
 	if u, err := user.Lookup(owner); err == nil {
 		return u.HomeDir
 	}

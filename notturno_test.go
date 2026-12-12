@@ -83,6 +83,7 @@ func newEnv(t *testing.T) *env {
 	_ = os.MkdirAll(bin, 0o755)
 	_ = os.WriteFile(filepath.Join(bin, "claude"), []byte(fakeClaude), 0o755)
 	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	t.Setenv("HOME", t.TempDir()) // claude's files of "this person" (~/.claude.json, ~/.claude) stay in the test
 	proj := filepath.Join(dir, "game")
 	_ = os.MkdirAll(filepath.Join(proj, "agent"), 0o755)
 	_ = os.MkdirAll(filepath.Join(proj, "shots"), 0o755)
@@ -516,12 +517,54 @@ func TestSessionPausesTheProjectAndResumesTheConversation(t *testing.T) {
 		}
 		return "", nil
 	}
+	if _, err := e.a.OpenSession("game", false); err == nil {
+		t.Fatal("a session with neither a claude login nor a token")
+	}
+	ref := t.TempDir()
+	_ = e.a.S.Do(func(d *data) error { d.Project("game").Refs = []string{ref}; return nil })
+	// only the token (Connect Claude): the panel's terminal, claude reading the token from the owner's file
+	_ = e.a.S.Do(func(d *data) error { d.User("felice").ClaudeToken = "sk-ant-oat01-secret"; return nil })
 	if _, err := e.a.OpenSession("game", false); err != nil {
 		t.Fatal(err)
 	}
 	cmd := sessions["nt-game"]
-	if !strings.HasPrefix(cmd, "env -u CLAUDE_CODE_OAUTH_TOKEN PATH=") || !strings.Contains(cmd, " claude --resume "+r.Conversation+" --remote-control game") {
+	if strings.Contains(cmd, "secret") || strings.Contains(cmd, "--remote-control") ||
+		!strings.Contains(cmd, `exec claude "$@"`) || !strings.Contains(cmd, "--resume "+r.Conversation) {
 		t.Fatalf("cmd %q", cmd)
+	}
+	home := os.Getenv("HOME")
+	if b, _ := os.ReadFile(home + "/" + tokenFile); string(b) != "sk-ant-oat01-secret" {
+		t.Fatalf("token file %q", b)
+	}
+	if fi, _ := os.Stat(home + "/" + tokenFile); fi.Mode().Perm() != 0o600 {
+		t.Fatalf("token file mode %v", fi.Mode())
+	}
+	var cj struct {
+		Done     bool `json:"hasCompletedOnboarding"`
+		Projects map[string]struct {
+			Trust bool `json:"hasTrustDialogAccepted"`
+		} `json:"projects"`
+	}
+	b, _ := os.ReadFile(home + "/.claude.json")
+	if json.Unmarshal(b, &cj) != nil || !cj.Done || !cj.Projects[e.proj].Trust || !cj.Projects[ref].Trust {
+		t.Fatalf("~/.claude.json %s", b)
+	}
+	mu.Lock()
+	delete(sessions, "nt-game") // as if closed
+	mu.Unlock()
+	// with a full claude login: also in the Claude app
+	_ = os.MkdirAll(home+"/.claude", 0o700)
+	_ = os.WriteFile(home+"/.claude/.credentials.json", []byte("{}"), 0o600)
+	_ = os.WriteFile(home+"/.claude.json", []byte(`{"userID":"keep","numStartups":12345678901234}`), 0o600)
+	if _, err := e.a.OpenSession("game", false); err != nil {
+		t.Fatal(err)
+	}
+	cmd = sessions["nt-game"]
+	if !strings.HasPrefix(cmd, "env -u CLAUDE_CODE_OAUTH_TOKEN PATH=") || !strings.Contains(cmd, "--resume "+r.Conversation+" --remote-control game") {
+		t.Fatalf("cmd %q", cmd)
+	}
+	if b, _ := os.ReadFile(home + "/.claude.json"); !strings.Contains(string(b), `"keep"`) || !strings.Contains(string(b), "12345678901234") {
+		t.Fatalf("the rest of ~/.claude.json is kept: %s", b)
 	}
 	_ = e.a.S.Do(func(d *data) error { d.AddEvent("game", "telegram", "", "later", 0); return nil })
 	e.a.Tick()

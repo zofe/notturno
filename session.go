@@ -5,8 +5,10 @@ package main
 // the same tmux). While it is open the project waits; it closes with /exit, /close, the panel, or after
 // Cfg.IdleClose with no activity, and the next run goes on in that same conversation.
 //
-// Remote Control needs a full `claude auth login`: a CLAUDE_CODE_OAUTH_TOKEN (setup-token) cannot open it,
-// so it is removed from this claude's environment.
+// Remote Control needs a full `claude auth login`: a CLAUDE_CODE_OAUTH_TOKEN (setup-token) cannot open it.
+// With that login the session is also in the Claude app; with only the token (Connect Claude) it is the
+// same conversation in the panel's terminal. Either way Notturno first marks Claude's first run (theme,
+// login method) and the project folder's trust question as done, so the session opens on the prompt.
 
 import (
 	"context"
@@ -160,10 +162,19 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 			p.Conversation = r.Conversation
 		}
 	}
+	remote := a.claudeLoggedIn(p.Owner)
+	if err := a.prepareClaude(p.Owner, append([]string{p.Path}, p.Refs...), remote); err != nil {
+		return "", err
+	}
 	// the owner's claude and tools, from their login PATH
-	argv := []string{"env", "-u", "CLAUDE_CODE_OAUTH_TOKEN", "PATH=" + os.Getenv("PATH") + ":" + a.userPath(p.Owner), "claude"}
+	argv := []string{"env", "-u", "CLAUDE_CODE_OAUTH_TOKEN", "PATH=" + os.Getenv("PATH") + ":" + a.userPath(p.Owner)}
 	if a.multiUser() {
-		argv = []string{"env", "-u", "CLAUDE_CODE_OAUTH_TOKEN", "PATH=" + a.userPath(p.Owner), "HOME=" + homeOf(p.Owner), "claude"}
+		argv = []string{"env", "-u", "CLAUDE_CODE_OAUTH_TOKEN", "PATH=" + a.userPath(p.Owner), "HOME=" + homeOf(p.Owner)}
+	}
+	if remote {
+		argv = append(argv, "claude")
+	} else { // the token, read from the owner's own file: never on a command line
+		argv = append(argv, "sh", "-c", `CLAUDE_CODE_OAUTH_TOKEN="$(cat "$HOME/`+tokenFile+`")" exec claude "$@"`, "claude")
 	}
 	if p.Model != "" {
 		argv = append(argv, "--model", p.Model)
@@ -172,7 +183,9 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 	if p.Conversation != "" {
 		argv = append(argv, "--resume", p.Conversation)
 	}
-	argv = append(argv, "--remote-control", p.Name)
+	if remote {
+		argv = append(argv, "--remote-control", p.Name)
+	}
 	targs := []string{"new-session", "-d", "-s", tmuxName(name), "-x", "160", "-y", "45", "-c", p.Path}
 	for _, e := range repoEnv(&p) { // the repository's token, also for you in the session
 		targs = append(targs, "-e", e)
@@ -199,7 +212,11 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 		if pp := d.Project(name); pp != nil && p.Conversation != "" {
 			pp.Conversation = p.Conversation
 		}
-		d.Note(name, a.T("session.opened"))
+		if remote {
+			d.Note(name, a.T("session.opened"))
+		} else {
+			d.Note(name, a.T("session.openedterm"))
+		}
 		return nil
 	})
 	sessMu.Lock()
@@ -365,6 +382,9 @@ func terminalPath(name string) string {
 
 // After opening: did Remote Control connect? An empty answer means yes (or we cannot tell).
 func (a *App) RemoteCheck(name string, wait time.Duration) string {
+	if !a.remoteSession(name) {
+		return "" // terminal only: no Remote Control to wait for
+	}
 	deadline := time.Now().Add(wait)
 	for time.Now().Before(deadline) {
 		s := sessionScreen(name)
@@ -379,6 +399,25 @@ func (a *App) RemoteCheck(name string, wait time.Duration) string {
 		time.Sleep(time.Second)
 	}
 	return ""
+}
+
+// remoteSession: the project's session is also in the Claude app (its owner has a full claude login).
+func (a *App) remoteSession(name string) bool {
+	owner := ""
+	a.S.View(func(d *data) {
+		if p := d.Project(name); p != nil {
+			owner = p.Owner
+		}
+	})
+	return a.claudeLoggedIn(owner)
+}
+
+// readyText: what to tell once the session is open, in the app or in the panel's terminal.
+func (a *App) readyText(name string, t func(string) string) string {
+	if a.remoteSession(name) {
+		return fmt.Sprintf(t("session.ready"), name, a.Cfg.IdleClose)
+	}
+	return fmt.Sprintf(t("session.readyterm"), name, a.Cfg.IdleClose)
 }
 
 func shellJoin(args []string) string {

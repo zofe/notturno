@@ -229,7 +229,7 @@ func (a *App) command(p *Project, msg *tgMessage, text string) {
 				say(warn)
 				return
 			}
-			say(fmt.Sprintf(a.T("session.ready"), p.Name, a.Cfg.IdleClose))
+			say(a.readyText(p.Name, a.T))
 		}()
 	case "/close", "/chiudi":
 		if !sessionOpen(p.Name) {

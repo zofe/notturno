@@ -26,7 +26,7 @@
 <div style="flex:1"></div>
 <div class="row">
 {{if .Working}}<form method="post" action="/act" class="in" onsubmit="return confirm('{{tf "p.stopconfirm" .Working.ID}}')"><input type="hidden" name="action" value="open_session"><input type="hidden" name="project" value="{{.Name}}"><input type="hidden" name="stop" value="1"><input type="hidden" name="back" value="/"><button class="btn go">Step in</button></form>
-{{else if ne .State "yours"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_session"><input type="hidden" name="project" value="{{.Name}}"><button class="btn go">Open in Claude app</button></form>{{end}}
+{{else if ne .State "yours"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_session"><input type="hidden" name="project" value="{{.Name}}"><button class="btn go">{{if .App}}Open in Claude app{{else}}Open terminal{{end}}</button></form>{{end}}
 <a class="btn" href="/p/{{.Name}}">Open project</a>
 </div>
 </section>{{end}}

@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -220,12 +221,37 @@ func (a *App) claudeTokenOf(owner string) string {
 	return tok
 }
 
+// loggedInCached: claudeLoggedIn, asked at most once a minute per owner (pages show it for every project).
+func (a *App) loggedInCached(owner string) bool {
+	loginMu.Lock()
+	c, ok := loginCache[owner]
+	loginMu.Unlock()
+	if ok && time.Since(c.at) < time.Minute {
+		return c.in
+	}
+	in := a.claudeLoggedIn(owner)
+	loginMu.Lock()
+	loginCache[owner] = loginEntry{in, time.Now()}
+	loginMu.Unlock()
+	return in
+}
+
+type loginEntry struct {
+	in bool
+	at time.Time
+}
+
+var (
+	loginMu    sync.Mutex
+	loginCache = map[string]loginEntry{}
+)
+
 // claudeLoggedIn: the owner signed in with claude auth login (credentials in their home).
 func (a *App) claudeLoggedIn(owner string) bool {
 	if owner == "" {
 		owner = currentUser()
 	}
-	return a.existsAs(owner, filepath.Join(homeOf(owner), ".claude", ".credentials.json"))
+	return a.existsAs(owner, filepath.Join(a.homeFor(owner), ".claude", ".credentials.json"))
 }
 
 // tokenExpires: a setup-token lasts one year.

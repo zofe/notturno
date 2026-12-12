@@ -11,8 +11,8 @@
   <a class="btn go" href="/p/{{$p.Name}}/terminal">🖥 {{t "p.terminal"}}</a>
   <form method="post" action="/act" class="in"><input type="hidden" name="action" value="close_session"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">{{t "p.close"}}</button></form>
  {{else}}
-  <form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_session"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn go">📱 {{t "p.open"}}</button></form>
-  <form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">🖥 {{t "p.terminal"}}</button></form>
+  {{if $p.App}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_session"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn go">📱 {{t "p.open"}}</button></form>{{end}}
+  <form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn{{if not $p.App}} go{{end}}">🖥 {{t "p.terminal"}}</button></form>
  {{end}}
  {{if $p.Paused}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="resume"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">▶ {{t "p.resume"}}</button></form>
  {{else}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="pause"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">⏸ {{t "p.pause"}}</button></form>{{end}}
@@ -49,7 +49,7 @@
 <textarea id="setupprompt" readonly style="min-height:120px;font-size:12.5px">{{index .Settings "setup"}}</textarea>
 <div class="row" style="margin-top:8px">
 <button type="button" class="btn go" onclick="copySetup(this)">Copy the prompt</button>
-{{if ne $p.State "yours"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_session"><input type="hidden" name="project" value="{{$p.Name}}">{{if eq $p.State "working"}}<input type="hidden" name="stop" value="1">{{end}}<button class="btn">Open in Claude app</button></form>{{else}}<span class="small mute">Your session is open: paste it there.</span>{{end}}
+{{if ne $p.State "yours"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_session"><input type="hidden" name="project" value="{{$p.Name}}">{{if eq $p.State "working"}}<input type="hidden" name="stop" value="1">{{end}}<button class="btn">{{if $p.App}}Open in Claude app{{else}}Open the terminal{{end}}</button></form>{{else}}<span class="small mute">Your session is open: paste it there.</span>{{end}}
 </div>
 <script>function copySetup(b){const t=document.getElementById('setupprompt');const done=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy the prompt',2000)};
 if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.value).then(done)}else{t.select();document.execCommand('copy');t.blur();done()}}</script>
