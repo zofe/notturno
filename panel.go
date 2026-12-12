@@ -11,6 +11,7 @@ import (
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
@@ -429,6 +430,10 @@ func (a *App) Handler() http.Handler {
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		_, _ = w.Write(b)
 	})
+	mux.HandleFunc("GET /repo-check", guard(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(checkRepo(strings.TrimSpace(r.URL.Query().Get("url"))))
+	}))
 	mux.HandleFunc("GET /about", guard(func(w http.ResponseWriter, r *http.Request) {
 		render(w, r, "about.html", view{Title: a.UI("nav.about"), Log: aboutMD})
 	}))

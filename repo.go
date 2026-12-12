@@ -13,6 +13,8 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -99,7 +101,7 @@ func TokenLink(repo, project string) (string, string) {
 			"Fine-grained token · Repository access: only " + path + " · Contents, Pull requests, Issues: read and write"
 	case "gitlab":
 		return "https://" + host + "/" + path + "/-/settings/access_tokens",
-			"Project access token · role Developer · scopes api, write_repository"
+			"Project access token · role Maintainer (Developer if main is not protected) · scopes api, write_repository"
 	}
 	return "", "A token (or password) of an account that can push to this repository"
 }
@@ -186,4 +188,27 @@ func (a *App) ConnectRepo(name, repo, token string) (string, error) {
 		return nil
 	})
 	return status, err
+}
+
+// RepoCheck: what the add-project form says under a repository address: which forge, whether the address
+// can be read without a token (git ls-remote with no credentials), and how to make the token the agent needs.
+type repoCheck struct {
+	Kind    string `json:"kind"` // github | gitlab | git | "" (not an address)
+	Private bool   `json:"private"`
+	Link    string `json:"link"`
+	How     string `json:"how"`
+}
+
+func checkRepo(repo string) repoCheck {
+	kind, _, _ := forge(repo)
+	if kind == "" {
+		return repoCheck{}
+	}
+	link, how := TokenLink(repo, "")
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "git", "-c", "credential.helper=", "ls-remote", "--heads", httpsURL(repo))
+	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=/bin/false", "SSH_ASKPASS=/bin/false")
+	err := cmd.Run()
+	return repoCheck{Kind: kind, Private: err != nil, Link: link, How: how}
 }
