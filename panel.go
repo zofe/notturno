@@ -60,7 +60,8 @@ type view struct {
 	Lang     string
 	HasTg    bool
 	Settings map[string]string
-	Update   bool // a newer release is known
+	Update   bool   // a newer release is known
+	Pending  string // installed, waiting for the run at work to end before restarting on it
 	Me       *User
 	Users    []*User
 	Counts   map[string]int
@@ -201,7 +202,18 @@ func (a *App) Handler() http.Handler {
 		v.A, v.Lang, v.HasTg, v.Me = a, "en", bot != nil, Me(r)
 		updMu.Lock()
 		v.Update = v.Me.Admin && latestCache != nil && newer(latestCache.Tag, version)
+		pending := restartAfter
 		updMu.Unlock()
+		if pending && v.Me.Admin {
+			v.Update = false
+			a.S.View(func(d *data) {
+				for _, r := range d.Runs {
+					if r.Status == "working" {
+						v.Pending = r.Project
+					}
+				}
+			})
+		}
 		if bot != nil {
 			v.BotName = bot.me
 		}

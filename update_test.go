@@ -105,3 +105,20 @@ func TestLatestFromTheReleasesPage(t *testing.T) {
 		t.Fatalf("latest: %+v %v", r, err)
 	}
 }
+
+func TestAnInstalledUpdateSaysWhatItWaitsFor(t *testing.T) {
+	e := newEnv(t)
+	_ = e.a.S.Do(func(d *data) error {
+		d.Runs = append(d.Runs, &Run{ID: 99, Project: "game", Status: "working"})
+		return nil
+	})
+	updMu.Lock()
+	restartAfter = true
+	updMu.Unlock()
+	defer func() { updMu.Lock(); restartAfter = false; updMu.Unlock() }()
+	w := httptest.NewRecorder()
+	e.a.Handler().ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	if b := w.Body.String(); !strings.Contains(b, "restarts when game") {
+		t.Fatalf("no pending restart in the header")
+	}
+}
