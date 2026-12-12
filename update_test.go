@@ -74,3 +74,34 @@ func TestUpdateChecksTheDownloadAndKeepsThePrevious(t *testing.T) {
 		t.Fatal("rollback did not bring the old one back")
 	}
 }
+
+func TestLatestFromTheReleasesPage(t *testing.T) {
+	built := false
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/rel/latest":
+			http.Redirect(w, r, "https://github.com/zofe/notturno/releases/tag/v0.4.2", http.StatusFound)
+		case "/rel/download/v0.4.2/checksums.txt":
+			if !built {
+				http.NotFound(w, r)
+				return
+			}
+			http.Redirect(w, r, "https://objects.example/x", http.StatusFound)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	old := releasesPage
+	releasesPage = srv.URL + "/rel"
+	defer func() { releasesPage = old; latestCache = nil }()
+	latestCache = nil
+	if _, err := Latest(true); err == nil || !strings.Contains(err.Error(), "still being built") {
+		t.Fatalf("a release without binaries: %v", err)
+	}
+	built = true
+	r, err := Latest(true)
+	if err != nil || r.Tag != "v0.4.2" || len(r.Assets) != 2 || r.Assets[0].URL != srv.URL+"/rel/download/v0.4.2/"+assetName() {
+		t.Fatalf("latest: %+v %v", r, err)
+	}
+}

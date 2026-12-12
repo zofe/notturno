@@ -13,7 +13,6 @@ import (
 	"bufio"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -28,8 +27,10 @@ import (
 )
 
 var (
-	releasesAPI = "https://api.github.com/repos/zofe/notturno/releases/latest"
-	selfPath    = func() (string, error) { // the binary to replace (tests replace this)
+	// the public releases pages, not the API: the API allows 60 requests an hour per address without a
+	// token, and a box (or an office behind one address) asking every minute runs out of them
+	releasesPage = "https://github.com/zofe/notturno/releases"
+	selfPath     = func() (string, error) { // the binary to replace (tests replace this)
 		p, err := os.Executable()
 		if err != nil {
 			return "", err
@@ -75,44 +76,55 @@ func newer(tag, current string) bool {
 	return false
 }
 
-// releaseEvery: how often the box asks GitHub for a new release. The question carries the last answer's
-// ETag, so an unchanged answer (304) costs nothing against GitHub's limit.
+// releaseEvery: how often the box asks GitHub for a new release.
 const releaseEvery = time.Minute
 
-// Latest: the newest release (cached for releaseEvery unless force).
+// Latest: the newest release (cached for releaseEvery unless force). github.com/…/releases/latest redirects
+// to the newest tag; a release counts once its binaries are uploaded (checksums.txt is there), so a box never
+// tries one that is still being built.
 func Latest(force bool) (*release, error) {
 	updMu.Lock()
 	defer updMu.Unlock()
 	if !force && latestCache != nil && time.Since(latestAt) < releaseEvery {
 		return latestCache, nil
 	}
-	c := &http.Client{Timeout: 20 * time.Second}
-	req, _ := http.NewRequest("GET", releasesAPI, nil)
-	req.Header.Set("Accept", "application/vnd.github+json")
-	if latestCache != nil && latestETag != "" {
-		req.Header.Set("If-None-Match", latestETag)
-	}
-	resp, err := c.Do(req)
+	c := &http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, err := c.Get(releasesPage + "/latest")
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode == http.StatusNotModified && latestCache != nil {
+	resp.Body.Close()
+	loc := resp.Header.Get("Location")
+	i := strings.LastIndex(loc, "/tag/")
+	if resp.StatusCode/100 != 3 || i < 0 {
+		if resp.StatusCode/100 == 3 || resp.StatusCode == 404 {
+			return nil, fmt.Errorf("no release published yet")
+		}
+		return nil, fmt.Errorf("GitHub: %s", resp.Status)
+	}
+	tag := loc[i+len("/tag/"):]
+	if latestCache != nil && latestCache.Tag == tag {
 		latestAt = time.Now()
 		return latestCache, nil
 	}
-	if resp.StatusCode == 404 {
-		return nil, fmt.Errorf("no release published yet")
-	}
-	if resp.StatusCode != 200 {
-		return nil, fmt.Errorf("GitHub: %s", resp.Status)
-	}
-	var r release
-	if err := json.NewDecoder(resp.Body).Decode(&r); err != nil {
+	dl := releasesPage + "/download/" + tag + "/"
+	if h, err := c.Head(dl + "checksums.txt"); err != nil {
 		return nil, err
+	} else if h.Body.Close(); h.StatusCode/100 != 3 && h.StatusCode != 200 {
+		if latestCache != nil {
+			return latestCache, nil // the new one is still being built
+		}
+		return nil, fmt.Errorf("%s is still being built", tag)
 	}
-	latestCache, latestAt, latestETag = &r, time.Now(), resp.Header.Get("ETag")
-	return &r, nil
+	r := &release{Tag: tag, URL: loc}
+	for _, name := range []string{assetName(), "checksums.txt"} {
+		r.Assets = append(r.Assets, struct {
+			Name string `json:"name"`
+			URL  string `json:"browser_download_url"`
+		}{name, dl + name})
+	}
+	latestCache, latestAt = r, time.Now()
+	return r, nil
 }
 
 func assetName() string { return fmt.Sprintf("notturno_%s_%s", runtime.GOOS, runtime.GOARCH) }
@@ -324,7 +336,7 @@ func (a *App) lookForRelease() {
 		releaseLooking, lastLook = true, time.Now()
 	}
 	updMu.Unlock()
-	if !due || releasesAPI == "" {
+	if !due || releasesPage == "" {
 		return
 	}
 	go func() {
@@ -338,5 +350,4 @@ func (a *App) lookForRelease() {
 var (
 	releaseLooking bool
 	lastLook       time.Time
-	latestETag     string
 )
