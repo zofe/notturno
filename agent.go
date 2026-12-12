@@ -1,7 +1,7 @@
 package main
 
 // A run: one headless `claude -p` turn on a project, resuming its conversation. The prompt tells the agent
-// what woke it up; its final text is the report that goes to the project's Telegram group.
+// what woke it up; its final text is the report that goes to the owner's Telegram chat.
 
 import (
 	"context"
@@ -231,8 +231,8 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 			if pp != nil {
 				first := pp.LimitedUntil.Before(time.Now().Add(-time.Minute))
 				pp.LimitedUntil = time.Now().Add(a.Cfg.LimitRetry)
-				if first && pp.ChatID != 0 {
-					d.Send(pp.ChatID, pp.Name, runID, fmt.Sprintf(a.T("run.limited"), firstLine(all), a.Cfg.LimitRetry))
+				if chat := d.chatOf(pp); first && chat != 0 {
+					d.Send(chat, pp.Name, runID, fmt.Sprintf(a.T("run.limited"), firstLine(all), a.Cfg.LimitRetry))
 				}
 			}
 		case noAuth: // Claude is not connected for the owner: keep the work, try again later, say it once
@@ -247,15 +247,15 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 			if pp != nil {
 				first := pp.LimitedUntil.Before(time.Now().Add(-time.Minute))
 				pp.LimitedUntil = time.Now().Add(a.Cfg.LimitRetry)
-				if first && pp.ChatID != 0 {
-					d.Send(pp.ChatID, pp.Name, runID, fmt.Sprintf(a.T("tg.noauth"), pp.Owner, a.panelURL()+"/account"))
+				if chat := d.chatOf(pp); first && chat != 0 {
+					d.Send(chat, pp.Name, runID, fmt.Sprintf(a.T("tg.noauth"), pp.Owner, a.panelURL()+"/account"))
 				}
 			}
 		case code != 0 || res.IsError:
 			r.Status = "failed"
 			r.Report = strings.TrimSpace(report + "\n" + tail(errb.String(), 600))
-			if pp != nil && pp.ChatID != 0 {
-				d.Send(pp.ChatID, pp.Name, runID, fmt.Sprintf(a.T("run.failed"), runID, code, tail(r.Report, 800)))
+			if chat := d.chatOf(pp); chat != 0 {
+				d.Send(chat, pp.Name, runID, fmt.Sprintf(a.T("run.failed"), runID, code, tail(r.Report, 800)))
 			}
 		default:
 			// [FOLLOWUP 30m] …: the agent sets itself a check for later (a one-shot timer)
@@ -275,12 +275,14 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 			if pp != nil && r.Conversation != "" {
 				pp.Conversation = r.Conversation
 			}
-			if pp != nil && pp.ChatID != 0 && !reSilent(report) {
+			if chat := d.chatOf(pp); chat != 0 && !reSilent(report) {
 				text := reTag.ReplaceAllString(report, "")
+				head := "☾ " + pp.Name
 				if isQuestion(report) {
-					text = "❓ " + text
+					head = "❓ " + pp.Name
+					text += "\n\n" + fmt.Sprintf(a.T("tg.answer"), pp.Name, a.panelURL()+"/p/"+pp.Name)
 				}
-				d.Send(pp.ChatID, pp.Name, runID, fmt.Sprintf("%s\n\n— %s · run #%d", text, pp.Name, runID),
+				d.Send(chat, pp.Name, runID, fmt.Sprintf("%s\n%s\n\n— run #%d", head, strings.TrimSpace(text), runID),
 					a.citedMedia(p, report)...)
 			}
 		}

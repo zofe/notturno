@@ -244,8 +244,8 @@ func (a *App) watchSession(name string, poll time.Duration) {
 	sessMu.Unlock()
 	_ = a.S.Do(func(d *data) error {
 		d.Note(name, why)
-		if p := d.Project(name); p != nil && p.ChatID != 0 {
-			d.Send(p.ChatID, name, 0, "🔒 "+why)
+		if p := d.Project(name); p != nil && d.chatOf(p) != 0 {
+			d.Send(d.chatOf(p), name, 0, "🔒 "+why)
 		}
 		return nil
 	})

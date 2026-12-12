@@ -28,7 +28,7 @@ In short, as the article tells it:
 Notturno is that architecture for **Claude Code on your own box**, for people who want their projects to move
 on while they do something else:
 
-- **Projects as the unit**: each repository has its goals, its timers, its conversation and its Telegram group.
+- **Projects as the unit**: each repository has its goals, its timers, its conversation; reports go to its owner's Telegram.
 - **The session is Claude Code's**: runs are `claude -p` turns that resume the project's conversation; memory is
   the repository itself (goals, CLAUDE.md, decisions); permissions are Claude Code's settings.
 - **You can step in**: the agent's very conversation opens in the Claude app or a terminal, and the project

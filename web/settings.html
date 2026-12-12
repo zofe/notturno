@@ -16,6 +16,25 @@
 {{if eq (index .Settings "mine") "set"}}<label class="small"><input type="checkbox" name="clear_claude" value="1"> remove my token</label>{{end}}
 <button class="btn" style="margin-top:8px">Save token</button></form></details>
 <p class="small mute" style="margin-top:10px">“Open in Claude app” also needs <code>claude auth login</code>, once, in <a href="/me/terminal">your terminal</a>.</p></div>
+<div class="card" id="telegram"><h2>Telegram</h2>
+{{if index .Settings "tgchat"}}<p>✅ Connected{{if ne (index .Settings "tgchat") "connected"}} as <b>{{index .Settings "tgchat"}}</b>{{end}}: reports and recaps of all your projects arrive in your chat with the bot.</p>
+<form method="post" action="/act" class="in"><input type="hidden" name="action" value="tg_disconnect"><button class="btn mini">Disconnect</button></form>
+{{else if index .Settings "tglink"}}<p class="small" style="margin:0 0 10px">Reports and recaps of all your projects, in your own chat with the bot. Commands there act on Notturno (/status, /run, /pause…); the agents are talked to in the Claude app.</p>
+<a class="btn go" href="{{index .Settings "tglink"}}" target="_blank" rel="noopener">Connect Telegram</a> <span class="small mute">opens the chat with the bot: press Start.</span>
+{{else}}<p class="small mute">{{if .Me.Admin}}Set up the bot first: <a href="/admin/telegram">Telegram settings</a>.{{else}}The bot is not set up yet: ask an admin.{{end}}</p>{{end}}
+</div>
+<div class="card" id="nights"><h2>Your nights</h2>
+<p class="small mute" style="margin:0 0 10px">When your projects wake up, and when the recap comes: for all of them at once. A project can keep its own schedule instead.</p>
+{{if .MyTimers}}<table class="small">{{range .MyTimers}}<tr><td>{{if eq .Kind "recap"}}📋 recap{{else}}⏰ wake up{{end}} <b>{{.Spec}}</b></td>
+<td>{{if .Enabled}}next {{when .Next}}{{else}}<span class="mute">off</span>{{end}}</td>
+<td style="white-space:nowrap"><form method="post" action="/act" class="in"><input type="hidden" name="action" value="my_timer_toggle"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini">{{if .Enabled}}Pause{{else}}Resume{{end}}</button></form>
+<form method="post" action="/act" class="in"><input type="hidden" name="action" value="my_timer_del"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini warn">Delete</button></form></td></tr>{{end}}</table>
+{{else}}<p class="problem" style="margin:0 0 10px">No nights yet: your projects wake up only on their own timers, or when you run them.</p>{{end}}
+<form method="post" action="/act" class="row" style="margin-top:10px"><input type="hidden" name="action" value="my_timer_add">
+<select name="kind"><option value="wake">⏰ wake up</option><option value="recap">📋 recap</option></select>
+<input name="spec" placeholder="every 3h 22:00-07:00" required size="22"><button class="btn go">Add</button></form>
+<p class="small mute">every 3h · every 2h 22:00-07:00 · daily 08:30</p>
+</div>
 <form method="post" action="/act"><input type="hidden" name="action" value="my_settings">
 <div class="card"><h2>Password</h2>
 <input type="password" name="password" placeholder="new password" autocomplete="new-password" style="width:100%">

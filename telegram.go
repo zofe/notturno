@@ -1,7 +1,7 @@
 package main
 
-// Telegram: one bot for the installation, one group per project. A group the bot is added to waits in the
-// panel until it is linked to a project; from then on, what is written in the group goes to that project.
+// Telegram: one bot for the installation; each person connects their own private chat with it (My account).
+// Reports and recaps of all their projects arrive there; commands act on Notturno, not on the agents.
 
 import (
 	"bytes"
@@ -23,7 +23,6 @@ type Telegram struct {
 	base   string
 	client *http.Client
 	me     string // bot username, without @
-	all    bool   // privacy mode off (BotFather /setprivacy): it reads every group message, admin or not
 }
 
 type tgChat struct {
@@ -36,30 +35,21 @@ type tgUser struct {
 	ID        int64  `json:"id"`
 	Username  string `json:"username"`
 	FirstName string `json:"first_name"`
-	ReadsAll  bool   `json:"can_read_all_group_messages"` // getMe only
 }
 
 type tgMessage struct {
-	MessageID       int        `json:"message_id"`
-	Chat            tgChat     `json:"chat"`
-	From            tgUser     `json:"from"`
-	Text            string     `json:"text"`
-	Caption         string     `json:"caption"`
-	ReplyTo         *tgMessage `json:"reply_to_message"`
-	MigrateToChatID int64      `json:"migrate_to_chat_id"`
-	NewMembers      []tgUser   `json:"new_chat_members"`
+	MessageID  int        `json:"message_id"`
+	Chat       tgChat     `json:"chat"`
+	From       tgUser     `json:"from"`
+	Text       string     `json:"text"`
+	Caption    string     `json:"caption"`
+	ReplyTo    *tgMessage `json:"reply_to_message"`
+	NewMembers []tgUser   `json:"new_chat_members"`
 }
 
 type tgUpdate struct {
-	UpdateID     int        `json:"update_id"`
-	Message      *tgMessage `json:"message"`
-	MyChatMember *struct {
-		Chat          tgChat `json:"chat"`
-		From          tgUser `json:"from"`
-		NewChatMember struct {
-			Status string `json:"status"`
-		} `json:"new_chat_member"`
-	} `json:"my_chat_member"`
+	UpdateID int        `json:"update_id"`
+	Message  *tgMessage `json:"message"`
 }
 
 func NewTelegram(token string) *Telegram {
@@ -145,8 +135,7 @@ func (t *Telegram) SendFile(chat int64, name string, data []byte, replyTo int) e
 func (a *App) PollTelegram(t *Telegram, stop <-chan struct{}) {
 	var me tgUser
 	if err := t.call("getMe", nil, &me); err == nil {
-		t.me, t.all = me.Username, me.ReadsAll
-		a.checkGroups(t, me.ID)
+		t.me = me.Username
 	}
 	for {
 		select {
@@ -163,7 +152,7 @@ func (a *App) PollTelegram(t *Telegram, stop <-chan struct{}) {
 		default:
 		}
 		err := t.call("getUpdates", map[string]any{"offset": offset, "timeout": 30,
-			"allowed_updates": []string{"message", "my_chat_member"}}, &ups)
+			"allowed_updates": []string{"message"}}, &ups)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "[telegram] %v\n", err)
 			time.Sleep(15 * time.Second)
@@ -183,46 +172,10 @@ func displayName(u tgUser) string {
 	return u.FirstName
 }
 
-// HandleUpdate: a group to link, a command, a reply, a message for a project.
+// HandleUpdate: everything happens in private chats; a group only gets told so.
 func (a *App) HandleUpdate(u tgUpdate) {
-	if m := u.MyChatMember; m != nil && (m.Chat.Type == "group" || m.Chat.Type == "supergroup") {
-		switch m.NewChatMember.Status {
-		case "member", "administrator", "restricted":
-			a.seeGroup(m.Chat, displayName(m.From))
-			_ = a.S.Do(func(d *data) error { d.setChatAdmin(m.Chat.ID, m.NewChatMember.Status == "administrator"); return nil })
-		case "left", "kicked":
-			_ = a.S.Do(func(d *data) error {
-				delete(d.ChatAdmin, m.Chat.ID)
-				d.RemoveGroup(m.Chat.ID)
-				if p := d.ProjectByChat(m.Chat.ID); p != nil {
-					p.ChatID, p.ChatTitle = 0, ""
-					d.Note(p.Name, a.T("tg.removed"))
-				}
-				return nil
-			})
-		}
-		return
-	}
 	msg := u.Message
 	if msg == nil {
-		return
-	}
-	if msg.MigrateToChatID != 0 { // a group became a supergroup: new id, same group
-		_ = a.S.Do(func(d *data) error {
-			if p := d.ProjectByChat(msg.Chat.ID); p != nil {
-				p.ChatID = msg.MigrateToChatID
-			}
-			if v, ok := d.ChatAdmin[msg.Chat.ID]; ok {
-				delete(d.ChatAdmin, msg.Chat.ID)
-				d.setChatAdmin(msg.MigrateToChatID, v)
-			}
-			for _, g := range d.Groups {
-				if g.ChatID == msg.Chat.ID {
-					g.ChatID = msg.MigrateToChatID
-				}
-			}
-			return nil
-		})
 		return
 	}
 	text := strings.TrimSpace(msg.Text)
@@ -230,69 +183,12 @@ func (a *App) HandleUpdate(u tgUpdate) {
 		text = strings.TrimSpace(msg.Caption)
 	}
 	if msg.Chat.Type == "private" {
-		a.reply(msg.Chat.ID, "", fmt.Sprintf(a.T("tg.private"), msg.From.ID))
+		a.privateChat(msg, text)
 		return
 	}
-	var p *Project
-	a.S.View(func(d *data) {
-		if pp := d.ProjectByChat(msg.Chat.ID); pp != nil {
-			cp := *pp
-			p = &cp
-		}
-	})
-	if p == nil {
-		if code, ok := startParam(text); ok && a.linkByCode(msg.Chat, code) {
-			return
-		}
-		a.seeGroup(msg.Chat, displayName(msg.From))
-		if strings.HasPrefix(text, "/") {
-			a.reply(msg.Chat.ID, "", a.T("tg.notlinked"))
-		}
-		return
+	if strings.HasPrefix(text, "/") { // groups are no longer used: point to the private chat
+		a.reply(msg.Chat.ID, "", a.T("tg.nogroups"))
 	}
-	if text == "" {
-		return
-	}
-	if strings.HasPrefix(text, "/") {
-		a.command(p, msg, text)
-		return
-	}
-	replyTo := 0
-	if msg.ReplyTo != nil {
-		a.S.View(func(d *data) {
-			for _, o := range d.Outbox {
-				if o.ChatID == msg.Chat.ID && o.TgID == msg.ReplyTo.MessageID {
-					replyTo = o.RunID
-				}
-			}
-		})
-	}
-	var state string
-	_ = a.S.Do(func(d *data) error {
-		d.AddEvent(p.Name, "telegram", displayName(msg.From), text, replyTo)
-		state = a.State(d, d.Project(p.Name))
-		return nil
-	})
-	if state != "idle" { // it waits: say why, so nobody wonders
-		a.reply(msg.Chat.ID, p.Name, fmt.Sprintf(a.T("tg.queued"), a.T("state."+state)))
-	}
-	a.Wake()
-}
-
-func (a *App) seeGroup(c tgChat, by string) {
-	_ = a.S.Do(func(d *data) error {
-		if d.ProjectByChat(c.ID) != nil {
-			return nil
-		}
-		for _, g := range d.Groups {
-			if g.ChatID == c.ID {
-				g.Title, g.Seen = c.Title, time.Now()
-				return nil
-			}
-		}
-		d.Groups = append(d.Groups, &Group{ChatID: c.ID, Title: c.Title, AddedBy: by, Seen: time.Now()})
-		return nil
-	})
 }
 
 func (a *App) reply(chat int64, project, text string) {
@@ -303,7 +199,12 @@ func (a *App) command(p *Project, msg *tgMessage, text string) {
 	f := strings.Fields(text)
 	cmd := strings.ToLower(strings.SplitN(f[0], "@", 2)[0])
 	arg := strings.TrimSpace(strings.TrimPrefix(text, f[0]))
-	say := func(s string) { a.reply(msg.Chat.ID, p.Name, s) }
+	say := func(s string) { // the chat holds all the person's projects: say which one
+		if !strings.Contains(s, p.Name) {
+			s = p.Name + " · " + s
+		}
+		a.reply(msg.Chat.ID, p.Name, s)
+	}
 	switch cmd {
 	case "/status", "/stato", "/recap":
 		var s string
@@ -338,7 +239,7 @@ func (a *App) command(p *Project, msg *tgMessage, text string) {
 		a.CloseSession(p.Name)
 	case "/pause", "/pausa":
 		_ = a.S.Do(func(d *data) error { d.Project(p.Name).Paused = true; return nil })
-		say(a.T("tg.paused"))
+		say(fmt.Sprintf(a.T("tg.paused"), p.Name))
 	case "/resume", "/riprendi":
 		_ = a.S.Do(func(d *data) error { d.Project(p.Name).Paused = false; return nil })
 		a.Wake()
@@ -347,7 +248,7 @@ func (a *App) command(p *Project, msg *tgMessage, text string) {
 		_ = a.S.Do(func(d *data) error { d.Project(p.Name).Conversation = ""; return nil })
 		say(a.T("tg.newconv"))
 	default:
-		say(a.T("tg.help"))
+		a.reply(msg.Chat.ID, "", a.T("tg.phelp"))
 	}
 }
 
@@ -420,82 +321,121 @@ func (a *App) DeliverLoop(stop <-chan struct{}) {
 	}
 }
 
-func (d *data) setChatAdmin(chat int64, admin bool) {
-	if d.ChatAdmin == nil {
-		d.ChatAdmin = map[int64]bool{}
-	}
-	d.ChatAdmin[chat] = admin
-}
+// ----------------------------------------------------------------------------- your chat with the bot
 
-// checkGroups: asks Telegram what the bot is in each known group (linked or waiting), once at start.
-func (a *App) checkGroups(t *Telegram, botID int64) {
-	var chats []int64
+// privateChat: each person talks with Notturno in their own chat with the bot (reports and recaps of all their
+// projects arrive there). Commands act on Notturno; the agents are talked to in the Claude app.
+func (a *App) privateChat(msg *tgMessage, text string) {
+	chat := msg.Chat.ID
+	var u *User
 	a.S.View(func(d *data) {
-		for _, p := range d.Projects {
-			if p.ChatID != 0 {
-				chats = append(chats, p.ChatID)
+		for _, x := range d.Users {
+			if x.TgChat == chat {
+				cp := *x
+				u = &cp
 			}
-		}
-		for _, g := range d.Groups {
-			chats = append(chats, g.ChatID)
 		}
 	})
-	for _, c := range chats {
-		var m struct {
-			Status string `json:"status"`
+	if u == nil {
+		if code, ok := startParam(text); ok && a.connectChat(chat, displayName(msg.From), code) {
+			return
 		}
-		if err := t.call("getChatMember", map[string]any{"chat_id": c, "user_id": botID}, &m); err != nil {
-			continue
+		a.reply(chat, "", fmt.Sprintf(a.T("tg.pconnect"), a.panelURL()+"/account"))
+		return
+	}
+	if !strings.HasPrefix(text, "/") {
+		a.reply(chat, "", a.T("tg.plain"))
+		return
+	}
+	f := strings.Fields(text)
+	cmd := strings.ToLower(strings.SplitN(f[0], "@", 2)[0])
+	var mine []*Project
+	a.S.View(func(d *data) {
+		for _, p := range d.projectsOf(d.User(u.Name)) {
+			cp := *p
+			mine = append(mine, &cp)
 		}
-		_ = a.S.Do(func(d *data) error {
-			if m.Status == "left" || m.Status == "kicked" {
-				delete(d.ChatAdmin, c)
-			} else {
-				d.setChatAdmin(c, m.Status == "administrator")
+	})
+	switch cmd {
+	case "/start", "/help", "/aiuto":
+		a.reply(chat, "", a.T("tg.phelp"))
+		return
+	case "/status", "/stato":
+		if len(f) == 1 {
+			var b strings.Builder
+			a.S.View(func(d *data) {
+				for _, p := range mine {
+					fmt.Fprintf(&b, "%s · %s", p.Name, a.T("state."+a.State(d, d.Project(p.Name))))
+					if n := d.NextFire(p.Name); n != nil {
+						fmt.Fprintf(&b, " · %s %s", a.T("p.nextat"), n.Format("15:04"))
+					}
+					b.WriteString("\n")
+				}
+			})
+			if b.Len() == 0 {
+				b.WriteString(a.T("tg.noprojects"))
 			}
-			return nil
-		})
-	}
-}
-
-// groupState: "admin" when the bot reads every message of a group (it is an administrator there, or its
-// privacy mode is off: readsAll), "member" when it is only a member somewhere, "" when it is in no group.
-func (d *data) groupState(readsAll bool) string {
-	st := ""
-	for _, admin := range d.ChatAdmin {
-		if admin || readsAll {
-			return "admin"
+			a.reply(chat, "", strings.TrimSpace(b.String()))
+			return
 		}
-		st = "member"
 	}
-	return st
+	switch cmd {
+	case "/status", "/stato", "/recap", "/run", "/vai", "/open", "/apri", "/stepin", "/intervieni", "/close", "/chiudi",
+		"/pause", "/pausa", "/resume", "/riprendi", "/new", "/nuova":
+	default:
+		a.reply(chat, "", a.T("tg.phelp"))
+		return
+	}
+	// the other commands name a project: /run micro-towns [what]
+	var p *Project
+	rest := ""
+	if len(f) > 1 {
+		for _, x := range mine {
+			if x.Name == f[1] {
+				p = x
+			}
+		}
+		rest = strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(text, f[0]), " "+f[1]))
+	}
+	if p == nil && len(mine) == 1 {
+		p, rest = mine[0], strings.TrimSpace(strings.TrimPrefix(text, f[0]))
+	}
+	if p == nil {
+		var names []string
+		for _, x := range mine {
+			names = append(names, x.Name)
+		}
+		a.reply(chat, "", fmt.Sprintf(a.T("tg.pwhich"), cmd, strings.Join(names, ", ")))
+		return
+	}
+	a.command(p, msg, strings.TrimSpace(cmd+" "+rest))
 }
 
-// startParam: the parameter of "/start@bot CODE" (or "/start CODE"), which Telegram sends to the group when
-// the bot is added through a t.me/<bot>?startgroup=CODE link.
+// connectChat: the private chat that sent /start CODE becomes the chat of the person whose code it is.
+func (a *App) connectChat(chat int64, who, code string) bool {
+	name := ""
+	_ = a.S.Do(func(d *data) error {
+		for _, u := range d.Users {
+			if u.TgCode != "" && u.TgCode == code {
+				u.TgChat, u.TgName, u.TgCode = chat, who, ""
+				name = u.Name
+			}
+		}
+		return nil
+	})
+	if name == "" {
+		return false
+	}
+	a.reply(chat, "", fmt.Sprintf(a.T("tg.phello"), name))
+	return true
+}
+
+// startParam: the parameter of "/start CODE", which Telegram sends when the chat is opened through a
+// t.me/<bot>?start=CODE link (the Connect Telegram button).
 func startParam(text string) (string, bool) {
 	f := strings.Fields(text)
 	if len(f) != 2 || (f[0] != "/start" && !strings.HasPrefix(f[0], "/start@")) {
 		return "", false
 	}
 	return f[1], true
-}
-
-// linkByCode: the group becomes the project whose "Add to Telegram" link carried this code (if that project
-// has no group yet); the code is then spent.
-func (a *App) linkByCode(c tgChat, code string) bool {
-	linked := ""
-	_ = a.S.Do(func(d *data) error {
-		for _, p := range d.Projects {
-			if p.LinkCode != "" && p.LinkCode == code && p.ChatID == 0 && d.ProjectByChat(c.ID) == nil {
-				p.ChatID, p.ChatTitle, p.LinkCode = c.ID, c.Title, ""
-				d.RemoveGroup(c.ID)
-				d.Note(p.Name, fmt.Sprintf(a.UI("tg.linked"), c.Title))
-				d.Send(c.ID, p.Name, 0, fmt.Sprintf(a.T("tg.hello"), p.Name))
-				linked = p.Name
-			}
-		}
-		return nil
-	})
-	return linked != ""
 }

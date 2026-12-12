@@ -12,14 +12,10 @@ func (a *App) setupPrompt(p *Project) string {
 	if goals == "" {
 		goals = "agent/goals.md"
 	}
-	group := "its Telegram group"
-	if p.ChatTitle != "" {
-		group = fmt.Sprintf("the Telegram group %q", p.ChatTitle)
-	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "This repository is now a Notturno project, %q. Notturno runs on this machine and keeps you working while I am away: "+
-		"on a schedule, on a follow-up you set, or when I write in %s, it wakes you with a headless turn in this same conversation "+
-		"(claude -p: file edits are allowed, commands only those allowed in .claude/settings*.json) and sends your final message to that group as a report.\n\n", p.Name, group)
+		"on a schedule, on a follow-up you set, or when I ask from Telegram, it wakes you with a headless turn in this same conversation "+
+		"(claude -p: file edits are allowed, commands only those allowed in .claude/settings*.json) and sends your final message to my Telegram as a report.\n\n", p.Name)
 	if len(p.Refs) > 0 {
 		fmt.Fprintf(&b, "You can also read %s: reference only, you cannot change it (for example the code this project rewrites). Mention it in CLAUDE.md, with what to look for there.\n\n", strings.Join(p.Refs, ", "))
 	}

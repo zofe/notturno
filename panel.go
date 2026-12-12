@@ -44,6 +44,7 @@ type viewProject struct {
 	Notes   []*Event
 	Working *Run
 	Term    string
+	Chat    string // where its reports go: "" (nowhere yet) or the owner's Telegram name
 }
 
 type view struct {
@@ -52,7 +53,6 @@ type view struct {
 	Flash    string
 	Projects []viewProject
 	P        *viewProject
-	Groups   []*Group
 	Run      *Run
 	Log      string
 	BotName  string
@@ -71,6 +71,7 @@ type view struct {
 	Small    []viewProject     // home: the others
 	TL       timeline          // home: the last hours and the next ones
 	Counts2  map[string]int    // home: runs in the timeline, events waiting
+	MyTimers []*Timer          // My account: the person's nights, for all their projects
 	Box      map[string]string // home: how this box is set up (claude, version, people)
 }
 
@@ -132,10 +133,11 @@ func (a *App) viewOf(d *data, p *Project, full bool) viewProject {
 			break
 		}
 	}
-	for _, t := range d.TimersOf(p.Name) {
-		if t.Enabled && t.Kind == "wake" && (v.Next == nil || t.Next.Before(*v.Next)) {
-			n := t.Next
-			v.Next = &n
+	v.Next = d.NextFire(p.Name)
+	if u := d.userOf(p.Owner); u != nil && u.TgChat != 0 {
+		v.Chat = u.TgName
+		if v.Chat == "" {
+			v.Chat = u.Name
 		}
 	}
 	if full {
@@ -152,7 +154,7 @@ func (a *App) viewOf(d *data, p *Project, full bool) viewProject {
 // What a project is missing, as short chips for the home page.
 func (a *App) warns(v viewProject) []string {
 	var out []string
-	if v.ChatID == 0 {
+	if v.Chat == "" {
 		out = append(out, a.UI("home.warn.group"))
 	}
 	if v.Repo != "" && v.RepoAccess != "push" {
@@ -313,7 +315,6 @@ func (a *App) Handler() http.Handler {
 					v.Projects = append(v.Projects, a.viewOf(d, p, true))
 				}
 			}
-			v.Groups = append(v.Groups, d.Groups...)
 			for _, u := range d.Users {
 				v.Users = append(v.Users, u)
 			}
@@ -321,7 +322,10 @@ func (a *App) Handler() http.Handler {
 		v.Title = a.UI("nav.projects")
 		a.S.View(func(d *data) {
 			v.TL = a.timeline(d, v.Projects)
-			v.Settings = map[string]string{"tggroup": d.groupState(a.bot() != nil && a.bot().all)}
+			v.Settings = map[string]string{}
+			if u := d.User(me.Name); me != nil && u != nil && u.TgChat != 0 {
+				v.Settings["tgme"] = "yes"
+			}
 		})
 		v.Multi = a.multiUser()
 		v.Box = map[string]string{"version": strings.TrimPrefix(version, "v"), "people": strconv.Itoa(max(len(v.Users), 1))}
@@ -370,25 +374,9 @@ func (a *App) Handler() http.Handler {
 			return
 		}
 		v := view{P: vp, Title: vp.Name, Settings: map[string]string{}}
-		if vp.ChatID == 0 && vp.LinkCode == "" { // a code for the "Add to Telegram" link
-			b := make([]byte, 12)
-			_, _ = rand.Read(b)
-			_ = a.S.Do(func(d *data) error {
-				if p := d.Project(vp.Name); p != nil && p.LinkCode == "" {
-					p.LinkCode = base64.RawURLEncoding.EncodeToString(b)
-				}
-				return nil
-			})
-		}
 		a.S.View(func(d *data) {
-			v.Groups = append(v.Groups, d.Groups...)
 			if p := d.Project(vp.Name); p != nil {
 				v.Settings["setup"] = a.setupPrompt(p)
-				if p.ChatID == 0 && p.LinkCode != "" {
-					if bot := a.bot(); bot != nil && bot.me != "" {
-						v.Settings["tglink"] = "https://t.me/" + bot.me + "?startgroup=" + p.LinkCode + "&admin=pin_messages+delete_messages"
-					}
-				}
 				m := a.projectMemory(p)
 				if !m.HasGoals || !m.HasRules || len(a.projectPerms(p).Files) == 0 {
 					v.Settings["unprepared"] = "yes"
@@ -436,7 +424,6 @@ func (a *App) Handler() http.Handler {
 	}))
 	mux.HandleFunc("GET /setup/telegram", guard(func(w http.ResponseWriter, r *http.Request) {
 		var v view
-		a.S.View(func(d *data) { v.Groups = append(v.Groups, d.Groups...) })
 		v.Title = "Telegram"
 		render(w, r, "telegram.html", v)
 	}))
@@ -486,7 +473,37 @@ func (a *App) Handler() http.Handler {
 		if a.setting("tg_token", a.Cfg.TgToken) != "" {
 			v.Settings["tg"] = "set"
 		}
+		if me != nil && me.Name != "" { // their Telegram: a code for the Connect link, once
+			b := make([]byte, 12)
+			_, _ = rand.Read(b)
+			_ = a.S.Do(func(d *data) error {
+				u := d.User(me.Name)
+				if u == nil { // one person on the box without an account record yet
+					u = &User{Name: me.Name, Admin: me.Admin, Created: time.Now()}
+					d.Users = append(d.Users, u)
+				}
+				if u.TgChat == 0 && u.TgCode == "" {
+					u.TgCode = base64.RawURLEncoding.EncodeToString(b)
+				}
+				return nil
+			})
+		}
 		a.S.View(func(d *data) {
+			if u := d.User(me.Name); u != nil {
+				if u.TgChat != 0 {
+					v.Settings["tgchat"] = u.TgName
+					if u.TgName == "" {
+						v.Settings["tgchat"] = "connected"
+					}
+				} else if bot := a.bot(); bot != nil && bot.me != "" {
+					v.Settings["tglink"] = "https://t.me/" + bot.me + "?start=" + u.TgCode
+				}
+				for _, t := range d.Timers {
+					if t.Project == "" && t.Owner == u.Name {
+						v.MyTimers = append(v.MyTimers, t)
+					}
+				}
+			}
 			if u := d.User(me.Name); u != nil && u.ClaudeToken != "" {
 				v.Settings["mine"] = "set"
 				if exp := u.tokenExpires(); !exp.IsZero() {
@@ -512,7 +529,6 @@ func (a *App) Handler() http.Handler {
 	}))
 	mux.HandleFunc("GET /admin/telegram", admin(func(w http.ResponseWriter, r *http.Request) {
 		v := settingsView(r, "Telegram", "telegram")
-		a.S.View(func(d *data) { v.Groups = append(v.Groups, d.Groups...) })
 		render(w, r, "telegram.html", v)
 	}))
 	mux.HandleFunc("GET /admin/updates", admin(func(w http.ResponseWriter, r *http.Request) {
@@ -576,8 +592,8 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	me, action := Me(r), r.FormValue("action")
 	// who may do what: a project's actions to its owner (and admins); the box's to admins
 	projectActions := map[string]bool{"run": true, "pause": true, "resume": true, "new_conversation": true,
-		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true, "link_group": true,
-		"unlink_group": true, "open_terminal": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true}
+		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true,
+		"open_terminal": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true}
 	adminActions := map[string]bool{"update_check": true, "update_now": true, "auto_update": true,
 		"settings_save": true, "add_user": true, "new_invite": true, "toggle_admin": true}
 	if projectActions[action] {
@@ -723,39 +739,6 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			d.Timers = out
 			return nil
 		})
-	case "link_group":
-		chat, _ := strconv.ParseInt(r.FormValue("chat"), 10, 64)
-		var title string
-		err := a.S.Do(func(d *data) error {
-			p := d.Project(name)
-			if p == nil {
-				return fmt.Errorf("no project")
-			}
-			for _, g := range d.Groups {
-				if g.ChatID == chat {
-					title = g.Title
-				}
-			}
-			if title == "" {
-				return errors.New(a.UI("msg.nogroup"))
-			}
-			p.ChatID, p.ChatTitle = chat, title
-			d.RemoveGroup(chat)
-			d.Note(name, fmt.Sprintf(a.UI("tg.linked"), title))
-			d.Send(chat, name, 0, fmt.Sprintf(a.T("tg.hello"), name))
-			return nil
-		})
-		if err != nil {
-			fail(err)
-		}
-	case "unlink_group":
-		_ = a.S.Do(func(d *data) error {
-			if p := d.Project(name); p != nil && p.ChatID != 0 {
-				d.Groups = append(d.Groups, &Group{ChatID: p.ChatID, Title: p.ChatTitle, Seen: time.Now()})
-				p.ChatID, p.ChatTitle = 0, ""
-			}
-			return nil
-		})
 	case "open_terminal":
 		if _, err := a.OpenTerminal(name, r.FormValue("stop") == "1"); err != nil {
 			fail(err)
@@ -777,6 +760,56 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		} else {
 			msg = "Connected, but " + st
 		}
+	case "my_timer_add":
+		back = "/account#nights"
+		spec, kind := strings.TrimSpace(r.FormValue("spec")), r.FormValue("kind")
+		if kind != "recap" {
+			kind = "wake"
+		}
+		next, err := NextFire(spec, a.now())
+		if err != nil {
+			fail(err)
+			break
+		}
+		_ = a.S.Do(func(d *data) error {
+			d.Timers = append(d.Timers, &Timer{ID: d.next(), Owner: me.Name, Kind: kind, Spec: spec, Enabled: true, Next: next})
+			return nil
+		})
+	case "my_timer_toggle", "my_timer_del":
+		back = "/account#nights"
+		id, _ := strconv.Atoi(r.FormValue("timer"))
+		_ = a.S.Do(func(d *data) error {
+			out := d.Timers[:0]
+			for _, t := range d.Timers {
+				if t.ID == id && t.Project == "" && t.Owner == me.Name {
+					if r.FormValue("action") == "my_timer_del" {
+						continue
+					}
+					t.Enabled = !t.Enabled
+					if t.Enabled {
+						t.Next, _ = NextFire(t.Spec, a.now())
+					}
+				}
+				out = append(out, t)
+			}
+			d.Timers = out
+			return nil
+		})
+	case "tg_disconnect":
+		back = "/account"
+		_ = a.S.Do(func(d *data) error {
+			if u := d.User(me.Name); u != nil {
+				u.TgChat, u.TgName = 0, ""
+			}
+			return nil
+		})
+	case "own_schedule":
+		_ = a.S.Do(func(d *data) error {
+			if p := d.Project(name); p != nil {
+				p.OwnSchedule = r.FormValue("on") == "1"
+			}
+			return nil
+		})
 	case "set_refs":
 		var refs []string
 		var owner string
@@ -848,11 +881,15 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		msg = a.UI("session.closed")
 	}
 	if msg != "" {
+		frag := ""
+		if i := strings.Index(back, "#"); i >= 0 { // the message goes before the #, or the browser drops it
+			back, frag = back[:i], back[i:]
+		}
 		sep := "?"
 		if strings.Contains(back, "?") {
 			sep = "&"
 		}
-		back += sep + "msg=" + urlq(msg)
+		back += sep + "msg=" + urlq(msg) + frag
 	}
 	http.Redirect(w, r, back, http.StatusSeeOther)
 }

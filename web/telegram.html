@@ -4,7 +4,7 @@
 <div class="card"><h2>Bot</h2>
 <p class="small">{{if eq (index .Settings "tg") "set"}}✅ {{if .BotName}}@{{.BotName}}{{else}}set{{end}}{{else}}<span class="problem">⚠ not set</span>{{end}}</p>
 <input type="password" name="tg_token" placeholder="bot token from @BotFather" autocomplete="off" style="width:100%">
-<p class="small mute">@BotFather → /newbot, then paste the token here. One bot for everyone; each project has its group, with the bot as an administrator.</p>
+<p class="small mute">@BotFather → /newbot, then paste the token here. One bot for everyone: each person connects their own chat with it from My account.</p>
 <h2 style="margin-top:14px">Language of messages and the agent</h2>
 <select name="lang"><option value="en"{{if eq (index .Settings "lang") "en"}} selected{{end}}>English</option><option value="it"{{if eq (index .Settings "lang") "it"}} selected{{end}}>Italiano</option></select>
 <button class="btn go" style="margin-left:8px">Save</button></div></form>
@@ -12,9 +12,8 @@
 {{if .HasTg}}<p>✅ {{if .BotName}}@{{.BotName}}{{else}}{{t "tgs.botok"}}{{end}}</p>{{end}}
 <ol class="steps{{if .HasTg}} small mute{{end}}"><li>{{t "tgs.b1"}}</li><li>{{t "tgs.b2"}}</li><li>{{t "tgs.b3"}}</li></ol></div>
 {{end}}
-<div class="card"><h2>{{t "tgs.group"}}</h2><ol class="steps"><li>{{t "tgs.g1"}}</li><li>{{tf "tgs.g2" .BotName}}</li><li>{{t "tgs.g3"}}</li><li>{{t "tgs.g4"}}</li></ol>
-<p class="small mute">{{t "tgs.why"}}</p></div>
-<div class="card" id="glist" data-live><h2>{{t "groups.waiting"}}</h2>{{range .Groups}}<div>👥 <b>{{.Title}}</b> <span class="small mute">{{ago .Seen}}</span></div>{{else}}<p class="small mute">{{t "tg.waiting"}}</p>{{end}}</div>
-<div class="card"><h2>{{t "tgs.commands"}}</h2><p class="small">{{t "tg.cmds"}}</p></div>
+<div class="card"><h2>Each person, their own chat</h2><p class="small">In <a href="/account#telegram">My account</a>, <b>Connect Telegram</b> opens the chat with the bot: press Start. The reports and the recap of all that person's projects arrive there, each with its project's name.</p>
+<p class="small mute">Telegram is for Notturno: what happened, what is next, run or pause a project. The agents are talked to in the Claude app (/open).</p></div>
+<div class="card"><h2>{{t "tgs.commands"}}</h2><p class="small">{{t "tg.phelp"}}</p></div>
 {{if .Section}}{{template "/admin" .}}{{end}}
 {{template "foot" .}}

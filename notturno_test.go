@@ -6,7 +6,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -119,7 +118,10 @@ func newEnv(t *testing.T) *env {
 	if err := a.AddProject("game", proj, "", "felice"); err != nil {
 		t.Fatal(err)
 	}
-	_ = a.S.Do(func(d *data) error { d.Project("game").ChatID = -100; d.Project("game").ChatTitle = "Game"; return nil })
+	_ = a.S.Do(func(d *data) error { // felice's own chat with the bot: the reports of his projects go there
+		d.Users = append(d.Users, &User{Name: "felice", Admin: true, TgChat: 500, TgName: "Felice"})
+		return nil
+	})
 	return &env{t: t, a: a, dir: dir, proj: proj, tg: f}
 }
 
@@ -170,6 +172,12 @@ func msg(chat int64, text string) tgUpdate {
 		From: tgUser{ID: 5, Username: "felice"}, Text: text}}
 }
 
+// pm: a message in a private chat with the bot (felice's is 500).
+func pm(chat int64, text string) tgUpdate {
+	return tgUpdate{Message: &tgMessage{MessageID: 8, Chat: tgChat{ID: chat, Type: "private"},
+		From: tgUser{ID: 5, Username: "felice", FirstName: "Felice"}, Text: text}}
+}
+
 // ----------------------------------------------------------------------------- schedule
 
 func TestTimers(t *testing.T) {
@@ -181,11 +189,24 @@ func TestTimers(t *testing.T) {
 		"daily 15:00":          "2026-12-10 15:00",
 		"every 3h 08:00-21:00": "2026-12-10 17:00",
 		"every 2h 08:00-12:00": "2026-12-11 08:00",
+		"every 3h 22:00-07:00": "2026-12-10 22:00", // across midnight
 	}
 	for spec, want := range cases {
 		got, err := NextFire(spec, at)
 		if err != nil || got.Format("2006-01-02 15:04") != want {
 			t.Errorf("%s: got %v %v, want %s", spec, got, err, want)
+		}
+	}
+	night := map[string]string{ // inside a window across midnight
+		"2026-12-11 00:30": "2026-12-11 01:00",
+		"2026-12-11 06:59": "2026-12-11 07:00", // the end is included, as in 08:00-21:00
+		"2026-12-11 07:00": "2026-12-11 22:00",
+	}
+	for from, want := range night {
+		f, _ := time.ParseInLocation("2006-01-02 15:04", from, time.Local)
+		got, err := NextFire("every 3h 22:00-07:00", f)
+		if err != nil || got.Format("2006-01-02 15:04") != want {
+			t.Errorf("night from %s: got %v %v, want %s", from, got, err, want)
 		}
 	}
 	for _, bad := range []string{"often", "every 0m", "daily 25:00"} {
@@ -197,7 +218,7 @@ func TestTimers(t *testing.T) {
 
 // ----------------------------------------------------------------------------- runs
 
-func TestARunReportsToTheGroupAndContinuesTheConversation(t *testing.T) {
+func TestARunReportsToTheOwnerAndContinuesTheConversation(t *testing.T) {
 	e := newEnv(t)
 	r := e.runOnce("make it snow")
 	if r.Status != "done" || r.Conversation == "" || r.Tokens != 15 {
@@ -209,7 +230,7 @@ func TestARunReportsToTheGroupAndContinuesTheConversation(t *testing.T) {
 	e.a.Deliver()
 	texts := e.tg.texts()
 	if len(texts) != 1 || !strings.Contains(texts[0], "run #") {
-		t.Fatalf("report to the group: %v", texts)
+		t.Fatalf("report to the owner: %v", texts)
 	}
 	var files int
 	for _, p := range e.tg.sent {
@@ -235,7 +256,7 @@ func TestSilentAndQuestion(t *testing.T) {
 	}
 	e.runOnce("ASK me")
 	e.a.Deliver()
-	if tx := e.tg.texts(); len(tx) != 1 || !strings.HasPrefix(tx[0], "❓ Red or blue?") {
+	if tx := e.tg.texts(); len(tx) != 1 || !strings.HasPrefix(tx[0], "❓ game\nRed or blue?") || !strings.Contains(tx[0], "/open game") {
 		t.Fatalf("question: %v", tx)
 	}
 }
@@ -355,98 +376,106 @@ func TestInterruptedRunsGoBackInTheQueue(t *testing.T) {
 
 // ----------------------------------------------------------------------------- Telegram
 
-func TestGroupsAreLinkedFromThePanel(t *testing.T) {
+func TestAGroupIsToldToUseThePrivateChat(t *testing.T) {
 	e := newEnv(t)
-	up := tgUpdate{UpdateID: 1}
-	up.MyChatMember = &struct {
-		Chat          tgChat `json:"chat"`
-		From          tgUser `json:"from"`
-		NewChatMember struct {
-			Status string `json:"status"`
-		} `json:"new_chat_member"`
-	}{Chat: tgChat{ID: -200, Type: "group", Title: "Sled game"}, From: tgUser{Username: "felice"}}
-	up.MyChatMember.NewChatMember.Status = "member"
-	e.a.HandleUpdate(up)
-	var groups int
-	e.a.S.View(func(d *data) { groups = len(d.Groups) })
-	if groups != 1 {
-		t.Fatal("group not waiting")
-	}
-	e.a.S.View(func(d *data) {
-		if d.groupState(false) != "member" {
-			t.Fatalf("bot only a member: %q", d.groupState(false))
-		}
-	})
-	up.MyChatMember.NewChatMember.Status = "administrator" // promoted: now it reads everything
-	e.a.HandleUpdate(up)
-	e.a.S.View(func(d *data) {
-		if d.groupState(false) != "admin" || len(d.Groups) != 1 {
-			t.Fatalf("bot administrator: %q, %d groups", d.groupState(false), len(d.Groups))
-		}
-	})
-	_ = e.a.AddProject("sled", e.proj, "", "felice")
-	h := e.a.Handler()
-	form := url.Values{"action": {"link_group"}, "project": {"sled"}, "chat": {"-200"}}
-	req := httptest.NewRequest("POST", "/act", strings.NewReader(form.Encode()))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	h.ServeHTTP(httptest.NewRecorder(), req)
-	e.a.S.View(func(d *data) {
-		if d.Project("sled").ChatID != -200 || len(d.Groups) != 0 {
-			t.Fatal("not linked")
-		}
-	})
+	e.a.HandleUpdate(msg(-200, "hello"))   // ordinary group talk: nothing
+	e.a.HandleUpdate(msg(-200, "/status")) // a command: where to go instead
 	e.a.Deliver()
-	if tx := e.tg.texts(); len(tx) != 1 || !strings.Contains(tx[0], "sled") {
-		t.Fatalf("hello: %v", tx)
-	}
-}
-
-func TestMessagesAndRepliesFromTheGroup(t *testing.T) {
-	e := newEnv(t)
-	r := e.runOnce("first")
-	e.a.Deliver()
-	var tgID int
-	e.a.S.View(func(d *data) { tgID = d.Outbox[len(d.Outbox)-1].TgID })
-	up := msg(-100, "the snow is too blue")
-	up.Message.ReplyTo = &tgMessage{MessageID: tgID}
-	e.a.HandleUpdate(up)
-	e.a.HandleUpdate(msg(-999, "who am I")) // another group: waits to be linked, no event
-	e.a.S.View(func(d *data) {
-		p := d.Pending("game")
-		if len(p) != 1 || p[0].ReplyToRun != r.ID || p[0].From != "@felice" {
-			t.Fatalf("pending %+v", p)
-		}
-		if len(d.Groups) != 1 {
-			t.Fatal("unknown group not waiting")
-		}
-	})
-	r2 := func() Run {
-		e.a.Tick()
-		e.wait(func(d *data) bool { x := d.LastRun("game"); return x.ID != r.ID && x.Status != "working" })
-		return e.lastRun()
-	}()
-	if !strings.Contains(r2.Report, fmt.Sprintf("run #%d", r.ID)) {
-		t.Fatalf("the prompt says what it replies to: %s", r2.Report)
-	}
-}
-
-func TestCommands(t *testing.T) {
-	e := newEnv(t)
-	e.a.HandleUpdate(msg(-100, "/status@notturno_bot"))
-	e.a.HandleUpdate(msg(-100, "/pausa"))
-	e.a.HandleUpdate(msg(-100, "write the menu"))
-	e.a.HandleUpdate(msg(-100, "/chiudi"))
-	e.a.Deliver()
-	tx := e.tg.texts()
-	if len(tx) != 4 || !strings.Contains(tx[0], "1/3") || !strings.Contains(tx[2], "paused") || !strings.Contains(tx[3], "No session") {
+	if tx := e.tg.texts(); len(tx) != 1 || !strings.Contains(tx[0], "private chat") {
 		t.Fatalf("%q", tx)
 	}
+	e.a.S.View(func(d *data) {
+		if len(d.Pending("game")) != 0 {
+			t.Fatal("a group message reached a project")
+		}
+	})
+}
+
+func TestConnectingAPrivateChat(t *testing.T) {
+	e := newEnv(t)
+	_ = e.a.S.Do(func(d *data) error {
+		d.Users = append(d.Users, &User{Name: "mario", TgCode: "m4r10"})
+		d.Projects = append(d.Projects, &Project{Name: "mario-app", Owner: "mario", Path: e.proj})
+		return nil
+	})
+	e.a.HandleUpdate(pm(600, "hello"))        // not connected: how to connect
+	e.a.HandleUpdate(pm(600, "/start wrong")) // a wrong code connects nobody
+	e.a.HandleUpdate(pm(600, "/start m4r10")) // the Connect Telegram link
+	e.a.Deliver()
+	tx := e.tg.texts()
+	if len(tx) != 3 || !strings.Contains(tx[0], "Connect Telegram") || !strings.Contains(tx[2], "Connected, mario") {
+		t.Fatalf("%q", tx)
+	}
+	e.a.S.View(func(d *data) {
+		if u := d.User("mario"); u.TgChat != 600 || u.TgCode != "" || d.chatOf(d.Project("mario-app")) != 600 || d.chatOf(d.Project("game")) != 500 {
+			t.Fatalf("mario's chat: %+v", u)
+		}
+	})
+}
+
+func TestCommandsInYourChat(t *testing.T) {
+	e := newEnv(t)
+	e.a.HandleUpdate(pm(500, "/status"))
+	e.a.HandleUpdate(pm(500, "/pause game"))
+	e.a.HandleUpdate(pm(500, "write the menu")) // plain text does not go to the agent
+	e.a.HandleUpdate(pm(500, "/close"))         // one project: its name can be left out
+	e.a.Deliver()
+	tx := e.tg.texts()
+	if len(tx) != 4 || !strings.Contains(tx[0], "game") || !strings.Contains(tx[1], "Paused") && !strings.Contains(tx[1], "paused") ||
+		!strings.Contains(tx[2], "/open") || !strings.Contains(tx[3], "No session") {
+		t.Fatalf("%q", tx)
+	}
+	e.a.S.View(func(d *data) {
+		if len(d.Pending("game")) != 0 {
+			t.Fatal("plain text became an event")
+		}
+	})
 	e.a.Tick()
 	if e.lastRunOrNil() != nil {
 		t.Fatal("ran while paused")
 	}
-	e.a.HandleUpdate(msg(-100, "/resume"))
+	e.a.HandleUpdate(pm(500, "/resume game"))
+	e.a.HandleUpdate(pm(500, "/run game the sled"))
 	e.tickUntil(func(d *data) bool { return d.LastRun("game") != nil })
+}
+
+func TestYourNightsWakeYourProjects(t *testing.T) {
+	e := newEnv(t)
+	_ = e.a.S.Do(func(d *data) error {
+		d.Projects = append(d.Projects, &Project{Name: "own", Owner: "felice", Path: e.proj, OwnSchedule: true})
+		d.Timers = append(d.Timers, &Timer{ID: 90, Owner: "felice", Kind: "wake", Spec: "every 3h", Enabled: true, Next: time.Now().Add(-time.Minute)},
+			&Timer{ID: 91, Owner: "felice", Kind: "recap", Spec: "daily 08:30", Enabled: true, Next: time.Now().Add(-time.Minute)})
+		d.Project("game").Paused = true // nothing starts: the test looks at the events
+		return nil
+	})
+	var next *time.Time
+	e.a.S.View(func(d *data) { next = d.NextFire("game") })
+	if next == nil {
+		t.Fatal("the person's nights count as the project's next wake-up")
+	}
+	e.a.Tick()
+	e.a.Deliver()
+	e.a.S.View(func(d *data) {
+		if len(d.Pending("own")) != 0 {
+			t.Fatal("a project with its own schedule is not woken by the person's nights")
+		}
+		if len(d.Pending("game")) != 0 {
+			t.Fatal("a paused project is not woken")
+		}
+	})
+	_ = e.a.S.Do(func(d *data) error {
+		d.Project("game").Paused = false
+		for _, t := range d.Timers {
+			t.Next = time.Now().Add(-time.Minute)
+		}
+		return nil
+	})
+	e.a.Tick()
+	e.tickUntil(func(d *data) bool { return d.LastRun("game") != nil })
+	tx := e.tg.texts()
+	if len(tx) < 1 || !strings.Contains(tx[0], "game") || !strings.Contains(tx[0], "own") {
+		t.Fatalf("one recap for all the person's projects: %q", tx)
+	}
 }
 
 func (e *env) lastRunOrNil() *Run {
@@ -501,7 +530,7 @@ func TestSessionPausesTheProjectAndResumesTheConversation(t *testing.T) {
 	if state != "yours" || e.lastRun().ID != r.ID {
 		t.Fatalf("state %s: nothing runs while it is yours", state)
 	}
-	e.a.HandleUpdate(msg(-100, "/close"))
+	e.a.HandleUpdate(pm(500, "/close game"))
 	e.tickUntil(func(d *data) bool { return d.LastRun("game").ID != r.ID })
 }
 
@@ -573,18 +602,4 @@ func regexpAll(pat, s string) []string {
 		out = append(out, m[1])
 	}
 	return out
-}
-
-func TestAddToTelegramLinksTheGroupByItself(t *testing.T) {
-	e := newEnv(t)
-	_ = e.a.AddProject("sled", e.proj, "", "felice")
-	_ = e.a.S.Do(func(d *data) error { d.Project("sled").LinkCode = "c0de"; return nil })
-	up := tgUpdate{UpdateID: 7, Message: &tgMessage{Chat: tgChat{ID: -300, Type: "group", Title: "Sled game"}, Text: "/start@notturno_bot c0de"}}
-	e.a.HandleUpdate(up)
-	e.a.S.View(func(d *data) {
-		p := d.Project("sled")
-		if p.ChatID != -300 || p.ChatTitle != "Sled game" || p.LinkCode != "" || len(d.Groups) != 0 {
-			t.Fatalf("not linked by the code: %+v, %d groups waiting", p, len(d.Groups))
-		}
-	})
 }

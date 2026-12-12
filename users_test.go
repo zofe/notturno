@@ -45,7 +45,7 @@ func TestPeopleInvitesAndWhoSeesWhat(t *testing.T) {
 
 	// felice (admin) owns "game"; mario has his own project
 	_ = e.a.S.Do(func(d *data) error {
-		d.Users = append(d.Users, &User{Name: "felice", Admin: true, PassHash: newHash("felice-password")})
+		d.User("felice").PassHash = newHash("felice-password") // the env's felice gets a password
 		d.Projects = append(d.Projects, &Project{Name: "mario-app", Owner: "mario", Path: e.proj})
 		return nil
 	})

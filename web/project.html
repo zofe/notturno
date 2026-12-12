@@ -55,11 +55,14 @@
 if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.value).then(done)}else{t.select();document.execCommand('copy');t.blur();done()}}</script>
 </details>
 <div class="card" id="sched" data-live><h2>{{t "p.schedule"}}</h2>
+<form method="post" action="/act" class="row small" style="margin:-4px 0 10px"><input type="hidden" name="action" value="own_schedule"><input type="hidden" name="project" value="{{$p.Name}}">
+{{if $p.OwnSchedule}}<span class="mute" style="flex:1">Own schedule only: the timers below.</span><button class="btn mini">Follow {{if eq $p.Owner $.Me.Name}}your{{else}}the owner's{{end}} nights too</button>
+{{else}}<input type="hidden" name="on" value="1"><span class="mute" style="flex:1">Follows {{if eq $p.Owner $.Me.Name}}<a href="/account#nights">your nights</a>{{else}}the owner's nights{{end}}, plus the timers below.</span><button class="btn mini">Own schedule only</button>{{end}}</form>
 {{if $p.Timers}}<table class="small">{{range $p.Timers}}<tr><td>{{if eq .Kind "recap"}}📋{{else if eq .Kind "once"}}↩{{else}}⏰{{end}} <b>{{if eq .Kind "once"}}{{tf "p.once" (when .Next)}}{{else}}{{.Spec}}{{end}}</b>{{if .Text}}<div class="mute">{{.Text}}</div>{{end}}</td>
 <td>{{if .Enabled}}{{t "p.nextat"}} {{when .Next}}{{else}}<span class="mute">{{t "p.off"}}</span>{{end}}</td>
 <td style="white-space:nowrap">{{if ne .Kind "once"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="timer_toggle"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini">{{if .Enabled}}{{t "p.disable"}}{{else}}{{t "p.enable"}}{{end}}</button></form>{{end}}
 <form method="post" action="/act" class="in"><input type="hidden" name="action" value="timer_del"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini warn">✕</button></form></td></tr>{{end}}</table>
-{{else}}<p class="problem">{{t "p.schednone"}}</p>{{end}}
+{{else if not $p.Next}}<p class="problem">{{t "p.schednone"}}</p>{{else}}<p class="small">{{t "p.nextat"}} {{when $p.Next}}</p>{{end}}
 <details id="addtimer"><summary class="btn mini">{{t "p.addtimer"}}</summary>
 <form method="post" action="/act" class="row" style="margin-top:10px"><input type="hidden" name="action" value="timer_add"><input type="hidden" name="project" value="{{$p.Name}}">
 <select name="kind"><option value="wake">⏰ {{t "p.kwake"}}</option><option value="recap">📋 {{t "p.krecap"}}</option></select>
@@ -68,19 +71,9 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 </div>
 
 <div class="card"><h2>Telegram</h2>
-{{if $p.ChatID}}<p>{{tf "tg.linkedto" $p.ChatTitle}}</p><p class="small mute">{{t "tg.cmds"}}</p>
-<form method="post" action="/act" class="in"><input type="hidden" name="action" value="unlink_group"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn mini">{{t "tg.unlink"}}</button></form>
-{{else}}{{if not .HasTg}}<p class="problem">⚠ {{t "tg.nobot"}} <a href="/setup/telegram">{{t "tg.setup"}}</a></p>{{else}}
-<p class="problem">⚠ {{t "tg.nogrouplong"}}</p>
-{{with index .Settings "tglink"}}<ol class="steps" style="margin:10px 0">
-<li><span>In Telegram create a <b>new group</b> and, as its first member, add <code id="gname">@{{$.BotName}}</code> <button type="button" class="btn mini" onclick="navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText('@{{$.BotName}}'):(()=>{const r=document.createRange();r.selectNode(document.getElementById('gname'));getSelection().removeAllRanges();getSelection().addRange(r);document.execCommand('copy')})();this.textContent='Copied'">Copy</button> <span class="small mute">Name the group like the project.</span></span></li>
-<li><span><a class="btn go" href="{{.}}" target="_blank" rel="noopener">Link the group</a> <span class="small mute">pick that group: the bot becomes its administrator (so it reads every message) and the group is linked here by itself.</span></span></li>
-</ol>
-<details class="small"><summary class="mute" style="cursor:pointer">or by hand</summary>{{end}}
-<ol class="steps small"><li>{{tf "tg.step1" $p.Name}}</li><li>{{tf "tg.step2" .BotName}}</li><li>{{t "tg.step3"}}</li></ol>{{if index .Settings "tglink"}}</details>{{end}}
-<div id="glink" data-live>{{range .Groups}}<form method="post" action="/act" class="row"><input type="hidden" name="action" value="link_group"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="chat" value="{{chat .ChatID}}">
-<span style="flex:1">👥 <b>{{.Title}}</b> <span class="small mute">{{ago .Seen}}</span></span><button class="btn go">{{t "groups.link"}}</button></form>
-{{else}}<p class="small mute">{{t "tg.waiting"}}</p>{{end}}</div>{{end}}{{end}}
+{{if $p.Chat}}<p class="small">Reports go to {{if eq $p.Owner $.Me.Name}}your{{else}}{{$p.Owner}}'s{{end}} chat with the bot{{if ne $p.Chat "connected"}} ({{$p.Chat}}){{end}}.</p>
+{{else if not .HasTg}}<p class="problem">⚠ {{t "tg.nobot"}}{{if .Me.Admin}} <a href="/admin/telegram">{{t "tg.setup"}}</a>{{end}}</p>
+{{else}}<p class="problem">⚠ Reports reach nobody: {{if eq $p.Owner $.Me.Name}}<a href="/account#telegram">connect your Telegram</a> in My account{{else}}{{$p.Owner}} has not connected Telegram{{end}}.</p>{{end}}
 </div>
 
 <div class="card small" id="refs"><h2>Reference folders</h2>

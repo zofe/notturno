@@ -25,7 +25,10 @@ type User struct {
 	ClaudeToken string    `json:"claude_token,omitempty"` // for this person's runs (claude setup-token: one year)
 	TokenAt     time.Time `json:"token_at,omitempty"`     // when it was set
 	TokenWarned string    `json:"token_warned,omitempty"` // the day the expiry reminder went out
-	Invite      string    `json:"invite,omitempty"`       // one-time link to choose the password
+	TgChat      int64     `json:"tg_chat,omitempty"`      // their private chat with the bot: reports and recaps of all their projects
+	TgName      string    `json:"tg_name,omitempty"`
+	TgCode      string    `json:"tg_code,omitempty"` // in their "Connect Telegram" link
+	Invite      string    `json:"invite,omitempty"`  // one-time link to choose the password
 	InviteExp   time.Time `json:"invite_exp,omitempty"`
 	Created     time.Time `json:"created"`
 }
@@ -290,4 +293,41 @@ func (a *App) ConnectClaude(person string) (string, error) {
 		}
 	}
 	return path, nil
+}
+
+// userOf: the person a project belongs to (a project with no owner: the first admin, the box's one person).
+func (d *data) userOf(owner string) *User {
+	if u := d.User(owner); u != nil {
+		return u
+	}
+	if owner == "" || owner == currentUser() {
+		for _, u := range d.Users {
+			if u.Admin {
+				return u
+			}
+		}
+	}
+	return nil
+}
+
+// chatOf: where a project's reports go: its owner's private chat with the bot.
+func (d *data) chatOf(p *Project) int64 {
+	if p == nil {
+		return 0
+	}
+	if u := d.userOf(p.Owner); u != nil {
+		return u.TgChat
+	}
+	return 0
+}
+
+// projectsOf: a person's projects.
+func (d *data) projectsOf(u *User) []*Project {
+	var out []*Project
+	for _, p := range d.Projects {
+		if d.userOf(p.Owner) == u {
+			out = append(out, p)
+		}
+	}
+	return out
 }

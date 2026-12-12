@@ -125,10 +125,14 @@ func (a *App) Tick() {
 			if !t.Enabled || t.Next.After(now) {
 				continue
 			}
-			if p := d.Project(t.Project); p != nil {
+			if t.Project == "" && t.Owner != "" { // a person's nights: all their projects
+				if u := d.User(t.Owner); u != nil {
+					a.personTimer(d, u, t)
+				}
+			} else if p := d.Project(t.Project); p != nil {
 				if t.Kind == "recap" {
-					if p.ChatID != 0 {
-						d.Send(p.ChatID, p.Name, 0, a.Recap(d, p))
+					if chat := d.chatOf(p); chat != 0 {
+						d.Send(chat, p.Name, 0, a.Recap(d, p))
 					}
 				} else {
 					text := t.Text
@@ -270,7 +274,7 @@ func (a *App) panelURL() string {
 	return "http://" + host + ":" + port
 }
 
-// remindTokens: two weeks before a person's Claude token ends, once, in the groups of their projects.
+// remindTokens: two weeks before a person's Claude token ends, once, in their Telegram chat.
 func (a *App) remindTokens(now time.Time) {
 	day := now.Format("2006-01-02")
 	_ = a.S.Do(func(d *data) error {
@@ -281,11 +285,33 @@ func (a *App) remindTokens(now time.Time) {
 			}
 			u.TokenWarned = day
 			for _, p := range d.Projects {
-				if p.Owner == u.Name && p.ChatID != 0 {
-					d.Send(p.ChatID, p.Name, 0, fmt.Sprintf(a.T("tg.tokenexp"), u.Name, exp.Format("2 Jan"), a.panelURL()+"/account"))
+				if p.Owner == u.Name && u.TgChat != 0 {
+					d.Send(u.TgChat, p.Name, 0, fmt.Sprintf(a.T("tg.tokenexp"), u.Name, exp.Format("2 Jan"), a.panelURL()+"/account"))
 				}
 			}
 		}
 		return nil
 	})
+}
+
+// personTimer: a person's wake-up starts each of their projects that follows the person's nights (not paused,
+// without its own schedule); their recap is one message about all their projects.
+func (a *App) personTimer(d *data, u *User, t *Timer) {
+	ps := d.projectsOf(u)
+	if t.Kind == "recap" {
+		if u.TgChat == 0 || len(ps) == 0 {
+			return
+		}
+		var parts []string
+		for _, p := range ps {
+			parts = append(parts, a.Recap(d, p))
+		}
+		d.Send(u.TgChat, "", 0, strings.Join(parts, "\n\n"))
+		return
+	}
+	for _, p := range ps {
+		if !p.Paused && !p.OwnSchedule {
+			d.AddEvent(p.Name, "timer", t.Spec, a.T("timer.default"), 0)
+		}
+	}
 }

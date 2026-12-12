@@ -10,14 +10,14 @@ conversation from the Claude app or a terminal whenever you want. One binary, a 
 
 | Word | Meaning |
 |---|---|
-| **Project** | A git repository on the box, with an owner, goals, timers and a Telegram group. |
+| **Project** | A git repository on the box, with an owner, goals and timers; its reports go to the owner's Telegram. |
 | **Owner** | The person whose Claude account runs the project. Only the owner (and admins) change it. |
 | **Run** | One headless `claude -p` turn on a project: wake up, work, report. |
 | **Conversation** | The Claude session a project's runs continue. Runs resume it; you can step into it. |
 | **Event** | Something that wakes a project: a timer, a message, a reply, a follow-up the agent asked for. |
 | **Timer** | When a project wakes up by itself: `every 3h`, `daily 08:00`, `every 2h 08:00-21:00`. |
 | **Session** | You inside the project's conversation (Remote Control + terminal). The project waits meanwhile. |
-| **Fork** | A new project born from another at a crossroads: its own repo, goals and group, linked to its parent. |
+| **Fork** | A new project born from another at a crossroads: its own repo and goals, linked to its parent. |
 
 ## States of a project
 
@@ -35,7 +35,7 @@ Shown everywhere with the same words:
                          memory: goals file, CLAUDE.md, the conversation
                                     ▲ reads and writes
  timer ──┐                          │
- message ┼──▶ queue (inbox) ──▶ run: claude -p ──▶ report ──▶ Telegram group (outbox)
+ message ┼──▶ queue (inbox) ──▶ run: claude -p ──▶ report ──▶ owner's Telegram (outbox)
  reply ──┘        ▲                 │                              │
                   │                 ▼ only what they allow         │
                   │      permissions: .claude/settings*.json       │
@@ -59,9 +59,12 @@ same conversation. Answers, recaps and reports go out while runs work.
   a person, install a release). Admins add people from the panel and send an invite link.
 - **Repositories**: one access token per project, limited to that repository (GitHub fine-grained, GitLab
   project token); git gets it through a credential helper from the environment, gh/glab as GH_TOKEN/GITLAB_TOKEN.
-- **Telegram**: one bot per installation, one group per project. When the bot is added to a group the panel
-  lists it as "waiting to be linked"; one click links it to a project. Commands: `/status`, `/run`, `/open`,
-  `/stepin`, `/close` (Italian aliases `/apri`, `/intervieni`, `/chiudi`); a reply to a report or a question goes back into the conversation.
+- **Telegram**: one bot per installation; each person connects their private chat with it through a
+  `t.me/<bot>?start=CODE` link in My account. Reports and recaps of all their projects go there. Commands act on
+  Notturno (`/status`, `/run <project>`, `/open`, `/stepin`, `/close`, `/pause`, `/resume`); plain text is not
+  passed to agents: questions are answered in the project's session. Groups are not used.
+- **Your nights**: per-person wake and recap timers, applied to all the person's projects unless a project has
+  "Own schedule only".
 - **Session**: `claude --resume <conversation> --remote-control <project>` in tmux. Reachable from the Claude
   app (Code) and claude.ai/code with no VPN, and from the panel's terminal (ttyd attached to the same tmux,
   on a unix socket, proxied by the panel behind its login). Remote Control needs `claude auth login` for the
@@ -81,7 +84,7 @@ tdd and code-review: useful memory for an agent that works alone, never imposed.
 ## Prototype (now) and next
 
 Prototype: one binary with no dependencies (Go standard library), a JSON store, projects, timers, runs,
-Telegram groups, sessions, panel.
+Telegram chats, sessions, panel.
 
 Done since the prototype: `sudo notturno install` with first run and settings in the panel; people created from
 the panel; repositories with a per-project token; self-update from published releases.

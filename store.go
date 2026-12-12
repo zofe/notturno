@@ -24,22 +24,21 @@ type Project struct {
 	GoalsFile    string    `json:"goals_file"`
 	Model        string    `json:"model,omitempty"`
 	Command      []string  `json:"command,omitempty"` // empty: claude -p (see agent.go)
-	ChatID       int64     `json:"chat_id,omitempty"` // its Telegram group
-	ChatTitle    string    `json:"chat_title,omitempty"`
 	Paused       bool      `json:"paused,omitempty"`
 	Conversation string    `json:"conversation,omitempty"` // the Claude session its runs continue
 	LimitedUntil time.Time `json:"limited_until,omitempty"`
-	Parent       string    `json:"parent,omitempty"`    // forked from
-	Refs         []string  `json:"refs,omitempty"`      // folders the agent reads but does not change (a legacy codebase…)
-	LinkCode     string    `json:"link_code,omitempty"` // in the "Add to Telegram" link: the group it lands in becomes the project's
+	Parent       string    `json:"parent,omitempty"`       // forked from
+	Refs         []string  `json:"refs,omitempty"`         // folders the agent reads but does not change (a legacy codebase…)
+	OwnSchedule  bool      `json:"own_schedule,omitempty"` // its own timers only: the owner's nights do not wake it
 	Created      time.Time `json:"created"`
 }
 
 type Timer struct {
 	ID      int       `json:"id"`
 	Project string    `json:"project"`
-	Kind    string    `json:"kind"` // wake | recap
-	Spec    string    `json:"spec"` // every 3h | daily 08:00 | every 2h 08:00-21:00
+	Owner   string    `json:"owner,omitempty"` // a person's timer (no project): it wakes all their projects, or recaps them
+	Kind    string    `json:"kind"`            // wake | recap
+	Spec    string    `json:"spec"`            // every 3h | daily 08:00 | every 2h 08:00-21:00
 	Text    string    `json:"text,omitempty"`
 	Enabled bool      `json:"enabled"`
 	Next    time.Time `json:"next"`
@@ -84,27 +83,16 @@ type Message struct {
 	Created  time.Time `json:"created"`
 }
 
-// A Telegram group the bot was added to, not yet linked to a project.
-type Group struct {
-	ChatID  int64     `json:"chat_id"`
-	Title   string    `json:"title"`
-	AddedBy string    `json:"added_by,omitempty"`
-	Seen    time.Time `json:"seen"`
-}
-
 type data struct {
 	Projects []*Project        `json:"projects"`
 	Timers   []*Timer          `json:"timers"`
 	Events   []*Event          `json:"events"`
 	Runs     []*Run            `json:"runs"`
 	Outbox   []*Message        `json:"outbox"`
-	Groups   []*Group          `json:"groups"`
 	Users    []*User           `json:"users,omitempty"`
 	TgOffset int               `json:"tg_offset"`
 	Settings map[string]string `json:"settings,omitempty"`
 	Seq      int               `json:"seq"`
-	// ChatAdmin: the groups the bot is in, and whether it is an administrator there (then it reads every message)
-	ChatAdmin map[int64]bool `json:"chat_admin,omitempty"`
 }
 
 type Store struct {
@@ -175,15 +163,6 @@ func (d *data) next() int { d.Seq++; return d.Seq }
 func (d *data) Project(name string) *Project {
 	for _, p := range d.Projects {
 		if p.Name == name {
-			return p
-		}
-	}
-	return nil
-}
-
-func (d *data) ProjectByChat(chat int64) *Project {
-	for _, p := range d.Projects {
-		if chat != 0 && p.ChatID == chat {
 			return p
 		}
 	}
@@ -268,12 +247,28 @@ func (d *data) Send(chat int64, project string, run int, text string, files ...s
 	return m
 }
 
-func (d *data) RemoveGroup(chat int64) {
-	out := d.Groups[:0]
-	for _, g := range d.Groups {
-		if g.ChatID != chat {
-			out = append(out, g)
+// NextFire: a project's next wake-up: its own timers, and its owner's nights unless it has its own schedule.
+func (d *data) NextFire(name string) *time.Time {
+	p := d.Project(name)
+	if p == nil {
+		return nil
+	}
+	var best *time.Time
+	consider := func(t *Timer) {
+		if t.Enabled && t.Kind == "wake" && (best == nil || t.Next.Before(*best)) {
+			n := t.Next
+			best = &n
 		}
 	}
-	d.Groups = out
+	for _, t := range d.TimersOf(name) {
+		consider(t)
+	}
+	if u := d.userOf(p.Owner); u != nil && !p.OwnSchedule {
+		for _, t := range d.Timers {
+			if t.Project == "" && t.Owner == u.Name {
+				consider(t)
+			}
+		}
+	}
+	return best
 }

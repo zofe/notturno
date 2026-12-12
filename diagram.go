@@ -78,8 +78,8 @@ func (a *App) projectVals(v viewProject) dgVals {
 	g.mem, g.memWarn = a.memoryLine(v.Project)
 	g.perm, g.permWarn = a.permsLine(v.Project)
 	g.out, g.outWarn = a.UI("tg.nogroup"), true
-	if v.ChatTitle != "" {
-		g.out, g.outWarn = "“"+v.ChatTitle+"”", false
+	if v.Chat != "" {
+		g.out, g.outWarn = "Telegram · "+v.Chat, false
 	}
 	recent := v.Last != nil && v.Last.Status == "done" && a.now().Sub(v.Last.Finished) < 2*time.Minute
 	switch {
@@ -126,7 +126,7 @@ func (a *App) allVals(ps []viewProject) dgVals {
 		if _, warn := a.permsLine(v.Project); warn {
 			noRules++
 		}
-		if v.ChatID == 0 {
+		if v.Chat == "" {
 			noGroup++
 		}
 	}

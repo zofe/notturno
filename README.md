@@ -3,8 +3,8 @@
 **The night shift for your coding agents.** *Notturno* is Italian for "nocturnal": the work that goes on at night.
 
 Notturno keeps [Claude Code](https://claude.com/claude-code) agents working on your projects from an always-on
-Linux box. Each project wakes up on a schedule or when you write, works on its goals, and reports to its own
-Telegram group. When you want, you step into the agent's very conversation from the Claude app, claude.ai/code
+Linux box. Each project wakes up on a schedule or when you write, works on its goals, and reports to your
+Telegram. When you want, you step into the agent's very conversation from the Claude app, claude.ai/code
 or a terminal, and the project waits for you.
 
 One binary, no dependencies, a web panel and Telegram.
@@ -25,20 +25,23 @@ Every project goes round the same loop, drawn after the article's diagram (in th
 a timer, a follow-up the agent set for itself, or your message lands in the **inbox** and starts a **run**: one
 turn of Claude Code in the project's conversation. The run reads and writes its **memory** (goals file,
 `CLAUDE.md`, the conversation) within its **permissions** (`.claude/settings*.json`), then the **outbox** sends
-its report to the project's Telegram group, or says nothing. Your answer goes back into the inbox.
+its report to the owner's Telegram, or says nothing. You answer in the project's session (`/open`).
 
-![A project: its loop, last report, schedule, Telegram group and repository](docs/images/project.png)
+![A project: its loop, last report, schedule, Telegram and repository](docs/images/project.png)
 
-- **Projects**: git repositories on the box, each with an owner, a goals file (`agent/goals.md`), timers and a
-  Telegram group.
+- **Projects**: git repositories on the box, each with an owner, a goals file (`agent/goals.md`), timers and an
+  owner who gets its reports.
 - **Runs**: headless `claude -p` turns that continue the project's conversation. Messages that arrive while
   it works go together into the next run. Usage limits pause the project and it retries by itself.
-- **Schedule**: `every 3h`, `daily 08:00`, `every 2h 08:00-21:00`; wake-ups (⏰) and recaps to the group (📋).
-- **Telegram**: one bot, one group per project. Add the bot to a group as an administrator (so it reads every
-  message) and link it from the panel. In the group:
-  plain messages go to the agent, a reply to a report goes back into its conversation, and `/status`, `/run`,
-  `/open`, `/stepin` (stops a run at work and opens its conversation), `/close`, `/pause`, `/resume`, `/new`
-  (Italian: `/stato`, `/vai`, `/apri`, `/intervieni`, `/chiudi`…).
+- **Schedule**: `every 3h`, `daily 08:00`, `every 2h 22:00-07:00`; wake-ups (⏰) and recaps (📋). Each person
+  sets *Your nights* once in My account and all their projects follow it; a project can add its own timers or
+  keep only its own schedule.
+- **Telegram**: one bot; each person connects their own chat with it (My account → Connect Telegram). Reports,
+  questions and one recap of all their projects arrive there, each with its project's name. Commands act on
+  Notturno: `/status` (all projects), `/run <project> [what]`, `/open`, `/stepin` (stops a run at work and opens
+  its conversation), `/close`, `/pause`, `/resume`, `/new`, with the project's name (it can be left out when
+  there is only one; Italian: `/stato`, `/vai`, `/apri`, `/intervieni`, `/chiudi`…). The agents are talked to
+  in their session, not on Telegram.
 - **Your session**: `/open` (or 📱 in the panel) starts `claude --resume <conversation> --remote-control` in
   tmux. You find it in the Claude app (Code) and on claude.ai/code, with no VPN, and in the panel's terminal.
   The project waits until you close it, or until an hour passes with no activity.

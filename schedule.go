@@ -53,10 +53,13 @@ func NextFire(spec string, after time.Time) (time.Time, error) {
 	m1, _ := strconv.Atoi(m[4])
 	h2, _ := strconv.Atoi(m[5])
 	m2, _ := strconv.Atoi(m[6])
-	for day := 0; day < 3; day++ {
+	for day := -1; day < 3; day++ { // from yesterday: a window across midnight may still be open
 		d := after.AddDate(0, 0, day)
 		start := time.Date(d.Year(), d.Month(), d.Day(), h1, m1, 0, 0, after.Location())
 		end := time.Date(d.Year(), d.Month(), d.Day(), h2, m2, 0, 0, after.Location())
+		if !end.After(start) { // 22:00-07:00: the window ends the next morning
+			end = end.AddDate(0, 0, 1)
+		}
 		for t := start; !t.After(end); t = t.Add(step) {
 			if t.After(after) {
 				return t, nil
