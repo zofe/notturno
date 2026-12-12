@@ -317,6 +317,22 @@ func (a *App) OpenShell(person string, command ...string) (string, error) {
 	return a.startTerminal("~"+person, &terminal{owner: person}, argv)
 }
 
+// OpenShellIn: the person's shell, as their Linux user, in a project's folder (commands the agent may
+// not run by itself). One per person and project; for that person only.
+func (a *App) OpenShellIn(person, project, dir string) (string, error) {
+	if _, err := lookPath("ttyd"); err != nil {
+		return "", fmt.Errorf(a.T("session.missing"), "ttyd")
+	}
+	script := []string{"bash", "-c", `cd "$1" 2>/dev/null; exec bash -l`, "bash", dir}
+	argv := script
+	if a.multiUser() && person != currentUser() {
+		argv = append([]string{"sudo", "-n", "-H", "-u", person, "--"}, script...)
+	}
+	return a.startTerminal(shellKey(person, project), &terminal{owner: person}, argv)
+}
+
+func shellKey(person, project string) string { return "~" + person + ":" + project }
+
 // startTerminal: one per key (a project, or ~person); several can be open at once.
 func (a *App) startTerminal(key string, t *terminal, argv []string) (string, error) {
 	sessMu.Lock()

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -645,4 +646,31 @@ func regexpAll(pat, s string) []string {
 		out = append(out, m[1])
 	}
 	return out
+}
+
+func TestAShellInTheProjectIsOnlyForWhoOpenedIt(t *testing.T) {
+	e := newEnv(t)
+	var got []string
+	startTTYD = func(args ...string) (*exec.Cmd, error) {
+		got = args
+		c := exec.Command("sleep", "30")
+		return c, c.Start()
+	}
+	lookPath = func(string) (string, error) { return "/bin/true", nil }
+	defer func() { lookPath = exec.LookPath }()
+	path, err := e.a.OpenShellIn("felice", "game", e.proj)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeTerminal(shellKey("felice", "game"))
+	if j := strings.Join(got, " "); !strings.Contains(j, `cd "$1" 2>/dev/null; exec bash -l bash `+e.proj) {
+		t.Fatalf("ttyd %q", j)
+	}
+	tt := terminalByPath(path)
+	if tt == nil || tt.owner != "felice" || tt.project != "" {
+		t.Fatalf("terminal %+v", tt)
+	}
+	if p2, _ := e.a.OpenShellIn("felice", "game", e.proj); p2 != path {
+		t.Fatal("one shell per person and project")
+	}
 }

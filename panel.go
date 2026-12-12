@@ -409,6 +409,17 @@ func (a *App) Handler() http.Handler {
 		}
 		render(w, r, "terminal.html", v)
 	}))
+	mux.HandleFunc("GET /p/{name}/shell", guard(func(w http.ResponseWriter, r *http.Request) {
+		vp := project(w, r)
+		if vp == nil {
+			return
+		}
+		v := view{P: vp, Title: vp.Name + " · shell"}
+		if path := terminalPath(shellKey(Me(r).Name, vp.Name)); path != "" {
+			v.TermURL = a.termURL(r, path)
+		}
+		render(w, r, "shell.html", v)
+	}))
 	mux.HandleFunc("GET /me/terminal", guard(func(w http.ResponseWriter, r *http.Request) {
 		v := view{Title: "your terminal", Log: r.URL.Query().Get("claude")}
 		if path := terminalPath("~" + Me(r).Name); path != "" {
@@ -606,7 +617,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	// who may do what: a project's actions to its owner (and admins); the box's to admins
 	projectActions := map[string]bool{"run": true, "pause": true, "resume": true, "new_conversation": true,
 		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true,
-		"open_terminal": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true}
+		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true}
 	adminActions := map[string]bool{"update_check": true, "update_now": true, "auto_update": true,
 		"settings_save": true, "add_user": true, "new_invite": true, "toggle_admin": true}
 	if projectActions[action] {
@@ -752,6 +763,17 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			d.Timers = out
 			return nil
 		})
+	case "open_shell_here":
+		back = "/p/" + name + "/shell"
+		dir := ""
+		a.S.View(func(d *data) {
+			if p := d.Project(name); p != nil {
+				dir = p.Path
+			}
+		})
+		if _, err := a.OpenShellIn(me.Name, name, dir); err != nil {
+			fail(err)
+		}
 	case "open_terminal":
 		if _, err := a.OpenTerminal(name, r.FormValue("stop") == "1"); err != nil {
 			fail(err)
