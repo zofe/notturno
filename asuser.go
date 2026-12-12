@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"os/user"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -39,9 +40,53 @@ func (a *App) asOwner(owner, dir string, argv ...string) (cmd []string, direct b
 	if dir != "" {
 		cmd = append(cmd, "-C", dir)
 	}
-	cmd = append(cmd, "PATH="+home+"/.local/bin:/usr/local/bin:/usr/bin:/bin", "HOME="+home)
+	cmd = append(cmd, "PATH="+a.userPath(owner), "HOME="+home)
 	return append(cmd, argv...), false
 }
+
+// userPath: the PATH the owner has in a login shell (with what their profile adds: tools installed by hand
+// in ~/bin, /opt/…), with ~/.local/bin first; asked once every ten minutes.
+func (a *App) userPath(owner string) string {
+	if owner == "" {
+		owner = currentUser()
+	}
+	home := homeOf(owner)
+	base := home + "/.local/bin:/usr/local/bin:/usr/bin:/bin"
+	pathMu.Lock()
+	c, ok := pathCache[owner]
+	pathMu.Unlock()
+	if ok && time.Since(c.at) < 10*time.Minute {
+		return c.path
+	}
+	var out []byte
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if a.multiUser() && owner != currentUser() {
+		out, _ = exec.CommandContext(ctx, "sudo", "-n", "-H", "-u", owner, "-i", "--", "printenv", "PATH").Output()
+	} else {
+		out, _ = exec.CommandContext(ctx, "bash", "-lc", `printenv PATH`).Output()
+	}
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	login := strings.TrimSpace(lines[len(lines)-1]) // a chatty profile may print before it
+	path := base
+	if strings.HasPrefix(login, "/") {
+		path = home + "/.local/bin:" + login + ":/usr/local/bin:/usr/bin:/bin"
+	}
+	pathMu.Lock()
+	pathCache[owner] = pathEntry{path, time.Now()}
+	pathMu.Unlock()
+	return path
+}
+
+type pathEntry struct {
+	path string
+	at   time.Time
+}
+
+var (
+	pathMu    sync.Mutex
+	pathCache = map[string]pathEntry{}
+)
 
 // commandAs: an exec.Cmd running argv as the owner, in dir, with env added to the environment.
 func (a *App) commandAs(ctx context.Context, owner, dir string, env []string, argv ...string) *exec.Cmd {
@@ -50,7 +95,11 @@ func (a *App) commandAs(ctx context.Context, owner, dir string, env []string, ar
 	if direct {
 		c.Dir = dir
 	}
-	c.Env = append(os.Environ(), env...)
+	c.Env = os.Environ()
+	if direct { // one person on the box: the service's PATH, then what their login shell adds
+		c.Env = append(c.Env, "PATH="+os.Getenv("PATH")+":"+a.userPath(owner))
+	}
+	c.Env = append(c.Env, env...)
 	return c
 }
 

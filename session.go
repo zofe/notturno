@@ -160,10 +160,10 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 			p.Conversation = r.Conversation
 		}
 	}
-	argv := []string{"env", "-u", "CLAUDE_CODE_OAUTH_TOKEN", "claude"}
-	if a.multiUser() { // the owner's claude, from their PATH
-		home := homeOf(p.Owner)
-		argv = []string{"env", "-u", "CLAUDE_CODE_OAUTH_TOKEN", "PATH=" + home + "/.local/bin:/usr/local/bin:/usr/bin:/bin", "HOME=" + home, "claude"}
+	// the owner's claude and tools, from their login PATH
+	argv := []string{"env", "-u", "CLAUDE_CODE_OAUTH_TOKEN", "PATH=" + os.Getenv("PATH") + ":" + a.userPath(p.Owner), "claude"}
+	if a.multiUser() {
+		argv = []string{"env", "-u", "CLAUDE_CODE_OAUTH_TOKEN", "PATH=" + a.userPath(p.Owner), "HOME=" + homeOf(p.Owner), "claude"}
 	}
 	if p.Model != "" {
 		argv = append(argv, "--model", p.Model)

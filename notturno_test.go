@@ -491,7 +491,7 @@ func TestSessionPausesTheProjectAndResumesTheConversation(t *testing.T) {
 		t.Fatal(err)
 	}
 	cmd := sessions["nt-game"]
-	if !strings.Contains(cmd, "env -u CLAUDE_CODE_OAUTH_TOKEN claude --resume "+r.Conversation+" --remote-control game") {
+	if !strings.HasPrefix(cmd, "env -u CLAUDE_CODE_OAUTH_TOKEN PATH=") || !strings.Contains(cmd, " claude --resume "+r.Conversation+" --remote-control game") {
 		t.Fatalf("cmd %q", cmd)
 	}
 	_ = e.a.S.Do(func(d *data) error { d.AddEvent("game", "telegram", "", "later", 0); return nil })
