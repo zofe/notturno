@@ -20,12 +20,18 @@ import (
 
 // A fake claude: prints the JSON claude -p prints, with what it was asked in the result.
 const fakeClaude = `#!/bin/sh
+# like claude -p --output-format stream-json --verbose: one event a line, the limits, the result last
+now=$(date +%s); five=$((now+3600)); week=$((now+86400*3))
+echo '{"type":"system","subtype":"init","session_id":"x"}'
 case "$*" in *SLEEP*) sleep 30;; esac
-case "$*" in *LIMIT*) echo '{"result":"You have hit your 5-hour limit · resets 6pm","is_error":true}'; exit 1;; esac
+case "$*" in *LIMIT*)
+  echo '{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":'$five',"unifiedWindows":{"five_hour":{"utilization":1.0,"resetsAt":'$five'},"seven_day":{"utilization":0.5,"resetsAt":'$week'}}}}'
+  echo '{"type":"result","result":"You have hit your 5-hour limit · resets 6pm","is_error":true}'; exit 1;; esac
 case "$*" in *BOOM*) echo "something broke" >&2; exit 3;; esac
 sid=$(echo "$*" | sed -n 's/.*--\(resume\|session-id\) \([^ ]*\).*/\2/p')
+echo '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":'$five',"unifiedWindows":{"five_hour":{"utilization":0.09,"resetsAt":'$five'},"seven_day":{"utilization":0.15,"resetsAt":'$week'}}}}'
 case "$*" in *QUIET*) r='[SILENT]';; *ASK*) r='[QUESTION] Red or blue?';; *) r="Done: shots/a.png. args: $*";; esac
-printf '{"result":%s,"session_id":"%s","is_error":false,"usage":{"input_tokens":10,"output_tokens":5}}' "$(printf '%s' "$r" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))')" "$sid"
+printf '{"type":"result","result":%s,"session_id":"%s","is_error":false,"usage":{"input_tokens":10,"output_tokens":5}}\n' "$(printf '%s' "$r" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))')" "$sid"
 `
 
 type fakeTg struct {
@@ -686,5 +692,41 @@ func TestStaticFilesAreEmbedded(t *testing.T) { // a file left out of git builds
 		if b, err := webFS.ReadFile("web/" + f); err != nil || len(b) == 0 {
 			t.Errorf("web/%s is not in the binary", f)
 		}
+	}
+}
+
+func TestLimitsFromTheRun(t *testing.T) {
+	e := newEnv(t)
+	_ = e.a.S.Do(func(d *data) error { d.AddEvent("game", "command", "felice", "go", 0); return nil })
+	e.tickUntil(func(d *data) bool { r := d.LastRun("game"); return r != nil && r.Status == "done" })
+	e.a.S.View(func(d *data) {
+		l := d.limitsOf("felice")
+		if l == nil || l.Five != 0.09 || l.Week != 0.15 || l.Status != "allowed" {
+			t.Fatalf("limits %+v", l)
+		}
+		if s := e.a.limitsLine(l, "en"); !strings.HasPrefix(s, "5h 9% (resets ") || !strings.Contains(s, "week 15%") {
+			t.Fatalf("line %q", s)
+		}
+	})
+	// at the limit: the project waits until the window Claude Code named resets
+	_ = e.a.S.Do(func(d *data) error { d.AddEvent("game", "command", "felice", "LIMIT", 0); return nil })
+	e.tickUntil(func(d *data) bool { r := d.LastRun("game"); return r != nil && r.Status == "limited" })
+	e.a.S.View(func(d *data) {
+		until := d.Project("game").LimitedUntil
+		if d := time.Until(until); d < 55*time.Minute || d > 65*time.Minute {
+			t.Fatalf("retry in %s, want about an hour (the reset)", d)
+		}
+		if l := d.limitsOf("felice"); l == nil || l.Status != "rejected" || l.Five != 1 {
+			t.Fatalf("limits %+v", l)
+		}
+	})
+}
+
+func TestParseRunReadsBothFormats(t *testing.T) {
+	if r, l := parseRun(`{"result":"ok","session_id":"s1"}`); r.Result != "ok" || r.SessionID != "s1" || l != nil {
+		t.Fatalf("one object: %+v %+v", r, l)
+	}
+	if r, _ := parseRun("not json at all"); r.Result != "" {
+		t.Fatalf("garbage: %+v", r)
 	}
 }

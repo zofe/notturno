@@ -372,6 +372,11 @@ func (a *App) privateChat(msg *tgMessage, text string) {
 					b.WriteString("\n")
 				}
 			})
+			a.S.View(func(d *data) {
+				if l := a.limitsLine(d.limitsOf(u.Name), a.lang()); l != "" && b.Len() > 0 {
+					b.WriteString("◔ Claude: " + l + "\n")
+				}
+			})
 			if b.Len() == 0 {
 				b.WriteString(a.T("tg.noprojects"))
 			}

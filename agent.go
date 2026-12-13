@@ -6,7 +6,6 @@ package main
 import (
 	"context"
 	"crypto/rand"
-	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -43,7 +42,7 @@ func isClaude(cmd []string) bool { return len(cmd) > 0 && filepath.Base(cmd[0]) 
 // Command for a run: the project's own, or claude -p. A conversation is resumed, or started with a known id
 // (so a run stopped half-way can still be taken over).
 func runCommand(p *Project, prompt, resume, newID string) []string {
-	cmd := []string{"claude", "-p", "{prompt}", "--output-format", "json", "--permission-mode", "acceptEdits"}
+	cmd := []string{"claude", "-p", "{prompt}", "--output-format", "stream-json", "--verbose", "--permission-mode", "acceptEdits"}
 	if len(p.Command) > 0 {
 		cmd = append([]string{}, p.Command...)
 	}
@@ -200,9 +199,9 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	_ = os.MkdirAll(filepath.Dir(logPath), 0o700)
 	_ = os.WriteFile(logPath, []byte(strings.Join(argv[:min(len(argv), 1)], " ")+"\n--- stdout\n"+out.String()+"\n--- stderr\n"+errb.String()), 0o600)
 
-	var res claudeOut
 	report := strings.TrimSpace(out.String())
-	if json.Unmarshal([]byte(report), &res) == nil && (res.Result != "" || res.SessionID != "") {
+	res, lim := parseRun(report)
+	if res.Result != "" || res.SessionID != "" {
 		report = strings.TrimSpace(res.Result)
 	}
 	tokens := res.Usage.In + res.Usage.Out + res.Usage.CacheIn + res.Usage.CacheHit
@@ -213,6 +212,9 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	_ = a.S.Do(func(d *data) error {
 		r, pp := d.Run(runID), d.Project(p.Name)
 		r.Finished, r.ExitCode, r.Tokens, r.Log = time.Now(), code, tokens, logPath
+		if lim != nil {
+			d.setLimits(p.Owner, lim)
+		}
 		if res.SessionID != "" {
 			r.Conversation = res.SessionID
 		}
@@ -231,8 +233,11 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 			if pp != nil {
 				first := pp.LimitedUntil.Before(time.Now().Add(-time.Minute))
 				pp.LimitedUntil = time.Now().Add(a.Cfg.LimitRetry)
+				if lim != nil && lim.Reset.After(time.Now()) { // Claude Code said when: retry then
+					pp.LimitedUntil = lim.Reset.Add(time.Minute)
+				}
 				if chat := d.chatOf(pp); first && chat != 0 {
-					d.Send(chat, pp.Name, runID, fmt.Sprintf(a.T("run.limited"), firstLine(all), a.Cfg.LimitRetry))
+					d.Send(chat, pp.Name, runID, fmt.Sprintf(a.T("run.limited"), firstLine(all), time.Until(pp.LimitedUntil).Round(time.Minute)))
 				}
 			}
 		case noAuth: // Claude is not connected for the owner: keep the work, try again later, say it once

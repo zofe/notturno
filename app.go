@@ -306,6 +306,9 @@ func (a *App) personTimer(d *data, u *User, t *Timer) {
 		for _, p := range ps {
 			parts = append(parts, a.Recap(d, p))
 		}
+		if l := a.limitsLine(d.limitsOf(u.Name), a.lang()); l != "" {
+			parts = append(parts, "◔ Claude: "+l)
+		}
 		d.Send(u.TgChat, "", 0, strings.Join(parts, "\n\n"))
 		return
 	}

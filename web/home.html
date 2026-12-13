@@ -9,6 +9,10 @@
 <div class="boxstat">
 <span class="small">{{if eq (index .Box "claude") "yes"}}<span style="color:var(--yours)">●</span> {{t "Claude connected"}}{{else}}<span style="color:var(--work)">●</span> <a href="/account">{{t "Connect Claude"}}</a>{{end}}</span>
 <span class="small">{{if .HasTg}}<span style="color:{{if index .Settings "tgme"}}var(--yours){{else}}var(--work){{end}}">●</span> Telegram{{if .BotName}} @{{.BotName}}{{end}}{{if not (index .Settings "tgme")}} · <a href="/account#telegram">{{t "connect yours"}}</a>{{end}}{{else}}<span style="color:var(--work)">●</span> {{if .Me.Admin}}<a href="/admin/telegram">{{t "Set up Telegram"}}</a>{{else}}{{t "no Telegram bot"}}{{end}}{{end}}</span>
+{{with .Lim}}<div class="lims" title="{{t "Your Claude subscription's usage, from the last run"}}">
+<div class="lim"><span>{{t "5h"}}</span><i class="{{level .Five .FiveReset}}"><b style="width:{{pct .Five .FiveReset}}%"></b></i><span>{{pct .Five .FiveReset}}%</span><span class="mute">{{t "resets"}} {{when .FiveReset}}</span></div>
+<div class="lim"><span>{{t "week"}}</span><i class="{{level .Week .WeekReset}}"><b style="width:{{pct .Week .WeekReset}}%"></b></i><span>{{pct .Week .WeekReset}}%</span><span class="mute">{{t "resets"}} {{when .WeekReset}}</span></div>
+</div>{{end}}
 <span class="small mute">v{{index .Box "version"}} · {{index .Box "people"}} {{if eq (index .Box "people") "1"}}{{t "person"}}{{else}}{{t "people"}}{{end}}{{if .Me.Admin}} · <a href="/admin/people">{{t "manage"}}</a>{{end}}</span>
 </div>
 

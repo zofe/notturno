@@ -60,7 +60,8 @@ type view struct {
 	BotName  string
 	TermURL  string
 	Lang     string
-	Theme    string // light, dark, or "" for the system's
+	Theme    string  // light, dark, or "" for the system's
+	Lim      *Limits // home: the reader's Claude usage limits
 	HasTg    bool
 	Settings map[string]string
 	Update   bool   // a newer release is known
@@ -98,6 +99,16 @@ func (a *App) tmpl() *template.Template {
 			return []string{u, how}
 		},
 		"prefix": strings.HasPrefix,
+		"pct":    func(v float64, reset time.Time) int { return usedPct(v, reset) },
+		"level": func(v float64, reset time.Time) string {
+			switch p := usedPct(v, reset); {
+			case p >= 85:
+				return "hi"
+			case p >= 60:
+				return "mid"
+			}
+			return "lo"
+		},
 	}
 	for k, f := range other {
 		funcs[k] = f
@@ -424,6 +435,7 @@ func (a *App) Handler() http.Handler {
 			}
 		}
 		l := reqLang(r)
+		a.S.View(func(d *data) { v.Lim = d.limitsOf(Me(r).Name) })
 		v.Box["headline"], v.Box["sub"] = homeLine(v.Projects, v.Counts2, a.when, func(k string) string { return tr(l, k) })
 		v.Box["span"] = "1" // the box tile fills the last row of small tiles (four to a row, after the first two rows)
 		if k := len(v.Small) + 2; k > 4 && (k-4)%4 != 0 {

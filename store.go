@@ -84,15 +84,16 @@ type Message struct {
 }
 
 type data struct {
-	Projects []*Project        `json:"projects"`
-	Timers   []*Timer          `json:"timers"`
-	Events   []*Event          `json:"events"`
-	Runs     []*Run            `json:"runs"`
-	Outbox   []*Message        `json:"outbox"`
-	Users    []*User           `json:"users,omitempty"`
-	TgOffset int               `json:"tg_offset"`
-	Settings map[string]string `json:"settings,omitempty"`
-	Seq      int               `json:"seq"`
+	Projects []*Project         `json:"projects"`
+	Timers   []*Timer           `json:"timers"`
+	Events   []*Event           `json:"events"`
+	Runs     []*Run             `json:"runs"`
+	Outbox   []*Message         `json:"outbox"`
+	Users    []*User            `json:"users,omitempty"`
+	TgOffset int                `json:"tg_offset"`
+	Settings map[string]string  `json:"settings,omitempty"`
+	Limits   map[string]*Limits `json:"limits,omitempty"` // per account (owner): the subscription's usage, from the last run
+	Seq      int                `json:"seq"`
 }
 
 type Store struct {
