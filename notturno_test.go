@@ -608,7 +608,7 @@ func TestPanelPages(t *testing.T) {
 		}
 	}
 	e.a.Cfg.Lang = "it" // the panel stays in English; the language is for Telegram and the agent
-	if _, body := get("/p/game", cookie); !strings.Contains(body, "What starts a run") {
+	if _, body := get("/p/game", cookie); !strings.Contains(body, "Agent follow-ups") {
 		t.Error("panel language")
 	}
 	var recap string

@@ -5,6 +5,12 @@
 <div class="herotext">
 {{if .Projects}}<h1>{{index .Box "headline"}}</h1>
 <p class="mute" style="margin:0;max-width:440px;line-height:1.6">{{index .Box "sub"}}</p>
+<div class="boxstat">
+<span class="small">{{if eq (index .Box "claude") "yes"}}<span style="color:var(--yours)">●</span> Claude connected{{else}}<span style="color:var(--work)">●</span> <a href="/account">Connect Claude</a>{{end}}</span>
+<span class="small">{{if .HasTg}}<span style="color:{{if index .Settings "tgme"}}var(--yours){{else}}var(--work){{end}}">●</span> Telegram{{if .BotName}} @{{.BotName}}{{end}}{{if not (index .Settings "tgme")}} · <a href="/account#telegram">connect yours</a>{{end}}{{else}}<span style="color:var(--work)">●</span> {{if .Me.Admin}}<a href="/admin/telegram">Set up Telegram</a>{{else}}no Telegram bot{{end}}{{end}}</span>
+<span class="small mute">v{{index .Box "version"}} · {{index .Box "people"}} {{if eq (index .Box "people") "1"}}person{{else}}people{{end}}{{if .Me.Admin}} · <a href="/admin/people">manage</a>{{end}}</span>
+</div>
+
 {{else}}<h1>Welcome to notturno</h1>
 <p class="mute" style="margin:0;max-width:440px;line-height:1.6">Projects keep moving while you are away: each one wakes up on its schedule, works on its goals with Claude Code, and reports to your Telegram.</p>
 <ol class="steps">
@@ -59,13 +65,7 @@ const tok=r.link?'<a href="'+r.link+'" target="_blank" rel="noopener">Create the
 h.innerHTML=what+'<br>'+tok+' Paste it below: it stays on this box and works only on this repository.'}catch(e){h.style.display='none'}},500)}
 </script>
 
-<section class="tile{{if ne (index .Box "span") "1"}} boxrow{{end}}" style="grid-column:span {{index .Box "span"}}">
-<span class="small mute">This box</span>
-<span class="name">v{{index .Box "version"}}</span>
-<span class="small">{{if eq (index .Box "claude") "yes"}}<span style="color:var(--yours)">●</span> Claude connected{{else}}<span style="color:var(--work)">●</span> <a href="/account">Connect Claude</a>{{end}}</span>
-<span class="small">{{if .HasTg}}<span style="color:{{if index .Settings "tgme"}}var(--yours){{else}}var(--work){{end}}">●</span> Telegram{{if .BotName}} @{{.BotName}}{{end}}{{if not (index .Settings "tgme")}} · <a href="/account#telegram">connect yours</a>{{end}}{{else}}<span style="color:var(--work)">●</span> {{if .Me.Admin}}<a href="/admin/telegram">Set up Telegram</a>{{else}}no Telegram bot{{end}}{{end}}</span>
-<span class="small mute" style="margin-top:auto">{{index .Box "people"}} {{if eq (index .Box "people") "1"}}person{{else}}people{{end}}{{if .Me.Admin}} · <a href="/admin/people">manage</a>{{end}}</span>
-</section>
+
 
 
 

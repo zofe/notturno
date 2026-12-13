@@ -23,13 +23,13 @@
 <a class="btn go" href="{{index .Settings "tglink"}}" target="_blank" rel="noopener">Connect Telegram</a> <span class="small mute">opens the chat with the bot: press Start.</span>
 {{else}}<p class="small mute">{{if .Me.Admin}}Set up the bot first: <a href="/admin/telegram">Telegram settings</a>.{{else}}The bot is not set up yet: ask an admin.{{end}}</p>{{end}}
 </div>
-<div class="card" id="nights"><h2>Your nights</h2>
+<div class="card" id="schedule"><h2>Your schedule</h2>
 <p class="small mute" style="margin:0 0 10px">When your projects wake up, and when the recap comes: for all of them at once. A project can keep its own schedule instead.</p>
 {{if .MyTimers}}<table class="small">{{range .MyTimers}}<tr><td>{{if eq .Kind "recap"}}📋 recap{{else}}⏰ wake up{{end}} <b>{{.Spec}}</b></td>
 <td>{{if .Enabled}}next {{when .Next}}{{else}}<span class="mute">off</span>{{end}}</td>
 <td style="white-space:nowrap"><form method="post" action="/act" class="in"><input type="hidden" name="action" value="my_timer_toggle"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini">{{if .Enabled}}Pause{{else}}Resume{{end}}</button></form>
 <form method="post" action="/act" class="in"><input type="hidden" name="action" value="my_timer_del"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini warn">Delete</button></form></td></tr>{{end}}</table>
-{{else}}<p class="problem" style="margin:0 0 10px">No nights yet: your projects wake up only on their own timers, or when you run them.</p>{{end}}
+{{else}}<p class="problem" style="margin:0 0 10px">No schedule yet: your projects wake up only on their own timers, or when you run them.</p>{{end}}
 <form method="post" action="/act" class="row" style="margin-top:10px"><input type="hidden" name="action" value="my_timer_add">
 <select name="kind"><option value="wake">⏰ wake up</option><option value="recap">📋 recap</option></select>
 <input name="spec" placeholder="every 3h 22:00-07:00" required size="22"><button class="btn go">Add</button></form>

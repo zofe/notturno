@@ -34,7 +34,7 @@ its report to the owner's Telegram, or says nothing. You answer in the project's
 - **Runs**: headless `claude -p` turns that continue the project's conversation. Messages that arrive while
   it works go together into the next run. Usage limits pause the project and it retries by itself.
 - **Schedule**: `every 3h`, `daily 08:00`, `every 2h 22:00-07:00`; wake-ups (⏰) and recaps (📋). Each person
-  sets *Your nights* once in My account and all their projects follow it; a project can add its own timers or
+  sets *Your schedule* once in My account and all their projects follow it; a project can add its own timers or
   keep only its own schedule.
 - **Telegram**: one bot; each person connects their own chat with it (My account → Connect Telegram). Reports,
   questions and one recap of all their projects arrive there, each with its project's name. Commands act on

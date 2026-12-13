@@ -25,7 +25,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	"dg.claude":        {"Claude Code", "Claude Code"},
 	"dg.followat":      {"at %s", "alle %s"},
 	"dg.nofollow":      {"none", "nessuno"},
-	"dg.follow":        {"Follow-ups", "Ricontrolli"},
+	"dg.follow":        {"Agent follow-ups", "Promemoria dell'agente"},
 	// states (same words everywhere)
 	"state.idle":      {"idle", "libero"},
 	"state.working":   {"working", "al lavoro"},
@@ -44,6 +44,9 @@ var texts = map[string][2]string{ // key: {en, it}
 	"help.paused":     {"Paused: messages and timers wait.", "Sospeso da te: messaggi e timer aspettano finché lo riprendi."},
 
 	// loop
+	"dg.requests":  {"Your requests", "Le tue richieste"},
+	"dg.stepin":    {"you step in from the terminal", "intervieni dal terminale"},
+	"dg.report":    {"report, or nothing", "report, o niente"},
 	"dg.c1":        {"What starts a run", "Cosa avvia una run"},
 	"dg.c2":        {"What a run works with", "Con cosa lavora una run"},
 	"dg.c3":        {"What leaves a run", "Cosa esce da una run"},
@@ -54,7 +57,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	"dg.you":       {"You", "Tu"},
 	"dg.fires":     {"Fires\nlater", "Scatta\npiù tardi"},
 	"dg.starts":    {"Starts or\nresumes", "Avvia o\nriprende"},
-	"dg.followup":  {"Sets a follow-up", "Fissa un ricontrollo"},
+	"dg.followup":  {"Sets a follow-up", "Fissa un promemoria"},
 	"dg.sends":     {"Sends, or\nsays nothing", "Manda, o\nnon dice nulla"},
 	"dg.reads":     {"Reads, and writes\nwhat it learned", "Legge, e scrive\nquello che impara"},
 	"dg.checked":   {"Each command\nis checked", "Ogni comando\nè controllato"},

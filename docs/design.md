@@ -63,7 +63,7 @@ same conversation. Answers, recaps and reports go out while runs work.
   `t.me/<bot>?start=CODE` link in My account. Reports and recaps of all their projects go there. Commands act on
   Notturno (`/status`, `/run <project>`, `/open`, `/stepin`, `/close`, `/pause`, `/resume`); plain text is not
   passed to agents: questions are answered in the project's session. Groups are not used.
-- **Your nights**: per-person wake and recap timers, applied to all the person's projects unless a project has
+- **Your schedule**: per-person wake and recap timers, applied to all the person's projects unless a project has
   "Own schedule only".
 - **Session**: `claude --resume <conversation> --remote-control <project>` in tmux. Reachable from the Claude
   app (Code) and claude.ai/code with no VPN, and from the panel's terminal (ttyd attached to the same tmux,

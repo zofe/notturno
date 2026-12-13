@@ -73,7 +73,7 @@ type view struct {
 	Small    []viewProject     // home: the others
 	TL       timeline          // home: the last hours and the next ones
 	Counts2  map[string]int    // home: runs in the timeline, events waiting
-	MyTimers []*Timer          // My account: the person's nights, for all their projects
+	MyTimers []*Timer          // My account: the person's schedule, for all their projects
 	Box      map[string]string // home: how this box is set up (claude, version, people)
 }
 
@@ -801,7 +801,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			msg = "Connected, but " + st
 		}
 	case "my_timer_add":
-		back = "/account#nights"
+		back = "/account#schedule"
 		spec, kind := strings.TrimSpace(r.FormValue("spec")), r.FormValue("kind")
 		if kind != "recap" {
 			kind = "wake"
@@ -816,7 +816,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			return nil
 		})
 	case "my_timer_toggle", "my_timer_del":
-		back = "/account#nights"
+		back = "/account#schedule"
 		id, _ := strconv.Atoi(r.FormValue("timer"))
 		_ = a.S.Do(func(d *data) error {
 			out := d.Timers[:0]

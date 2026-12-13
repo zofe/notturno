@@ -29,7 +29,7 @@ type Project struct {
 	LimitedUntil time.Time `json:"limited_until,omitempty"`
 	Parent       string    `json:"parent,omitempty"`       // forked from
 	Refs         []string  `json:"refs,omitempty"`         // folders the agent reads but does not change (a legacy codebase…)
-	OwnSchedule  bool      `json:"own_schedule,omitempty"` // its own timers only: the owner's nights do not wake it
+	OwnSchedule  bool      `json:"own_schedule,omitempty"` // its own timers only: the owner's schedule does not wake it
 	Created      time.Time `json:"created"`
 }
 
@@ -247,7 +247,7 @@ func (d *data) Send(chat int64, project string, run int, text string, files ...s
 	return m
 }
 
-// NextFire: a project's next wake-up: its own timers, and its owner's nights unless it has its own schedule.
+// NextFire: a project's next wake-up: its own timers, and its owner's schedule unless it has its own schedule.
 func (d *data) NextFire(name string) *time.Time {
 	p := d.Project(name)
 	if p == nil {

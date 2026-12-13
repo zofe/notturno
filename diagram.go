@@ -1,8 +1,8 @@
 package main
 
-// The diagram, drawn like the ones in Anthropic's "Building always-on agents": what starts a run (the schedule,
-// the follow-ups the agent sets itself, the event inbox), what a run works with (memory, permissions: Claude
-// Code's part), what leaves a run (the outbox, to you), and your answer coming back as an event.
+// The diagram, after Anthropic's "Building always-on agents", in the terms of the panel: what wakes a project
+// (the schedule, the follow-ups the agent sets itself, your requests), the run in Claude Code on this box with
+// its memory and permissions, the report to you on Telegram, and you stepping in from the terminal.
 // Each box shows one real value — of one project on its page, of all of them on the home page — where things
 // are now lights up, and a dot runs along the arrow that is moving.
 
@@ -30,11 +30,11 @@ type dgVals struct {
 
 // arrows the dot can run along
 const (
-	pSched  = "M30,114 L18,114 L18,290 L28,290"
-	pStart  = "M196,286 L330,286"
-	pMemory = "M356,326 L356,386 L356,326"
-	pSend   = "M540,286 L676,286"
-	pAnswer = "M886,334 L886,520 Q886,532 874,532 L122,532 Q110,532 110,520 L110,326"
+	pSched  = "M210,70 L236,70 L236,120 L326,120"
+	pStart  = "M210,230 L236,230 L236,120 L326,120"
+	pMemory = "M380,160 L380,206 L380,160"
+	pSend   = "M574,120 L686,120"
+	pAnswer = "M815,160 L815,322 L450,322 L450,162"
 )
 
 // The values for one project.
@@ -186,58 +186,33 @@ func (a *App) drawDiagram(g dgVals) template.HTML {
 	var b strings.Builder
 	w := func(f string, args ...any) { fmt.Fprintf(&b, f, args...) }
 	boxes := []*dBox{
-		{x: 30, y: 84, w: 166, h: 60, title: a.UI("dg.timerst"), line: g.sched, ours: true, warn: g.schedWarn, hot: g.hot == "sched"},
-		{x: 30, y: 164, w: 166, h: 60, title: a.UI("dg.follow"), line: g.follow, ours: true},
-		{x: 30, y: 254, w: 166, h: 64, title: a.UI("dg.inbox"), line: g.inbox, ours: true, hot: g.hot == "inbox"},
-		{x: 334, y: 244, w: 206, h: 82, title: a.UI("dg.run"), line: g.run, main: true, warn: g.runWarn, hot: g.hot == "run"},
-		{x: 262, y: 390, w: 168, h: 62, title: a.UI("loop.memory"), line: g.mem, warn: g.memWarn},
-		{x: 446, y: 390, w: 168, h: 62, title: a.UI("loop.perms"), line: g.perm, warn: g.permWarn},
-		{x: 680, y: 254, w: 132, h: 64, title: a.UI("dg.outbox"), line: g.out, ours: true, warn: g.outWarn, hot: g.hot == "outbox"},
+		{x: 20, y: 40, w: 190, h: 60, title: a.UI("dg.timerst"), line: g.sched, ours: true, warn: g.schedWarn, hot: g.hot == "sched"},
+		{x: 20, y: 120, w: 190, h: 60, title: a.UI("dg.follow"), line: g.follow, ours: true},
+		{x: 20, y: 200, w: 190, h: 60, title: a.UI("dg.requests"), line: g.inbox, ours: true, hot: g.hot == "inbox"},
+		{x: 328, y: 80, w: 244, h: 80, title: a.UI("dg.run"), line: g.run, main: true, warn: g.runWarn, hot: g.hot == "run"},
+		{x: 288, y: 208, w: 150, h: 62, title: a.UI("loop.memory"), line: g.mem, warn: g.memWarn},
+		{x: 462, y: 208, w: 150, h: 62, title: a.UI("loop.perms"), line: g.perm, warn: g.permWarn},
+		{x: 688, y: 80, w: 254, h: 80, title: a.UI("dg.you"), line: g.out, ours: true, warn: g.outWarn, hot: g.hot == "outbox" || g.hot == "you"},
 	}
-
-	w(`<svg viewBox="0 0 960 590" class="dg" role="img">`)
+	w(`<svg viewBox="0 0 960 352" class="dg" role="img">`)
 	w(`<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#8a8a96"/></marker>` +
 		`<marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--or)"/></marker></defs>`)
-	col := func(x, wd float64, title string) {
-		w(`<rect x="%.0f" y="20" width="%.0f" height="470" rx="10" class="col"/><text x="%.0f" y="52" class="ct">%s</text>`, x, wd, x+wd/2, esc(title))
-	}
-	col(10, 206, a.UI("dg.c1"))
-	col(228, 420, a.UI("dg.c2"))
-	col(660, 172, a.UI("dg.c3"))
-	w(`<rect x="244" y="160" width="388" height="310" rx="10" class="frame"/><text x="622" y="180" class="fl">%s</text>`, esc(a.UI("dg.claude")))
-
-	label := func(x, y float64, anchor, text string) {
-		for i, line := range strings.Split(text, "\n") {
-			w(`<text x="%.0f" y="%.0f" class="al" text-anchor="%s">%s</text>`, x, y+float64(i)*14, anchor, esc(line))
-		}
-	}
-	arrow := func(d string, orange bool, both bool) {
+	w(`<rect x="262" y="24" width="376" height="270" rx="10" class="frame"/><text x="450" y="50" class="fl" text-anchor="middle">%s</text>`, esc(a.UI("dg.claude")))
+	arrow := func(d string, orange bool) {
 		cls, mk := "ar", "url(#a)"
 		if orange {
 			cls, mk = "ar or", "url(#ao)"
 		}
-		start := ""
-		if both {
-			start = ` marker-start="url(#a)"`
-		}
-		w(`<path d="%s" class="%s" marker-end="%s"%s/>`, d, cls, mk, start)
+		w(`<path d="%s" class="%s" marker-end="%s"/>`, d, cls, mk)
 	}
-	arrow(pSched, false, false)
-	arrow("M110,224 L110,250", false, false)
-	arrow(pStart, true, false)
-	label(206, 266, "start", a.UI("dg.starts"))
-	arrow("M400,244 L400,194 L200,194", false, false)
-	label(216, 186, "start", a.UI("dg.followup"))
-	arrow("M356,326 L356,386", false, true)
-	label(366, 350, "start", a.UI("dg.reads"))
-	arrow("M524,326 L524,386", false, false)
-	label(532, 350, "start", a.UI("dg.checked"))
-	arrow(pSend, true, false)
-	label(608, 266, "middle", a.UI("dg.sends"))
-	arrow("M812,286 L858,286", true, false)
-	arrow(pAnswer, false, false)
-	label(500, 524, "middle", a.UI("dg.answer"))
-
+	// the three ways in join on one line into the session
+	w(`<path d="M210,70 L236,70 L236,230 L210,230 M210,150 L236,150" class="ar"/>`)
+	arrow("M236,120 L324,120", true)
+	w(`<path d="M380,160 L380,206 M520,160 L520,206" class="ar"/>`)
+	arrow(pSend, true)
+	w(`<text x="630" y="108" class="al" text-anchor="middle">%s</text>`, esc(a.UI("dg.report")))
+	arrow(pAnswer, false)
+	w(`<text x="632" y="342" class="al" text-anchor="middle">%s</text>`, esc(a.UI("dg.stepin")))
 	for _, bx := range boxes {
 		cls := "bx"
 		if bx.ours {
@@ -260,17 +235,9 @@ func (a *App) drawDiagram(g dgVals) template.HTML {
 		w(`<rect x="%.0f" y="%.0f" width="%.0f" height="%.0f" rx="8"/><text x="%.0f" y="%.0f" class="bt">%s</text><text x="%.0f" y="%.0f" class="b1">%s</text></g>`,
 			bx.x, bx.y, bx.w, bx.h, cx, cy-3, esc(bx.title), cx, cy+16, esc(bx.line))
 	}
-	ucls := "user"
-	if g.hot == "you" {
-		ucls += " hot"
-	}
-	w(`<g class="%s"><circle cx="886" cy="266" r="13"/><path d="M864,310 Q864,282 886,282 Q908,282 908,310 Z"/><text x="886" y="326" class="ut">%s</text></g>`,
-		ucls, esc(a.UI("dg.you")))
 	if g.moving != "" {
 		w(`<circle r="5.5" class="mv"><animateMotion dur="1.8s" repeatCount="indefinite" path="%s"/></circle>`, g.moving)
 	}
-	w(`<rect x="300" y="560" width="14" height="14" rx="3" class="lg ours"/><text x="320" y="572" class="al">%s</text>`, esc(a.UI("dg.legend1")))
-	w(`<rect x="520" y="560" width="14" height="14" rx="3" class="lg"/><text x="540" y="572" class="al">%s</text>`, esc(a.UI("dg.legend2")))
 	w(`</svg>`)
 	return template.HTML(b.String())
 }

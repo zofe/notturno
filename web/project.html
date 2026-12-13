@@ -57,8 +57,8 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 </details>
 <div class="card" id="sched" data-live><h2>{{t "p.schedule"}}</h2>
 <form method="post" action="/act" class="row small" style="margin:-4px 0 10px"><input type="hidden" name="action" value="own_schedule"><input type="hidden" name="project" value="{{$p.Name}}">
-{{if $p.OwnSchedule}}<span class="mute" style="flex:1">Own schedule only: the timers below.</span><button class="btn mini">Follow {{if eq $p.Owner $.Me.Name}}your{{else}}the owner's{{end}} nights too</button>
-{{else}}<input type="hidden" name="on" value="1"><span class="mute" style="flex:1">Follows {{if eq $p.Owner $.Me.Name}}<a href="/account#nights">your nights</a>{{else}}the owner's nights{{end}}, plus the timers below.</span><button class="btn mini">Own schedule only</button>{{end}}</form>
+{{if $p.OwnSchedule}}<span class="mute" style="flex:1">Own schedule only: the timers below.</span><button class="btn mini">Follow {{if eq $p.Owner $.Me.Name}}your{{else}}the owner's{{end}} schedule too</button>
+{{else}}<input type="hidden" name="on" value="1"><span class="mute" style="flex:1">Follows {{if eq $p.Owner $.Me.Name}}<a href="/account#schedule">your schedule</a>{{else}}the owner's schedule{{end}}, plus the timers below.</span><button class="btn mini">Own schedule only</button>{{end}}</form>
 {{if $p.Timers}}<table class="small">{{range $p.Timers}}<tr><td>{{if eq .Kind "recap"}}📋{{else if eq .Kind "once"}}↩{{else}}⏰{{end}} <b>{{if eq .Kind "once"}}{{tf "p.once" (when .Next)}}{{else}}{{.Spec}}{{end}}</b>{{if .Text}}<div class="mute">{{.Text}}</div>{{end}}</td>
 <td>{{if .Enabled}}{{t "p.nextat"}} {{when .Next}}{{else}}<span class="mute">{{t "p.off"}}</span>{{end}}</td>
 <td style="white-space:nowrap">{{if ne .Kind "once"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="timer_toggle"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini">{{if .Enabled}}{{t "p.disable"}}{{else}}{{t "p.enable"}}{{end}}</button></form>{{end}}

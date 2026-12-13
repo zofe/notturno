@@ -125,7 +125,7 @@ func (a *App) Tick() {
 			if !t.Enabled || t.Next.After(now) {
 				continue
 			}
-			if t.Project == "" && t.Owner != "" { // a person's nights: all their projects
+			if t.Project == "" && t.Owner != "" { // a person's schedule: all their projects
 				if u := d.User(t.Owner); u != nil {
 					a.personTimer(d, u, t)
 				}
@@ -294,7 +294,7 @@ func (a *App) remindTokens(now time.Time) {
 	})
 }
 
-// personTimer: a person's wake-up starts each of their projects that follows the person's nights (not paused,
+// personTimer: a person's wake-up starts each of their projects that follows the person's schedule (not paused,
 // without its own schedule); their recap is one message about all their projects.
 func (a *App) personTimer(d *data, u *User, t *Timer) {
 	ps := d.projectsOf(u)
