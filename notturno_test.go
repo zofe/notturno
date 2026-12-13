@@ -680,3 +680,11 @@ func TestAShellInTheProjectIsOnlyForWhoOpenedIt(t *testing.T) {
 		t.Fatal("one shell per person and project")
 	}
 }
+
+func TestStaticFilesAreEmbedded(t *testing.T) { // a file left out of git builds a release without it
+	for f := range staticTypes {
+		if b, err := webFS.ReadFile("web/" + f); err != nil || len(b) == 0 {
+			t.Errorf("web/%s is not in the binary", f)
+		}
+	}
+}

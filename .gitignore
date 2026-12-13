@@ -2,3 +2,4 @@
 /dist/
 *.png
 !docs/images/*.png
+!web/*.png

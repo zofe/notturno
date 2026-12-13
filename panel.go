@@ -117,6 +117,9 @@ func (a *App) langFuncs(l string) template.FuncMap {
 	}
 }
 
+// staticTypes: the files under /static/, all embedded from web/.
+var staticTypes = map[string]string{"inter.woff2": "font/woff2", "manrope.woff2": "font/woff2", "icon-32.png": "image/png", "icon-64.png": "image/png", "icon-180.png": "image/png", "icon-light-64.png": "image/png", "icon-light-180.png": "image/png"}
+
 // pages: the page templates once per language, cloned before any is executed (html/template allows no
 // clone after).
 func (a *App) pages() map[string]*template.Template {
@@ -499,13 +502,17 @@ func (a *App) Handler() http.Handler {
 		render(w, r, "telegram.html", v)
 	}))
 	mux.HandleFunc("GET /static/{file}", func(w http.ResponseWriter, r *http.Request) {
-		types := map[string]string{"inter.woff2": "font/woff2", "manrope.woff2": "font/woff2", "icon-32.png": "image/png", "icon-64.png": "image/png", "icon-180.png": "image/png", "icon-light-64.png": "image/png", "icon-light-180.png": "image/png"}
+		types := staticTypes
 		f := r.PathValue("file")
 		if types[f] == "" {
 			http.NotFound(w, r)
 			return
 		}
-		b, _ := webFS.ReadFile("web/" + f)
+		b, err := webFS.ReadFile("web/" + f)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
 		w.Header().Set("Content-Type", types[f])
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		_, _ = w.Write(b)
