@@ -19,6 +19,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httputil"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -59,6 +60,7 @@ type view struct {
 	BotName  string
 	TermURL  string
 	Lang     string
+	Theme    string // light, dark, or "" for the system's
 	HasTg    bool
 	Settings map[string]string
 	Update   bool   // a newer release is known
@@ -78,17 +80,12 @@ type view struct {
 }
 
 func (a *App) tmpl() *template.Template {
-	funcs := template.FuncMap{
-		"t":          a.UI,
-		"tf":         func(key string, args ...any) string { return fmt.Sprintf(a.UI(key), args...) },
-		"ago":        func(t time.Time) string { return a.ago(t) },
-		"when":       a.when,
-		"diagram":    a.diagram,
-		"diagramAll": a.diagramAll,
-		"warns":      a.warns,
-		"first":      func(s string) string { return firstLine(reTag.ReplaceAllString(s, "")) },
-		"md":         renderMD,
-		"q":          func(s string) string { return strings.ReplaceAll(s, " ", "%20") },
+	funcs := a.langFuncs("en") // replaced on every page by the reader's language (see pageFor)
+	other := template.FuncMap{
+		"when":  a.when,
+		"first": func(s string) string { return firstLine(reTag.ReplaceAllString(s, "")) },
+		"md":    renderMD,
+		"q":     func(s string) string { return strings.ReplaceAll(s, " ", "%20") },
 		"short": func(s string) string {
 			if len(s) > 8 {
 				return s[:8]
@@ -102,7 +99,53 @@ func (a *App) tmpl() *template.Template {
 		},
 		"prefix": strings.HasPrefix,
 	}
+	for k, f := range other {
+		funcs[k] = f
+	}
 	return template.Must(template.New("").Funcs(funcs).ParseFS(webFS, "web/*.html"))
+}
+
+// langFuncs: the template functions that speak, in one language.
+func (a *App) langFuncs(l string) template.FuncMap {
+	return template.FuncMap{
+		"t":          func(key string) string { return tr(l, key) },
+		"tf":         func(key string, args ...any) string { return fmt.Sprintf(tr(l, key), args...) },
+		"ago":        func(t time.Time) string { return a.agoL(l, t) },
+		"diagram":    func(v viewProject) template.HTML { return a.diagram(v, l) },
+		"diagramAll": func(ps []viewProject) template.HTML { return a.diagramAll(ps, l) },
+		"warns":      func(v viewProject) []string { return a.warns(v, l) },
+	}
+}
+
+// pageFor: the page templates speaking the reader's language (English is the parsed set itself).
+func (a *App) pageFor(base *template.Template, l string) *template.Template {
+	if l == "en" {
+		return base
+	}
+	c, err := base.Clone()
+	if err != nil {
+		return base
+	}
+	return c.Funcs(a.langFuncs(l))
+}
+
+// reqLang: the reader's language: their choice (a cookie), else their browser's if it is Italian.
+func reqLang(r *http.Request) string {
+	if c, err := r.Cookie("lang"); err == nil && (c.Value == "en" || c.Value == "it") {
+		return c.Value
+	}
+	if strings.HasPrefix(strings.ToLower(r.Header.Get("Accept-Language")), "it") {
+		return "it"
+	}
+	return "en"
+}
+
+// reqTheme: light, dark, or "" to follow the system.
+func reqTheme(r *http.Request) string {
+	if c, err := r.Cookie("theme"); err == nil && (c.Value == "light" || c.Value == "dark") {
+		return c.Value
+	}
+	return ""
 }
 
 func sameDay(a, b time.Time) bool {
@@ -111,20 +154,23 @@ func sameDay(a, b time.Time) bool {
 	return y1 == y2 && m1 == m2 && d1 == d2
 }
 
-func (a *App) ago(t time.Time) string {
+func (a *App) ago(t time.Time) string { return a.agoL("en", t) }
+
+// agoL: how long ago, in the reader's language.
+func (a *App) agoL(l string, t time.Time) string {
 	if t.IsZero() {
 		return "—"
 	}
 	d := a.now().Sub(t)
 	switch {
 	case d < time.Minute:
-		return a.UI("ago.now")
+		return tr(l, "ago.now")
 	case d < time.Hour:
-		return fmt.Sprintf(a.UI("ago.min"), int(d.Minutes()))
+		return fmt.Sprintf(tr(l, "ago.min"), int(d.Minutes()))
 	case d < 24*time.Hour:
-		return fmt.Sprintf(a.UI("ago.hours"), int(d.Hours()))
+		return fmt.Sprintf(tr(l, "ago.hours"), int(d.Hours()))
 	}
-	return fmt.Sprintf(a.UI("ago.days"), int(d.Hours()/24))
+	return fmt.Sprintf(tr(l, "ago.days"), int(d.Hours()/24))
 }
 
 func (a *App) viewOf(d *data, p *Project, full bool) viewProject {
@@ -154,22 +200,22 @@ func (a *App) viewOf(d *data, p *Project, full bool) viewProject {
 }
 
 // What a project is missing, as short chips for the home page.
-func (a *App) warns(v viewProject) []string {
+func (a *App) warns(v viewProject, l string) []string {
 	var out []string
 	if v.Chat == "" {
-		out = append(out, a.UI("home.warn.group"))
+		out = append(out, tr(l, "home.warn.group"))
 	}
 	if v.Repo != "" && v.RepoAccess != "push" {
 		out = append(out, "no push")
 	}
 	if v.Next == nil {
-		out = append(out, a.UI("home.warn.timers"))
+		out = append(out, tr(l, "home.warn.timers"))
 	}
-	if _, w := a.memoryLine(v.Project); w {
-		out = append(out, a.UI("home.warn.goals"))
+	if _, w := a.memoryLine(v.Project, l); w {
+		out = append(out, tr(l, "home.warn.goals"))
 	}
-	if _, w := a.permsLine(v.Project); w {
-		out = append(out, a.UI("home.warn.rules"))
+	if _, w := a.permsLine(v.Project, l); w {
+		out = append(out, tr(l, "home.warn.rules"))
 	}
 	return out
 }
@@ -200,7 +246,7 @@ func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 	render := func(w http.ResponseWriter, r *http.Request, name string, v view) {
 		bot := a.bot()
-		v.A, v.Lang, v.HasTg, v.Me = a, "en", bot != nil, Me(r)
+		v.A, v.Lang, v.Theme, v.HasTg, v.Me = a, reqLang(r), reqTheme(r), bot != nil, Me(r)
 		updMu.Lock()
 		v.Update = v.Me.Admin && latestCache != nil && newer(latestCache.Tag, version)
 		pending := restartAfter
@@ -222,7 +268,7 @@ func (a *App) Handler() http.Handler {
 			v.Flash = r.URL.Query().Get("msg")
 		}
 		var buf bytes.Buffer // the whole page first: an error never leaves half a page
-		if err := t.ExecuteTemplate(&buf, name, v); err != nil {
+		if err := a.pageFor(t, v.Lang).ExecuteTemplate(&buf, name, v); err != nil {
 			http.Error(w, err.Error(), 500)
 			return
 		}
@@ -462,6 +508,21 @@ func (a *App) Handler() http.Handler {
 		w.Header().Set("Content-Type", types[f])
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		_, _ = w.Write(b)
+	})
+	mux.HandleFunc("GET /pref", func(w http.ResponseWriter, r *http.Request) { // language and theme, per browser
+		set := func(name, val string, ok bool) {
+			if ok {
+				http.SetCookie(w, &http.Cookie{Name: name, Value: val, Path: "/", MaxAge: 400 * 24 * 3600, SameSite: http.SameSiteLaxMode, HttpOnly: true})
+			}
+		}
+		l, th := r.URL.Query().Get("lang"), r.URL.Query().Get("theme")
+		set("lang", l, l == "en" || l == "it")
+		set("theme", th, th == "light" || th == "dark" || th == "auto")
+		back := "/"
+		if u, err := url.Parse(r.Referer()); err == nil && u.Path != "" && u.Host == r.Host {
+			back = u.Path
+		}
+		http.Redirect(w, r, back, http.StatusSeeOther)
 	})
 	mux.HandleFunc("GET /repo-check", guard(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

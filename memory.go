@@ -64,20 +64,20 @@ func (a *App) projectPerms(p *Project) permsInfo {
 }
 
 // One short line under each box of the diagram (the details are in the files themselves).
-func (a *App) memoryLine(p *Project) (string, bool) {
+func (a *App) memoryLine(p *Project, l string) (string, bool) {
 	m := a.projectMemory(p)
 	if !m.HasGoals {
-		return a.UI("mem.nogoals"), true
+		return tr(l, "mem.nogoals"), true
 	}
-	return strings.NewReplacer("{d}", itoa(m.GoalsDone), "{t}", itoa(m.GoalsTotal)).Replace(a.UI("mem.goals")), false
+	return strings.NewReplacer("{d}", itoa(m.GoalsDone), "{t}", itoa(m.GoalsTotal)).Replace(tr(l, "mem.goals")), false
 }
 
-func (a *App) permsLine(p *Project) (string, bool) {
+func (a *App) permsLine(p *Project, l string) (string, bool) {
 	pi := a.projectPerms(p)
 	if pi.Allow == 0 && pi.Deny == 0 {
-		return a.UI("perm.none"), true
+		return tr(l, "perm.none"), true
 	}
-	return strings.NewReplacer("{a}", itoa(pi.Allow)).Replace(a.UI("perm.rules")), false
+	return strings.NewReplacer("{a}", itoa(pi.Allow)).Replace(tr(l, "perm.rules")), false
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
