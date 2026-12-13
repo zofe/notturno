@@ -117,16 +117,16 @@ func (a *App) langFuncs(l string) template.FuncMap {
 	}
 }
 
-// pageFor: the page templates speaking the reader's language (English is the parsed set itself).
-func (a *App) pageFor(base *template.Template, l string) *template.Template {
-	if l == "en" {
-		return base
+// pages: the page templates once per language, cloned before any is executed (html/template allows no
+// clone after).
+func (a *App) pages() map[string]*template.Template {
+	base := a.tmpl()
+	out := map[string]*template.Template{}
+	for _, l := range []string{"en", "it"} {
+		c := template.Must(base.Clone())
+		out[l] = c.Funcs(a.langFuncs(l))
 	}
-	c, err := base.Clone()
-	if err != nil {
-		return base
-	}
-	return c.Funcs(a.langFuncs(l))
+	return out
 }
 
 // reqLang: the reader's language: their choice (a cookie), else their browser's if it is Italian.
@@ -242,7 +242,7 @@ func (a *App) sign(v string) string {
 // ----------------------------------------------------------------------------- handlers
 
 func (a *App) Handler() http.Handler {
-	t := a.tmpl()
+	pages := a.pages()
 	mux := http.NewServeMux()
 	render := func(w http.ResponseWriter, r *http.Request, name string, v view) {
 		bot := a.bot()
@@ -268,7 +268,7 @@ func (a *App) Handler() http.Handler {
 			v.Flash = r.URL.Query().Get("msg")
 		}
 		var buf bytes.Buffer // the whole page first: an error never leaves half a page
-		if err := a.pageFor(t, v.Lang).ExecuteTemplate(&buf, name, v); err != nil {
+		if err := pages[v.Lang].ExecuteTemplate(&buf, name, v); err != nil {
 			http.Error(w, err.Error(), 500)
 			return
 		}
@@ -340,7 +340,7 @@ func (a *App) Handler() http.Handler {
 			return
 		}
 		time.Sleep(time.Second)
-		render(w, r, "login.html", view{Title: "login", Flash: a.UI("login.wrong")})
+		render(w, r, "login.html", view{Title: "login", Flash: tr(reqLang(r), "login.wrong")})
 	})
 	mux.HandleFunc("GET /logout", func(w http.ResponseWriter, r *http.Request) {
 		http.SetCookie(w, &http.Cookie{Name: "notturno", Value: "", Path: "/", MaxAge: -1})
@@ -378,7 +378,7 @@ func (a *App) Handler() http.Handler {
 				v.Users = append(v.Users, u)
 			}
 		})
-		v.Title = a.UI("nav.projects")
+		v.Title = tr(reqLang(r), "nav.projects")
 		a.S.View(func(d *data) {
 			v.TL = a.timeline(d, v.Projects)
 			v.Settings = map[string]string{}
@@ -420,7 +420,8 @@ func (a *App) Handler() http.Handler {
 				v.Small = append(v.Small, v.Projects[i])
 			}
 		}
-		v.Box["headline"], v.Box["sub"] = homeLine(v.Projects, v.Counts2, a.when)
+		l := reqLang(r)
+		v.Box["headline"], v.Box["sub"] = homeLine(v.Projects, v.Counts2, a.when, func(k string) string { return tr(l, k) })
 		v.Box["span"] = "1" // the box tile fills the last row of small tiles (four to a row, after the first two rows)
 		if k := len(v.Small) + 2; k > 4 && (k-4)%4 != 0 {
 			v.Box["span"] = strconv.Itoa(4 - (k-4)%4 + 1)
@@ -498,7 +499,7 @@ func (a *App) Handler() http.Handler {
 		render(w, r, "telegram.html", v)
 	}))
 	mux.HandleFunc("GET /static/{file}", func(w http.ResponseWriter, r *http.Request) {
-		types := map[string]string{"inter.woff2": "font/woff2", "icon-32.png": "image/png", "icon-64.png": "image/png", "icon-180.png": "image/png"}
+		types := map[string]string{"inter.woff2": "font/woff2", "comfortaa.woff2": "font/woff2", "icon-32.png": "image/png", "icon-64.png": "image/png", "icon-180.png": "image/png", "icon-light-64.png": "image/png", "icon-light-180.png": "image/png"}
 		f := r.PathValue("file")
 		if types[f] == "" {
 			http.NotFound(w, r)
@@ -529,7 +530,7 @@ func (a *App) Handler() http.Handler {
 		_ = json.NewEncoder(w).Encode(checkRepo(strings.TrimSpace(r.URL.Query().Get("url"))))
 	}))
 	mux.HandleFunc("GET /about", guard(func(w http.ResponseWriter, r *http.Request) {
-		render(w, r, "about.html", view{Title: a.UI("nav.about"), Log: aboutMD})
+		render(w, r, "about.html", view{Title: tr(reqLang(r), "nav.about"), Log: aboutMD})
 	}))
 	mux.HandleFunc("GET /admin/people", admin(func(w http.ResponseWriter, r *http.Request) {
 		v := view{Title: "People", Multi: a.multiUser(), Section: "people"}
@@ -765,7 +766,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			fail(err)
 			back = "/"
 		} else {
-			back, msg = "/p/"+r.FormValue("name"), a.UI("msg.added")
+			back, msg = "/p/"+r.FormValue("name"), tr(reqLang(r), "msg.added")
 		}
 	case "run":
 		body := strings.TrimSpace(r.FormValue("text"))
@@ -774,7 +775,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		}
 		_ = a.S.Do(func(d *data) error { d.AddEvent(name, "panel", "", body, 0); return nil })
 		a.Wake()
-		msg = a.UI("tg.runqueued")
+		msg = tr(reqLang(r), "tg.runqueued")
 	case "pause", "resume":
 		_ = a.S.Do(func(d *data) error {
 			if p := d.Project(name); p != nil {
@@ -785,7 +786,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		a.Wake()
 	case "new_conversation":
 		_ = a.S.Do(func(d *data) error { d.Project(name).Conversation = ""; return nil })
-		msg = a.UI("tg.newconv")
+		msg = tr(reqLang(r), "tg.newconv")
 	case "cancel_event":
 		id, _ := strconv.Atoi(r.FormValue("event"))
 		_ = a.S.Do(func(d *data) error {
@@ -985,7 +986,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		}
 	case "close_session":
 		a.CloseSession(name)
-		msg = a.UI("session.closed")
+		msg = tr(reqLang(r), "session.closed")
 	}
 	if msg != "" {
 		frag := ""
@@ -1120,19 +1121,19 @@ func renderMD(s string) template.HTML {
 }
 
 // homeLine: the home's headline and the line under it, from the projects' states.
-func homeLine(ps []viewProject, c map[string]int, when func(time.Time) string) (string, string) {
+func homeLine(ps []viewProject, c map[string]int, when func(time.Time) string, T func(string) string) (string, string) {
 	plural := func(n int, one, many string) string {
 		if n == 1 {
-			return "1 " + one
+			return "1 " + T(one)
 		}
-		return strconv.Itoa(n) + " " + many
+		return strconv.Itoa(n) + " " + T(many)
 	}
-	head := "All quiet."
+	head := T("All quiet.")
 	switch {
 	case c["s:working"] > 0:
 		head = plural(c["s:working"], "agent at work.", "agents at work.")
 	case c["s:yours"] > 0:
-		head = "You are in a session."
+		head = T("You are in a session.")
 	}
 	var sub []string
 	if n := c["s:yours"]; n > 0 && c["s:working"] > 0 {
@@ -1142,7 +1143,7 @@ func homeLine(ps []viewProject, c map[string]int, when func(time.Time) string) (
 		sub = append(sub, plural(n, "project resting", "projects resting"))
 	}
 	if n := c["s:paused"]; n > 0 {
-		sub = append(sub, plural(n, "paused", "paused"))
+		sub = append(sub, plural(n, "project paused", "projects paused"))
 	}
 	var next *viewProject
 	for i := range ps {
@@ -1151,7 +1152,7 @@ func homeLine(ps []viewProject, c map[string]int, when func(time.Time) string) (
 		}
 	}
 	if next != nil {
-		sub = append(sub, "next wake-up "+when(*next.Next)+" ("+next.Name+")")
+		sub = append(sub, T("next wake-up")+" "+when(*next.Next)+" ("+next.Name+")")
 	}
 	if c["waiting"] > 0 {
 		sub = append(sub, plural(c["waiting"], "message waiting", "messages waiting"))

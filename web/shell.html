@@ -1,12 +1,12 @@
 {{template "head" .}}
 {{if .P}}<div class="row" style="margin-bottom:10px"><a href="/p/{{.P.Name}}">← {{.P.Name}}</a>
-<span class="small mute" style="flex:1">A shell as <b>{{.Me.Name}}</b> in <code>{{.P.Path}}</code>: for the commands the agent is not allowed to run by itself. Only you see it; it closes with the page.</span></div>
+<span class="small mute" style="flex:1">{{t "A shell as"}} <b>{{.Me.Name}}</b> {{t "in"}} <code>{{.P.Path}}</code>{{t ": for the commands the agent is not allowed to run by itself. Only you see it; it closes with the page."}}</span></div>
 {{if .TermURL}}<iframe class="term" src="{{.TermURL}}"></iframe>
-{{else}}<div class="card"><p>The shell is closed.</p>
-<form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_shell_here"><input type="hidden" name="project" value="{{.P.Name}}"><button class="btn go">⌨ Open a shell here</button></form></div>{{end}}
-{{else}}<div class="row" style="margin-bottom:10px"><a href="/account">← My account</a>
-<span class="small mute" style="flex:1">{{if .Log}}<b>Connect Claude</b>: open the link it prints, sign in, paste the code here. When it says Done, go back to My account.{{else}}A shell as <b>{{.Me.Name}}</b> on this box.{{end}}</span></div>
+{{else}}<div class="card"><p>{{t "The shell is closed."}}</p>
+<form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_shell_here"><input type="hidden" name="project" value="{{.P.Name}}"><button class="btn go">⌨ {{t "Open a shell here"}}</button></form></div>{{end}}
+{{else}}<div class="row" style="margin-bottom:10px"><a href="/account">← {{t "My account"}}</a>
+<span class="small mute" style="flex:1">{{if .Log}}<b>{{t "Connect Claude"}}</b>{{t ": open the link it prints, sign in, paste the code here. When it says Done, go back to My account."}}{{else}}{{t "A shell as"}} <b>{{.Me.Name}}</b> {{t "on this box."}}{{end}}</span></div>
 {{if .TermURL}}<iframe class="term" src="{{.TermURL}}"></iframe>
-{{else}}<div class="card"><p>The terminal is closed.</p>
-<form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_shell"><button class="btn go">🖥 Open my terminal</button></form></div>{{end}}{{end}}
+{{else}}<div class="card"><p>{{t "The terminal is closed."}}</p>
+<form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_shell"><button class="btn go">🖥 {{t "Open my terminal"}}</button></form></div>{{end}}{{end}}
 {{template "foot" .}}

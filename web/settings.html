@@ -1,44 +1,44 @@
 {{template "head" .}}
-<h1>My account</h1>
+<h1>{{t "My account"}}</h1>
 <div style="max-width:620px">
 <div class="card"><h2>Claude</h2>
-{{if eq (index .Settings "mine") "set"}}<p>✅ Connected: your runs use your Claude subscription.{{with index .Settings "expires"}} <span class="small mute">Until {{.}}.</span>{{end}}</p>
-{{if eq (index .Settings "expiring") "yes"}}<p class="problem">⚠ It expires soon: connect again.</p>{{end}}
-{{else if eq (index .Settings "login") "yes"}}<p>✅ Connected with your Claude login.</p><p class="small mute">That login can expire within days, and the night's work would stop: Connect Claude gives your runs a token that lasts a year.</p>
-{{else if index .Settings "claude"}}<p class="small">Your runs use the box's Claude account. Connect yours:</p>
-{{else}}<p class="problem">⚠ Not connected: your projects cannot run.</p>{{end}}
+{{if eq (index .Settings "mine") "set"}}<p>{{t "✅ Connected: your runs use your Claude subscription."}}{{with index .Settings "expires"}} <span class="small mute">{{tf "Until %s." .}}</span>{{end}}</p>
+{{if eq (index .Settings "expiring") "yes"}}<p class="problem">{{t "⚠ It expires soon: connect again."}}</p>{{end}}
+{{else if eq (index .Settings "login") "yes"}}<p>{{t "✅ Connected with your Claude login."}}</p><p class="small mute">{{t "That login can expire within days, and the night's work would stop: Connect Claude gives your runs a token that lasts a year."}}</p>
+{{else if index .Settings "claude"}}<p class="small">{{t "Your runs use the box's Claude account. Connect yours:"}}</p>
+{{else}}<p class="problem">{{t "⚠ Not connected: your projects cannot run."}}</p>{{end}}
 <form method="post" action="/act" style="margin-top:10px"><input type="hidden" name="action" value="connect_claude">
-<button class="btn{{if or (ne (index .Settings "mine") "set") (eq (index .Settings "expiring") "yes")}} go{{end}}">{{if eq (index .Settings "mine") "set"}}Connect again{{else}}Connect Claude{{end}}</button></form>
-<p class="small mute">Opens <code>claude setup-token</code> here: open the link it prints, sign in, paste the code back. Notturno keeps the token (one year) and reminds you before it ends.</p>
-<details style="margin-top:6px"><summary class="small mute" style="cursor:pointer">or paste a token</summary>
+<button class="btn{{if or (ne (index .Settings "mine") "set") (eq (index .Settings "expiring") "yes")}} go{{end}}">{{if eq (index .Settings "mine") "set"}}{{t "Connect again"}}{{else}}{{t "Connect Claude"}}{{end}}</button></form>
+<p class="small mute">{{t "Opens"}} <code>claude setup-token</code> {{t "here: open the link it prints, sign in, paste the code back. Notturno keeps the token (one year) and reminds you before it ends."}}</p>
+<details style="margin-top:6px"><summary class="small mute" style="cursor:pointer">{{t "or paste a token"}}</summary>
 <form method="post" action="/act" style="margin-top:8px"><input type="hidden" name="action" value="my_settings">
-<input type="password" name="claude_token" placeholder="token from claude setup-token" autocomplete="off" style="width:100%">
-{{if eq (index .Settings "mine") "set"}}<label class="small"><input type="checkbox" name="clear_claude" value="1"> remove my token</label>{{end}}
-<button class="btn" style="margin-top:8px">Save token</button></form></details>
-<p class="small mute" style="margin-top:10px">“Open in Claude app” also needs <code>claude auth login</code>, once, in <a href="/me/terminal">your terminal</a>.</p></div>
+<input type="password" name="claude_token" placeholder="{{t "token from claude setup-token"}}" autocomplete="off" style="width:100%">
+{{if eq (index .Settings "mine") "set"}}<label class="small"><input type="checkbox" name="clear_claude" value="1"> {{t "remove my token"}}</label>{{end}}
+<button class="btn" style="margin-top:8px">{{t "Save token"}}</button></form></details>
+<p class="small mute" style="margin-top:10px">{{t "“Open in Claude app” also needs"}} <code>claude auth login</code>{{t ", once, in"}} <a href="/me/terminal">{{t "your terminal"}}</a>.</p></div>
 <div class="card" id="telegram"><h2>Telegram</h2>
-{{if index .Settings "tgchat"}}<p>✅ Connected{{if ne (index .Settings "tgchat") "connected"}} as <b>{{index .Settings "tgchat"}}</b>{{end}}: reports and recaps of all your projects arrive in your chat with the bot.</p>
-<form method="post" action="/act" class="in"><input type="hidden" name="action" value="tg_disconnect"><button class="btn mini">Disconnect</button></form>
-{{else if index .Settings "tglink"}}<p class="small" style="margin:0 0 10px">Reports and recaps of all your projects, in your own chat with the bot. Commands there act on Notturno (/status, /run, /pause…); the agents are talked to in the Claude app.</p>
-<a class="btn go" href="{{index .Settings "tglink"}}" target="_blank" rel="noopener">Connect Telegram</a> <span class="small mute">opens the chat with the bot: press Start.</span>
-{{else}}<p class="small mute">{{if .Me.Admin}}Set up the bot first: <a href="/admin/telegram">Telegram settings</a>.{{else}}The bot is not set up yet: ask an admin.{{end}}</p>{{end}}
+{{if index .Settings "tgchat"}}<p>✅ {{t "Connected"}}{{if ne (index .Settings "tgchat") "connected"}} {{t "as"}} <b>{{index .Settings "tgchat"}}</b>{{end}}{{t ": reports and recaps of all your projects arrive in your chat with the bot."}}</p>
+<form method="post" action="/act" class="in"><input type="hidden" name="action" value="tg_disconnect"><button class="btn mini">{{t "Disconnect"}}</button></form>
+{{else if index .Settings "tglink"}}<p class="small" style="margin:0 0 10px">{{t "Reports and recaps of all your projects, in your own chat with the bot. Commands there act on Notturno (/status, /run, /pause…); the agents are talked to in the Claude app."}}</p>
+<a class="btn go" href="{{index .Settings "tglink"}}" target="_blank" rel="noopener">{{t "Connect Telegram"}}</a> <span class="small mute">{{t "opens the chat with the bot: press Start."}}</span>
+{{else}}<p class="small mute">{{if .Me.Admin}}{{t "Set up the bot first:"}} <a href="/admin/telegram">{{t "Telegram settings"}}</a>.{{else}}{{t "The bot is not set up yet: ask an admin."}}{{end}}</p>{{end}}
 </div>
-<div class="card" id="schedule"><h2>Your schedule</h2>
-<p class="small mute" style="margin:0 0 10px">When your projects wake up, and when the recap comes: for all of them at once. A project can keep its own schedule instead.</p>
-{{if .MyTimers}}<table class="small">{{range .MyTimers}}<tr><td>{{if eq .Kind "recap"}}📋 recap{{else}}⏰ wake up{{end}} <b>{{.Spec}}</b></td>
-<td>{{if .Enabled}}next {{when .Next}}{{else}}<span class="mute">off</span>{{end}}</td>
-<td style="white-space:nowrap"><form method="post" action="/act" class="in"><input type="hidden" name="action" value="my_timer_toggle"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini">{{if .Enabled}}Pause{{else}}Resume{{end}}</button></form>
-<form method="post" action="/act" class="in"><input type="hidden" name="action" value="my_timer_del"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini warn">Delete</button></form></td></tr>{{end}}</table>
-{{else}}<p class="problem" style="margin:0 0 10px">No schedule yet: your projects wake up only on their own timers, or when you run them.</p>{{end}}
+<div class="card" id="schedule"><h2>{{t "Your schedule"}}</h2>
+<p class="small mute" style="margin:0 0 10px">{{t "When your projects wake up, and when the recap comes: for all of them at once. A project can keep its own schedule instead."}}</p>
+{{if .MyTimers}}<table class="small">{{range .MyTimers}}<tr><td>{{if eq .Kind "recap"}}📋 {{t "recap"}}{{else}}⏰ {{t "wake up"}}{{end}} <b>{{.Spec}}</b></td>
+<td>{{if .Enabled}}{{t "next"}} {{when .Next}}{{else}}<span class="mute">{{t "off"}}</span>{{end}}</td>
+<td style="white-space:nowrap"><form method="post" action="/act" class="in"><input type="hidden" name="action" value="my_timer_toggle"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini">{{if .Enabled}}{{t "Pause"}}{{else}}{{t "Resume"}}{{end}}</button></form>
+<form method="post" action="/act" class="in"><input type="hidden" name="action" value="my_timer_del"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini warn">{{t "Delete"}}</button></form></td></tr>{{end}}</table>
+{{else}}<p class="problem" style="margin:0 0 10px">{{t "No schedule yet: your projects wake up only on their own timers, or when you run them."}}</p>{{end}}
 <form method="post" action="/act" class="row" style="margin-top:10px"><input type="hidden" name="action" value="my_timer_add">
-<select name="kind"><option value="wake">⏰ wake up</option><option value="recap">📋 recap</option></select>
-<input name="spec" placeholder="every 3h 22:00-07:00" required size="22"><button class="btn go">Add</button></form>
+<select name="kind"><option value="wake">⏰ {{t "wake up"}}</option><option value="{{t "recap"}}">📋 {{t "recap"}}</option></select>
+<input name="spec" placeholder="every 3h 22:00-07:00" required size="22"><button class="btn go">{{t "Add"}}</button></form>
 <p class="small mute">every 3h · every 2h 22:00-07:00 · daily 08:30</p>
 </div>
 <form method="post" action="/act"><input type="hidden" name="action" value="my_settings">
-<div class="card"><h2>Password</h2>
-<input type="password" name="password" placeholder="new password" autocomplete="new-password" style="width:100%">
-<button class="btn go" style="margin-top:10px">Change</button></div></form>
-<div class="card"><h2>Terminal</h2><p class="small">A shell as <b>{{.Me.Name}}</b> on this box, in your browser.</p><a class="btn" href="/me/terminal">🖥 My terminal</a></div>
+<div class="card"><h2>{{t "Password"}}</h2>
+<input type="password" name="password" placeholder="{{t "new password"}}" autocomplete="new-password" style="width:100%">
+<button class="btn go" style="margin-top:10px">{{t "Change"}}</button></div></form>
+<div class="card"><h2>{{t "Terminal"}}</h2><p class="small">{{t "A shell as"}} <b>{{.Me.Name}}</b> {{t "on this box, in your browser."}}</p><a class="btn" href="/me/terminal">🖥 {{t "My terminal"}}</a></div>
 </div>
 {{template "foot" .}}

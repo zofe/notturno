@@ -1,7 +1,7 @@
 {{template "head" .}}
-<div class="card" style="max-width:380px;margin:60px auto"><h1 style="display:flex;align-items:center;gap:12px"><img src="/static/icon-180.png" width="44" height="44" alt="" style="border-radius:10px">notturno</h1>
+<div class="card" style="max-width:380px;margin:60px auto"><h1 style="display:flex;align-items:center;gap:12px"><img class="ico-d" src="/static/icon-180.png" width="44" height="44" alt="" style="border-radius:10px"><img class="ico-l" src="/static/icon-light-180.png" width="44" height="44" alt="" style="border-radius:10px"><span class="wordmark">notturno</span></h1>
 <form method="post" action="/login" class="stack" style="margin-top:14px">
-<input name="user" placeholder="user" autocomplete="username" autofocus>
+<input name="user" placeholder="{{t "user"}}" autocomplete="username" autofocus>
 <input type="password" name="password" placeholder="password" required autocomplete="current-password">
-<button class="btn go">Log in</button></form></div>
+<button class="btn go">{{t "Log in"}}</button></form></div>
 {{template "foot" .}}

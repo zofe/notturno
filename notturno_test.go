@@ -607,7 +607,13 @@ func TestPanelPages(t *testing.T) {
 			t.Errorf("%s: %d %q", path, code, tail(body, 300))
 		}
 	}
-	e.a.Cfg.Lang = "it" // the panel stays in English; the language is for Telegram and the agent
+	if _, body := get("/", cookie+"; lang=it"); !strings.Contains(body, "Aggiungi un progetto") || !strings.Contains(body, "Promemoria dell") {
+		t.Error("the panel in Italian, when the reader chose it")
+	}
+	if _, body := get("/p/game", cookie+"; theme=light"); !strings.Contains(body, `data-theme="light"`) {
+		t.Error("the light theme, when the reader chose it")
+	}
+	e.a.Cfg.Lang = "it" // the box's language is for Telegram and the agent: the panel follows the reader
 	if _, body := get("/p/game", cookie); !strings.Contains(body, "Agent follow-ups") {
 		t.Error("panel language")
 	}

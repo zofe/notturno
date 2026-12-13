@@ -12,9 +12,9 @@
   <form method="post" action="/act" class="in"><input type="hidden" name="action" value="close_session"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">{{t "p.close"}}</button></form>
  {{else}}
   <form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn go">🖥 {{t "p.terminal"}}</button></form>
-  {{if $p.App}}<form method="post" action="/act" class="in" title="The same conversation, in the Claude app of the account signed in on this box"><input type="hidden" name="action" value="open_session"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">📱 {{t "p.open"}}</button></form>{{end}}
+  {{if $p.App}}<form method="post" action="/act" class="in" title="{{t "The same conversation, in the Claude app of the account signed in on this box"}}"><input type="hidden" name="action" value="open_session"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">📱 {{t "p.open"}}</button></form>{{end}}
  {{end}}
- <form method="post" action="/act" class="in" title="A shell as you in the project's folder, for the commands the agent may not run"><input type="hidden" name="action" value="open_shell_here"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">⌨ Shell</button></form>
+ <form method="post" action="/act" class="in" title="{{t "A shell as you in the project's folder, for the commands the agent may not run"}}"><input type="hidden" name="action" value="open_shell_here"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">⌨ {{t "Shell"}}</button></form>
  {{if $p.Paused}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="resume"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">▶ {{t "p.resume"}}</button></form>
  {{else}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="pause"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">⏸ {{t "p.pause"}}</button></form>{{end}}
  </div></div>
@@ -45,20 +45,20 @@
 
 <div>
 <details class="card" id="prep"{{if eq (index .Settings "unprepared") "yes"}} open{{end}}>
-<summary style="display:block;cursor:pointer"><h2 style="margin:0">Prepare with Claude{{if ne (index .Settings "unprepared") "yes"}} <span class="small mute" style="font-weight:400">· done, open to see the prompt</span>{{end}}</h2></summary>
-<p class="small" style="margin:10px 0">Open the project's session and paste this prompt: Claude reads the repository and, with you, writes CLAUDE.md, the goals and the permissions the night runs need. It happens in the project's conversation, so the night runs will know.</p>
+<summary style="display:block;cursor:pointer"><h2 style="margin:0">{{t "Prepare with Claude"}}{{if ne (index .Settings "unprepared") "yes"}} <span class="small mute" style="font-weight:400">{{t "· done, open to see the prompt"}}</span>{{end}}</h2></summary>
+<p class="small" style="margin:10px 0">{{t "Open the project's session and paste this prompt: Claude reads the repository and, with you, writes CLAUDE.md, the goals and the permissions the night runs need. It happens in the project's conversation, so the night runs will know."}}</p>
 <textarea id="setupprompt" readonly style="min-height:120px;font-size:12.5px">{{index .Settings "setup"}}</textarea>
 <div class="row" style="margin-top:8px">
-<button type="button" class="btn go" onclick="copySetup(this)">Copy the prompt</button>
-{{if ne $p.State "yours"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{$p.Name}}">{{if eq $p.State "working"}}<input type="hidden" name="stop" value="1">{{end}}<button class="btn">Open the terminal</button></form>{{else}}<span class="small mute">Your session is open: paste it there.</span>{{end}}
+<button type="button" class="btn go" onclick="copySetup(this)">{{t "Copy the prompt"}}</button>
+{{if ne $p.State "yours"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{$p.Name}}">{{if eq $p.State "working"}}<input type="hidden" name="stop" value="1">{{end}}<button class="btn">{{t "Open the terminal"}}</button></form>{{else}}<span class="small mute">{{t "Your session is open: paste it there."}}</span>{{end}}
 </div>
-<script>function copySetup(b){const t=document.getElementById('setupprompt');const done=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy the prompt',2000)};
+<script>function copySetup(b){const t=document.getElementById('setupprompt');const done=()=>{b.textContent='{{t "Copied"}}';setTimeout(()=>b.textContent='{{t "Copy the prompt"}}',2000)};
 if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.value).then(done)}else{t.select();document.execCommand('copy');t.blur();done()}}</script>
 </details>
 <div class="card" id="sched" data-live><h2>{{t "p.schedule"}}</h2>
 <form method="post" action="/act" class="row small" style="margin:-4px 0 10px"><input type="hidden" name="action" value="own_schedule"><input type="hidden" name="project" value="{{$p.Name}}">
-{{if $p.OwnSchedule}}<span class="mute" style="flex:1">Own schedule only: the timers below.</span><button class="btn mini">Follow {{if eq $p.Owner $.Me.Name}}your{{else}}the owner's{{end}} schedule too</button>
-{{else}}<input type="hidden" name="on" value="1"><span class="mute" style="flex:1">Follows {{if eq $p.Owner $.Me.Name}}<a href="/account#schedule">your schedule</a>{{else}}the owner's schedule{{end}}, plus the timers below.</span><button class="btn mini">Own schedule only</button>{{end}}</form>
+{{if $p.OwnSchedule}}<span class="mute" style="flex:1">{{t "Own schedule only: the timers below."}}</span><button class="btn mini">{{if eq $p.Owner $.Me.Name}}{{t "Follow your schedule too"}}{{else}}{{t "Follow the owner's schedule too"}}{{end}}</button>
+{{else}}<input type="hidden" name="on" value="1"><span class="mute" style="flex:1">{{if eq $p.Owner $.Me.Name}}{{t "Follows"}} <a href="/account#schedule">{{t "your schedule"}}</a>{{else}}{{t "Follows the owner's schedule"}}{{end}}{{t ", plus the timers below."}}</span><button class="btn mini">{{t "Own schedule only"}}</button>{{end}}</form>
 {{if $p.Timers}}<table class="small">{{range $p.Timers}}<tr><td>{{if eq .Kind "recap"}}📋{{else if eq .Kind "once"}}↩{{else}}⏰{{end}} <b>{{if eq .Kind "once"}}{{tf "p.once" (when .Next)}}{{else}}{{.Spec}}{{end}}</b>{{if .Text}}<div class="mute">{{.Text}}</div>{{end}}</td>
 <td>{{if .Enabled}}{{t "p.nextat"}} {{when .Next}}{{else}}<span class="mute">{{t "p.off"}}</span>{{end}}</td>
 <td style="white-space:nowrap">{{if ne .Kind "once"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="timer_toggle"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini">{{if .Enabled}}{{t "p.disable"}}{{else}}{{t "p.enable"}}{{end}}</button></form>{{end}}
@@ -72,28 +72,28 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 </div>
 
 <div class="card"><h2>Telegram</h2>
-{{if $p.Chat}}<p class="small">Reports go to {{if eq $p.Owner $.Me.Name}}your{{else}}{{$p.Owner}}'s{{end}} chat with the bot{{if ne $p.Chat "connected"}} ({{$p.Chat}}){{end}}.</p>
+{{if $p.Chat}}<p class="small">{{if eq $p.Owner $.Me.Name}}{{t "Reports go to your chat with the bot"}}{{else}}{{tf "Reports go to %s's chat with the bot" $p.Owner}}{{end}}{{if ne $p.Chat "connected"}} ({{$p.Chat}}){{end}}.</p>
 {{else if not .HasTg}}<p class="problem">⚠ {{t "tg.nobot"}}{{if .Me.Admin}} <a href="/admin/telegram">{{t "tg.setup"}}</a>{{end}}</p>
-{{else}}<p class="problem">⚠ Reports reach nobody: {{if eq $p.Owner $.Me.Name}}<a href="/account#telegram">connect your Telegram</a> in My account{{else}}{{$p.Owner}} has not connected Telegram{{end}}.</p>{{end}}
+{{else}}<p class="problem">⚠ {{t "Reports reach nobody:"}} {{if eq $p.Owner $.Me.Name}}<a href="/account#telegram">{{t "connect your Telegram"}}</a> {{t "in My account"}}{{else}}{{tf "%s has not connected Telegram" $p.Owner}}{{end}}.</p>{{end}}
 </div>
 
-<div class="card small" id="refs"><h2>Reference folders</h2>
-<p class="mute" style="margin:0 0 8px">Folders on this box the agent reads but does not change, like the old codebase it rewrites. One full path per line.</p>
+<div class="card small" id="refs"><h2>{{t "Reference folders"}}</h2>
+<p class="mute" style="margin:0 0 8px">{{t "Folders on this box the agent reads but does not change, like the old codebase it rewrites. One full path per line."}}</p>
 <form method="post" action="/act" class="stack"><input type="hidden" name="action" value="set_refs"><input type="hidden" name="project" value="{{$p.Name}}">
 <textarea name="refs" placeholder="/home/{{$p.Owner}}/projects/legacy" style="min-height:56px">{{range $p.Refs}}{{.}}
-{{end}}</textarea><div><button class="btn">Save</button></div></form></div>
-<div class="card small" id="repo"><h2>Repository</h2>
+{{end}}</textarea><div><button class="btn">{{t "Save"}}</button></div></form></div>
+<div class="card small" id="repo"><h2>{{t "Repository"}}</h2>
 {{if $p.Repo}}<p><code>{{$p.Repo}}</code></p>
-{{if eq $p.RepoAccess "push"}}<p>✅ the agent can push · checked {{when $p.RepoChecked}}</p>
+{{if eq $p.RepoAccess "push"}}<p>✅ {{t "the agent can push"}} · {{t "checked"}} {{when $p.RepoChecked}}</p>
 {{else if $p.RepoToken}}<p class="problem">⚠ {{$p.RepoAccess}}</p>
-{{else}}<p class="problem">⚠ No token: the agent cannot push.</p>{{end}}{{end}}
-<details id="repoform"{{if not $p.Repo}} open{{end}}><summary class="btn mini">{{if $p.RepoToken}}Replace token{{else}}Connect a repository{{end}}</summary>
+{{else}}<p class="problem">⚠ {{t "No token: the agent cannot push."}}</p>{{end}}{{end}}
+<details id="repoform"{{if not $p.Repo}} open{{end}}><summary class="btn mini">{{if $p.RepoToken}}{{t "Replace token"}}{{else}}{{t "Connect a repository"}}{{end}}</summary>
 <form method="post" action="/act" class="stack" style="margin-top:8px"><input type="hidden" name="action" value="connect_repo"><input type="hidden" name="project" value="{{$p.Name}}">
 <input name="repo" value="{{$p.Repo}}" placeholder="https://github.com/you/app">
-<input type="password" name="token" placeholder="access token for this repository only" autocomplete="off">
-{{if $p.Repo}}{{$l := tokenlink $p.Repo $p.Name}}<p class="mute">{{index $l 1}}{{if index $l 0}} · <a href="{{index $l 0}}" target="_blank" rel="noopener">create it →</a>{{end}}</p>{{end}}
-<button class="btn go">Connect and test push</button></form></details>
-<p class="mute" style="margin-top:8px">The token stays on this box and reaches only this project's runs (git, gh, glab).</p></div>
+<input type="password" name="token" placeholder="{{t "access token for this repository only"}}" autocomplete="off">
+{{if $p.Repo}}{{$l := tokenlink $p.Repo $p.Name}}<p class="mute">{{index $l 1}}{{if index $l 0}} · <a href="{{index $l 0}}" target="_blank" rel="noopener">{{t "create it →"}}</a>{{end}}</p>{{end}}
+<button class="btn go">{{t "Connect and test push"}}</button></form></details>
+<p class="mute" style="margin-top:8px">{{t "The token stays on this box and reaches only this project's runs (git, gh, glab)."}}</p></div>
 
 <div class="card small"><h2>{{t "p.files"}}</h2><p>{{t "p.goals"}}: <code>{{$p.GoalsFile}}</code></p>
 <form method="post" action="/act" class="in"><input type="hidden" name="action" value="new_conversation"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn mini">{{t "p.newconvbtn"}}</button></form></div>

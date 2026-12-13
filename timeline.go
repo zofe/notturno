@@ -44,9 +44,6 @@ func (a *App) timeline(d *data, projects []viewProject) timeline {
 		return tlBar{X: template.CSS(fmt.Sprintf("%.2f%%", x)), W: template.CSS(fmt.Sprintf("%.2f%%", w)), Class: class, Title: title}, true
 	}
 	tl := timeline{Title: "Today", Clock: now.Format("15:04")}
-	if h := now.Hour(); h >= 18 || h < 9 {
-		tl.Title = "Tonight"
-	}
 	for h := 0; h < 15; h++ {
 		tl.Hours = append(tl.Hours, start.Add(time.Duration(h)*time.Hour).Format("15"))
 	}

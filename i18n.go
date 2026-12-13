@@ -218,7 +218,10 @@ var texts = map[string][2]string{ // key: {en, it}
 
 func tr(lang, key string) string {
 	t, ok := texts[key]
-	if !ok {
+	if !ok { // a text written in English in the templates
+		if it, ok := uiIT[key]; ok && lang == "it" {
+			return it
+		}
 		return key
 	}
 	if lang == "it" {
