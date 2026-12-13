@@ -23,7 +23,7 @@ article and the goals of the project.
 
 > Prototype. It runs real projects, but the shape is still moving: see [docs/design.md](docs/design.md).
 
-![The panel's home: what is happening now, the projects, and the last hours](docs/images/home.png)
+![The panel's home: what is happening now, the Claude usage limits, the projects, and the day](docs/images/home.png)
 
 ## How it works
 
@@ -55,6 +55,9 @@ its report to the owner's Telegram, or says nothing. You step in from the termin
   full `claude auth login` on the box the same session is also in the Claude app and on claude.ai/code
   (Remote Control needs that login: the one-year token of *Connect Claude* cannot open it).
 - **Shell**: on each project, a shell as yourself in its folder, for the commands the agent may not run alone.
+- **Usage limits**: every run reads the subscription's 5-hour and weekly windows from Claude Code; the home shows
+  them as bars with their reset times, Telegram's `/status` and recap too, and at the limit a project waits
+  exactly until the window resets.
 - **States**, the same words everywhere: *idle*, *working*, *in your hands*, *usage limit*, *paused*.
 
 ## Install
