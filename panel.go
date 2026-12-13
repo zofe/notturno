@@ -451,9 +451,15 @@ func (a *App) Handler() http.Handler {
 		v.Title = "Telegram"
 		render(w, r, "telegram.html", v)
 	}))
-	mux.HandleFunc("GET /static/inter.woff2", func(w http.ResponseWriter, r *http.Request) {
-		b, _ := webFS.ReadFile("web/inter.woff2")
-		w.Header().Set("Content-Type", "font/woff2")
+	mux.HandleFunc("GET /static/{file}", func(w http.ResponseWriter, r *http.Request) {
+		types := map[string]string{"inter.woff2": "font/woff2", "icon-32.png": "image/png", "icon-64.png": "image/png", "icon-180.png": "image/png"}
+		f := r.PathValue("file")
+		if types[f] == "" {
+			http.NotFound(w, r)
+			return
+		}
+		b, _ := webFS.ReadFile("web/" + f)
+		w.Header().Set("Content-Type", types[f])
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		_, _ = w.Write(b)
 	})
