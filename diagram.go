@@ -196,7 +196,7 @@ func (a *App) drawDiagram(g dgVals) template.HTML {
 	}
 	w(`<svg viewBox="0 0 960 352" class="dg" role="img">`)
 	w(`<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#8a8a96"/></marker>` +
-		`<marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--or)"/></marker></defs>`)
+		`<marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--nt)"/></marker></defs>`)
 	w(`<rect x="262" y="24" width="376" height="270" rx="10" class="frame"/><text x="450" y="50" class="fl" text-anchor="middle">%s</text>`, esc(a.UI("dg.claude")))
 	arrow := func(d string, orange bool) {
 		cls, mk := "ar", "url(#a)"
