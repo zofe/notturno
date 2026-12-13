@@ -499,7 +499,7 @@ func (a *App) Handler() http.Handler {
 		render(w, r, "telegram.html", v)
 	}))
 	mux.HandleFunc("GET /static/{file}", func(w http.ResponseWriter, r *http.Request) {
-		types := map[string]string{"inter.woff2": "font/woff2", "comfortaa.woff2": "font/woff2", "icon-32.png": "image/png", "icon-64.png": "image/png", "icon-180.png": "image/png", "icon-light-64.png": "image/png", "icon-light-180.png": "image/png"}
+		types := map[string]string{"inter.woff2": "font/woff2", "manrope.woff2": "font/woff2", "icon-32.png": "image/png", "icon-64.png": "image/png", "icon-180.png": "image/png", "icon-light-64.png": "image/png", "icon-light-180.png": "image/png"}
 		f := r.PathValue("file")
 		if types[f] == "" {
 			http.NotFound(w, r)
