@@ -1,13 +1,21 @@
-# ☾ Notturno
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="web/icon-light-180.png">
+    <img src="web/icon-180.png" width="120" height="120" alt="notturno">
+  </picture>
+</p>
 
-**The night shift for your coding agents.** *Notturno* is Italian for "nocturnal": the work that goes on at night.
+<h1 align="center">notturno</h1>
+
+<p align="center"><b>Always-on runner for your coding agents.</b><br>
+<i>Notturno</i> is Italian for "nocturnal": it keeps working while you are away.</p>
 
 Notturno keeps [Claude Code](https://claude.com/claude-code) agents working on your projects from an always-on
-Linux box. Each project wakes up on a schedule or when you write, works on its goals, and reports to your
-Telegram. When you want, you step into the agent's very conversation from the Claude app, claude.ai/code
-or a terminal, and the project waits for you.
+Linux box. Each project wakes up on its schedule or when you ask, works on its goals, and reports to your
+Telegram. When you want, you step into the agent's very conversation from the panel's terminal, and the project
+waits for you.
 
-One binary, no dependencies, a web panel and Telegram.
+One binary, no dependencies, a web panel (English or Italian, light or dark) and Telegram.
 
 It puts into practice Anthropic's article [Building always-on agents](https://claude.com/it/resources/articles/building-always-on-agents):
 inbox, timers, memory, permissions and outbox around Claude Code. [docs/about.md](docs/about.md) sums up the
@@ -22,12 +30,12 @@ article and the goals of the project.
 ![The loop: schedule, follow-ups and messages start a run; the run works with memory and permissions; the outbox brings the report to you, and your answer comes back as an event](docs/images/loop.png)
 
 Every project goes round the same loop, drawn after the article's diagram (in the panel it shows live values):
-a timer, a follow-up the agent set for itself, or your message lands in the **inbox** and starts a **run**: one
+the schedule, a follow-up the agent set for itself, or your request lands in the **inbox** and starts a **run**: one
 turn of Claude Code in the project's conversation. The run reads and writes its **memory** (goals file,
 `CLAUDE.md`, the conversation) within its **permissions** (`.claude/settings*.json`), then the **outbox** sends
-its report to the owner's Telegram, or says nothing. You answer in the project's session (`/open`).
+its report to the owner's Telegram, or says nothing. You step in from the terminal, in the same conversation.
 
-![A project: its loop, last report, schedule, Telegram and repository](docs/images/project.png)
+![A project: its loop, last report, the prompt to prepare it with Claude, and its schedule](docs/images/project.png)
 
 - **Projects**: git repositories on the box, each with an owner, a goals file (`agent/goals.md`), timers and an
   owner who gets its reports.
@@ -42,9 +50,11 @@ its report to the owner's Telegram, or says nothing. You answer in the project's
   its conversation), `/close`, `/pause`, `/resume`, `/new`, with the project's name (it can be left out when
   there is only one; Italian: `/stato`, `/vai`, `/apri`, `/intervieni`, `/chiudi`…). The agents are talked to
   in their session, not on Telegram.
-- **Your session**: `/open` (or 📱 in the panel) starts `claude --resume <conversation> --remote-control` in
-  tmux. You find it in the Claude app (Code) and on claude.ai/code, with no VPN, and in the panel's terminal.
-  The project waits until you close it, or until an hour passes with no activity.
+- **Your session**: **Terminal** (or `/open`) resumes the project's conversation (`claude --resume`) in tmux and
+  shows it in the panel. The project waits until you close it, or until an hour passes with no activity. With a
+  full `claude auth login` on the box the same session is also in the Claude app and on claude.ai/code
+  (Remote Control needs that login: the one-year token of *Connect Claude* cannot open it).
+- **Shell**: on each project, a shell as yourself in its folder, for the commands the agent may not run alone.
 - **States**, the same words everywhere: *idle*, *working*, *in your hands*, *usage limit*, *paused*.
 
 ## Install
@@ -65,8 +75,9 @@ Everything else is in the panel:
   account. *Telegram*: the bot and the language. *Updates*.
 - **My account** (under your name): *Connect Claude* runs `claude setup-token` in your browser (open the link,
   sign in, paste the code): Notturno keeps the one-year token for your runs, with no copy and paste, and reminds
-  you on Telegram two weeks before it ends. *Open in Claude app* also needs `claude auth login`, once, in your
-  shell. If Claude is not connected, the work waits and Telegram says so. Your password, and a shell as yourself.
+  you on Telegram two weeks before it ends. The session in the Claude app also needs `claude auth login`, once, in
+  your shell. If Claude is not connected, the work waits and Telegram says so. *Your schedule*, your Telegram
+  chat, your password, and a shell as yourself. Theme and language are under your name.
 - **Projects**: from a repository URL plus an access token limited to that repository (the panel links to the
   right page on GitHub or GitLab and tests a push), or from a folder.
 
@@ -95,7 +106,7 @@ create `v*` tags, so an agent working on a repository cannot publish a release.
 
 ## Next
 
-SQLite store; forks at a crossroads (a new project from another, its own repository and group); a terminal UI;
+SQLite store; forks at a crossroads (a new project from another, with its own repository); a terminal UI;
 per-project containers. Ideas and opinions are welcome in the issues.
 
 ## License

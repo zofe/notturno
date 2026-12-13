@@ -1,10 +1,10 @@
 # Notturno — design
 
-*The night shift for your coding agents.*
+*Always-on runner for your coding agents.*
 
 Notturno keeps coding agents (Claude Code) working on your projects from an always-on Linux box. It wakes them
 on a schedule or when you write, lets them work, tells you what they did, and lets you step into their
-conversation from the Claude app or a terminal whenever you want. One binary, a web panel, Telegram.
+conversation from the panel's terminal whenever you want. One binary, a web panel, Telegram.
 
 ## Words
 
@@ -70,9 +70,10 @@ same conversation. Answers, recaps and reports go out while runs work.
   on a unix socket, proxied by the panel behind its login). Remote Control needs `claude auth login` for the
   owner ; runs use a one-year `setup-token`,
   which *Connect Claude* in My account obtains in the browser and keeps (a login expires within days).
-- **Language**: panel and messages in English or Italian (`lang` in the config).
+- **Language and theme**: the panel in English or Italian, light or dark, chosen by each reader (a cookie,
+  else the browser's language and the system's theme); Telegram messages and the agent in the box's language.
 - **Panel**: projects and states, the schedule with the loop, Telegram linking with step-by-step instructions,
-  the terminal. No chat (the Claude app does it better), no cost page (it cannot be accurate).
+  the terminal first, the Claude app as a second door where the full login exists. No chat, no cost page (it cannot be accurate).
 
 ## What a project asks of the repository
 
