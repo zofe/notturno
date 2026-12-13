@@ -285,7 +285,7 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 				head := "☾ " + pp.Name
 				if isQuestion(report) {
 					head = "❓ " + pp.Name
-					text += "\n\n" + fmt.Sprintf(a.T("tg.answer"), pp.Name, a.panelURL()+"/p/"+pp.Name)
+					text += "\n\n" + fmt.Sprintf(a.T("tg.answer"), a.panelURL()+"/p/"+pp.Name+"/terminal")
 				}
 				d.Send(chat, pp.Name, runID, fmt.Sprintf("%s\n%s\n\n— run #%d", head, strings.TrimSpace(text), runID),
 					a.citedMedia(p, report)...)

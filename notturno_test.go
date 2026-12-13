@@ -264,7 +264,7 @@ func TestSilentAndQuestion(t *testing.T) {
 	}
 	e.runOnce("ASK me")
 	e.a.Deliver()
-	if tx := e.tg.texts(); len(tx) != 1 || !strings.HasPrefix(tx[0], "❓ game\nRed or blue?") || !strings.Contains(tx[0], "/open game") {
+	if tx := e.tg.texts(); len(tx) != 1 || !strings.HasPrefix(tx[0], "❓ game\nRed or blue?") || !strings.Contains(tx[0], "/p/game/terminal") {
 		t.Fatalf("question: %v", tx)
 	}
 }
@@ -430,7 +430,7 @@ func TestCommandsInYourChat(t *testing.T) {
 	e.a.Deliver()
 	tx := e.tg.texts()
 	if len(tx) != 4 || !strings.Contains(tx[0], "game") || !strings.Contains(tx[1], "Paused") && !strings.Contains(tx[1], "paused") ||
-		!strings.Contains(tx[2], "/open") || !strings.Contains(tx[3], "No session") {
+		!strings.Contains(tx[2], "terminal") || !strings.Contains(tx[3], "No session") {
 		t.Fatalf("%q", tx)
 	}
 	e.a.S.View(func(d *data) {
