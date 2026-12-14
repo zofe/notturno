@@ -34,6 +34,9 @@ var webFS embed.FS
 //go:embed docs/about.md
 var aboutMD string
 
+//go:embed docs/about.it.md
+var aboutIT string
+
 type viewProject struct {
 	*Project
 	App     bool // its session is also in the Claude app (the owner has a full claude login)
@@ -549,7 +552,11 @@ func (a *App) Handler() http.Handler {
 		_ = json.NewEncoder(w).Encode(checkRepo(strings.TrimSpace(r.URL.Query().Get("url"))))
 	}))
 	mux.HandleFunc("GET /about", guard(func(w http.ResponseWriter, r *http.Request) {
-		render(w, r, "about.html", view{Title: tr(reqLang(r), "nav.about"), Log: aboutMD})
+		l, body := reqLang(r), aboutMD
+		if l == "it" {
+			body = aboutIT
+		}
+		render(w, r, "about.html", view{Title: tr(l, "nav.about"), Log: body})
 	}))
 	mux.HandleFunc("GET /admin/people", admin(func(w http.ResponseWriter, r *http.Request) {
 		v := view{Title: "People", Multi: a.multiUser(), Section: "people"}
