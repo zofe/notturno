@@ -103,7 +103,7 @@ var uiIT = map[string]string{
 	"Projects keep moving while you are away: each one wakes up on its schedule, works on its goals with Claude Code, and reports to your Telegram.": "I progetti vanno avanti mentre non ci sei: ognuno si sveglia secondo i suoi orari, lavora sui suoi obiettivi con Claude Code e ti manda un report su Telegram.",
 	"Reference folders": "Cartelle di riferimento",
 	"Replace token":     "Sostituisci il token",
-	"Reports and recaps of all your projects, in your own chat with the bot. Commands there act on Notturno (/status, /run, /pause…); the agents are talked to in the Claude app.": "Report e riepiloghi di tutti i tuoi progetti, nella tua chat con il bot. Lì i comandi agiscono su Notturno (/status, /run, /pause…); con gli agenti si parla dal terminale.",
+	"Reports and recaps of all your projects, in your own chat with the bot. Commands there act on Notturno (/status, /run, /pause…); the agents are talked to from the terminal.": "Report e riepiloghi di tutti i tuoi progetti, nella tua chat con il bot. Lì i comandi agiscono su Notturno (/status, /run, /pause…); con gli agenti si parla dal terminale.",
 	"Reports go to %s's chat with the bot": "I report arrivano nella chat di %s con il bot",
 	"Reports go to your chat with the bot": "I report arrivano nella tua chat con il bot",
 	"Reports reach nobody:":                "I report non arrivano a nessuno:",

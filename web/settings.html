@@ -19,7 +19,7 @@
 <div class="card" id="telegram"><h2>Telegram</h2>
 {{if index .Settings "tgchat"}}<p>✅ {{t "Connected"}}{{if ne (index .Settings "tgchat") "connected"}} {{t "as"}} <b>{{index .Settings "tgchat"}}</b>{{end}}{{t ": reports and recaps of all your projects arrive in your chat with the bot."}}</p>
 <form method="post" action="/act" class="in"><input type="hidden" name="action" value="tg_disconnect"><button class="btn mini">{{t "Disconnect"}}</button></form>
-{{else if index .Settings "tglink"}}<p class="small" style="margin:0 0 10px">{{t "Reports and recaps of all your projects, in your own chat with the bot. Commands there act on Notturno (/status, /run, /pause…); the agents are talked to in the Claude app."}}</p>
+{{else if index .Settings "tglink"}}<p class="small" style="margin:0 0 10px">{{t "Reports and recaps of all your projects, in your own chat with the bot. Commands there act on Notturno (/status, /run, /pause…); the agents are talked to from the terminal."}}</p>
 <a class="btn go" href="{{index .Settings "tglink"}}" target="_blank" rel="noopener">{{t "Connect Telegram"}}</a> <span class="small mute">{{t "opens the chat with the bot: press Start."}}</span>
 {{else}}<p class="small mute">{{if .Me.Admin}}{{t "Set up the bot first:"}} <a href="/admin/telegram">{{t "Telegram settings"}}</a>.{{else}}{{t "The bot is not set up yet: ask an admin."}}{{end}}</p>{{end}}
 </div>

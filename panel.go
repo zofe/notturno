@@ -86,10 +86,11 @@ type view struct {
 func (a *App) tmpl() *template.Template {
 	funcs := a.langFuncs("en") // replaced on every page by the reader's language (see pageFor)
 	other := template.FuncMap{
-		"when":  a.when,
-		"first": func(s string) string { return firstLine(reTag.ReplaceAllString(s, "")) },
-		"md":    renderMD,
-		"q":     func(s string) string { return strings.ReplaceAll(s, " ", "%20") },
+		"when":    a.when,
+		"first":   func(s string) string { return firstLine(reTag.ReplaceAllString(s, "")) },
+		"md":      renderMD,
+		"aboutmd": aboutHTML,
+		"q":       func(s string) string { return strings.ReplaceAll(s, " ", "%20") },
 		"short": func(s string) string {
 			if len(s) > 8 {
 				return s[:8]
@@ -1110,23 +1111,24 @@ func renderMD(s string) template.HTML {
 		lines = append(lines, l)
 	}
 	var b strings.Builder
-	inList := false
+	inList := ""
 	for _, line := range lines {
 		l := template.HTMLEscapeString(line)
 		l = reCode.ReplaceAllString(l, "<code>$1</code>")
 		l = reBold.ReplaceAllString(l, "<b>$1</b>")
 		l = reLink.ReplaceAllString(l, `<a href="$0" target="_blank" rel="noopener">$0</a>`)
+		tag := "ul"
 		if m := reNum.FindStringSubmatch(l); m != nil {
-			l = "- " + m[1]
+			l, tag = "- "+m[1], "ol"
 		}
 		isItem := strings.HasPrefix(l, "- ") || strings.HasPrefix(l, "* ")
-		if isItem && !inList {
-			b.WriteString("<ul>")
-			inList = true
+		if inList != "" && (!isItem || tag != inList) {
+			b.WriteString("</" + inList + ">")
+			inList = ""
 		}
-		if !isItem && inList {
-			b.WriteString("</ul>")
-			inList = false
+		if isItem && inList == "" {
+			b.WriteString("<" + tag + ">")
+			inList = tag
 		}
 		switch {
 		case isItem:
@@ -1140,8 +1142,8 @@ func renderMD(s string) template.HTML {
 			b.WriteString("<p>" + l + "</p>")
 		}
 	}
-	if inList {
-		b.WriteString("</ul>")
+	if inList != "" {
+		b.WriteString("</" + inList + ">")
 	}
 	return template.HTML(b.String())
 }
@@ -1187,4 +1189,36 @@ func homeLine(ps []viewProject, c map[string]int, when func(time.Time) string, T
 		return head, ""
 	}
 	return head, strings.Join(sub, ", ") + "."
+}
+
+// aboutHTML renders the about page: like renderMD, but each "### title" block (up to the next heading) becomes a
+// closed <details>, so the use cases open one at a time.
+func aboutHTML(s string) template.HTML {
+	var b strings.Builder
+	var chunk []string
+	open := ""
+	flush := func() {
+		body := string(renderMD(strings.Join(chunk, "\n")))
+		if open != "" {
+			b.WriteString(`<details class="uc"><summary>` + template.HTMLEscapeString(open) + `</summary>` + body + `</details>`)
+		} else {
+			b.WriteString(body)
+		}
+		chunk, open = nil, ""
+	}
+	for _, line := range strings.Split(s, "\n") {
+		t := strings.TrimSpace(line)
+		switch {
+		case strings.HasPrefix(t, "### "):
+			flush()
+			open = strings.TrimSpace(t[4:])
+		case strings.HasPrefix(t, "#") && open != "":
+			flush()
+			chunk = append(chunk, line)
+		default:
+			chunk = append(chunk, line)
+		}
+	}
+	flush()
+	return template.HTML(b.String())
 }
