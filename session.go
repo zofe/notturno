@@ -33,6 +33,7 @@ type terminal struct {
 	owner   string // a person's own shell: only them
 	project string // a project's session: whoever may act on the project
 	onExit  func() // when its program ends (Connect Claude reads the token)
+	once    bool   // a single command (Connect Claude): it ends with its first connection
 }
 
 var (
@@ -321,7 +322,7 @@ func (a *App) OpenShell(person string, command ...string) (string, error) {
 	if a.multiUser() && person != currentUser() {
 		argv = append([]string{"sudo", "-n", "-H", "-u", person, "-i"}, command...)
 	}
-	return a.startTerminal("~"+person, &terminal{owner: person}, argv)
+	return a.startTerminal("~"+person, &terminal{owner: person, once: len(command) > 0}, argv)
 }
 
 // OpenShellIn: the person's shell, as their Linux user, in a project's folder (commands the agent may
@@ -355,8 +356,14 @@ func (a *App) startTerminal(key string, t *terminal, argv []string) (string, err
 	_, _ = rand.Read(b)
 	id := base64.RawURLEncoding.EncodeToString(b)
 	t.path, t.sock = "/t/"+id+"/", filepath.Join(dir, id[:12]+".sock")
-	args := append([]string{"--once", "--writable", "-i", t.sock, "-b", "/t/" + id,
-		"-t", "fontSize=15", "-t", "titleFixed=notturno · " + strings.TrimPrefix(key, "~")}, argv...)
+	// no --once: a dropped connection (a phone asleep, the network) can come back, with "Press ⏎ to
+	// reconnect" or a reload. ttyd stays until the terminal is closed; a project's session reattaches to its
+	// tmux, a shell starts again. Only a single command (Connect Claude) ends with its connection.
+	args := []string{"--writable", "-i", t.sock, "-b", "/t/" + id}
+	if t.once {
+		args = append([]string{"--once"}, args...)
+	}
+	args = append(append(args, "-t", "fontSize=15", "-t", "titleFixed=notturno · "+strings.TrimPrefix(key, "~")), argv...)
 	cmd, err := startTTYD(args...)
 	if err != nil {
 		return "", err

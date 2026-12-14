@@ -802,7 +802,10 @@ func TestTheTerminalNamesTheConversationOnce(t *testing.T) {
 // Named in the terminal but never used: the first run starts it with that name.
 func TestARunStartsAConversationNamedButNeverUsed(t *testing.T) {
 	e := newEnv(t)
-	_ = e.a.S.Do(func(d *data) error { d.Project("game").Conversation = "11111111-2222-3333-4444-555555555555"; return nil })
+	_ = e.a.S.Do(func(d *data) error {
+		d.Project("game").Conversation = "11111111-2222-3333-4444-555555555555"
+		return nil
+	})
 	_ = e.a.S.Do(func(d *data) error { d.AddEvent("game", "panel", "", "go on", 0); return nil })
 	runID, err := e.a.StartRun("game")
 	if err != nil {
