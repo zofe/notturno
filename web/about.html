@@ -4,17 +4,27 @@
 <aside class="aside">
 <div class="card">
 <div class="ah">{{t "The loop, simplified"}}</div>
-<svg viewBox="0 0 240 300" class="mini" role="img">
+<svg viewBox="0 0 250 300" class="mini" role="img">
 <defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--nt)"/></marker><marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--dgarrow)"/></marker></defs>
-<rect x="18" y="6" width="172" height="34" rx="8"/><text x="104" y="28">{{t "dg.timerst"}}</text>
-<rect x="18" y="46" width="172" height="34" rx="8"/><text x="104" y="68">{{t "dg.follow"}}</text>
-<rect x="18" y="86" width="172" height="34" rx="8"/><text x="104" y="108">{{t "dg.requests"}}</text>
-<path d="M190,23 L204,23 L204,175 M190,63 L204,63 M190,103 L204,103" class="ln"/><path d="M204,175 L193,175" class="ln" marker-end="url(#m)"/>
-<rect x="18" y="148" width="172" height="56" rx="8" class="cc"/><text x="104" y="171" class="b">{{t "dg.run"}}</text><text x="104" y="192" class="s">{{t "loop.memory"}} · {{t "loop.perms"}}</text>
-<path d="M104,204 L104,246" class="ln" marker-end="url(#m)"/><text x="112" y="230" class="s l">{{t "dg.report"}}</text>
-<rect x="18" y="250" width="172" height="34" rx="8"/><text x="104" y="272">{{t "dg.you"}}</text>
-<path d="M190,267 L226,267 L226,192 L193,192" class="ln g" marker-end="url(#mg)"/>
-<path d="M18,267 L6,267 L6,103 L15,103" class="ln" marker-end="url(#m)"/>
+<rect x="34" y="122" width="172" height="104" rx="8" class="fr"/><text x="120" y="136" class="f">{{t "dg.claude"}}</text>
+<path d="M195,22 L212,22 L212,154 M195,58 L212,58 M195,94 L212,94" class="ln"/><path d="M212,154 L198,154" class="ln" marker-end="url(#m)"/>
+<path d="M80,172 L80,190 M160,172 L160,190" class="ln g"/>
+<path d="M120,172 L120,250" class="ln" marker-end="url(#m)"/><text x="112" y="243" class="s r">{{t "dg.report"}}</text>
+<path d="M195,268 L232,268 L232,166 L198,166" class="ln g" marker-end="url(#mg)"/>
+<path d="M45,268 L12,268 L12,94 L42,94" class="ln" marker-end="url(#m)"/>
+<rect x="45" y="10" width="150" height="24" rx="6"/><text x="120" y="26">{{t "dg.timerst"}}</text>
+<rect x="45" y="46" width="150" height="24" rx="6"/><text x="120" y="62">{{t "dg.follow"}}</text>
+<rect x="45" y="82" width="150" height="24" rx="6"/><text x="120" y="98">{{t "dg.requests"}}</text>
+<rect x="45" y="144" width="150" height="28" rx="7" class="cc"/><text x="120" y="162" class="b">{{t "dg.run"}}</text>
+<rect x="45" y="190" width="70" height="24" rx="6" class="cg"/><text x="80" y="206" class="s">{{t "loop.memory"}}</text>
+<rect x="125" y="190" width="70" height="24" rx="6" class="cg"/><text x="160" y="206" class="s">{{t "loop.perms"}}</text>
+<rect x="45" y="254" width="150" height="26" rx="6"/><text x="120" y="271">{{t "dg.you"}}</text>
+<g class="mv">
+<circle r="4"><animateMotion id="m1" path="M195,22 L212,22 L212,154 L198,154" dur="1.3s" begin="0.4s;m4.end+0.8s"/><set attributeName="opacity" to="1" begin="m1.begin" end="m1.end"/></circle>
+<circle r="4"><animateMotion id="m2" path="M120,172 L120,250" dur="0.9s" begin="m1.end+0.3s"/><set attributeName="opacity" to="1" begin="m2.begin" end="m2.end"/></circle>
+<circle r="4"><animateMotion id="m3" path="M45,268 L12,268 L12,94 L42,94" dur="1.5s" begin="m2.end+0.6s"/><set attributeName="opacity" to="1" begin="m3.begin" end="m3.end"/></circle>
+<circle r="4"><animateMotion id="m4" path="M195,94 L212,94 L212,154 L198,154" dur="1s" begin="m3.end+0.3s"/><set attributeName="opacity" to="1" begin="m4.begin" end="m4.end"/></circle>
+</g>
 </svg>
 <div class="mnote"><span class="k">←</span> {{t "dg.ask"}}<br><span class="k g">→</span> {{t "dg.stepin"}}</div>
 </div>
