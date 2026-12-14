@@ -29,6 +29,7 @@ case "$*" in *LIMIT*)
   echo '{"type":"result","result":"You have hit your 5-hour limit · resets 6pm","is_error":true}'; exit 1;; esac
 case "$*" in *BOOM*) echo "something broke" >&2; exit 3;; esac
 sid=$(echo "$*" | sed -n 's/.*--\(resume\|session-id\) \([^ ]*\).*/\2/p')
+[ -n "$sid" ] && mkdir -p "$HOME/.claude/projects/p" && echo '{}' >> "$HOME/.claude/projects/p/$sid.jsonl"
 echo '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":'$five',"unifiedWindows":{"five_hour":{"utilization":0.09,"resetsAt":'$five'},"seven_day":{"utilization":0.15,"resetsAt":'$week'}}}}'
 case "$*" in *QUIET*) r='[SILENT]';; *ASK*) r='[QUESTION] Red or blue?';; *) r="Done: shots/a.png. args: $*";; esac
 printf '{"type":"result","result":%s,"session_id":"%s","is_error":false,"usage":{"input_tokens":10,"output_tokens":5}}\n' "$(printf '%s' "$r" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))')" "$sid"
@@ -729,4 +730,94 @@ func TestParseRunReadsBothFormats(t *testing.T) {
 	if r, _ := parseRun("not json at all"); r.Result != "" {
 		t.Fatalf("garbage: %+v", r)
 	}
+}
+
+// A new project has no conversation yet: the terminal names one, opening it again finds the same, and the
+// first run continues it (it starts it, if nothing was said in the terminal).
+func TestTheTerminalNamesTheConversationOnce(t *testing.T) {
+	e := newEnv(t)
+	sessions := map[string]string{}
+	tmux = func(args ...string) (string, error) {
+		target := ""
+		for i, a := range args {
+			if a == "-t" {
+				target = strings.TrimSuffix(strings.TrimPrefix(args[i+1], "="), ":")
+			}
+		}
+		switch args[0] {
+		case "new-session":
+			sessions[args[3]] = args[len(args)-1]
+		case "has-session":
+			if _, ok := sessions[target]; !ok {
+				return "", fmt.Errorf("no")
+			}
+		case "kill-session":
+			delete(sessions, target)
+		}
+		return "", nil
+	}
+	_ = e.a.S.Do(func(d *data) error { d.User("felice").ClaudeToken = "sk-ant-oat01-x"; return nil })
+	conv := func() (c string) { e.a.S.View(func(d *data) { c = d.Project("game").Conversation }); return }
+	if conv() != "" {
+		t.Fatal("a new project with a conversation")
+	}
+	if _, err := e.a.OpenSession("game", false); err != nil {
+		t.Fatal(err)
+	}
+	id := conv()
+	if id == "" || !strings.Contains(sessions["nt-game"], "--session-id "+id) {
+		t.Fatalf("first open: id %q cmd %q", id, sessions["nt-game"])
+	}
+	// closed before anything was said: opening again starts the same one
+	e.a.CloseSession("game")
+	if _, err := e.a.OpenSession("game", false); err != nil {
+		t.Fatal(err)
+	}
+	if conv() != id || !strings.Contains(sessions["nt-game"], "--session-id "+id) {
+		t.Fatalf("second open: id %q cmd %q", conv(), sessions["nt-game"])
+	}
+	// Claude saved it (a message was sent): from now on it is resumed
+	_ = os.MkdirAll(filepath.Join(os.Getenv("HOME"), ".claude/projects/x"), 0o755)
+	_ = os.WriteFile(filepath.Join(os.Getenv("HOME"), ".claude/projects/x", id+".jsonl"), []byte("{}"), 0o644)
+	e.a.CloseSession("game")
+	if _, err := e.a.OpenSession("game", false); err != nil {
+		t.Fatal(err)
+	}
+	if conv() != id || !strings.Contains(sessions["nt-game"], "--resume "+id) {
+		t.Fatalf("third open: id %q cmd %q", conv(), sessions["nt-game"])
+	}
+	e.a.CloseSession("game")
+	// and the run continues the same conversation
+	_ = e.a.S.Do(func(d *data) error { d.AddEvent("game", "panel", "", "go on", 0); return nil })
+	runID, err := e.a.StartRun("game")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := e.waitRun(t, runID)
+	if !strings.Contains(r.Report, "--resume "+id) {
+		t.Fatalf("run report %q", r.Report)
+	}
+}
+
+// Named in the terminal but never used: the first run starts it with that name.
+func TestARunStartsAConversationNamedButNeverUsed(t *testing.T) {
+	e := newEnv(t)
+	_ = e.a.S.Do(func(d *data) error { d.Project("game").Conversation = "11111111-2222-3333-4444-555555555555"; return nil })
+	_ = e.a.S.Do(func(d *data) error { d.AddEvent("game", "panel", "", "go on", 0); return nil })
+	runID, err := e.a.StartRun("game")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := e.waitRun(t, runID)
+	if !strings.Contains(r.Report, "--session-id 11111111-2222-3333-4444-555555555555") {
+		t.Fatalf("run report %q", r.Report)
+	}
+}
+
+func (e *env) waitRun(t *testing.T, id int) Run {
+	t.Helper()
+	e.wait(func(d *data) bool { r := d.Run(id); return r != nil && r.Status != "working" })
+	var r Run
+	e.a.S.View(func(d *data) { r = *d.Run(id) })
+	return r
 }

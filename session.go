@@ -180,8 +180,15 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 		argv = append(argv, "--model", p.Model)
 	}
 	argv = append(argv, refArgs(&p)...)
-	if p.Conversation != "" {
+	// the project's conversation: the one its runs continue. A new project has none yet: Notturno names it
+	// now, so closing and opening the terminal, and the first run, find the same one.
+	if p.Conversation == "" {
+		p.Conversation = newUUID()
+	}
+	if a.conversationExists(p.Owner, p.Conversation) {
 		argv = append(argv, "--resume", p.Conversation)
+	} else {
+		argv = append(argv, "--session-id", p.Conversation)
 	}
 	if remote {
 		argv = append(argv, "--remote-control", p.Name)
@@ -457,4 +464,14 @@ func sessionStart(name string) time.Time {
 	sessMu.Lock()
 	defer sessMu.Unlock()
 	return sessionSince[name]
+}
+
+// conversationExists: has Claude Code saved this conversation for the owner yet? (A conversation is written
+// at its first message: one named but never used cannot be resumed, only started with --session-id.)
+func (a *App) conversationExists(owner, id string) bool {
+	if id == "" {
+		return false
+	}
+	_, err := a.runAs(owner, "", nil, "sh", "-c", `ls "$HOME"/.claude/projects/*/"$1".jsonl >/dev/null 2>&1`, "sh", id)
+	return err == nil
 }

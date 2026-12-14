@@ -156,6 +156,9 @@ func (a *App) StartRun(name string) (int, error) {
 }
 
 func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID string) {
+	if resume != "" && isClaude(runCommand(p, "", "", "x")) && !a.conversationExists(p.Owner, resume) {
+		resume, newID = "", resume // named in the terminal but never used: start it with that name
+	}
 	prompt := buildPrompt(a, p, runID, events, resume != "")
 	argv := runCommand(p, prompt, resume, newID)
 	ctx, cancel := context.WithTimeout(context.Background(), a.Cfg.RunTimeout)
