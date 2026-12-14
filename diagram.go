@@ -35,6 +35,7 @@ const (
 	pMemory = "M380,160 L380,206 L380,160"
 	pSend   = "M574,120 L686,120"
 	pAnswer = "M815,160 L815,322 L450,322 L450,162"
+	pAsk    = "M900,160 L900,352 L8,352 L8,230 L18,230"
 )
 
 // The values for one project.
@@ -198,7 +199,7 @@ func (a *App) drawDiagram(g dgVals, l string) template.HTML {
 		{x: 462, y: 208, w: 150, h: 62, title: tr(l, "loop.perms"), line: g.perm, warn: g.permWarn},
 		{x: 688, y: 80, w: 254, h: 80, title: tr(l, "dg.you"), line: g.out, ours: true, warn: g.outWarn, hot: g.hot == "outbox" || g.hot == "you"},
 	}
-	w(`<svg viewBox="0 0 960 352" class="dg" role="img">`)
+	w(`<svg viewBox="0 0 960 384" class="dg" role="img">`)
 	w(`<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--dgarrow)"/></marker>` +
 		`<marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--nt)"/></marker></defs>`)
 	w(`<rect x="262" y="24" width="376" height="270" rx="10" class="frame"/><text x="450" y="50" class="fl" text-anchor="middle">%s</text>`, esc(tr(l, "dg.claude")))
@@ -216,7 +217,9 @@ func (a *App) drawDiagram(g dgVals, l string) template.HTML {
 	arrow(pSend, true)
 	w(`<text x="630" y="108" class="al" text-anchor="middle">%s</text>`, esc(tr(l, "dg.report")))
 	arrow(pAnswer, false)
-	w(`<text x="632" y="342" class="al" text-anchor="middle">%s</text>`, esc(tr(l, "dg.stepin")))
+	w(`<text x="632" y="314" class="al" text-anchor="middle">%s</text>`, esc(tr(l, "dg.stepin")))
+	arrow(pAsk, true)
+	w(`<text x="450" y="372" class="al" text-anchor="middle">%s</text>`, esc(tr(l, "dg.ask")))
 	for _, bx := range boxes {
 		cls := "bx"
 		if bx.ours {

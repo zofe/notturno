@@ -46,6 +46,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	// loop
 	"dg.requests":  {"Your requests", "Le tue richieste"},
 	"dg.stepin":    {"you step in from the terminal", "intervieni dal terminale"},
+	"dg.ask":       {"you write from Telegram", "scrivi da Telegram"},
 	"dg.report":    {"report, or nothing", "report, o niente"},
 	"dg.c1":        {"What starts a run", "Cosa avvia una run"},
 	"dg.c2":        {"What a run works with", "Con cosa lavora una run"},
