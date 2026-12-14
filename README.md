@@ -79,7 +79,8 @@ Just for yourself, without sudo: `notturno install` from your account installs a
   a release.
 - **The panel speaks plain HTTP and opens terminals on the box.** Keep it on your local network; beyond it,
   put it behind HTTPS (a reverse proxy such as Traefik or Caddy, or a VPN such as Tailscale or WireGuard).
-- **Agents work while nobody watches**, with the permissions you give them in `.claude/settings.local.json`.
+- **Agents work while nobody watches**, with the permissions you give them in `.claude/settings.json` (in the
+  repository) or `.claude/settings.local.json` (only on the box).
   Keep that list short (build, tests, git), and remember that whoever controls your Telegram chat can send
   `/run` to your projects.
 - Releases are checked against their checksums before they are installed; only admins and the release deploy

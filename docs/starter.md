@@ -13,6 +13,7 @@ repository. What has worked well:
   when a decision deserves an ADR, stop and ask (`[QUESTION]`) instead of choosing alone.
 - **Skills** — for example grilling (many questions before an ADR), tdd (the test first), diagnosing-bugs (a
   method to find a fault), code-review (review a group of commits at the end of a run).
-- **`.claude/settings.local.json`** — what a headless run may do without asking (git, the build, the tests).
+- **`.claude/settings.json`** (in the repository) or **`.claude/settings.local.json`** (only on the box) — what a
+  headless run may do without asking (git, the build, the tests). Notturno reads both.
 
 None of this is required: the repository is its owner's.
