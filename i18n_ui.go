@@ -203,7 +203,7 @@ var uiIT = map[string]string{
 	"⬆ installed: restarts when %s's run ends":             "⬆ installato: riparte quando finisce la run di %s",
 	"⬆ update available":                                   "⬆ aggiornamento disponibile",
 	"The loop, simplified":                                 "Il ciclo, in breve",
-	"Timers · messages":                                    "Timer · messaggi",
+	"Messages":                                             "Messaggi",
 	"Event inbox":                                          "Coda degli eventi",
 	"Run":                                                  "Run",
 	"memory · permissions":                                 "memoria · permessi",
