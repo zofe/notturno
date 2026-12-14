@@ -1,0 +1,70 @@
+# Notturno: rules for the agent
+
+Notturno keeps Claude Code agents working on projects from an always-on Linux box: scheduler, Telegram bot and web
+panel in one Go binary. Read `README.md` for what it does and `docs/design.md` for the words and the loop.
+
+## Build and test
+
+Go 1.22, standard library only (no dependencies: do not add any). Everything is in the root package `main`.
+
+```bash
+~/sdk/go/bin/go build ./...
+~/sdk/go/bin/go vet ./...
+~/sdk/go/bin/go test ./...
+```
+
+Always use `~/sdk/go/bin/go` (`go` is not in the PATH).
+
+CI runs `go vet ./... && go test ./...`; the release build is `CGO_ENABLED=0 go build -trimpath` (version set with
+`-ldflags "-X main.version=…"`). If `~/sdk/go/bin/go` is missing, say so in the report instead of guessing.
+
+## Conventions
+
+- Flat layout: one concern per file (`telegram.go`, `session.go`, `schedule.go`, `users.go`…). Panel pages are
+  `web/*.html`, embedded in the binary.
+- Every user-facing word (panel, Telegram, prompts) lives in `i18n.go` as `key: {English, Italian}` (short keys such as
+  `dg.run`). Add both languages; never hardcode a visible string elsewhere. The panel pages' texts are written in
+  English in `web/*.html` (`{{t "…"}}`) and their Italian is in `i18n_ui.go`, keyed by the English text.
+- Use the same state words everywhere: *idle*, *working*, *in your hands* (yours), *usage limit*, *paused*.
+- Permissions for runs are in `.claude/settings.json` (versioned in the repository): keep the list short, nothing destructive.
+- Settings come from `NOTTURNO_*` environment variables (see `main.go`); document new ones in the README.
+- Code, comments, commit messages and docs are in English.
+- Keep changes small and in the style of the surrounding code. Add or update a test with every behavior change
+  (`notturno_test.go`, `users_test.go`, `update_test.go`).
+
+## Do not touch
+
+- `install.sh`, `.github/workflows/`, `LICENSE`: change only if the goal explicitly says so.
+- Do not create tags or releases (a tag `v*` publishes a release): the owner decides.
+- Never run `notturno install`, `sudo`, or anything that changes the system, the service or other people's accounts.
+- Never write tokens, passwords or Telegram data into files, tests or commit messages.
+- No force-push, no history rewriting, no deleting branches.
+
+## Working alone
+
+- Goals are in `agent/goals.md`: take the first unticked item (`- [ ]`), do only that, tick it (`- [x]`) when done.
+- One goal at a time, in small steps. After each step run `~/sdk/go/bin/go vet ./...` and `~/sdk/go/bin/go test ./...`.
+- Commit when the checks pass: `git add <the files you changed>` (not `git add -A`), a short imperative message
+  that says what changed, then `git push origin main`. If the checks fail and you cannot fix them, do not commit:
+  say what failed.
+- If a decision is the owner's (design, scope, anything destructive or outward-facing), ask instead of choosing.
+
+## Final message = the report
+
+It is read on a phone: what you did, what to look at, what is next, in a few lines.
+
+- Start with `[QUESTION]` when you need the owner's decision.
+- Write only `[SILENT]` when there is nothing to tell.
+- To look again later, end with a last line: `[FOLLOWUP 30m] what to check`.
+
+## Come lavora Felice
+
+- Lui è l'architetto: nessuna scelta di design non richiesta. Se serve una decisione, chiedi con `[QUESTION]`.
+- Mai asserzioni non verificate: o verifichi, o scrivi "ipotizzo". Tieni separato ciò che è verificato da ciò che è
+  ipotesi.
+- Prova ogni modifica (test e, dove serve, simulando) prima di committare e prima di chiedergli di provare.
+- Nessuna release e nessun tag: le decide lui.
+- Testi in italiano con parole di uso corrente; niente nomi che fanno pensare a un uso solo notturno.
+- Nell'interfaccia usa sempre i termini già presenti (Schedulazione, Promemoria dell'agente, Le tue richieste,
+  Sessione e run, Memoria, Permessi, Tu); niente termini nuovi per lo stesso concetto.
+- Spiegazioni concrete: chi fa cosa, dove sta fisicamente, con un esempio.

@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(~/sdk/go/bin/go build:*)",
+      "Bash(~/sdk/go/bin/go vet:*)",
+      "Bash(~/sdk/go/bin/go test:*)",
+      "Bash(~/sdk/go/bin/gofmt:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git pull origin main)",
+      "Bash(git push origin main)"
+    ]
+  }
+}
