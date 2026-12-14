@@ -1,13 +1,10 @@
-# Every push to main (code, not docs) whose tests pass becomes the next patch release; Actions → "new release"
-# → Run workflow does the same by hand, optionally with a version. The tag starts release.yml, which builds and
+# Releases are made by hand, when the owner decides: Actions → "new release" → Run workflow (or
+# gh workflow run "new release"), optionally with a version; empty means the next patch. The tag starts release.yml, which builds and
 # publishes it. Boxes install a release only when someone presses Update (or opted into automatic updates).
 # The tag is pushed with a deploy key kept in the RELEASE_DEPLOY_KEY secret: in the tag ruleset only admins
 # and deploy keys may create v* tags, so an agent with a repository token cannot publish a release.
 name: new release
 on:
-  push:
-    branches: [main]
-    paths-ignore: ["**.md", "docs/**", "LICENSE"]
   workflow_dispatch:
     inputs:
       version:
