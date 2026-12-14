@@ -19,7 +19,7 @@ terminale. In quella conversazione Claude:
 
 1. guarda il progetto e ti dice com'è fatto;
 2. scrive `CLAUDE.md`: come si lavora lì (come si compila, come si testa, cosa non toccare);
-3. ti chiede cosa vuoi ottenere e lo scrive in `agent/goals.md` come lista di caselle (`- [ ] aggiungere il menu`);
+3. ti chiede cosa vuoi ottenere e lo scrive in `agent/goals.md` come lista di obiettivi da spuntare (`- [ ] aggiungere il menu`);
 4. ti propone cosa può fare da solo senza chiedere (compilare, testare, fare commit) e lo scrive solo se sei d'accordo.
 
 Questi file stanno nel repository: sono la **Memoria** di Claude, che li rilegge ogni volta che si sveglia. Quello
@@ -33,7 +33,7 @@ che può fare da solo sono i **Permessi**.
    pannello).
 2. **Sveglia Claude** sul progetto, nella stessa conversazione di sempre, e gli dice cosa fare. Senza
    un'istruzione precisa: riprendi dal primo obiettivo aperto. Questo giro di lavoro si chiama **run**.
-3. **Claude lavora** qualche minuto: fa una o più caselle, fa i commit, spunta quello che ha fatto.
+3. **Claude lavora** qualche minuto: porta avanti uno o più obiettivi, fa i commit, spunta quelli fatti.
 4. **Claude scrive il report**: cosa ha fatto, cosa guardare, cosa viene dopo. Notturno te lo manda su Telegram;
    se non c'è niente da dire, non arriva niente.
 5. Si torna al punto 1.
@@ -42,19 +42,19 @@ che può fare da solo sono i **Permessi**.
 
 ### Il progetto va avanti da solo
 
-Hai impostato "ogni 3 ore". Alle 9 Notturno sveglia Claude, che fa la prima casella di `goals.md`. Alle 9:20 ti
+Hai impostato "ogni 3 ore". Alle 9 Notturno sveglia Claude, che lavora sul primo obiettivo di `goals.md`. Alle 9:20 ti
 arriva su Telegram: "Fatto il menu, da provare la schermata iniziale. Prossimo: salvataggio." Alle 12 riparte con
-la casella successiva.
+l'obiettivo successivo.
 
 ### Cambi direzione dal telefono
 
-Scrivi su Telegram `/run micro-towns prima sistema il salvataggio, il menu dopo`. Il messaggio entra in **Le tue
+Scrivi su Telegram `/run nome-progetto prima sistema il salvataggio, il menu dopo`. Il messaggio entra in **Le tue
 richieste**, Claude si sveglia, segue la tua indicazione e ti manda il report.
 
 ### Claude ha bisogno di una tua decisione
 
 Deve scegliere tra due strade e non vuole farlo da solo: il report inizia con una domanda. Rispondi con
-`/run micro-towns la seconda`: la risposta entra in **Le tue richieste** e Claude riprende da lì, nella stessa
+`/run nome-progetto la seconda`: la risposta entra in **Le tue richieste** e Claude riprende da lì, nella stessa
 conversazione.
 
 ### Claude deve aspettare qualcosa

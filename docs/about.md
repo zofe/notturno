@@ -19,7 +19,7 @@ conversation Claude:
 
 1. looks at the project and tells you what it found;
 2. writes `CLAUDE.md`: how to work there (how to build, how to test, what not to touch);
-3. asks you what you want and writes it in `agent/goals.md` as a checklist (`- [ ] add the menu`);
+3. asks you what you want and writes it in `agent/goals.md` as a list of goals to tick (`- [ ] add the menu`);
 4. proposes what it may do alone without asking (build, test, commit) and writes it only if you agree.
 
 These files live in the repository: they are Claude's **Memory**, read again at every wake-up. What it may do
@@ -32,7 +32,7 @@ alone are its **Permissions**.
    **Your requests** (a message of yours from Telegram with `/run`, or from the panel).
 2. **It wakes Claude** on the project, in the same conversation as always, and tells it what to do. Without a
    precise instruction: go on with the first open goal. This round of work is a **run**.
-3. **Claude works** a few minutes: does one or more items, commits, ticks what it did.
+3. **Claude works** a few minutes: moves one or more goals forward, commits, ticks the ones done.
 4. **Claude writes the report**: what it did, what to look at, what is next. Notturno sends it to your Telegram;
    if there is nothing to tell, nothing arrives.
 5. Back to step 1.
@@ -41,18 +41,18 @@ alone are its **Permissions**.
 
 ### The project moves on by itself
 
-You set "every 3 hours". At 9 Notturno wakes Claude, which does the first item of `goals.md`. At 9:20 Telegram
-brings you: "Menu done, the start screen needs a look. Next: saving." At 12 it starts again with the next item.
+You set "every 3 hours". At 9 Notturno wakes Claude, which works on the first goal of `goals.md`. At 9:20 Telegram
+brings you: "Menu done, the start screen needs a look. Next: saving." At 12 it starts again with the next goal.
 
 ### You change direction from your phone
 
-You write on Telegram `/run micro-towns fix saving first, the menu later`. The message goes into **Your
+You write on Telegram `/run project-name fix saving first, the menu later`. The message goes into **Your
 requests**, Claude wakes up, follows it and sends you the report.
 
 ### Claude needs your decision
 
 It has to choose between two ways and does not want to do it alone: the report starts with a question. You answer
-with `/run micro-towns the second one`: the answer goes into **Your requests** and Claude goes on from there, in
+with `/run project-name the second one`: the answer goes into **Your requests** and Claude goes on from there, in
 the same conversation.
 
 ### Claude has to wait for something

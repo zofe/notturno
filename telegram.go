@@ -391,7 +391,7 @@ func (a *App) privateChat(msg *tgMessage, text string) {
 		a.reply(chat, "", a.T("tg.phelp"))
 		return
 	}
-	// the other commands name a project: /run micro-towns [what]
+	// the other commands name a project: /run project-name [what]
 	var p *Project
 	rest := ""
 	if len(f) > 1 {
