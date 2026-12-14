@@ -17,7 +17,7 @@ import (
 )
 
 const unit = `[Unit]
-Description=Notturno: the night shift for your coding agents
+Description=Notturno: always-on runner for your coding agents
 After=network-online.target
 
 [Service]
@@ -92,7 +92,7 @@ func install() error {
 	envPath := filepath.Join(dir, "env")
 	user := os.Getenv("USER")
 	p.say(orange("   ☾  notturno") + dim("  "+version))
-	p.say(dim("   the night shift for your coding agents"))
+	p.say(dim("   always-on runner for your coding agents"))
 
 	// 1. what this box needs
 	p.section("What this box needs")

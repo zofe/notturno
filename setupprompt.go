@@ -6,7 +6,7 @@ import (
 )
 
 // setupPrompt: what to paste into the project's own Claude session to prepare the repository for Notturno.
-// It runs in the project's conversation, so what is decided there is known to the night runs too.
+// It runs in the project's conversation, so what is decided there is known to the runs too.
 func (a *App) setupPrompt(p *Project) string {
 	goals := p.GoalsFile
 	if goals == "" {
@@ -22,10 +22,10 @@ func (a *App) setupPrompt(p *Project) string {
 	b.WriteString("Help me prepare the project for that, one step at a time, asking before you write anything:\n")
 	b.WriteString("1. Look around: README, structure, how to build, test and run it. Tell me in a few lines what you found.\n")
 	b.WriteString("2. CLAUDE.md: write it, or extend it keeping what is there, with what an agent working alone needs: build and test commands, conventions, what not to touch, how to commit (small verified commits).\n")
-	fmt.Fprintf(&b, "3. %s: ask me what I want from the next nights, then write it as a checklist (- [ ] …) in the order to do them. Tick items (- [x]) as they get done.\n", goals)
-	b.WriteString("4. Permissions: list the commands a night run will need (build, tests, git add/commit/push…) and propose an allow list for .claude/settings.json. Write it only after I agree, and nothing destructive.\n")
+	fmt.Fprintf(&b, "3. %s: ask me what I want the agent to work on next, then write it as a checklist (- [ ] …) in the order to do them. Tick items (- [x]) as they get done.\n", goals)
+	b.WriteString("4. Permissions: list the commands a run will need (build, tests, git add/commit/push…) and propose an allow list for .claude/settings.json. Write it only after I agree, and nothing destructive.\n")
 	b.WriteString("5. Commit and push these files.\n\n")
-	b.WriteString("For the night runs, remember: your final message is the report, read on a phone: what you did, what to look at, what is next, in a few lines. " +
+	b.WriteString("For the runs Notturno starts, remember: your final message is the report, read on a phone: what you did, what to look at, what is next, in a few lines. " +
 		"Start it with [QUESTION] when you need my decision; write only [SILENT] when there is nothing to tell; " +
 		"add a last line \"[FOLLOWUP 30m] what to check\" to look again later.")
 	if a.lang() == "it" {

@@ -46,7 +46,7 @@
 <div>
 <details class="card" id="prep"{{if eq (index .Settings "unprepared") "yes"}} open{{end}}>
 <summary style="display:block;cursor:pointer"><h2 style="margin:0">{{t "Prepare with Claude"}}{{if ne (index .Settings "unprepared") "yes"}} <span class="small mute" style="font-weight:400">{{t "· done, open to see the prompt"}}</span>{{end}}</h2></summary>
-<p class="small" style="margin:10px 0">{{t "Open the project's session and paste this prompt: Claude reads the repository and, with you, writes CLAUDE.md, the goals and the permissions the night runs need. It happens in the project's conversation, so the night runs will know."}}</p>
+<p class="small" style="margin:10px 0">{{t "Open the project's session and paste this prompt: Claude reads the repository and, with you, writes CLAUDE.md, the goals and the permissions the runs need. It happens in the project's conversation, so the runs will know."}}</p>
 <textarea id="setupprompt" readonly style="min-height:120px;font-size:12.5px">{{index .Settings "setup"}}</textarea>
 <div class="row" style="margin-top:8px">
 <button type="button" class="btn go" onclick="copySetup(this)">{{t "Copy the prompt"}}</button>

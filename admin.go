@@ -35,7 +35,7 @@ var keptEnv = []string{"CLAUDE_CODE_OAUTH_TOKEN", "NOTTURNO_REPO_TOKEN", "NOTTUR
 	"GITLAB_TOKEN", "GITLAB_HOST", "GIT_TERMINAL_PROMPT", "NOTTURNO_PROJECT", "NOTTURNO_RUN"}
 
 const sysUnitText = `[Unit]
-Description=Notturno: the night shift for your coding agents
+Description=Notturno: always-on runner for your coding agents
 After=network-online.target
 
 [Service]
@@ -153,7 +153,7 @@ func installSystem() error {
 	p := &printer{}
 	admin := os.Getenv("SUDO_USER")
 	p.say(orange("   ☾  notturno") + dim("  "+version))
-	p.say(dim("   the night shift for your coding agents"))
+	p.say(dim("   always-on runner for your coding agents"))
 	if admin == "" || admin == "root" { // run as root, not through sudo: ask who the first admin is
 		admin = ""
 		for i := 0; i < 3 && !reUser.MatchString(admin); i++ {

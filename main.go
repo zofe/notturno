@@ -1,4 +1,4 @@
-// Notturno: the night shift for your coding agents.
+// Notturno: always-on runner for your coding agents.
 //
 //	notturno install   guided setup of the service
 //	notturno serve     the control plane: scheduler, runs, Telegram, panel
@@ -113,7 +113,7 @@ func main() {
 	case "version":
 		fmt.Println("notturno", version)
 	default:
-		fmt.Println("notturno", version, "— the night shift for your coding agents\n\n  sudo notturno install   set up the box (service, people, sudo rule) · without sudo: just you\n  notturno serve    start the control plane (panel, scheduler, Telegram)\n  notturno update   install the latest release (notturno rollback goes back)\n  notturno status   one line per project\n  notturno version")
+		fmt.Println("notturno", version, "— always-on runner for your coding agents\n\n  sudo notturno install   set up the box (service, people, sudo rule) · without sudo: just you\n  notturno serve    start the control plane (panel, scheduler, Telegram)\n  notturno update   install the latest release (notturno rollback goes back)\n  notturno status   one line per project\n  notturno version")
 	}
 }
 
