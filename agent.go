@@ -213,6 +213,7 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	limited := !stopped && (code != 0 || res.IsError) && reLimit.MatchString(all)
 	noAuth := !stopped && !limited && (code != 0 || res.IsError) && reAuth.MatchString(all)
 
+	var finalStatus string
 	_ = a.S.Do(func(d *data) error {
 		r, pp := d.Run(runID), d.Project(p.Name)
 		r.Finished, r.ExitCode, r.Tokens, r.Log = time.Now(), code, tokens, logPath
@@ -300,8 +301,12 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 		if pp != nil && r.Status != "limited" {
 			pp.LimitedUntil = time.Time{}
 		}
+		finalStatus = r.Status
 		return nil
 	})
+	if finalStatus == "done" || finalStatus == "failed" {
+		a.trackGoalHead(p)
+	}
 	a.Wake()
 }
 

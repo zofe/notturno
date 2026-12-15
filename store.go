@@ -31,6 +31,9 @@ type Project struct {
 	Refs         []string  `json:"refs,omitempty"`         // folders the agent reads but does not change (a legacy codebase…)
 	OwnSchedule  bool      `json:"own_schedule,omitempty"` // its own timers only: the owner's schedule does not wake it
 	Created      time.Time `json:"created"`
+	LastSession  time.Time `json:"last_session,omitempty"`   // when you last opened its terminal (signals.go)
+	GoalHead     string    `json:"goal_head,omitempty"`      // the first open goal after the last run...
+	GoalHeadRuns int       `json:"goal_head_runs,omitempty"` // ...and for how many runs in a row it has been first
 }
 
 type Timer struct {

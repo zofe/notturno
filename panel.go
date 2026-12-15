@@ -129,6 +129,13 @@ func (a *App) langFuncs(l string) template.FuncMap {
 		"diagram":    func(v viewProject) template.HTML { return a.diagram(v, l) },
 		"diagramAll": func(ps []viewProject) template.HTML { return a.diagramAll(ps, l) },
 		"warns":      func(v viewProject) []string { return a.warns(v, l) },
+		"signals": func(v viewProject) []string {
+			var out []string
+			for _, s := range a.Signals(v.Project, v.Runs) {
+				out = append(out, SignalText(l, s))
+			}
+			return out
+		},
 	}
 }
 

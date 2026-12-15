@@ -220,8 +220,11 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 		return "", fmt.Errorf("tmux: %v", err)
 	}
 	_ = a.S.Do(func(d *data) error {
-		if pp := d.Project(name); pp != nil && p.Conversation != "" {
-			pp.Conversation = p.Conversation
+		if pp := d.Project(name); pp != nil {
+			pp.LastSession = time.Now()
+			if p.Conversation != "" {
+				pp.Conversation = p.Conversation
+			}
 		}
 		if remote {
 			d.Note(name, a.T("session.opened"))

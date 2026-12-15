@@ -929,3 +929,113 @@ func TestTheRunKeepsItsTokensApart(t *testing.T) {
 		}
 	}
 }
+
+// The signals: what Notturno sees of a project without asking an AI. git is replaced (a fixed history).
+func TestSignals(t *testing.T) {
+	e := newEnv(t)
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.Local)
+	defer func(f func(*App, *Project) (time.Time, int, int, bool)) { commitStats = f }(commitStats)
+	history := func(ago time.Duration, week, small int) {
+		commitStats = func(*App, *Project) (time.Time, int, int, bool) { return now.Add(-ago), week, small, true }
+	}
+	kinds := func(p *Project, runs ...*Run) (k []string) {
+		for _, s := range e.a.signalsOf(p, runs, now) {
+			k = append(k, s.Kind)
+		}
+		return
+	}
+	day := 24 * time.Hour
+	old := now.Add(-60 * day)
+	fail := func() *Run { return &Run{Status: "failed"} }
+	cases := []struct {
+		name string
+		p    Project
+		hist func()
+		runs []*Run
+		want string
+	}{
+		{"quiet", Project{Created: old}, func() { history(day, 3, 1) }, nil, ""},
+		{"stalled: the last commit is 10 days old", Project{Created: old}, func() { history(10*day, 0, 0) }, nil, "stalled"},
+		{"a session in the terminal counts", Project{Created: old, LastSession: now.Add(-day)}, func() { history(10*day, 0, 0) }, nil, ""},
+		{"a new project is not stalled", Project{Created: now.Add(-2 * day)}, func() {
+			commitStats = func(*App, *Project) (time.Time, int, int, bool) { return time.Time{}, 0, 0, false }
+		}, nil, ""},
+		{"paused on purpose: nothing", Project{Created: old, Paused: true}, func() { history(30*day, 0, 0) }, nil, ""},
+		{"the same goal first for 6 runs", Project{Created: old, GoalHead: "snow", GoalHeadRuns: 6}, func() { history(day, 3, 1) }, nil, "discouraging"},
+		{"5 runs is not yet", Project{Created: old, GoalHead: "snow", GoalHeadRuns: 5}, func() { history(day, 3, 1) }, nil, ""},
+		{"three failed in a row", Project{Created: old}, func() { history(day, 3, 1) }, []*Run{fail(), fail(), fail(), {Status: "done"}}, "failing"},
+		{"a run at work does not count", Project{Created: old}, func() { history(day, 3, 1) }, []*Run{{Status: "working"}, fail(), fail(), fail()}, "failing"},
+		{"two failed and one done", Project{Created: old}, func() { history(day, 3, 1) }, []*Run{fail(), {Status: "done"}, fail()}, ""},
+		{"many small commits, the goal does not move", Project{Created: old, GoalHead: "snow", GoalHeadRuns: 3}, func() { history(day, 12, 12) }, nil, "small"},
+		{"many commits but some big", Project{Created: old, GoalHead: "snow", GoalHeadRuns: 3}, func() { history(day, 12, 9) }, nil, ""},
+		{"many small commits but the goals move", Project{Created: old, GoalHead: "snow", GoalHeadRuns: 1}, func() { history(day, 12, 12) }, nil, ""},
+	}
+	for _, c := range cases {
+		c.hist()
+		p := c.p
+		if got := strings.Join(kinds(&p, c.runs...), ","); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+	if s := SignalText("it", Signal{Kind: "discouraging", Goal: "snow", N: 6}); !strings.Contains(s, "«snow»") || !strings.Contains(s, "6 run") {
+		t.Errorf("text: %s", s)
+	}
+}
+
+// After each run the project remembers which goal was first in line and for how many runs: the same one for long
+// is a goal that discourages. Ticking it moves on.
+func TestTheFirstGoalIsCountedRunAfterRun(t *testing.T) {
+	e := newEnv(t)
+	head := func() (string, int) {
+		var h string
+		var n int
+		e.a.S.View(func(d *data) { p := d.Project("game"); h, n = p.GoalHead, p.GoalHeadRuns })
+		return h, n
+	}
+	e.runOnce("one")
+	e.runOnce("two")
+	if h, n := head(); h != "snow" || n != 2 {
+		t.Fatalf("head %q for %d runs", h, n)
+	}
+	_ = os.WriteFile(filepath.Join(e.proj, "agent", "goals.md"), []byte("- [x] menu\n- [x] snow\n- [ ] sled\n"), 0o644)
+	e.runOnce("three")
+	if h, n := head(); h != "sled" || n != 1 {
+		t.Fatalf("after ticking: %q for %d runs", h, n)
+	}
+}
+
+func TestThePointOfViewBox(t *testing.T) {
+	e := newEnv(t)
+	defer func(f func(*App, *Project) (time.Time, int, int, bool)) { commitStats = f }(commitStats)
+	commitStats = func(*App, *Project) (time.Time, int, int, bool) {
+		return time.Now().Add(-20*24*time.Hour - time.Hour), 0, 0, true
+	}
+	_ = e.a.S.Do(func(d *data) error { d.Project("game").Created = time.Now().Add(-90 * 24 * time.Hour); return nil })
+	sigMu.Lock()
+	sigCache = map[string]struct {
+		at   time.Time
+		list []Signal
+	}{}
+	sigMu.Unlock()
+	e.a.Cfg.Password, e.a.Cfg.Open = "pw", false
+	h := e.a.Handler()
+	req := httptest.NewRequest("POST", "/login", strings.NewReader("password=pw"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	cookie := strings.Split(w.Header().Get("Set-Cookie"), ";")[0]
+	for lang, want := range map[string]string{"en": "Point of view", "it": "Punto di vista"} {
+		req := httptest.NewRequest("GET", "/p/game", nil)
+		req.Header.Set("Cookie", cookie+"; lang="+lang)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		body := w.Body.String()
+		days := "20 days"
+		if lang == "it" {
+			days = "20 giorni"
+		}
+		if w.Code != 200 || !strings.Contains(body, want) || !strings.Contains(body, days) {
+			t.Fatalf("page (%s): %d box: %q", lang, w.Code, body[max(0, strings.Index(body, `id="pov"`)):][:400])
+		}
+	}
+}
