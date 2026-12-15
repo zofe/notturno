@@ -828,3 +828,46 @@ func (e *env) waitRun(t *testing.T, id int) Run {
 	e.a.S.View(func(d *data) { r = *d.Run(id) })
 	return r
 }
+
+// Replying to one of the bot's messages is a request to that message's project: the agent is told which report
+// it answers. A plain message without a reply still goes nowhere, and a message the bot does not know says so.
+func TestReplyingToTheBotStartsARunOnThatProject(t *testing.T) {
+	e := newEnv(t)
+	r := e.runOnce("do the menu") // its report goes to felice's chat
+	e.a.Deliver()
+	var tgID int
+	e.a.S.View(func(d *data) {
+		for _, m := range d.Outbox {
+			if m.Project == "game" && m.RunID == r.ID && m.TgID != 0 {
+				tgID = m.TgID
+			}
+		}
+	})
+	if tgID == 0 {
+		t.Fatal("the report of the run was not sent")
+	}
+	reply := func(text string, to int) tgUpdate {
+		u := pm(500, text)
+		u.Message.ReplyTo = &tgMessage{MessageID: to}
+		return u
+	}
+	e.a.HandleUpdate(pm(500, "add snow")) // no reply: nothing starts
+	e.a.S.View(func(d *data) {
+		if len(d.Pending("game")) != 0 {
+			t.Fatal("a plain message became a request")
+		}
+	})
+	e.a.HandleUpdate(reply("add snow", tgID))
+	e.a.HandleUpdate(reply("and a sled", 9999)) // a message the bot never sent
+	e.a.Deliver()
+	e.a.S.View(func(d *data) {
+		ev := d.Pending("game")
+		if len(ev) != 1 || ev[0].Body != "add snow" || ev[0].ReplyToRun != r.ID || ev[0].Source != "command" {
+			t.Fatalf("pending: %+v", ev)
+		}
+	})
+	tx := e.tg.texts()
+	if n := len(tx); n < 3 || !strings.Contains(tx[n-1], "/run") || !strings.Contains(tx[n-2], "game") {
+		t.Fatalf("answers: %q", tx)
+	}
+}

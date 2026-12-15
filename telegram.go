@@ -344,6 +344,10 @@ func (a *App) privateChat(msg *tgMessage, text string) {
 		return
 	}
 	if !strings.HasPrefix(text, "/") {
+		if msg.ReplyTo != nil && text != "" {
+			a.replyRun(u, msg, text)
+			return
+		}
 		a.reply(chat, "", a.T("tg.plain"))
 		return
 	}
@@ -414,6 +418,33 @@ func (a *App) privateChat(msg *tgMessage, text string) {
 		return
 	}
 	a.command(p, msg, strings.TrimSpace(cmd+" "+rest))
+}
+
+// replyRun: replying to one of the bot's messages is a request to that message's project, as if you had written
+// /run <project> <text>; if the message was a report, the agent is told which run you answer. The bot's messages are
+// kept for two weeks (store.go): an older one, or one that belongs to no project, says so.
+func (a *App) replyRun(u *User, msg *tgMessage, body string) {
+	chat := msg.Chat.ID
+	project, run := "", 0
+	a.S.View(func(d *data) {
+		for _, m := range d.Outbox {
+			if m.ChatID != chat || m.TgID != msg.ReplyTo.MessageID || m.Project == "" {
+				continue
+			}
+			for _, p := range d.projectsOf(d.User(u.Name)) {
+				if p.Name == m.Project {
+					project, run = p.Name, m.RunID
+				}
+			}
+		}
+	})
+	if project == "" {
+		a.reply(chat, "", a.T("tg.replyunknown"))
+		return
+	}
+	_ = a.S.Do(func(d *data) error { d.AddEvent(project, "command", displayName(msg.From), body, run); return nil })
+	a.Wake()
+	a.reply(chat, project, project+" · "+a.T("tg.runqueued"))
 }
 
 // connectChat: the private chat that sent /start CODE becomes the chat of the person whose code it is.
