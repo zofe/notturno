@@ -768,6 +768,10 @@ func TestTheTerminalNamesTheConversationOnce(t *testing.T) {
 	if id == "" || !strings.Contains(sessions["nt-game"], "--session-id "+id) {
 		t.Fatalf("first open: id %q cmd %q", id, sessions["nt-game"])
 	}
+	// the terminal must not take the mouse (full-screen mode), or selecting cannot reach the clipboard
+	if !strings.Contains(sessions["nt-game"], "CLAUDE_CODE_NO_FLICKER=0") {
+		t.Fatalf("no CLAUDE_CODE_NO_FLICKER=0 in %q", sessions["nt-game"])
+	}
 	// closed before anything was said: opening again starts the same one
 	e.a.CloseSession("game")
 	if _, err := e.a.OpenSession("game", false); err != nil {

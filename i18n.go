@@ -140,7 +140,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	"p.specs":        {"every 30m · every 3h · daily 08:00 · every 2h 08:00-21:00", "every 30m · every 3h · daily 08:00 · every 2h 08:00-21:00"},
 	"p.files":        {"Project", "Progetto"},
 	"p.goals":        {"goals", "obiettivi"},
-	"term.help":      {"The project's conversation: what you write here, the agent knows.", "La conversazione del progetto: quello che scrivi qui, l'agente lo sa."},
+	"term.help":      {"The project's conversation: what you write here, the agent knows. To copy, select with the mouse.", "La conversazione del progetto: quello che scrivi qui, l'agente lo sa. Per copiare, seleziona con il mouse."},
 	"term.closed":    {"The terminal is closed.", "Il terminale è chiuso."},
 	"login.go":       {"Enter", "Entra"},
 	"login.wrong":    {"Wrong password.", "Password sbagliata."},
