@@ -196,3 +196,19 @@ Verified on this box with the real Claude Code: `claude -p … --output-format s
 plan --no-session-persistence` answers in about 8 seconds for about 5 cents, in plan mode it changes nothing in the
 repository, and the answer is the JSON asked for, wrapped in a code fence (the reader takes what is between the first
 `{` and the last `}`). One review, one account: not a measure of the average cost.
+
+## Dependency and efficiency signals (built)
+
+- **Dependencies**: Notturno runs, as the project's owner and in the background at most once a day, `go list -m -u -json
+  all` (a direct dependency in use for more than 6 months while a newer version exists), `npm audit --json` and
+  `composer audit --format=json` (vulnerabilities). When a tool is missing or fails there is no signal, silently.
+  **Verified**: the Go command and its output, on a real module on this box. **Not verified**: npm and composer
+  (neither is installed here; the readers follow their documented output and are tested only with samples). **Not
+  built**: Go vulnerabilities (`govulncheck` is not installed here). `go` must be in the owner's PATH (the service adds
+  what the owner's login shell adds; it is not in the PATH of the user `felice` on this box).
+- **Efficiency**: each run records the goals it closed (ticked boxes in the goals file, more than after the previous
+  run). The signal fires when a closed goal costs more than twice, this week, the average of the four weeks before,
+  with at least 1 goal closed this week and 2 before. It needs the costs, which are recorded since the token
+  counters: it will stay silent for about a month. A box ticked by hand in the terminal is counted at the end of the
+  next run.
+

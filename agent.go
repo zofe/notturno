@@ -305,7 +305,7 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 		return nil
 	})
 	if finalStatus == "done" || finalStatus == "failed" {
-		a.trackGoalHead(p)
+		a.trackGoalHead(p, runID)
 	}
 	a.Wake()
 }

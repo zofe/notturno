@@ -46,6 +46,7 @@ type viewProject struct {
 	Queue   []*Event
 	Timers  []*Timer
 	Runs    []*Run
+	Hist    []*Run // many more, for the signals
 	Notes   []*Event
 	Working *Run
 	Term    string
@@ -60,7 +61,7 @@ func (a *App) povLine(v viewProject, lang string) string {
 			return oneLine(n.Title, 120)
 		}
 	}
-	if s := a.Signals(v.Project, v.Runs); len(s) > 0 {
+	if s := a.Signals(v.Project, v.Hist); len(s) > 0 {
 		return oneLine(SignalText(lang, s[0]), 120)
 	}
 	return ""
@@ -172,7 +173,7 @@ func (a *App) langFuncs(l string) template.FuncMap {
 		"review":     func(v viewProject) viewReview { return a.viewReview(v.Project, l) },
 		"signals": func(v viewProject) []string {
 			var out []string
-			for _, s := range a.Signals(v.Project, v.Runs) {
+			for _, s := range a.Signals(v.Project, v.Hist) {
 				out = append(out, SignalText(l, s))
 			}
 			return out
@@ -256,6 +257,7 @@ func (a *App) viewOf(d *data, p *Project, full bool) viewProject {
 	}
 	if full {
 		v.Queue, v.Timers, v.Runs, v.Term = d.Pending(p.Name), d.TimersOf(p.Name), d.RunsOf(p.Name, 30), terminalPath(p.Name)
+		v.Hist = d.RunsOf(p.Name, 500)
 		for i := len(d.Events) - 1; i >= 0 && len(v.Notes) < 8; i-- {
 			if e := d.Events[i]; e.Project == p.Name && e.Source == "note" {
 				v.Notes = append(v.Notes, e)

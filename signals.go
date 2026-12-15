@@ -29,6 +29,7 @@ type Signal struct {
 	Kind string
 	Goal string
 	N    int
+	X, Y float64 // two amounts, for the signals that compare them
 }
 
 // commitStats: the last commit's time, and over the last week the commits and how many changed fewer than
@@ -113,7 +114,30 @@ func (a *App) signalsOf(p *Project, runs []*Run, now time.Time) []Signal {
 	if ok && week >= smallCommits && small == week && p.GoalHeadRuns >= smallHeadRuns {
 		out = append(out, Signal{Kind: "small", Goal: p.GoalHead, N: week})
 	}
-	return out
+	if cost, before, ok := goalCost(runs, now); ok && cost > 2*before {
+		out = append(out, Signal{Kind: "efficiency", X: cost, Y: before})
+	}
+	return append(out, a.depSignals(p)...)
+}
+
+// goalCost: what a closed goal cost in the last 7 days and, on average, in the four weeks before. ok is false
+// when there is too little to compare (at least 1 goal closed this week and 2 before, and costs known).
+func goalCost(runs []*Run, now time.Time) (recent, before float64, ok bool) {
+	var costR, costB float64
+	var closedR, closedB int
+	for _, r := range runs {
+		switch {
+		case r.Status == "working":
+		case now.Sub(r.Started) < 7*24*time.Hour:
+			costR, closedR = costR+r.Cost, closedR+r.Closed
+		case now.Sub(r.Started) < 35*24*time.Hour:
+			costB, closedB = costB+r.Cost, closedB+r.Closed
+		}
+	}
+	if closedR < 1 || closedB < 2 || costR <= 0 || costB <= 0 {
+		return 0, 0, false
+	}
+	return costR / float64(closedR), costB / float64(closedB), true
 }
 
 var (
@@ -145,6 +169,8 @@ func (a *App) Signals(p *Project, runs []*Run) []Signal {
 // SignalText: a signal said in one language.
 func SignalText(lang string, s Signal) string {
 	switch s.Kind {
+	case "efficiency":
+		return fmt.Sprintf(tr(lang, "sig.efficiency"), s.X, s.Y)
 	case "discouraging", "small":
 		return fmt.Sprintf(tr(lang, "sig."+s.Kind), s.N, s.Goal)
 	}
@@ -165,15 +191,26 @@ func firstOpenGoal(goals string) string {
 	return ""
 }
 
-// trackGoalHead: after a run, how many runs in a row have found the same goal first in line.
-func (a *App) trackGoalHead(p *Project) {
+// trackGoalHead: after a run, how many runs in a row have found the same goal first in line, and how many goals
+// the run closed (ticked boxes in the goals file, more than after the run before).
+func (a *App) trackGoalHead(p *Project, run int) {
 	b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
 	if err != nil {
 		return
 	}
 	head := firstOpenGoal(string(b))
+	done := 0
+	for _, l := range strings.Split(string(b), "\n") {
+		if m := reGoal.FindStringSubmatch(l); m != nil && m[1] != " " {
+			done++
+		}
+	}
 	_ = a.S.Do(func(d *data) error {
 		if pp := d.Project(p.Name); pp != nil {
+			if r := d.Run(run); r != nil && pp.GoalsSeen && done > pp.GoalsDone {
+				r.Closed = done - pp.GoalsDone // the goals ticked since the last run ended
+			}
+			pp.GoalsDone, pp.GoalsSeen = done, true
 			if head != "" && head == pp.GoalHead {
 				pp.GoalHeadRuns++
 			} else {

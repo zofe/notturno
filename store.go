@@ -34,6 +34,8 @@ type Project struct {
 	LastSession  time.Time `json:"last_session,omitempty"` // when you last opened its terminal (signals.go)
 	GoalHead     string    `json:"goal_head,omitempty"`    // the first open goal after the last run...
 	GoalHeadRuns int
+	GoalsDone    int                  `json:"goals_done,omitempty"`   // ticked boxes in the goals file after the last run
+	GoalsSeen    bool                 `json:"goals_seen,omitempty"`   // GoalsDone is known (the first run only counts)
 	ReviewNotes  []*Note              `json:"review_notes,omitempty"` // what the reviews suggested (review.go)
 	Reviews      []*Review            `json:"reviews,omitempty"`
 	LastReview   time.Time            `json:"last_review,omitempty"`
@@ -79,6 +81,7 @@ type Run struct {
 	TokensCacheNew  int     `json:"tokens_cache_new,omitempty"`
 	TokensCacheRead int     `json:"tokens_cache_read,omitempty"`
 	Cost            float64 `json:"cost_usd,omitempty"` // as reported by Claude Code (total_cost_usd)
+	Closed          int     `json:"closed,omitempty"`   // goals it closed: boxes ticked in the goals file since the run before
 	Log             string  `json:"log,omitempty"`
 }
 

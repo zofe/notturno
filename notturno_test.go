@@ -1340,3 +1340,119 @@ func TestTheHomeSaysOneThingAboutEachProject(t *testing.T) {
 		t.Fatal("with a note, the home shows the note and not the signal")
 	}
 }
+
+// ----------------------------------------------------------------------------- dependency and efficiency signals
+
+func TestGoalsClosedAreCountedRunAfterRun(t *testing.T) {
+	e := newEnv(t)
+	r1 := e.runOnce("one") // the file has one ticked box: the first run only learns it
+	_ = os.WriteFile(filepath.Join(e.proj, "agent", "goals.md"), []byte("- [x] menu\n- [x] snow\n- [X] sled\n- [ ] more\n"), 0o644)
+	r2 := e.runOnce("two")
+	r3 := e.runOnce("three")
+	e.a.S.View(func(d *data) {
+		if d.Run(r1.ID).Closed != 0 || d.Run(r2.ID).Closed != 2 || d.Run(r3.ID).Closed != 0 {
+			t.Fatalf("closed: %d %d %d", d.Run(r1.ID).Closed, d.Run(r2.ID).Closed, d.Run(r3.ID).Closed)
+		}
+	})
+}
+
+func TestEfficiencySignal(t *testing.T) {
+	now := time.Now()
+	run := func(daysAgo int, cost float64, closed int) *Run {
+		return &Run{Status: "done", Started: now.Add(-time.Duration(daysAgo) * 24 * time.Hour), Cost: cost, Closed: closed}
+	}
+	// before: 2 goals for $2 ($1 each); this week: 1 goal for $3
+	if c, b, ok := goalCost([]*Run{run(1, 3, 1), run(10, 1, 1), run(20, 1, 1)}, now); !ok || c != 3 || b != 1 {
+		t.Fatalf("goalCost: %v %v %v", c, b, ok)
+	}
+	for name, runs := range map[string][]*Run{
+		"nothing closed this week": {run(1, 3, 0), run(10, 1, 1), run(20, 1, 1)},
+		"too little before":        {run(1, 3, 1), run(10, 1, 1)},
+		"no costs known":           {run(1, 0, 1), run(10, 0, 1), run(20, 0, 1)},
+		"older than five weeks":    {run(1, 3, 1), run(40, 1, 1), run(50, 1, 1)},
+	} {
+		if _, _, ok := goalCost(runs, now); ok {
+			t.Fatalf("%s: there is something to compare", name)
+		}
+	}
+	e := newEnv(t)
+	defer func(f func(*App, *Project) (time.Time, int, int, bool)) { commitStats = f }(commitStats)
+	commitStats = func(*App, *Project) (time.Time, int, int, bool) { return now, 0, 0, true }
+	p := &Project{Name: "game", Created: now.Add(-90 * 24 * time.Hour)}
+	has := func(runs []*Run) bool {
+		for _, s := range e.a.signalsOf(p, runs, now) {
+			if s.Kind == "efficiency" {
+				return true
+			}
+		}
+		return false
+	}
+	if !has([]*Run{run(1, 3, 1), run(10, 1, 1), run(20, 1, 1)}) { // $3 against $1
+		t.Fatal("three times the cost is a signal")
+	}
+	if has([]*Run{run(1, 1.9, 1), run(10, 1, 1), run(20, 1, 1)}) { // $1.90 against $1
+		t.Fatal("less than twice the cost is not")
+	}
+	s := Signal{Kind: "efficiency", X: 3, Y: 1}
+	if !strings.Contains(SignalText("en", s), "$3.00") || !strings.Contains(SignalText("it", s), "3.00 $") {
+		t.Fatal(SignalText("en", s), SignalText("it", s))
+	}
+}
+
+func TestDependencyOutput(t *testing.T) {
+	now := time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)
+	// what `go list -m -u -json all` printed for a module requiring github.com/google/uuid v1.1.0 (checked on this box)
+	goList := `{"Path":"example.com/x","Main":true,"GoVersion":"1.22"}
+{"Path":"github.com/google/uuid","Version":"v1.1.0","Time":"2018-09-17T14:00:05Z","Update":{"Path":"github.com/google/uuid","Version":"v1.6.0","Time":"2024-01-23T18:54:04Z"}}
+{"Path":"golang.org/x/text","Version":"v0.3.0","Time":"2018-01-01T00:00:00Z","Indirect":true,"Update":{"Version":"v0.20.0"}}
+{"Path":"github.com/fresh/one","Version":"v1.0.0","Time":"2026-10-01T00:00:00Z","Update":{"Version":"v1.1.0"}}
+{"Path":"github.com/uptodate/one","Version":"v1.0.0","Time":"2018-01-01T00:00:00Z"}`
+	if n, err := goOldDeps(goList, now); err != nil || n != 1 { // only uuid: direct, old and with an update
+		t.Fatalf("goOldDeps: %d %v", n, err)
+	}
+	if _, err := goOldDeps("go: no go.sum", now); err == nil {
+		t.Fatal("an error message is not a list")
+	}
+	// npm 7+ and composer, as I understand their output (not run on this box: neither is installed)
+	if n, err := npmVulns("npm warn x\n{\"metadata\":{\"vulnerabilities\":{\"low\":1,\"high\":2,\"total\":3}}}"); err != nil || n != 3 {
+		t.Fatalf("npm: %d %v", n, err)
+	}
+	if _, err := npmVulns("npm ERR! network"); err == nil {
+		t.Fatal("an npm error is not a result")
+	}
+	if n, err := composerVulns(`{"advisories":{"a/b":[{"x":1},{"x":2}],"c/d":[{"x":3}]}}`); err != nil || n != 3 {
+		t.Fatalf("composer: %d %v", n, err)
+	}
+	if n, err := composerVulns(`{"advisories":[]}`); err != nil || n != 0 {
+		t.Fatalf("composer, none: %d %v", n, err)
+	}
+}
+
+func TestDependencySignalsComeFromTheLastCheck(t *testing.T) {
+	e := newEnv(t)
+	defer func(f func(*App, *Project) (int, int, bool)) { depChecks = f }(depChecks)
+	depMu.Lock()
+	depCache = map[string]*depResult{}
+	depMu.Unlock()
+	checks := 0
+	depChecks = func(*App, *Project) (int, int, bool) { checks++; return 2, 1, true }
+	p := &Project{Name: "game"}
+	if s := e.a.depSignals(p); len(s) != 0 { // the check starts in the background; nothing yet
+		t.Fatalf("signals before the first check: %+v", s)
+	}
+	var s []Signal
+	for i := 0; i < 200 && len(s) == 0; i++ {
+		time.Sleep(10 * time.Millisecond)
+		s = e.a.depSignals(p)
+	}
+	if len(s) != 2 || s[0].Kind != "vulnerable" || s[0].N != 1 || s[1].Kind != "outdated" || s[1].N != 2 || checks != 1 {
+		t.Fatalf("signals: %+v, checks: %d", s, checks)
+	}
+	e.a.depSignals(p) // a day has not passed: no new check
+	if checks != 1 {
+		t.Fatalf("checks: %d", checks)
+	}
+	if !strings.Contains(SignalText("en", s[0]), "dependencies: 1") || !strings.Contains(SignalText("it", s[1]), "disponibile: 2") {
+		t.Fatal(SignalText("en", s[0]), SignalText("it", s[1]))
+	}
+}

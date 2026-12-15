@@ -364,7 +364,7 @@ func (a *App) autoReviews() {
 			for k, v := range p.SignalSeen {
 				cp.SignalSeen[k] = v
 			}
-			cands = append(cands, cand{&cp, d.RunsOf(p.Name, 30)})
+			cands = append(cands, cand{&cp, d.RunsOf(p.Name, 500)})
 		}
 	})
 	for _, c := range cands {
