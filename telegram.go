@@ -462,7 +462,7 @@ func (a *App) goalsText(p *Project) string {
 // kept for two weeks (store.go): an older one, or one that belongs to no project, says so.
 func (a *App) replyRun(u *User, msg *tgMessage, body string) {
 	chat := msg.Chat.ID
-	project, run := "", 0
+	project, run, stale := "", 0, false
 	a.S.View(func(d *data) {
 		for _, m := range d.Outbox {
 			if m.ChatID != chat || m.TgID != msg.ReplyTo.MessageID || m.Project == "" {
@@ -471,12 +471,18 @@ func (a *App) replyRun(u *User, msg *tgMessage, body string) {
 			for _, p := range d.projectsOf(d.User(u.Name)) {
 				if p.Name == m.Project {
 					project, run = p.Name, m.RunID
+					// You opened its terminal after this message: what it asked may be settled already.
+					stale = p.LastSession.After(m.Created)
 				}
 			}
 		}
 	})
 	if project == "" {
 		a.reply(chat, "", a.T("tg.replyunknown"))
+		return
+	}
+	if stale {
+		a.reply(chat, project, fmt.Sprintf(a.T("tg.replystale"), project))
 		return
 	}
 	_ = a.S.Do(func(d *data) error { d.AddEvent(project, "command", displayName(msg.From), body, run); return nil })

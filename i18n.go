@@ -170,6 +170,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	"sig.discouraging": {"The goal «%[2]s» has been first in line for %[1]d runs and is still open: perhaps it should be split in smaller ones.", "L’obiettivo «%[2]s» è in testa da %[1]d run ed è ancora aperto: forse va spezzato in obiettivi più piccoli."},
 	"sig.failing":      {"The last %d runs failed: the log of the last one says why.", "Le ultime %d run sono fallite: il log dell’ultima dice perché."},
 	"sig.small":        {"%[1]d small commits this week while «%[2]s» stays open: is that goal too big?", "%[1]d piccoli commit questa settimana mentre «%[2]s» resta aperto: quell’obiettivo è troppo grande?"},
+	"tg.replystale":    {"You opened the terminal of %s after this message, so it may be out of date. Use /run %[1]s <what to do> to start a run.", "Dopo questo messaggio hai aperto il terminale di %s, quindi potrebbe essere superato. Usa /run %[1]s <cosa fare> per far partire una run."},
 	"tg.replyunknown":  {"I do not know which project this message belongs to (messages are kept for two weeks). Use /run <project> <what to do>.", "Non so a quale progetto appartenga questo messaggio (i messaggi si conservano due settimane). Usa /run <progetto> <cosa fare>."},
 	"tg.pwhich":        {"Which project? %s <project>, among: %s", "Quale progetto? %s <progetto>, tra: %s"},
 	"tg.noprojects":    {"No projects yet.", "Ancora nessun progetto."},

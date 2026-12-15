@@ -872,6 +872,35 @@ func TestReplyingToTheBotStartsARunOnThatProject(t *testing.T) {
 	}
 }
 
+// Opening the terminal of the project after a message makes replies to that message out of date.
+func TestReplyAfterTheTerminalWasOpenedIsRefused(t *testing.T) {
+	e := newEnv(t)
+	r := e.runOnce("do the menu")
+	e.a.Deliver()
+	var tgID int
+	e.a.S.View(func(d *data) {
+		for _, m := range d.Outbox {
+			if m.Project == "game" && m.RunID == r.ID && m.TgID != 0 {
+				tgID = m.TgID
+			}
+		}
+	})
+	_ = e.a.S.Do(func(d *data) error { d.Project("game").LastSession = time.Now().Add(time.Hour); return nil })
+	u := pm(500, "add snow")
+	u.Message.ReplyTo = &tgMessage{MessageID: tgID}
+	e.a.HandleUpdate(u)
+	e.a.Deliver()
+	e.a.S.View(func(d *data) {
+		if len(d.Pending("game")) != 0 {
+			t.Fatal("a reply to an out-of-date message started a run")
+		}
+	})
+	tx := e.tg.texts()
+	if last := tx[len(tx)-1]; !strings.Contains(last, "/run game") {
+		t.Fatalf("answer: %q", last)
+	}
+}
+
 // /goals: the open goals of the goals file, the first five, each cut at 120 characters, and how many more.
 func TestGoalsInTelegram(t *testing.T) {
 	e := newEnv(t)
