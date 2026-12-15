@@ -58,9 +58,9 @@ A fired signal is stored with its date, so one signal does not start a review tw
 - **The instructions live in a Claude Code skill shipped by Notturno**, which each developer can adapt to their
   project. **Hypothesis**: where it is installed (the project's `.claude/skills/`, or the owner's) and which wins if
   both exist, to be checked in Claude Code's behavior before choosing.
-- **A point to decide.** **Hypothesis** (from what plan mode is for; not tested): in plan mode the review **cannot
-  write files**. So the review cannot write a structured file in the repository (section 5). Either its last message carries
-  the data and Notturno saves it, or the project's own agent writes it in a normal run.
+- **Plan mode cannot write files** (**hypothesis**, from what the mode is for; not tested). It does not matter for
+  the supervisor, which has its own conversation and its own folder (section 4): it reads the projects and writes
+  there. Reviews of a single project can stay in plan mode.
 
 ## 3. In the panel
 
@@ -77,78 +77,109 @@ A fired signal is stored with its date, so one signal does not start a review tw
 are in the binary); embedding Mermaid would add its size to the binary (not measured). The alternative is that
 Notturno draws simple graphs itself as SVG, with no library.
 
-## 4. Central knowledge and the graph
+## 4. The supervisor, one per person (decided)
 
-**The proposal**
+- **One supervisor per person**, in that person's own panel: its own conversation, its own folder in their home, run
+  as that person with their Claude account. It reads their projects and writes only in its own folder. Linux keeps
+  people apart as it does for projects, and nothing needs to cross users.
+- It is a **special project**: it reuses the conversation, the **Terminal** (you can enter and talk to it), **Your
+  requests**, the runs and the states (*idle*, *working*, *in your hands*, *usage limit*, *paused*). It is shown
+  apart in the menu, not in the list of projects. It has no ordinary **Schedule**: it starts from the signals, with a
+  cap on how often.
+- You can write to it from the panel; its work is visible in the panel and reachable by the agents of the projects.
 
-- SQLite inside Notturno with `modernc.org/sqlite` (pure Go, no cgo, BSD-3). Tables for **nodes** (projects,
-  components, technologies, decisions, notes) and **links**; word search with FTS5/BM25 (no AI model); questions on
-  the graph with recursive SQL queries. Search by meaning (sqlite-vec) only later, if ever needed.
-- Who fills it: Notturno on its own (projects, technologies, dependencies) and the review (components and decisions).
-  **The sources stay the repositories**: the database is an index that can be rebuilt.
-- The agents ask it through an **MCP server "memory"** inside Notturno, with the tools *search* and *propose*.
-- The global graph in the panel as an interactive view (**hypothesis**: Mermaid does not suffice beyond a few dozen
+## 5. Central knowledge, search and graph (decided direction)
+
+- **The sources stay files**: Markdown notes with a small header (kind, links), written by the supervisors and
+  proposed by the agents. **The database is an index** Notturno can rebuild.
+- **SQLite inside Notturno** with `modernc.org/sqlite` (pure Go, no cgo, BSD-3): nodes and links as tables, **FTS5
+  with BM25** for word search (no AI model), recursive SQL queries for the graph. Search by meaning
+  (`sqlite-vec`) only if the experiments show it is needed.
+- **An MCP server "memory" inside Notturno** (official SDK `github.com/modelcontextprotocol/go-sdk`), with the
+  tools *search* and *propose*. **Verified**: Claude Code accepts HTTP MCP servers with an authentication header
+  (`claude mcp add --transport http … --header`, `--mcp-config`).
+- **Why through Notturno and not the file**: agents run as the Linux user of the owner; the service's data folder is
+  `0700` for the service (verified, admin.go). A server in Notturno is the one place that decides who sees what.
+  **Hypothesis**: a token per project in the environment of the run, like the other secrets.
+- **Who sees what**: the scope is a personal VPS or a team that shares projects. First, each person sees their own;
+  how a team shares comes next (today a project has one owner: `can()` in users.go, so sharing projects and sharing
+  knowledge are one decision).
+- **Go and dependencies**: the approved ones are a newer Go, `modernc.org/sqlite` and the MCP SDK. Go on this box is
+  1.27.5 (verified), the SDK needs 1.25, the latest SQLite 1.26. Both workflows read or follow the Go version
+  (`new release` reads `go.mod`, `release` takes `stable`).
+- A global graph view in the panel as an interactive page (**hypothesis**: Mermaid does not suffice beyond a few dozen
   nodes).
-- Who sees what: on a server with several people, everybody searches only their own projects or shared ones.
 
-**Two things I found that change the shape (Hypothesis, from how Notturno is built; not tested)**
+## 6. Experiments (verified, on this box)
 
-- Agents run as the **Linux user of the project's owner** (README, session.go: sudo to the person). The database file
-  would belong to the service, so an agent could not open it. The MCP server must therefore be reached **through
-  Notturno** (for instance an HTTP endpoint on the local address, with a token per project), not by opening the file.
-  That token also gives the right place to apply "who sees what".
-- The MCP SDK is optional: the protocol is JSON-RPC over HTTP or stdio, so a small server could be written with the
-  standard library only. How much work that is I have not measured.
+All outside the Notturno code, in a temporary folder, nothing committed.
 
-## 5. Technical probe (verified, on this box)
+**Probe 1, SQLite without cgo.** `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"`, `modernc.org/sqlite v1.64.0`
+(SQLite 3.54.1, FTS5 on). Two tables, an FTS5 table searched with `bm25`, a recursive query on the graph: it works.
+**Size**: Notturno 10,739,872 bytes; the probe 6,672,544; an empty Go program importing `database/sql` 1,761,440. So
+SQLite adds about **4.9 MB** (a Notturno with it would be about 15.6 MB, +46%: **estimate**, not built).
 
-A small Go program **outside the Notturno code** (temporary folder, nothing committed), built with
-`CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"` and `modernc.org/sqlite v1.64.0`.
+**Probe 2, BM25 on this repository.** 52 files (`.go`, `.md`, `.html`, `.yml`), 487 chunks (split at `func`, `type`
+and headings, up to about 1800 characters), FTS5 with the `porter unicode61` tokenizer, 8 questions in plain English
+turned into `OR` queries. I judged by hand which file should hold the answer.
 
-- It creates the two tables (`nodes`, `edges`) and an FTS5 table; it **searches with FTS5 ordered by `bm25`**
-  (query `payment OR bot`: the payment component and Stripe came first, the bot components next); it **resolves a
-  recursive query** on the graph (everything reachable from the project *shop*, with the path and the depth). **It
-  works**, SQLite 3.54.1, FTS5 enabled, with no cgo.
-- **Size** (same build flags as the release): Notturno **10,739,872 bytes**; the probe **6,672,544**; an empty Go
-  program that only imports `database/sql` **1,761,440**. So SQLite adds about **4.9 MB**. A Notturno with SQLite would
-  be about 15.6 MB, **+46%** (**estimate**: I did not build it).
-- **The Go version.** `go.mod` today says `go 1.22`. Checked with `go list -m -json`: `modernc.org/sqlite` v1.64.0
-  needs **Go 1.26**; v1.38 needs 1.23; **v1.30 and v1.34 need 1.20**, so they would fit 1.22 (I did not test FTS5 on
-  those older versions). The official MCP SDK `github.com/modelcontextprotocol/go-sdk` v1.9.1 needs **Go 1.25**.
-  Adding either of the latest versions means raising the Go version of the project and of the CI (the `release` workflow
-  takes `stable`, the `new release` workflow reads `go.mod`).
+- The right file was among the first 5 results **5 times out of 8**, and first **3 times** (the update checksum, the
+  sudo rule, the terminal's ttyd options).
+- It missed 3: where Telegram handles `/run`, how the tokens of a run are counted, how a project gets its schedule.
+  I did not judge whether the results returned instead were useful.
+- A defect: the supervisor's own document came out for a question about tokens. Notes need a separate index or a
+  filter by kind.
+- **Hypothesis**: splitting identifiers (`StartRun` into "start run") and writing better queries would improve it.
+  Not tried.
+- **It does not prove a saving of tokens.** The top-5 snippets were 6–33% of the text of the files they came from, but
+  an agent that uses `grep` does not read whole files, so the comparison is unfair.
 
-## 6. Small steps, if it goes ahead
+**What Notturno records about tokens (verified, agent.go)**: `Run.Tokens` is the **sum** of input, output, cache
+creation and cache read. They cost very differently, so the sum cannot show a saving.
 
-1. Signals and the panel box with the signals alone (no AI, no new dependency).
-2. The review run: the skill, plan mode, at most 3 notes, a cap on how often.
-3. Add to goals and Dismiss, and the memory of what was dismissed.
-4. The charts that need nothing new (trend, dependencies from the manifests).
-5. The knowledge store and its search.
-6. The memory MCP server for the agents.
+## 7. Making Notturno save tokens (to test)
 
-Each step is useful on its own and can stop there.
+A local Claude Code already searches a project. What Notturno can add, each to be measured before it is believed:
+
+1. **Measure first**: store the four counters per run (small change, with a test) and show them.
+2. A **brief of the project prepared by Notturno without AI** (tree, recent commits, open goals) given to the run, so
+   the agent does not explore.
+3. **Decisions and findings found once, reused** by the other projects of the person, instead of found again.
+4. A **fresh conversation now and then**, with a hand-over summary, when the project's conversation has grown too
+   long. (The design keeps one conversation per project, so this one is for the owner to approve.)
+
+Method, **hypothesis** to refine: similar goals with and without the knowledge search, comparing the tokens that are
+not read from the cache and how many times the agent opens files (to check that the run log allows counting them).
+
+## 8. Small steps
+
+1. The four token counters per run.
+2. Signals and the panel box with the signals alone (no AI).
+3. The supervisor as a special project: conversation, Terminal, folder; the review with at most 3 notes; **Add to
+   goals** and **Dismiss**.
+4. Newer Go, SQLite, the index of the notes with BM25.
+5. The MCP server "memory" and the first agents using it, with the token measurements.
+6. The charts, the global graph, the sharing in a team.
+
+Each step is useful on its own.
 
 ## Open decisions for Felice
 
-1. **New external dependencies.** Today Notturno is the standard library only. Which of these, if any: SQLite
-   (`modernc.org/sqlite`), the MCP SDK, a JS library for Mermaid and for the graph. Facts above: about +4.9 MB for
-   SQLite; the latest versions raise the Go version to 1.25–1.26, older SQLite versions would keep 1.22. The other
-   roads: the knowledge in the JSON store with search written in Go; an MCP server by hand; charts drawn as SVG by
-   Notturno.
-2. **Thresholds of the signals**: days without a session or commit before "stalled"; how many runs on one goal before
+Decided: one supervisor per person; newer Go, SQLite with FTS5/BM25 and the MCP SDK; files as the source and the
+database as an index. Still open:
+
+1. **Thresholds of the signals**: days without a session or commit before "stalled"; how many runs on one goal before
    it "discourages"; what counts as "small things"; how old a dependency must be.
-3. **Maximum frequency of reviews**: per project (for instance one every few days), in total per day, and whether they
-   wait when the usage window is nearly used.
-4. **Knowledge across people** on the same server: only your own projects, or also shared ones, and what "shared"
-   means.
-5. **Where the skill lives** and how a developer adapts it (in the project, or in the owner's folder).
-6. **How the review hands over structured data**, given that plan mode cannot write files (its message, or the
-   project's agent in a normal run).
-7. **How long a dismissed note is remembered.**
-8. **Charts**: Mermaid with an embedded JS library, or SVG drawn by Notturno.
-9. **Where reviews appear**: whether a review counts among the project's runs or is shown apart, so that *Session and
+2. **Maximum frequency of reviews**: per project, in total per day, and whether they wait when the usage window is
+   nearly used.
+3. **How a team shares** (after the first version): projects and knowledge together.
+4. **Where the skill lives** and how a developer adapts it (in the project, or in the supervisor's folder).
+5. **How long a dismissed note is remembered.**
+6. **Charts**: Mermaid with an embedded JS library, or SVG drawn by Notturno.
+7. **Reviews and runs**: whether a review counts among the project's runs, or is shown apart so that *Session and
    run* keeps its meaning.
-10. **The words in the panel**: "Point of view" / *Punto di vista*, "Add to goals" / *Aggiungi agli obiettivi*,
-    "Dismiss" / *Scarta*. *Goals* / *Obiettivi* is the word of the goals file, but it is not in the list of interface
-    terms you gave me: confirm it or give me the one to use.
+8. **A fresh conversation with a hand-over summary** (section 7, point 4): yes or no, since it changes "one
+   conversation per project".
+9. **The words in the panel**: "Point of view" / *Punto di vista*, "Add to goals" / *Aggiungi agli obiettivi*,
+   "Dismiss" / *Scarta*; and the name of the supervisor's entry in the menu. *Goals* / *Obiettivi* is the word of the
+   goals file but is not in your list of interface terms: confirm it.

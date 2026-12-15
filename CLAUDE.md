@@ -5,7 +5,9 @@ panel in one Go binary. Read `README.md` for what it does and `docs/design.md` f
 
 ## Build and test
 
-Go 1.22, standard library only (no dependencies: do not add any). Everything is in the root package `main`.
+Go 1.22 and the standard library only, for now. The owner has approved, for the supervisor (`docs/supervisor.md`), a newer
+Go, `modernc.org/sqlite` and the MCP SDK (`github.com/modelcontextprotocol/go-sdk`): add them only in the goal that says
+so, and no other dependency without asking. Everything is in the root package `main`.
 
 ```bash
 ~/sdk/go/bin/go build ./...
