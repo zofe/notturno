@@ -109,6 +109,7 @@ type claudeOut struct {
 		CacheIn  int `json:"cache_creation_input_tokens"`
 		CacheHit int `json:"cache_read_input_tokens"`
 	} `json:"usage"`
+	Cost float64 `json:"total_cost_usd"` // what the run cost, with the cache priced as Claude prices it
 }
 
 // StartRun takes the project's pending events and runs them; it returns at once (the run is a goroutine).
@@ -215,6 +216,8 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	_ = a.S.Do(func(d *data) error {
 		r, pp := d.Run(runID), d.Project(p.Name)
 		r.Finished, r.ExitCode, r.Tokens, r.Log = time.Now(), code, tokens, logPath
+		r.TokensIn, r.TokensOut, r.TokensCacheNew, r.TokensCacheRead = res.Usage.In, res.Usage.Out, res.Usage.CacheIn, res.Usage.CacheHit
+		r.Cost = res.Cost
 		if lim != nil {
 			d.setLimits(p.Owner, lim)
 		}

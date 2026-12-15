@@ -65,8 +65,14 @@ type Run struct {
 	Status       string    `json:"status"` // working | done | failed | limited | stopped
 	Report       string    `json:"report,omitempty"`
 	ExitCode     int       `json:"exit_code"`
-	Tokens       int       `json:"tokens,omitempty"`
-	Log          string    `json:"log,omitempty"`
+	Tokens       int       `json:"tokens,omitempty"` // the four below added up (all there is for runs saved before them)
+	// the four kinds of tokens apart: they cost very differently (reading the cache is cheap, writing it is not)
+	TokensIn        int     `json:"tokens_in,omitempty"`
+	TokensOut       int     `json:"tokens_out,omitempty"`
+	TokensCacheNew  int     `json:"tokens_cache_new,omitempty"`
+	TokensCacheRead int     `json:"tokens_cache_read,omitempty"`
+	Cost            float64 `json:"cost_usd,omitempty"` // as reported by Claude Code (total_cost_usd)
+	Log             string  `json:"log,omitempty"`
 }
 
 type Message struct {

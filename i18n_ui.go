@@ -2,9 +2,11 @@ package main
 
 // uiIT: the panel's texts in Italian, by their English text (what the templates write in {{t "…"}}).
 var uiIT = map[string]string{
-	"resets": "si azzera",
-	"5h":     "5 ore",
-	"week":   "settimana",
+	"cache written": "cache scritta",
+	"cache read":    "cache letta",
+	"resets":        "si azzera",
+	"5h":            "5 ore",
+	"week":          "settimana",
 	"Your Claude subscription's usage, from the last run": "L’uso del tuo abbonamento Claude, dall’ultima run",
 	"All quiet.":            "Tutto tranquillo.",
 	"agent at work.":        "agente al lavoro.",

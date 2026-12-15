@@ -32,7 +32,7 @@ sid=$(echo "$*" | sed -n 's/.*--\(resume\|session-id\) \([^ ]*\).*/\2/p')
 [ -n "$sid" ] && mkdir -p "$HOME/.claude/projects/p" && echo '{}' >> "$HOME/.claude/projects/p/$sid.jsonl"
 echo '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":'$five',"unifiedWindows":{"five_hour":{"utilization":0.09,"resetsAt":'$five'},"seven_day":{"utilization":0.15,"resetsAt":'$week'}}}}'
 case "$*" in *QUIET*) r='[SILENT]';; *ASK*) r='[QUESTION] Red or blue?';; *) r="Done: shots/a.png. args: $*";; esac
-printf '{"type":"result","result":%s,"session_id":"%s","is_error":false,"usage":{"input_tokens":10,"output_tokens":5}}\n' "$(printf '%s' "$r" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))')" "$sid"
+printf '{"type":"result","result":%s,"session_id":"%s","is_error":false,"total_cost_usd":0.0123,"usage":{"input_tokens":10,"output_tokens":5,"cache_creation_input_tokens":100,"cache_read_input_tokens":200}}\n' "$(printf '%s' "$r" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))')" "$sid"
 `
 
 type fakeTg struct {
@@ -230,7 +230,7 @@ func TestTimers(t *testing.T) {
 func TestARunReportsToTheOwnerAndContinuesTheConversation(t *testing.T) {
 	e := newEnv(t)
 	r := e.runOnce("make it snow")
-	if r.Status != "done" || r.Conversation == "" || r.Tokens != 15 {
+	if r.Status != "done" || r.Conversation == "" || r.Tokens != 315 {
 		t.Fatalf("run: %+v", r)
 	}
 	if !strings.Contains(r.Report, "--session-id "+r.Conversation) {
@@ -898,5 +898,34 @@ func TestGoalsInTelegram(t *testing.T) {
 	tx = e.tg.texts()
 	if len(tx) != 4 || !strings.Contains(tx[2], "No open goals") || !strings.Contains(tx[3], "No goals file") {
 		t.Fatalf("empty and missing: %q", tx[2:])
+	}
+}
+
+// The four kinds of tokens are kept apart (they cost very differently), with the cost Claude Code reports; the
+// total stays what it was, and the run's page shows them.
+func TestTheRunKeepsItsTokensApart(t *testing.T) {
+	e := newEnv(t)
+	r := e.runOnce("do the menu")
+	if r.TokensIn != 10 || r.TokensOut != 5 || r.TokensCacheNew != 100 || r.TokensCacheRead != 200 || r.Tokens != 315 || r.Cost != 0.0123 {
+		t.Fatalf("run: %+v", r)
+	}
+	if r2, _ := parseRun(`{"type":"result","result":"x","total_cost_usd":0.5,"usage":{"input_tokens":1}}`); r2.Cost != 0.5 || r2.Usage.In != 1 {
+		t.Fatalf("parse: %+v", r2)
+	}
+	e.a.Cfg.Password, e.a.Cfg.Open = "pw", false
+	h := e.a.Handler()
+	req := httptest.NewRequest("POST", "/login", strings.NewReader("password=pw"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	cookie := strings.Split(w.Header().Get("Set-Cookie"), ";")[0]
+	for lang, want := range map[string]string{"en": "10 input · 5 output · 100 cache written · 200 cache read", "it": "100 cache scritta · 200 cache letta"} {
+		req := httptest.NewRequest("GET", fmt.Sprintf("/run/%d", r.ID), nil)
+		req.Header.Set("Cookie", cookie+"; lang="+lang)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		if body := w.Body.String(); w.Code != 200 || !strings.Contains(body, want) || !strings.Contains(body, "$0.01") {
+			t.Fatalf("page (%s): %d %q", lang, w.Code, tail(body, 400))
+		}
 	}
 }
