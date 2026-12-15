@@ -8,7 +8,11 @@ case "$(uname -m)" in
   *) echo "notturno: no build for $(uname -m)" >&2; exit 1 ;;
 esac
 bin=$(mktemp /tmp/notturno.XXXXXX)
-url="https://github.com/zofe/notturno/releases/latest/download/notturno_linux_$arch"
+# a fork that publishes its own releases: NOTTURNO_REPO=owner/repo sh (the original's by default)
+repo="${NOTTURNO_REPO:-zofe/notturno}"
+case "$repo" in */*/*|*[!A-Za-z0-9_./-]*|*..*|/*|*/) echo "notturno: NOTTURNO_REPO must be like owner/repo" >&2; exit 1 ;; esac
+case "$repo" in */*) ;; *) echo "notturno: NOTTURNO_REPO must be like owner/repo" >&2; exit 1 ;; esac
+url="https://github.com/$repo/releases/latest/download/notturno_linux_$arch"
 if command -v curl >/dev/null 2>&1; then curl -fsSL -o "$bin" "$url"
 elif command -v wget >/dev/null 2>&1; then wget -qO "$bin" "$url"
 else echo "notturno: curl or wget needed" >&2; exit 1; fi

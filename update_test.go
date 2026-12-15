@@ -122,3 +122,28 @@ func TestAnInstalledUpdateSaysWhatItWaitsFor(t *testing.T) {
 		t.Fatalf("no pending restart in the header")
 	}
 }
+
+// A fork that publishes its own releases says so with NOTTURNO_RELEASES_REPO; a typo must not fall back to the
+// original's releases (its binaries would replace the fork's).
+func TestReleasesComeFromTheRepositoryYouName(t *testing.T) {
+	for repo, want := range map[string]string{
+		"":              "https://github.com/zofe/notturno/releases",
+		"someone/fork":  "https://github.com/someone/fork/releases",
+		"a-b.c/d_e":     "https://github.com/a-b.c/d_e/releases",
+		"someone":       "",
+		"x/y/z":         "",
+		"x/../y":        "",
+		"x/y?z=1":       "",
+		"https://x/y/z": "",
+	} {
+		if got := releasesURL(repo); got != want {
+			t.Errorf("releasesURL(%q) = %q, want %q", repo, got, want)
+		}
+	}
+	old := releasesPage
+	releasesPage = ""
+	defer func() { releasesPage = old; latestCache = nil }()
+	if _, err := Latest(true); err == nil || !strings.Contains(err.Error(), "NOTTURNO_RELEASES_REPO") {
+		t.Fatalf("a bad repository must say so: %v", err)
+	}
+}

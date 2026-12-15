@@ -19,6 +19,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -29,7 +30,7 @@ import (
 var (
 	// the public releases pages, not the API: the API allows 60 requests an hour per address without a
 	// token, and a box (or an office behind one address) asking every minute runs out of them
-	releasesPage = "https://github.com/zofe/notturno/releases"
+	releasesPage = releasesURL(os.Getenv("NOTTURNO_RELEASES_REPO"))
 	selfPath     = func() (string, error) { // the binary to replace (tests replace this)
 		p, err := os.Executable()
 		if err != nil {
@@ -79,6 +80,21 @@ func newer(tag, current string) bool {
 // releaseEvery: how often the box asks GitHub for a new release.
 const releaseEvery = time.Minute
 
+var reReleasesRepo = regexp.MustCompile(`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`)
+
+// releasesURL: where the releases come from. Notturno's own, unless NOTTURNO_RELEASES_REPO (owner/repo) names the
+// repository of a fork that publishes its own. A value that is not owner/repo gives "": no updates at all, rather
+// than the original's binaries replacing a fork's by a typo.
+func releasesURL(repo string) string {
+	if repo == "" {
+		repo = "zofe/notturno"
+	}
+	if !reReleasesRepo.MatchString(repo) {
+		return ""
+	}
+	return "https://github.com/" + repo + "/releases"
+}
+
 // Latest: the newest release (cached for releaseEvery unless force). github.com/…/releases/latest redirects
 // to the newest tag; a release counts once its binaries are uploaded (checksums.txt is there), so a box never
 // tries one that is still being built.
@@ -87,6 +103,9 @@ func Latest(force bool) (*release, error) {
 	defer updMu.Unlock()
 	if !force && latestCache != nil && time.Since(latestAt) < releaseEvery {
 		return latestCache, nil
+	}
+	if releasesPage == "" {
+		return nil, fmt.Errorf("NOTTURNO_RELEASES_REPO is not like owner/repo")
 	}
 	c := &http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	resp, err := c.Get(releasesPage + "/latest")
