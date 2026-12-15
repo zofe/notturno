@@ -35,8 +35,7 @@ CI runs `go vet ./... && go test ./...`; the release build is `CGO_ENABLED=0 go 
 ## Do not touch
 
 - `install.sh`, `.github/workflows/`, `LICENSE`: change only if the goal explicitly says so.
-- Do not create tags or releases (a tag `v*` publishes a release) on your own: the owner decides when. Only when the owner
-  asks for one in the conversation, start the "new release" workflow (never `git tag` by hand), and say what you started.
+- Do not create tags or releases (a tag `v*` publishes a release) on your own: only as the "Release" section says.
 - Never run `notturno install`, `sudo`, or anything that changes the system, the service or other people's accounts.
 - Never write tokens, passwords or Telegram data into files, tests or commit messages.
 - No force-push, no history rewriting, no deleting branches.
@@ -64,9 +63,24 @@ It is read on a phone: what you did, what to look at, what is next, in a few lin
 - Mai asserzioni non verificate: o verifichi, o scrivi "ipotizzo". Tieni separato ciò che è verificato da ciò che è
   ipotesi.
 - Prova ogni modifica (test e, dove serve, simulando) prima di committare e prima di chiedergli di provare.
-- Nessuna release e nessun tag di tua iniziativa: le decide lui. Se te la chiede lui, nella conversazione, lancia il
-  workflow "new release" (mai `git tag` a mano) e dì cosa hai avviato.
+- Nessuna release e nessun tag di tua iniziativa: le decide lui (vedi la sezione "Release").
 - Testi in italiano con parole di uso corrente; niente nomi che fanno pensare a un uso solo notturno.
 - Nell'interfaccia usa sempre i termini già presenti (Schedulazione, Promemoria dell'agente, Le tue richieste,
   Sessione e run, Memoria, Permessi, Tu); niente termini nuovi per lo stesso concetto.
 - Spiegazioni concrete: chi fa cosa, dove sta fisicamente, con un esempio.
+
+## Release
+
+Le release si fanno solo quando Felice lo chiede esplicitamente, mai di propria iniziativa e mai in una run.
+Procedura (gli stessi passi del workflow `new-release.yml`):
+
+1. `git pull origin main`; working tree pulito e `main` uguale a `origin/main`.
+2. `~/sdk/go/bin/go vet ./...` e `~/sdk/go/bin/go test -count=1 ./...` devono passare, altrimenti ci si ferma.
+3. `git fetch --tags`; versione = quella chiesta da Felice, altrimenti l'ultima `v*` con la patch +1 (es. v0.3.40 →
+   v0.3.41). Se `main` non ha commit nuovi dall'ultimo tag, ci si ferma e lo si dice.
+4. `git tag vX.Y.Z`, poi:
+   `GIT_SSH_COMMAND="ssh -i ~/.ssh/notturno_release -o IdentitiesOnly=yes" git push git@github.com:zofe/notturno.git refs/tags/vX.Y.Z`
+5. Dopo qualche minuto controllare che `https://github.com/zofe/notturno/releases/tag/vX.Y.Z` abbia i binari, e dirlo a
+   Felice.
+
+La chiave `~/.ssh/notturno_release` si usa solo per questo: non va letta, copiata o usata per altro.
