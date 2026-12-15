@@ -212,3 +212,18 @@ repository, and the answer is the JSON asked for, wrapped in a code fence (the r
   counters: it will stay silent for about a month. A box ticked by hand in the terminal is counted at the end of the
   next run.
 
+## The supervisor as a special project (built)
+
+Decided by Felice: first step is conversation and folder only (no periodic review of all the projects); the folder is
+`~/notturno-supervisor` in the person's home (English name), read-only for the agents of their projects; the menu entry
+is *Supervisor* / *Supervisore*, on a page of its own (`/supervisor`), not in the list of projects.
+
+How it is built: a `Project` with `Special: "supervisor"` and the name `supervisor-<person>`, created by the button
+**Start the supervisor** (it makes the folder as the person, with a README that says what it is). Its Terminal, runs
+and *Ask the supervisor* form are the project's own. It is left out of the home, of the Telegram commands, of the
+person's schedule and recap, and of the automatic reviews. Its runs and sessions add every other project of the person
+with `--add-dir` and editing tools closed for those folders (the same as a project's reference folders); every other
+project gets the supervisor's folder in the same way. The report of a supervisor's run is sent to the person's Telegram
+like a project's. **Not tested with a real Claude Code**: that the supervisor's session finds the folders, and what the
+agents do with the supervisor's folder.
+

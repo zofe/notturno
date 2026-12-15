@@ -1456,3 +1456,105 @@ func TestDependencySignalsComeFromTheLastCheck(t *testing.T) {
 		t.Fatal(SignalText("en", s[0]), SignalText("it", s[1]))
 	}
 }
+
+// ----------------------------------------------------------------------------- the supervisor
+
+func TestTheSupervisorIsAProjectOfItsOwnApart(t *testing.T) {
+	e := newEnv(t)
+	if err := e.a.EnsureSupervisor("felice"); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.a.EnsureSupervisor("felice"); err != nil { // again: nothing new
+		t.Fatal(err)
+	}
+	dir := filepath.Join(homeOf("felice"), "notturno-supervisor")
+	var sup *Project
+	n := 0
+	e.a.S.View(func(d *data) {
+		sup = d.supervisorOf("felice")
+		for _, p := range d.Projects {
+			if p.Special == "supervisor" {
+				n++
+			}
+		}
+	})
+	if sup == nil || n != 1 || sup.Path != dir || sup.Name != "supervisor-felice" {
+		t.Fatalf("supervisor: %+v (%d)", sup, n)
+	}
+	if b, err := os.ReadFile(filepath.Join(dir, "README.md")); err != nil || !strings.Contains(string(b), "read-only") {
+		t.Fatalf("its folder: %q %v", b, err)
+	}
+
+	// it reads the person's projects, and their agents read it: through --add-dir, with editing closed
+	e.runOnce("hello")
+	e.a.S.View(func(d *data) { sup = d.supervisorOf("felice") })
+	_ = e.a.S.Do(func(d *data) error { d.AddEvent(sup.Name, "panel", "", "look at everything", 0); return nil })
+	e.a.Tick()
+	e.wait(func(d *data) bool { r := d.LastRun(sup.Name); return r != nil && r.Status != "working" })
+	var supRun, gameRun *Run
+	e.a.S.View(func(d *data) { supRun, gameRun = d.LastRun(sup.Name), d.LastRun("game") })
+	if !strings.Contains(supRun.Report, "--add-dir "+e.proj) || !strings.Contains(supRun.Report, "--disallowedTools Edit(/"+e.proj+"/**)") {
+		t.Fatalf("the supervisor's run: %q", supRun.Report)
+	}
+	if !strings.Contains(gameRun.Report, "--add-dir "+dir) || !strings.Contains(gameRun.Report, "--disallowedTools Write(/"+dir+"/**)") {
+		t.Fatalf("the project's run: %q", gameRun.Report)
+	}
+	if strings.Contains(supRun.Report, "--add-dir "+dir) {
+		t.Fatal("the supervisor has its own folder as a reference folder")
+	}
+}
+
+func TestTheSupervisorPage(t *testing.T) {
+	e := newEnv(t)
+	e.a.Cfg.Password, e.a.Cfg.Open = "pw", false
+	h := e.a.Handler()
+	req := httptest.NewRequest("POST", "/login", strings.NewReader("password=pw"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	cookie := strings.Split(w.Header().Get("Set-Cookie"), ";")[0]
+	do := func(method, path, lang, form string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(form))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Cookie", cookie+"; lang="+lang)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		return w
+	}
+	if b := do("GET", "/supervisor", "en", "").Body.String(); !strings.Contains(b, "Start the supervisor") {
+		t.Fatal("before it exists: the button to start it")
+	}
+	if b := do("GET", "/supervisor", "it", "").Body.String(); !strings.Contains(b, "Avvia il supervisore") || !strings.Contains(b, "Supervisore") {
+		t.Fatal("in Italian")
+	}
+	owner := currentUser() // in a panel with a password, the person is the one running Notturno
+	if c := do("POST", "/act", "en", "action=supervisor_create").Code; c != 303 {
+		t.Fatalf("create: %d", c)
+	}
+	if b := do("GET", "/supervisor", "en", "").Body.String(); !strings.Contains(b, "notturno-supervisor") || !strings.Contains(b, "Ask the supervisor") || strings.Contains(b, "Start the supervisor") {
+		t.Fatal("after: its folder and the way to ask")
+	}
+	if b := do("GET", "/supervisor", "it", "").Body.String(); !strings.Contains(b, "Chiedi al supervisore") {
+		t.Fatal("after, in Italian")
+	}
+	// apart from the projects: not on the home, its project page goes to /supervisor, not in Telegram
+	if b := do("GET", "/", "en", "").Body.String(); strings.Contains(b, "supervisor-") {
+		t.Fatal("the supervisor is on the home")
+	}
+	if w := do("GET", "/p/supervisor-"+owner, "en", ""); w.Code != 303 || w.Header().Get("Location") != "/supervisor" {
+		t.Fatalf("project page: %d %s", w.Code, w.Header().Get("Location"))
+	}
+	e.a.HandleUpdate(pm(500, "/status"))
+	e.a.Deliver()
+	for _, s := range e.tg.texts() {
+		if strings.Contains(s, "supervisor") {
+			t.Fatalf("Telegram says %q", s)
+		}
+	}
+	// a request from the page starts a run of the supervisor, and only then
+	if c := do("POST", "/act", "en", "action=run&back=/supervisor&text=look+at+everything&project=supervisor-"+owner).Code; c != 303 {
+		t.Fatalf("ask: %d", c)
+	}
+	e.a.Tick()
+	e.wait(func(d *data) bool { r := d.LastRun("supervisor-" + owner); return r != nil && r.Status != "working" })
+}

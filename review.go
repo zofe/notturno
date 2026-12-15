@@ -353,7 +353,7 @@ func (a *App) autoReviews() {
 			}
 		}
 		for _, p := range d.Projects {
-			if p.Paused || now.Sub(p.LastReview) < reviewEvery || recent[p.Owner] >= reviewsPerDay || a.State(d, p) != "idle" {
+			if p.Special != "" || p.Paused || now.Sub(p.LastReview) < reviewEvery || recent[p.Owner] >= reviewsPerDay || a.State(d, p) != "idle" {
 				continue
 			}
 			if l := d.Limits[p.Owner]; l != nil && (l.Five > reviewFiveMax && now.Before(l.FiveReset) || l.Week > reviewWeekMax && now.Before(l.WeekReset)) {

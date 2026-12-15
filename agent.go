@@ -157,6 +157,7 @@ func (a *App) StartRun(name string) (int, error) {
 }
 
 func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID string) {
+	p.Refs = a.effectiveRefs(p) // p is this run's own copy
 	if resume != "" && isClaude(runCommand(p, "", "", "x")) && !a.conversationExists(p.Owner, resume) {
 		resume, newID = "", resume // named in the terminal but never used: start it with that name
 	}

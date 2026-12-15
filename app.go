@@ -299,7 +299,12 @@ func (a *App) remindTokens(now time.Time) {
 // personTimer: a person's wake-up starts each of their projects that follows the person's schedule (not paused,
 // without its own schedule); their recap is one message about all their projects.
 func (a *App) personTimer(d *data, u *User, t *Timer) {
-	ps := d.projectsOf(u)
+	var ps []*Project
+	for _, p := range d.projectsOf(u) {
+		if p.Special == "" { // the supervisor is not on a schedule
+			ps = append(ps, p)
+		}
+	}
 	if t.Kind == "recap" {
 		if u.TgChat == 0 || len(ps) == 0 {
 			return

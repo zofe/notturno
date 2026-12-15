@@ -163,6 +163,7 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 			p.Conversation = r.Conversation
 		}
 	}
+	p.Refs = a.effectiveRefs(&p) // p is this session's own copy
 	remote := a.claudeLoggedIn(p.Owner)
 	if err := a.prepareClaude(p.Owner, append([]string{p.Path}, p.Refs...), remote); err != nil {
 		return "", err

@@ -57,6 +57,9 @@ What else is there:
   it has its own list with its cost. A signal can start one by itself, at most once in 3 days per project and twice a
   day per person, and not when the 5-hour window is over 70% or the weekly one over 80%; set
   `NOTTURNO_AUTO_REVIEW=0` to turn that off.
+- **Supervisor** (menu): a conversation of your own, with its Terminal, that reads all your projects and changes none.
+  It writes only in `~/notturno-supervisor`, which the agents of your projects can read (read-only). It never wakes up by
+  itself and is not in the project list nor in Telegram's commands.
 - **States**, the same words everywhere: *idle*, *working*, *in your hands*, *usage limit*, *paused*.
 
 ## Install

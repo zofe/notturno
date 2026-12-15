@@ -438,7 +438,7 @@ func (a *App) Handler() http.Handler {
 		me := Me(r)
 		a.S.View(func(d *data) {
 			for _, p := range d.Projects {
-				if can(me, p) {
+				if can(me, p) && p.Special == "" {
 					v.Projects = append(v.Projects, a.viewOf(d, p, true))
 				}
 			}
@@ -497,9 +497,27 @@ func (a *App) Handler() http.Handler {
 		}
 		render(w, r, "home.html", v)
 	}))
+	mux.HandleFunc("GET /supervisor", guard(func(w http.ResponseWriter, r *http.Request) {
+		owner := Me(r).Name
+		if owner == "" {
+			owner = currentUser()
+		}
+		v := view{Title: tr(reqLang(r), "Supervisor"), Settings: map[string]string{"dir": filepath.Join(homeOf(owner), supervisorDir)}}
+		a.S.View(func(d *data) {
+			if s := d.supervisorOf(owner); s != nil {
+				x := a.viewOf(d, s, true)
+				v.P = &x
+			}
+		})
+		render(w, r, "supervisor.html", v)
+	}))
 	mux.HandleFunc("GET /p/{name}", guard(func(w http.ResponseWriter, r *http.Request) {
 		vp := project(w, r)
 		if vp == nil {
+			return
+		}
+		if vp.Special == "supervisor" {
+			http.Redirect(w, r, "/supervisor", http.StatusSeeOther)
 			return
 		}
 		v := view{P: vp, Title: vp.Name, Settings: map[string]string{}}
@@ -614,7 +632,9 @@ func (a *App) Handler() http.Handler {
 		count := map[string]int{}
 		a.S.View(func(d *data) {
 			for _, p := range d.Projects {
-				count[p.Owner]++
+				if p.Special == "" {
+					count[p.Owner]++
+				}
 			}
 			for _, u := range d.Users {
 				cp := *u
@@ -853,6 +873,15 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		_ = a.S.Do(func(d *data) error { d.AddEvent(name, "panel", "", body, 0); return nil })
 		a.Wake()
 		msg = tr(reqLang(r), "tg.runqueued")
+	case "supervisor_create":
+		back = "/supervisor"
+		owner := me.Name
+		if owner == "" {
+			owner = currentUser()
+		}
+		if err := a.EnsureSupervisor(owner); err != nil {
+			fail(err)
+		}
 	case "review":
 		if err := a.StartReview(name, false, nil); err != nil {
 			fail(err)

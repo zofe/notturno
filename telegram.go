@@ -358,6 +358,9 @@ func (a *App) privateChat(msg *tgMessage, text string) {
 	var mine []*Project
 	a.S.View(func(d *data) {
 		for _, p := range d.projectsOf(d.User(u.Name)) {
+			if p.Special != "" { // the supervisor has its own page, not Telegram
+				continue
+			}
 			cp := *p
 			mine = append(mine, &cp)
 		}

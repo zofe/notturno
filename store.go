@@ -34,6 +34,7 @@ type Project struct {
 	LastSession  time.Time `json:"last_session,omitempty"` // when you last opened its terminal (signals.go)
 	GoalHead     string    `json:"goal_head,omitempty"`    // the first open goal after the last run...
 	GoalHeadRuns int
+	Special      string               `json:"special,omitempty"`      // "supervisor": a person's supervisor (supervisor.go), not an ordinary project
 	GoalsDone    int                  `json:"goals_done,omitempty"`   // ticked boxes in the goals file after the last run
 	GoalsSeen    bool                 `json:"goals_seen,omitempty"`   // GoalsDone is known (the first run only counts)
 	ReviewNotes  []*Note              `json:"review_notes,omitempty"` // what the reviews suggested (review.go)

@@ -1,0 +1,34 @@
+{{template "head" .}}{{$p := .P}}
+{{if not $p}}
+<div class="card"><h1>{{t "Supervisor"}}</h1>
+<p>{{t "Your supervisor is a conversation of its own that knows all your projects: it reads them and changes none, and writes what is worth remembering in a folder of its own, which the agents of your projects can read."}}</p>
+<p class="small mute">{{t "Its folder"}}: <code>{{index .Settings "dir"}}</code></p>
+<form method="post" action="/act" class="in"><input type="hidden" name="action" value="supervisor_create"><button class="btn go">{{t "Start the supervisor"}}</button></form></div>
+{{else}}
+<div id="top" data-live>
+<div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+ <div><h1>{{t "Supervisor"}} {{template "badge" $p.State}}</h1>
+ <div class="small mute">{{t "Its folder"}}: <code>{{$p.Path}}</code></div>
+ <div class="small mute" style="margin-top:4px">{{t "It reads all your projects and changes none; it writes only in its folder. It never wakes up by itself."}}</div></div>
+ <div class="row">
+ {{if eq $p.State "working"}}
+  <form method="post" action="/act" class="in" onsubmit="return confirm('{{tf "p.stopconfirm" $p.Working.ID}}')"><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="stop" value="1"><button class="btn go">✋ {{t "p.stopopen"}}</button></form>
+ {{else if eq $p.State "yours"}}
+  <a class="btn go" href="/p/{{$p.Name}}/terminal">🖥 {{t "p.terminal"}}</a>
+  <form method="post" action="/act" class="in"><input type="hidden" name="action" value="close_session"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="back" value="/supervisor"><button class="btn">{{t "p.close"}}</button></form>
+ {{else}}
+  <form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn go">🖥 {{t "p.terminal"}}</button></form>
+ {{end}}
+ </div></div>
+</div>
+<div class="card" id="report" data-live><h2>{{t "p.history"}}</h2>
+{{with $p.Working}}<div class="small" style="margin-bottom:8px">{{template "badge" "working"}} run #{{.ID}} · {{ago .Started}}</div>{{end}}
+{{with $p.Last}}<div class="small mute">run #{{.ID}} · {{when .Started}}{{if not .Finished.IsZero}} · {{ago .Finished}}{{end}} {{if ne .Status "done"}}{{template "badge" (print "r-" .Status)}}{{end}}
+ · <a href="/run/{{.ID}}">{{t "p.details"}}</a></div>
+<div class="report">{{md .Report}}</div>{{else}}<p class="mute small">{{t "p.noruns"}}</p>{{end}}</div>
+<div class="card"><h2>{{t "Ask the supervisor"}}</h2>
+<form method="post" action="/act"><input type="hidden" name="action" value="run"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="back" value="/supervisor">
+<textarea name="text" required placeholder="{{t "What should it look at or remember?"}}"></textarea>
+<div class="row" style="margin-top:8px"><button class="btn go">{{t "Ask"}}</button><span class="small mute">{{t "p.wakehelp"}}</span></div></form></div>
+{{end}}
+{{template "foot" .}}
