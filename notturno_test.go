@@ -31,7 +31,8 @@ case "$*" in *BOOM*) echo "something broke" >&2; exit 3;; esac
 sid=$(echo "$*" | sed -n 's/.*--\(resume\|session-id\) \([^ ]*\).*/\2/p')
 [ -n "$sid" ] && mkdir -p "$HOME/.claude/projects/p" && echo '{}' >> "$HOME/.claude/projects/p/$sid.jsonl"
 echo '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":'$five',"unifiedWindows":{"five_hour":{"utilization":0.09,"resetsAt":'$five'},"seven_day":{"utilization":0.15,"resetsAt":'$week'}}}}'
-case "$*" in *QUIET*) r='[SILENT]';; *ASK*) r='[QUESTION] Red or blue?';; *) r="Done: shots/a.png. args: $*";; esac
+case "$*" in *"--permission-mode plan"*"--no-session-persistence"*) r='Here: {"notes":[{"kind":"tests","title":"Test the menu","why":"It has none.","step":"Write one test."},{"kind":"bogus","title":"Split snow","why":"Too big.","step":"Cut it in two."}]}';;
+*QUIET*) r='[SILENT]';; *ASK*) r='[QUESTION] Red or blue?';; *) r="Done: shots/a.png. args: $*";; esac
 printf '{"type":"result","result":%s,"session_id":"%s","is_error":false,"total_cost_usd":0.0123,"usage":{"input_tokens":10,"output_tokens":5,"cache_creation_input_tokens":100,"cache_read_input_tokens":200}}\n' "$(printf '%s' "$r" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))')" "$sid"
 `
 
@@ -1066,5 +1067,239 @@ func TestThePointOfViewBox(t *testing.T) {
 		if w.Code != 200 || !strings.Contains(body, want) || !strings.Contains(body, days) {
 			t.Fatalf("page (%s): %d box: %q", lang, w.Code, body[max(0, strings.Index(body, `id="pov"`)):][:400])
 		}
+	}
+}
+
+// ----------------------------------------------------------------------------- the review
+
+func (e *env) review(auto bool, sigs []Signal) {
+	e.t.Helper()
+	if err := e.a.StartReview("game", auto, sigs); err != nil {
+		e.t.Fatal(err)
+	}
+	for i := 0; i < 500 && e.a.Reviewing("game"); i++ {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if e.a.Reviewing("game") {
+		e.t.Fatal("the review did not end")
+	}
+}
+
+func TestTheReviewGivesNotesAndYouHandleThem(t *testing.T) {
+	e := newEnv(t)
+	e.review(false, nil)
+	var notes []*Note
+	var rv *Review
+	runs := 0
+	e.a.S.View(func(d *data) {
+		p := d.Project("game")
+		notes, runs = p.ReviewNotes, len(d.Runs)
+		if len(p.Reviews) == 1 {
+			rv = p.Reviews[0]
+		}
+	})
+	if runs != 0 || rv == nil || rv.Status != "done" || rv.Auto || rv.Notes != 2 || rv.Cost != 0.0123 || rv.Tokens != 315 {
+		t.Fatalf("review: %+v, runs: %d", rv, runs)
+	}
+	if len(notes) != 2 || notes[0].Kind != "tests" || notes[0].Title != "Test the menu" || notes[1].Kind != "goal" || notes[1].Status != "open" {
+		t.Fatalf("notes: %+v %+v", notes[0], notes[1])
+	}
+	// add one to the goals file, dismiss the other
+	if err := e.a.HandleNote("game", notes[0].ID, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.a.HandleNote("game", notes[1].ID, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.a.HandleNote("game", notes[1].ID, false); err == nil {
+		t.Fatal("a note handled twice")
+	}
+	b, _ := os.ReadFile(filepath.Join(e.proj, "agent", "goals.md"))
+	if !strings.HasSuffix(string(b), "- [ ] sled\n- [ ] Test the menu — Write one test.\n") {
+		t.Fatalf("goals file: %q", b)
+	}
+	// the next review says the same two things: neither comes back, both were handled
+	e.review(false, nil)
+	e.a.S.View(func(d *data) {
+		open := 0
+		for _, n := range d.Project("game").ReviewNotes {
+			if n.Status == "open" {
+				open++
+			}
+		}
+		if open != 0 || len(d.Project("game").Reviews) != 2 {
+			t.Fatalf("open notes: %d, reviews: %d", open, len(d.Project("game").Reviews))
+		}
+	})
+	// a dismissed note is forgotten after 60 days
+	_ = e.a.S.Do(func(d *data) error {
+		for _, n := range d.Project("game").ReviewNotes {
+			n.Handled = time.Now().Add(-61 * 24 * time.Hour)
+		}
+		return nil
+	})
+	e.review(false, nil)
+	e.a.S.View(func(d *data) {
+		open := 0
+		for _, n := range d.Project("game").ReviewNotes {
+			if n.Status == "open" {
+				open++
+			}
+		}
+		if open != 2 {
+			t.Fatalf("open notes after 60 days: %d", open)
+		}
+	})
+}
+
+func TestAWrongAnswerIsAFailedReviewNotNotes(t *testing.T) {
+	if _, err := parseNotes("I think the project is fine."); err == nil {
+		t.Fatal("words are not notes")
+	}
+	n, err := parseNotes("```json\n{\"notes\":[{\"kind\":\"docs\",\"title\":\"A\"},{\"title\":\"\"},{\"title\":\"B\"},{\"title\":\"C\"},{\"title\":\"D\"}]}\n```")
+	if err != nil || len(n) != 3 || n[0].Kind != "docs" || n[1].Kind != "goal" || n[2].Title != "C" {
+		t.Fatalf("notes: %+v %v", n, err)
+	}
+}
+
+func TestSignalsStartReviewsButNotTooOften(t *testing.T) {
+	e := newEnv(t)
+	defer func(f func(*App, *Project) (time.Time, int, int, bool)) { commitStats = f }(commitStats)
+	commitStats = func(*App, *Project) (time.Time, int, int, bool) {
+		return time.Now().Add(-20 * 24 * time.Hour), 0, 0, true // stalled
+	}
+	clear := func() {
+		sigMu.Lock()
+		sigCache = map[string]struct {
+			at   time.Time
+			list []Signal
+		}{}
+		sigMu.Unlock()
+	}
+	reviews := func() (n int) {
+		for i := 0; i < 500 && e.a.Reviewing("game"); i++ {
+			time.Sleep(20 * time.Millisecond)
+		}
+		e.a.S.View(func(d *data) { n = len(d.Project("game").Reviews) })
+		return
+	}
+	set := func(f func(p *Project, d *data)) {
+		_ = e.a.S.Do(func(d *data) error { f(d.Project("game"), d); return nil })
+		clear()
+	}
+	set(func(p *Project, d *data) { p.Created = time.Now().Add(-90 * 24 * time.Hour) })
+
+	e.a.Cfg.AutoReview = false
+	e.a.autoReviews()
+	if reviews() != 0 {
+		t.Fatal("automatic reviews are off")
+	}
+	e.a.Cfg.AutoReview = true
+	set(func(p *Project, d *data) {
+		d.setLimits("felice", &Limits{Five: 0.9, FiveReset: time.Now().Add(time.Hour)})
+	})
+	e.a.autoReviews()
+	if reviews() != 0 {
+		t.Fatal("the 5-hour window is nearly used")
+	}
+	set(func(p *Project, d *data) {
+		d.setLimits("felice", &Limits{Five: 0.1, Week: 0.85, WeekReset: time.Now().Add(time.Hour)})
+	})
+	e.a.autoReviews()
+	if reviews() != 0 {
+		t.Fatal("the weekly window is nearly used")
+	}
+	set(func(p *Project, d *data) { d.setLimits("felice", &Limits{Five: 0.1, Week: 0.1}); p.Paused = true })
+	e.a.autoReviews()
+	if reviews() != 0 {
+		t.Fatal("a paused project is not reviewed")
+	}
+	set(func(p *Project, d *data) { p.Paused = false })
+	e.a.autoReviews()
+	if reviews() != 1 {
+		t.Fatal("the stalled signal did not start a review")
+	}
+	e.a.S.View(func(d *data) {
+		if rv := d.Project("game").Reviews[0]; !rv.Auto {
+			t.Fatalf("review: %+v", rv)
+		}
+	})
+	e.a.autoReviews() // right after: not again
+	if reviews() != 1 {
+		t.Fatal("two reviews in a row")
+	}
+	set(func(p *Project, d *data) { p.LastReview = time.Now().Add(-4 * 24 * time.Hour) }) // three days passed…
+	e.a.autoReviews()
+	if reviews() != 1 {
+		t.Fatal("the same signal started a second review within a week")
+	}
+	set(func(p *Project, d *data) {
+		p.LastReview = time.Now().Add(-8 * 24 * time.Hour)
+		for k := range p.SignalSeen {
+			p.SignalSeen[k] = time.Now().Add(-8 * 24 * time.Hour)
+		}
+	})
+	e.a.autoReviews()
+	if reviews() != 2 {
+		t.Fatal("a week later the signal could start one again")
+	}
+	// two automatic reviews in 24 hours for a person is the most
+	_ = e.a.S.Do(func(d *data) error {
+		p := d.Project("game")
+		p.LastReview = time.Now().Add(-8 * 24 * time.Hour)
+		p.SignalSeen = nil
+		return nil
+	})
+	clear()
+	e.a.autoReviews()
+	if reviews() != 2 {
+		t.Fatal("a third automatic review in a day")
+	}
+}
+
+func TestTheReviewInThePanel(t *testing.T) {
+	e := newEnv(t)
+	e.review(false, nil)
+	e.a.Cfg.Password, e.a.Cfg.Open = "pw", false
+	h := e.a.Handler()
+	req := httptest.NewRequest("POST", "/login", strings.NewReader("password=pw"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	cookie := strings.Split(w.Header().Get("Set-Cookie"), ";")[0]
+	get := func(lang string) string {
+		req := httptest.NewRequest("GET", "/p/game", nil)
+		req.Header.Set("Cookie", cookie+"; lang="+lang)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		return w.Body.String()
+	}
+	post := func(form string) int {
+		req := httptest.NewRequest("POST", "/act", strings.NewReader(form))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Cookie", cookie)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		return w.Code
+	}
+	if b := get("en"); !strings.Contains(b, "Test the menu") || !strings.Contains(b, "Add to goals") || !strings.Contains(b, "Review now") {
+		t.Fatal("the English box misses the notes or the buttons")
+	}
+	if b := get("it"); !strings.Contains(b, "Aggiungi agli obiettivi") || !strings.Contains(b, "Scarta") || !strings.Contains(b, "Rivedi ora") || !strings.Contains(b, "da te") {
+		t.Fatal("the Italian box misses its words")
+	}
+	var id int
+	e.a.S.View(func(d *data) { id = d.Project("game").ReviewNotes[0].ID })
+	if c := post(fmt.Sprintf("action=note_add&project=game&note=%d", id)); c != 303 {
+		t.Fatalf("note_add: %d", c)
+	}
+	if b, _ := os.ReadFile(filepath.Join(e.proj, "agent", "goals.md")); !strings.Contains(string(b), "- [ ] Test the menu") {
+		t.Fatalf("goals: %q", b)
+	}
+	if c := post("action=review&project=game"); c != 303 {
+		t.Fatalf("review: %d", c)
+	}
+	for i := 0; i < 500 && e.a.Reviewing("game"); i++ {
+		time.Sleep(20 * time.Millisecond)
 	}
 }

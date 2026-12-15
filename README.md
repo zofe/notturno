@@ -51,6 +51,12 @@ What else is there:
   project's folder. With a full `claude auth login` on the box the same session is also in the Claude app.
 - **Usage limits**: the 5-hour and weekly windows of your Claude subscription, on the home, in `/status` and in
   the recap; at the limit a project waits until the window resets.
+- **Point of view**: on each project, what Notturno notices without spending a token (stalled, a goal that discourages,
+  failed runs, only small commits) and **Review now**: a new Claude reads the project, changes nothing and leaves at
+  most three notes, each with **Add to goals** (it appends to the goals file) and **Dismiss**. A review is not a run:
+  it has its own list with its cost. A signal can start one by itself, at most once in 3 days per project and twice a
+  day per person, and not when the 5-hour window is over 70% or the weekly one over 80%; set
+  `NOTTURNO_AUTO_REVIEW=0` to turn that off.
 - **States**, the same words everywhere: *idle*, *working*, *in your hands*, *usage limit*, *paused*.
 
 ## Install

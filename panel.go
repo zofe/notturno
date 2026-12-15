@@ -52,6 +52,31 @@ type viewProject struct {
 	Chat    string // where its reports go: "" (nowhere yet) or the owner's Telegram name
 }
 
+// viewReview: what the "Point of view" box shows of the reviews.
+type viewReview struct {
+	Running bool
+	Notes   []viewNote
+	Done    []*Review // the last ones, newest first
+}
+
+type viewNote struct {
+	ID                     int
+	Kind, Title, Why, Step string
+}
+
+func (a *App) viewReview(p *Project, lang string) viewReview {
+	v := viewReview{Running: a.Reviewing(p.Name)}
+	for _, n := range p.ReviewNotes {
+		if n.Status == "open" {
+			v.Notes = append(v.Notes, viewNote{n.ID, tr(lang, "note."+n.Kind), n.Title, n.Why, n.Step})
+		}
+	}
+	for i := len(p.Reviews) - 1; i >= 0 && len(v.Done) < 3; i-- {
+		v.Done = append(v.Done, p.Reviews[i])
+	}
+	return v
+}
+
 type view struct {
 	A        *App
 	Title    string
@@ -129,6 +154,7 @@ func (a *App) langFuncs(l string) template.FuncMap {
 		"diagram":    func(v viewProject) template.HTML { return a.diagram(v, l) },
 		"diagramAll": func(ps []viewProject) template.HTML { return a.diagramAll(ps, l) },
 		"warns":      func(v viewProject) []string { return a.warns(v, l) },
+		"review":     func(v viewProject) viewReview { return a.viewReview(v.Project, l) },
 		"signals": func(v viewProject) []string {
 			var out []string
 			for _, s := range a.Signals(v.Project, v.Runs) {
@@ -719,7 +745,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	// who may do what: a project's actions to its owner (and admins); the box's to admins
 	projectActions := map[string]bool{"run": true, "pause": true, "resume": true, "new_conversation": true,
 		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true,
-		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true}
+		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "review": true, "note_add": true, "note_dismiss": true}
 	adminActions := map[string]bool{"update_check": true, "update_now": true, "auto_update": true,
 		"settings_save": true, "add_user": true, "new_invite": true, "toggle_admin": true}
 	if projectActions[action] {
@@ -810,6 +836,15 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		_ = a.S.Do(func(d *data) error { d.AddEvent(name, "panel", "", body, 0); return nil })
 		a.Wake()
 		msg = tr(reqLang(r), "tg.runqueued")
+	case "review":
+		if err := a.StartReview(name, false, nil); err != nil {
+			fail(err)
+		}
+	case "note_add", "note_dismiss":
+		id, _ := strconv.Atoi(r.FormValue("note"))
+		if err := a.HandleNote(name, id, action == "note_add"); err != nil {
+			fail(err)
+		}
 	case "pause", "resume":
 		_ = a.S.Do(func(d *data) error {
 			if p := d.Project(name); p != nil {

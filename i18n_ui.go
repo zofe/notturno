@@ -2,6 +2,15 @@ package main
 
 // uiIT: the panel's texts in Italian, by their English text (what the templates write in {{t "…"}}).
 var uiIT = map[string]string{
+	"Review now":   "Rivedi ora",
+	"Add to goals": "Aggiungi agli obiettivi",
+	"Dismiss":      "Scarta",
+	"A new Claude reads the project and changes nothing; it costs tokens": "Un nuovo Claude legge il progetto e non cambia niente; costa token",
+	"Reviewing…":          "Revisione in corso…",
+	"by you":              "da te",
+	"from a signal":       "da un segnale",
+	"notes":               "note",
+	"tokens":              "token",
 	"Point of view":       "Punto di vista",
 	"Nothing stands out.": "Niente da segnalare.",
 	"cache written":       "cache scritta",

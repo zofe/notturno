@@ -25,6 +25,7 @@ type Config struct {
 	IdleClose   time.Duration // an open session with no activity closes after…
 	Open        bool          // no login at all (tests, or NOTTURNO_OPEN=1 behind your own auth)
 	MultiUser   bool          // installed with sudo: projects run as their owners (asuser.go)
+	AutoReview  bool          // a signal can start a review of the project (review.go); NOTTURNO_AUTO_REVIEW=0 turns it off
 }
 
 func defaultConfig() Config {
@@ -32,7 +33,7 @@ func defaultConfig() Config {
 	return Config{
 		Data: filepath.Join(home, ".notturno"), Listen: "0.0.0.0:8790", Lang: "en",
 		RunTimeout: 60 * time.Minute, LimitRetry: 30 * time.Minute, BatchDelay: 20 * time.Second,
-		MaxParallel: 2, IdleClose: 60 * time.Minute,
+		MaxParallel: 2, IdleClose: 60 * time.Minute, AutoReview: true,
 	}
 }
 
@@ -206,6 +207,7 @@ func (a *App) Loop(stop <-chan struct{}) {
 	defer t.Stop()
 	for {
 		a.Tick()
+		a.autoReviews()
 		a.autoUpdate(a.now())
 		a.lookForRelease()
 		a.remindTokens(a.now())

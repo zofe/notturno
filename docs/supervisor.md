@@ -183,3 +183,16 @@ database as an index. Still open:
 9. **The words in the panel**: "Point of view" / *Punto di vista*, "Add to goals" / *Aggiungi agli obiettivi*,
    "Dismiss" / *Scarta*; and the name of the supervisor's entry in the menu. *Goals* / *Obiettivi* is the word of the
    goals file but is not in your list of interface terms: confirm it.
+
+## Decided and built (step 3, the review per project)
+
+Decided by Felice: a review is started by the button **Review now** and also by the signals, with the limits of
+section 2 above (one per project in 3 days, two a day per person, not over 70% of the 5-hour window or 80% of the
+weekly one, a signal that started one waits 7 days, a dismissed note is forgotten after 60 days); a review **does not
+count among the runs** (it has its own list, with cost and tokens); for now it is a review of one project, the
+supervisor as a special project with its own Terminal and folder comes later.
+
+Verified on this box with the real Claude Code: `claude -p … --output-format stream-json --verbose --permission-mode
+plan --no-session-persistence` answers in about 8 seconds for about 5 cents, in plan mode it changes nothing in the
+repository, and the answer is the JSON asked for, wrapped in a code fence (the reader takes what is between the first
+`{` and the last `}`). One review, one account: not a measure of the average cost.
