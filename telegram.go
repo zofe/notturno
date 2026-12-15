@@ -210,6 +210,8 @@ func (a *App) command(p *Project, msg *tgMessage, text string) {
 		var s string
 		a.S.View(func(d *data) { s = a.Recap(d, d.Project(p.Name)) })
 		say(s)
+	case "/goals", "/obiettivi":
+		say(a.goalsText(p))
 	case "/run", "/vai":
 		body := arg
 		if body == "" {
@@ -389,8 +391,8 @@ func (a *App) privateChat(msg *tgMessage, text string) {
 		}
 	}
 	switch cmd {
-	case "/status", "/stato", "/recap", "/run", "/vai", "/open", "/apri", "/stepin", "/intervieni", "/close", "/chiudi",
-		"/pause", "/pausa", "/resume", "/riprendi", "/new", "/nuova":
+	case "/status", "/stato", "/recap", "/goals", "/obiettivi", "/run", "/vai", "/open", "/apri", "/stepin", "/intervieni",
+		"/close", "/chiudi", "/pause", "/pausa", "/resume", "/riprendi", "/new", "/nuova":
 	default:
 		a.reply(chat, "", a.T("tg.phelp"))
 		return
@@ -418,6 +420,41 @@ func (a *App) privateChat(msg *tgMessage, text string) {
 		return
 	}
 	a.command(p, msg, strings.TrimSpace(cmd+" "+rest))
+}
+
+const (
+	goalsShown = 5   // open goals /goals lists
+	goalsCutAt = 120 // characters of one goal
+)
+
+// goalsText: /goals, the open goals of the project's goals file: the first five, each cut at 120 characters.
+func (a *App) goalsText(p *Project) string {
+	b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
+	if err != nil {
+		return fmt.Sprintf(a.T("tg.nogoalsfile"), p.GoalsFile)
+	}
+	var open []string
+	for _, l := range strings.Split(string(b), "\n") {
+		if m := reGoal.FindStringSubmatch(l); m != nil && m[1] == " " {
+			open = append(open, strings.TrimSpace(m[2]))
+		}
+	}
+	if len(open) == 0 {
+		return a.T("tg.nogoals")
+	}
+	var out strings.Builder
+	fmt.Fprintf(&out, a.T("tg.goals"), len(open))
+	for i, g := range open {
+		if i == goalsShown {
+			fmt.Fprintf(&out, "\n"+a.T("tg.moregoals"), len(open)-goalsShown)
+			break
+		}
+		if r := []rune(g); len(r) > goalsCutAt {
+			g = string(r[:goalsCutAt]) + "…"
+		}
+		out.WriteString("\n☐ " + g)
+	}
+	return out.String()
 }
 
 // replyRun: replying to one of the bot's messages is a request to that message's project, as if you had written

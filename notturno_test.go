@@ -871,3 +871,32 @@ func TestReplyingToTheBotStartsARunOnThatProject(t *testing.T) {
 		t.Fatalf("answers: %q", tx)
 	}
 }
+
+// /goals: the open goals of the goals file, the first five, each cut at 120 characters, and how many more.
+func TestGoalsInTelegram(t *testing.T) {
+	e := newEnv(t)
+	long := strings.Repeat("è", 130)
+	_ = os.WriteFile(filepath.Join(e.proj, "agent", "goals.md"), []byte("- [x] done one\n- [ ] "+long+"\n- [ ] two\n- [ ] three\n- [ ] four\n- [ ] five\n- [ ] six\n- [ ] seven\n"), 0o644)
+	e.a.HandleUpdate(pm(500, "/goals"))          // one project: its name can be left out
+	e.a.HandleUpdate(pm(500, "/obiettivi game")) // Italian, with the name
+	e.a.Deliver()
+	tx := e.tg.texts()
+	if len(tx) != 2 || tx[0] != tx[1] {
+		t.Fatalf("answers: %q", tx)
+	}
+	lines := strings.Split(tx[0], "\n")
+	// game · header, 5 goals, "… and 2 more" (7 are open)
+	if len(lines) != 7 || !strings.Contains(lines[0], "game") || !strings.Contains(lines[0], "(7)") ||
+		lines[1] != "☐ "+strings.Repeat("è", 120)+"…" || lines[5] != "☐ five" || !strings.Contains(lines[6], "2") || strings.Contains(tx[0], "six") || strings.Contains(tx[0], "done one") {
+		t.Fatalf("goals: %q", lines)
+	}
+	_ = os.WriteFile(filepath.Join(e.proj, "agent", "goals.md"), []byte("- [x] all done\n"), 0o644)
+	e.a.HandleUpdate(pm(500, "/goals"))
+	_ = os.Remove(filepath.Join(e.proj, "agent", "goals.md"))
+	e.a.HandleUpdate(pm(500, "/goals"))
+	e.a.Deliver()
+	tx = e.tg.texts()
+	if len(tx) != 4 || !strings.Contains(tx[2], "No open goals") || !strings.Contains(tx[3], "No goals file") {
+		t.Fatalf("empty and missing: %q", tx[2:])
+	}
+}

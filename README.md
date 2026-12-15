@@ -45,8 +45,8 @@ What else is there:
 - **Schedule**: `every 3h`, `daily 08:00`, `every 2h 08:00-21:00`; wake-ups (⏰) and recaps (📋). Each person sets
   *Your schedule* once and all their projects follow it; a project can add its own timers or keep only its own.
 - **Telegram**: one bot; each person connects their own chat (My account → Connect Telegram). Commands act on
-  Notturno: `/status`, `/run <project> [what to do]`, `/open`, `/stepin`, `/close`, `/pause`, `/resume`, `/new`
-  (Italian: `/stato`, `/vai`, `/apri`, `/intervieni`, `/chiudi`…). Reply to one of a project's messages and what you write becomes a request to it, as with `/run`.
+  Notturno: `/status`, `/goals`, `/run <project> [what to do]`, `/open`, `/stepin`, `/close`, `/pause`, `/resume`, `/new`
+  (Italian: `/stato`, `/obiettivi`, `/vai`, `/apri`, `/intervieni`, `/chiudi`…). Reply to one of a project's messages and what you write becomes a request to it, as with `/run`.
 - **Terminal** and **Shell**: the project's conversation in tmux, shown in the panel; a shell as yourself in the
   project's folder. With a full `claude auth login` on the box the same session is also in the Claude app.
 - **Usage limits**: the 5-hour and weekly windows of your Claude subscription, on the home, in `/status` and in
