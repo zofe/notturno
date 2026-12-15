@@ -34,6 +34,7 @@
 <p class="last" style="font-size:15.5px;max-width:560px;margin:0">{{with .Last}}{{first .Report}}{{else}}<span class="mute">{{t "never"}}</span>{{end}}</p>
 <p class="row small mute" style="margin:0;gap:16px">{{if .Next}}<span>{{t "p.nextat"}} {{when .Next}}</span>{{end}}{{if .Queue}}<span>{{tf "dg.waiting" (len .Queue)}}</span>{{end}}</p>
 {{with warns .}}<div class="row" style="gap:6px">{{range .}}<span class="chip">⚠ {{.}}</span>{{end}}</div>{{end}}
+{{with pov .}}<p class="small pov" style="margin:0;max-width:560px">→ {{.}}</p>{{end}}
 <div style="flex:1"></div>
 <div class="row">
 {{if .Working}}<form method="post" action="/act" class="in" onsubmit="return confirm('{{tf "p.stopconfirm" .Working.ID}}')"><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{.Name}}"><input type="hidden" name="stop" value="1"><button class="btn go">{{t "Step in"}}</button></form>
@@ -46,6 +47,7 @@
 <span>{{template "badge" .State}}</span>
 <span class="name">{{.Name}}</span>
 <span class="last small">{{with .Last}}{{first .Report}}{{else}}{{t "never"}}{{end}}</span>
+{{with pov .}}<span class="small pov">→ {{.}}</span>{{end}}
 <span class="small" style="color:var(--dim);margin-top:auto">{{if .Next}}{{t "p.nextat"}} {{when .Next}}{{else}}{{t "home.warn.timers"}}{{end}}{{if .Queue}} · {{tf "dg.waiting" (len .Queue)}}{{end}}</span>
 </a>{{end}}
 

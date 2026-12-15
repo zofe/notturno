@@ -1303,3 +1303,40 @@ func TestTheReviewInThePanel(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 }
+
+// The home says one thing about each project: the first open note of a review, else the first signal.
+func TestTheHomeSaysOneThingAboutEachProject(t *testing.T) {
+	e := newEnv(t)
+	defer func(f func(*App, *Project) (time.Time, int, int, bool)) { commitStats = f }(commitStats)
+	commitStats = func(*App, *Project) (time.Time, int, int, bool) {
+		return time.Now().Add(-20*24*time.Hour - time.Hour), 0, 0, true
+	}
+	_ = e.a.S.Do(func(d *data) error { d.Project("game").Created = time.Now().Add(-90 * 24 * time.Hour); return nil })
+	sigMu.Lock()
+	sigCache = map[string]struct {
+		at   time.Time
+		list []Signal
+	}{}
+	sigMu.Unlock()
+	e.a.Cfg.Password, e.a.Cfg.Open = "pw", false
+	h := e.a.Handler()
+	req := httptest.NewRequest("POST", "/login", strings.NewReader("password=pw"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	cookie := strings.Split(w.Header().Get("Set-Cookie"), ";")[0]
+	home := func() string {
+		req := httptest.NewRequest("GET", "/", nil)
+		req.Header.Set("Cookie", cookie+"; lang=en")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		return w.Body.String()
+	}
+	if b := home(); !strings.Contains(b, "→ ") || !strings.Contains(b, "20 days") || strings.Contains(b, "Test the menu") {
+		t.Fatal("with no note, the home shows the signal")
+	}
+	e.review(false, nil)
+	if b := home(); !strings.Contains(b, "→ Test the menu") || strings.Contains(b, "20 days") {
+		t.Fatal("with a note, the home shows the note and not the signal")
+	}
+}

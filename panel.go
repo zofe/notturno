@@ -52,6 +52,20 @@ type viewProject struct {
 	Chat    string // where its reports go: "" (nowhere yet) or the owner's Telegram name
 }
 
+// povLine: the one thing worth saying about a project, for the home: the first open note of a review, else the
+// first signal, else nothing.
+func (a *App) povLine(v viewProject, lang string) string {
+	for _, n := range v.ReviewNotes {
+		if n.Status == "open" {
+			return oneLine(n.Title, 120)
+		}
+	}
+	if s := a.Signals(v.Project, v.Runs); len(s) > 0 {
+		return oneLine(SignalText(lang, s[0]), 120)
+	}
+	return ""
+}
+
 // viewReview: what the "Point of view" box shows of the reviews.
 type viewReview struct {
 	Running bool
@@ -154,6 +168,7 @@ func (a *App) langFuncs(l string) template.FuncMap {
 		"diagram":    func(v viewProject) template.HTML { return a.diagram(v, l) },
 		"diagramAll": func(ps []viewProject) template.HTML { return a.diagramAll(ps, l) },
 		"warns":      func(v viewProject) []string { return a.warns(v, l) },
+		"pov":        func(v viewProject) string { return a.povLine(v, l) },
 		"review":     func(v viewProject) viewReview { return a.viewReview(v.Project, l) },
 		"signals": func(v viewProject) []string {
 			var out []string
