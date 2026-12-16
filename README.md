@@ -66,8 +66,8 @@ What else is there:
   details are lost. When a run ends, Notturno asks Claude once to write down only what lasts (decisions with their
   reason, options discarded, real blocks, constraints, work left pending) in
   `~/notturno-supervisor/memory/<project>.md`. Each note has a key; a newer note with the same key replaces the old
-  one, which goes to `.history`. The file is plain markdown: read it, edit it. The supervisor and the agents of your
-  other projects find it in the search. It costs one short question per run, skipped when the run left nothing worth
+  one, which goes to `.history`. The file is plain markdown: read it, edit it. The next run's prompt starts with the newest notes (title and key, 8
+  lines at most) and where to read the rest; the supervisor and the agents of your other projects find them in the search. It costs one short question per run, skipped when the run left nothing worth
   keeping or your usage windows are nearly used (`NOTTURNO_AUTO_MEMORY=0` turns it off). How it works and what is
   next: [docs/supervisor.md](docs/supervisor.md).
 - **States**, the same words everywhere: *idle*, *working*, *in your hands*, *usage limit*, *paused*.

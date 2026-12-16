@@ -439,12 +439,32 @@ windows; I did not measure that share). A first wording gave transient notes (th
 committed); after asking for "still useful in a month" and leaving out the state of the work, one log went from 4 notes
 to 1 and another gave none. Three logs, all early ones: not a measure of quality on long runs.
 
-**Not yet built, in this order.** (2) At the start of a run, a short index of the project's notes in the prompt (the most
-recent, a few lines) and the search for the rest: tokens at every run, to measure (an earlier test of a hint in the
-prompt raised the cost of a run by 17%). (3) The same at the close of a Terminal session, reading the conversation file
-from where the last extraction stopped. (4) The notes in the project's *Memory* section of the page, with *Dismiss* (a
-dismissed key must not come back). Open questions: whether to ask the model of the project or a smaller one; how to
-treat a run that Claude Code compacted in the middle (the story has only what the run printed).
+**Built (step 2): the next run is told.** `buildPrompt` puts at the start of a run's prompt (before "What woke you up") the
+project's newest notes, at most 8, one line each: `- [kind] title (key)`, and the path of the file for the full text
+(`mem.index`, `memoryIndex` in `memnotes.go`). About 440 characters for three notes. Nothing when the person has no
+supervisor, there is no file, the project runs a command of its own, or `NOTTURNO_AUTO_MEMORY=0` (one switch for asking
+and for telling). The supervisor's folder is already a read-only reference folder of the person's projects, so the agent
+can read the file.
+
+**Measured, step 2** (real Claude Code, 3 runs each, one toy project; the task invites breaking three things only the
+notes say: a 60-character limit, no regular expressions, a rejected library; `slugify` had no comments):
+
+| What the run had | Kept all the rules | Turns | Cost at API prices |
+|---|---|---|---|
+| nothing (D) | 0 of 3 (regex and no limit, 3 times) | 5–6 | $0.052–0.053 |
+| the notes folder visible, no index (A: today's situation) | 2 of 3 | 6–8 | $0.055–0.073 |
+| index in the prompt, same folder (B) | **3 of 3** | **5** | **$0.052–0.054** |
+
+In A two runs found the file by themselves, by looking around the added folder (4 extra tool uses); one did not and broke
+two rules. With the index the agent read the file at once and did the rest in fewer steps, so the 440 characters of the
+index cost less than the exploration. Three runs per row, one task: it shows a direction, not a rate. The earlier test of
+a hint that raised the cost by 17% was a different thing (it asked to use a tool first).
+
+**Not yet built, in this order.** (3) The same extraction at the close of a Terminal session, reading the conversation
+file from where the last extraction stopped. (4) The notes in the project's *Memory* section of the page, with *Dismiss*
+(a dismissed key must not come back). Open questions: whether to ask the model of the project or a smaller one; how to
+treat a run that Claude Code compacted in the middle (the story has only what the run printed); whether the index should
+rank (pending and blocks first) instead of only recency.
 
 ### The two tools looked at, and what was taken
 

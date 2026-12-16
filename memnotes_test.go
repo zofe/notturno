@@ -295,3 +295,57 @@ func TestAFailedAskLeavesTheFileAndSaysWhy(t *testing.T) {
 		t.Error("a failed ask changes nothing")
 	}
 }
+
+func TestTheNextRunIsToldTheNewestNotes(t *testing.T) {
+	e := newEnv(t)
+	e.a.Cfg.AutoMemory = true
+	var p Project
+	e.a.S.View(func(d *data) { p = *d.Project("game") })
+	if e.a.memoryIndex(&p) != "" {
+		t.Fatal("no supervisor, no index")
+	}
+	if err := e.a.EnsureSupervisor("felice"); err != nil {
+		t.Fatal(err)
+	}
+	if e.a.memoryIndex(&p) != "" {
+		t.Fatal("no file, no index")
+	}
+	var notes []MemNote
+	for i := 0; i < memIndexMax+3; i++ {
+		notes = append(notes, MemNote{Key: "k" + string(rune('a'+i)), Kind: "learned", Title: "Note " + string(rune('A'+i)), Body: "b",
+			Updated: time.Date(2026, 12, 1+i, 0, 0, 0, 0, time.Local)})
+	}
+	file := filepath.Join(os.Getenv("HOME"), supervisorDir, memDir, "game.md")
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte(renderMemory("h", notes)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	idx := e.a.memoryIndex(&p)
+	if strings.Count(idx, "\n- [") != memIndexMax || !strings.Contains(idx, file) {
+		t.Fatalf("at most %d lines and the path of the file:\n%s", memIndexMax, idx)
+	}
+	last := "- [learned] Note " + string(rune('A'+memIndexMax+2)) + " (k" + string(rune('a'+memIndexMax+2)) + ")"
+	if !strings.Contains(idx, last) || strings.Contains(idx, "Note C ") || strings.Index(idx, last) > strings.Index(idx, "Note "+string(rune('A'+memIndexMax+1))) {
+		t.Fatalf("the newest first, the oldest left out:\n%s", idx)
+	}
+
+	// it reaches the run's prompt (the fake Claude puts its arguments in the report)
+	r := e.runOnce("do the next thing")
+	for _, want := range []string{"Notes kept from earlier runs", last, file} {
+		if !strings.Contains(r.Report, want) {
+			t.Fatalf("the prompt of the run lacks %q:\n%s", want, r.Report)
+		}
+	}
+	// …not when the notes are turned off, and not for a project that runs its own command
+	e.a.Cfg.AutoMemory = false
+	if e.a.memoryIndex(&p) != "" {
+		t.Error("off: no index")
+	}
+	e.a.Cfg.AutoMemory = true
+	p.Command = []string{"my-agent"}
+	if e.a.memoryIndex(&p) != "" {
+		t.Error("a command of its own: no index")
+	}
+}

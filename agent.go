@@ -83,6 +83,9 @@ func buildPrompt(a *App, p *Project, run int, events []*Event, resumed bool) str
 	} else {
 		fmt.Fprintf(&b, a.T("prompt.new"), p.Name, run, p.GoalsFile)
 	}
+	if idx := a.memoryIndex(p); idx != "" {
+		b.WriteString("\n\n" + idx)
+	}
 	b.WriteString("\n\n" + a.T("prompt.events") + "\n")
 	for _, e := range events {
 		who := e.Source

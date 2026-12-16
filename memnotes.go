@@ -28,6 +28,7 @@ const (
 	memBudget     = 24000   // characters of a run's story given to Claude
 	memHistMax    = 200_000 // bytes of a project's history file
 	memQuiet      = 300     // a run with no tool use and a report shorter than this has nothing to remember
+	memIndexMax   = 8       // notes named in the prompt of a run
 	memTitleMax   = 100
 	memFieldMax   = 300
 	memKeyMax     = 60
@@ -423,4 +424,34 @@ func (a *App) appendHistory(p *Project, replaced []MemNote, now time.Time, runID
 		}
 	}
 	_, _ = a.writeAs(p.Owner, rel, out)
+}
+
+// memoryIndex: the lines that go in a run's prompt: the project's most recent notes (kind, title, key) and where the
+// full text is. "" when there is nothing: no supervisor, no file, no notes, or the switch is off. The agent reads the
+// file when a line touches its task (the supervisor's folder is a read-only reference folder of the person's projects).
+func (a *App) memoryIndex(p *Project) string {
+	if !a.Cfg.AutoMemory || p.Special != "" || (len(p.Command) > 0 && !isClaude(p.Command)) {
+		return ""
+	}
+	has := false
+	a.S.View(func(d *data) { has = d.supervisorOf(p.Owner) != nil })
+	if !has {
+		return ""
+	}
+	file := filepath.Join(homeOf(p.Owner), a.memoryPath(p.Owner, p.Name))
+	b, err := a.readAs(p.Owner, file)
+	if err != nil {
+		return ""
+	}
+	notes := parseMemory(string(b))
+	var lines strings.Builder
+	n := 0
+	for i := len(notes) - 1; i >= 0 && n < memIndexMax; i-- { // the file is in order of recency: the newest last
+		lines.WriteString(fmt.Sprintf("- [%s] %s (%s)\n", notes[i].Kind, notes[i].Title, notes[i].Key))
+		n++
+	}
+	if n == 0 {
+		return ""
+	}
+	return fmt.Sprintf(a.T("mem.index"), file, strings.TrimRight(lines.String(), "\n"))
 }
