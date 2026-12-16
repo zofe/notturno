@@ -176,6 +176,9 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	if tok := a.claudeTokenOf(p.Owner); tok != "" { // the owner's (Settings), else the box's
 		env = append(env, "CLAUDE_CODE_OAUTH_TOKEN="+tok)
 	}
+	if isClaude(argv) {
+		a.keepConversations(p.Owner)
+	}
 	cmd := a.commandAs(ctx, p.Owner, p.Path, env, argv...) // as the project's owner
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}  // stop takes its children too
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }

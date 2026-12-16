@@ -102,6 +102,12 @@ Just for yourself, without sudo: `notturno install` from your account installs a
   repository) or `.claude/settings.local.json` (only on the box).
   Keep that list short (build, tests, git), and remember that whoever controls your Telegram chat can send
   `/run` to your projects.
+- **Conversations are kept 180 days, on purpose.** Claude Code deletes its conversation files after 30 days by
+  default, and a project that waits a month would restart empty without a word. Notturno is made for work that goes
+  on for months in one conversation, so before a run or a session it sets `cleanupPeriodDays` to 180 in the
+  person's `~/.claude/settings.json` (a higher value they set is kept, the rest of the file is left as it is). It
+  applies to everything that person does with Claude Code, and the files stay on the disk, in plain text, for that
+  long (tens of MB for a project that works a lot).
 - Releases are checked against their checksums before they are installed; only admins and the release deploy
   key may create `v*` tags, so an agent working on a repository cannot publish a release.
 

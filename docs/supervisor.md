@@ -301,7 +301,15 @@ panel or in the report. So a project that stays untouched past the period (if th
 silently lose its conversation. The Terminal sessions are not in Notturno's own run logs (`logs/run-N.log` holds only
 what each run printed).
 
-Proposals, not built (Felice decides): (a) when a project's conversation file is missing but the project has had runs,
+**Decided by Felice (16 Dec 2026): raise it, say nothing.** Notturno is for one person or a small team, so disk is not
+the cost; the gain is not losing a project's conversation silently. Before every run of Claude and every session,
+`keepConversations` makes `cleanupPeriodDays` at least 180 in the owner's `~/.claude/settings.json` (proposal (b) below,
+with 180 days, for everybody, no notification and no setting; a higher value of the person is kept, a file that is not
+JSON is not touched). It is explained in the README as a choice of the tool. The warning of proposal (a) was not built:
+Felice judged it not needed. Token use does not change: the period only decides when files are deleted; what a run
+reads is bounded by Claude Code's compaction (not measured for a resumed old conversation).
+
+Proposals as they were (Felice decides): (a) when a project's conversation file is missing but the project has had runs,
 say so in the run's report and on the project page; (b) Notturno sets a high `cleanupPeriodDays` in each owner's
 `~/.claude/settings.json` (it already writes into the owner's home for `.claude.json`) — this also protects the
 conversations of everything else the person does with Claude Code, so it needs their consent; passing `--settings` on

@@ -29,7 +29,45 @@ func (a *App) prepareClaude(owner string, dirs []string, remote bool) error {
 			return fmt.Errorf("claude token: %v", err)
 		}
 	}
+	a.keepConversations(owner)
 	return a.markClaudeReady(owner, dirs)
+}
+
+// keepConversationDays: how long Claude Code keeps the conversations (its own default is 30). Notturno's projects
+// go on in one conversation for months, and a deleted one would restart empty without a word: so it is raised, as a
+// choice of this tool (README).
+const keepConversationDays = 180
+
+// keepConversations: cleanupPeriodDays in the owner's ~/.claude/settings.json is at least keepConversationDays.
+// A higher value the person set is kept; the rest of the file is left as it is; a file that is not JSON is not touched.
+func (a *App) keepConversations(owner string) {
+	if owner == "" {
+		owner = currentUser()
+	}
+	path := filepath.Join(a.homeFor(owner), ".claude", "settings.json")
+	cfg := map[string]any{}
+	if a.existsAs(owner, path) {
+		b, err := a.readAs(owner, path)
+		if err != nil {
+			return
+		}
+		if len(bytes.TrimSpace(b)) > 0 {
+			dec := json.NewDecoder(bytes.NewReader(b))
+			dec.UseNumber()
+			if dec.Decode(&cfg) != nil {
+				return
+			}
+		}
+	}
+	if n, ok := cfg["cleanupPeriodDays"].(json.Number); ok {
+		if f, err := n.Float64(); err == nil && f >= keepConversationDays {
+			return
+		}
+	}
+	cfg["cleanupPeriodDays"] = keepConversationDays
+	if b, err := json.MarshalIndent(cfg, "", "  "); err == nil {
+		_, _ = a.writeAs(owner, filepath.Join(".claude", "settings.json"), string(b))
+	}
 }
 
 // markClaudeReady: hasCompletedOnboarding, a theme, and trust for dirs (the project and its reference

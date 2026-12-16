@@ -1572,3 +1572,48 @@ func TestTheSupervisorPage(t *testing.T) {
 	e.a.Tick()
 	e.wait(func(d *data) bool { r := d.LastRun("supervisor-" + owner); return r != nil && r.Status != "working" })
 }
+
+func TestTheConversationsAreKeptSixMonths(t *testing.T) {
+	e := newEnv(t)
+	file := filepath.Join(os.Getenv("HOME"), ".claude", "settings.json")
+	read := func() map[string]any {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := map[string]any{}
+		if json.Unmarshal(b, &m) != nil {
+			t.Fatalf("not json: %s", b)
+		}
+		return m
+	}
+	e.a.keepConversations("felice") // no file: made, with the period
+	if read()["cleanupPeriodDays"] != float64(keepConversationDays) {
+		t.Fatalf("%v", read())
+	}
+	// a lower period is raised and the rest of the file is kept
+	_ = os.WriteFile(file, []byte(`{"cleanupPeriodDays": 30, "model": "opus", "permissions": {"allow": ["Bash(ls)"]}}`), 0o600)
+	e.a.keepConversations("felice")
+	m := read()
+	if m["cleanupPeriodDays"] != float64(keepConversationDays) || m["model"] != "opus" || m["permissions"] == nil {
+		t.Fatalf("%v", m)
+	}
+	// a higher one is the person's own choice
+	_ = os.WriteFile(file, []byte(`{"cleanupPeriodDays": 400}`), 0o600)
+	e.a.keepConversations("felice")
+	if read()["cleanupPeriodDays"] != float64(400) {
+		t.Fatalf("%v", read())
+	}
+	// not JSON: not ours to overwrite
+	_ = os.WriteFile(file, []byte(`// mine\n{ "cleanupPeriodDays": 3, }`), 0o600)
+	e.a.keepConversations("felice")
+	if b, _ := os.ReadFile(file); !strings.HasPrefix(string(b), "// mine") {
+		t.Fatalf("overwritten: %s", b)
+	}
+	// a run does it too
+	_ = os.Remove(file)
+	e.runOnce("go")
+	if read()["cleanupPeriodDays"] != float64(keepConversationDays) {
+		t.Fatalf("a run: %v", read())
+	}
+}
