@@ -1,0 +1,426 @@
+package main
+
+// The notes of a project's memory (docs/supervisor.md, "Memory of the projects"; memory.go is the panel's view of the rest): short notes (decisions, options tried and
+// discarded, real blocks, constraints, work left pending) that a future run or session needs because it will not
+// remember this one: the conversation is compacted as it grows. When a run ends, Notturno asks Claude, once, to read
+// what happened and write the durable notes. They are a markdown file the person can read and edit:
+//
+//	~/notturno-supervisor/memory/<project>.md
+//
+// A note has a key; a note with the same key replaces the old one, which goes to memory/.history/<project>.md. The
+// supervisor's index reads the files (index.go), and the agents of the person's other projects can read the folder.
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+)
+
+const (
+	memDir        = "memory"
+	memNotesMax   = 5       // notes one run can add or change
+	memFileMax    = 80      // notes kept for a project; the oldest go to the history
+	memBudget     = 24000   // characters of a run's story given to Claude
+	memHistMax    = 200_000 // bytes of a project's history file
+	memQuiet      = 300     // a run with no tool use and a report shorter than this has nothing to remember
+	memTitleMax   = 100
+	memFieldMax   = 300
+	memKeyMax     = 60
+	memDateLayout = "2006-01-02"
+)
+
+var memKinds = map[string]bool{"decision": true, "rejected": true, "block": true, "learned": true, "pending": true}
+
+// MemNote: one note of the file.
+type MemNote struct {
+	Key     string
+	Kind    string
+	Title   string
+	Body    string
+	Updated time.Time
+	Run     int
+}
+
+var (
+	reMemRun   = regexp.MustCompile(`run #(\d+)`)
+	reMemKey   = regexp.MustCompile(`[^a-z0-9/_-]+`)
+	memMu      sync.Mutex
+	memWriting = map[string]bool{}
+)
+
+// memKey: a key as it is kept: lower case, words joined by dashes, slashes allowed ("decision/one-per-person").
+func memKey(s string) string {
+	s = reMemKey.ReplaceAllString(strings.ToLower(strings.TrimSpace(s)), "-")
+	for strings.Contains(s, "--") {
+		s = strings.ReplaceAll(s, "--", "-")
+	}
+	s = strings.Trim(s, "-/")
+	if r := []rune(s); len(r) > memKeyMax {
+		s = strings.Trim(string(r[:memKeyMax]), "-/")
+	}
+	return s
+}
+
+// parseMemory: the notes of a memory file. Anything before the first "## " (the header comment) is not a note.
+func parseMemory(text string) []MemNote {
+	var out []MemNote
+	var cur *MemNote
+	var body []string
+	flush := func() {
+		if cur != nil {
+			cur.Body = strings.TrimSpace(strings.Join(body, "\n"))
+			out = append(out, *cur)
+		}
+		cur, body = nil, nil
+	}
+	for _, l := range strings.Split(text, "\n") {
+		if strings.HasPrefix(l, "## ") {
+			flush()
+			key, title := strings.TrimSpace(l[3:]), ""
+			if i := strings.Index(key, " — "); i >= 0 {
+				key, title = strings.TrimSpace(key[:i]), strings.TrimSpace(key[i+len(" — "):])
+			}
+			if title == "" {
+				title = key
+			}
+			if key = memKey(key); key == "" {
+				key = memKey(title)
+			}
+			cur = &MemNote{Key: key, Title: title}
+			continue
+		}
+		if cur == nil {
+			continue
+		}
+		if len(body) == 0 {
+			if v, ok := strings.CutPrefix(l, "- kind: "); ok {
+				cur.Kind = strings.TrimSpace(v)
+				continue
+			}
+			if v, ok := strings.CutPrefix(l, "- updated: "); ok {
+				if len(v) >= 10 {
+					cur.Updated, _ = time.ParseInLocation(memDateLayout, v[:10], time.Local)
+				}
+				if m := reMemRun.FindStringSubmatch(v); m != nil {
+					fmt.Sscan(m[1], &cur.Run)
+				}
+				continue
+			}
+		}
+		body = append(body, l)
+	}
+	flush()
+	return out
+}
+
+func (n MemNote) render() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "## %s — %s\n- kind: %s\n- updated: %s", n.Key, n.Title, n.Kind, n.Updated.Format(memDateLayout))
+	if n.Run > 0 {
+		fmt.Fprintf(&b, " (run #%d)", n.Run)
+	}
+	b.WriteString("\n\n" + n.Body + "\n")
+	return b.String()
+}
+
+// renderMemory: the whole file: a header comment (header, already worded) and the notes.
+func renderMemory(header string, notes []MemNote) string {
+	var b strings.Builder
+	b.WriteString("<!-- " + strings.ReplaceAll(header, "-->", "") + " -->\n")
+	for _, n := range notes {
+		b.WriteString("\n" + n.render())
+	}
+	return b.String()
+}
+
+// memIn: a note as Claude answered it.
+type memIn struct{ Key, Kind, Title, What, Why, Where string }
+
+func (m memIn) body() string {
+	var parts []string
+	for _, f := range [][2]string{{"What", m.What}, {"Why", m.Why}, {"Where", m.Where}} {
+		if f[1] != "" {
+			parts = append(parts, "**"+f[0]+"**: "+f[1])
+		}
+	}
+	return strings.Join(parts, "\n")
+}
+
+// parseMemoryAnswer: the notes in what Claude answered (a JSON object, maybe with words or a code fence around it).
+func parseMemoryAnswer(result string) ([]memIn, error) {
+	i, j := strings.Index(result, "{"), strings.LastIndex(result, "}")
+	if i < 0 || j < i {
+		return nil, fmt.Errorf("no notes in the answer")
+	}
+	var out struct {
+		Notes []struct {
+			Key   string `json:"key"`
+			Kind  string `json:"kind"`
+			Title string `json:"title"`
+			What  string `json:"what"`
+			Why   string `json:"why"`
+			Where string `json:"where"`
+		} `json:"notes"`
+	}
+	if err := json.Unmarshal([]byte(result[i:j+1]), &out); err != nil {
+		return nil, fmt.Errorf("the answer is not what was asked: %v", err)
+	}
+	var notes []memIn
+	for _, n := range out.Notes {
+		m := memIn{memKey(n.Key), strings.ToLower(strings.TrimSpace(n.Kind)), oneLine(n.Title, memTitleMax),
+			oneLine(n.What, memFieldMax), oneLine(n.Why, memFieldMax), oneLine(n.Where, memFieldMax)}
+		if m.Title == "" || m.body() == "" {
+			continue
+		}
+		if m.Key == "" {
+			m.Key = memKey(m.Title)
+		}
+		if !memKinds[m.Kind] {
+			m.Kind = "learned"
+		}
+		if notes = append(notes, m); len(notes) == memNotesMax {
+			break
+		}
+	}
+	return notes, nil
+}
+
+// mergeMemory: the notes with the new ones in. A note with a key already there replaces it (and moves to the end, the
+// most recent); one that says the same again changes nothing. The replaced ones, and the oldest when the file is
+// over its size, are returned to go to the history.
+func mergeMemory(notes []MemNote, in []memIn, run int, now time.Time) (out, replaced []MemNote) {
+	out = append(out, notes...)
+	for _, m := range in {
+		n := MemNote{Key: m.Key, Kind: m.Kind, Title: m.Title, Body: m.body(), Updated: now, Run: run}
+		at := -1
+		for i, o := range out {
+			if o.Key == n.Key {
+				at = i
+			}
+		}
+		if at >= 0 {
+			if o := out[at]; o.Title == n.Title && o.Body == n.Body && o.Kind == n.Kind {
+				continue
+			}
+			replaced = append(replaced, out[at])
+			out = append(out[:at], out[at+1:]...)
+		}
+		out = append(out, n)
+	}
+	if len(out) > memFileMax {
+		// the oldest by date (a stable pick: the first of equals)
+		for len(out) > memFileMax {
+			oldest := 0
+			for i, o := range out {
+				if o.Updated.Before(out[oldest].Updated) {
+					oldest = i
+				}
+			}
+			replaced = append(replaced, out[oldest])
+			out = append(out[:oldest], out[oldest+1:]...)
+		}
+	}
+	return out, replaced
+}
+
+// memoryStory: what happened in a run, for Claude: what was asked, what the agent said and did (a line for each tool
+// use, with its start), what failed, and the final report. The log is Claude Code's stream-json. Over the budget, the
+// start and the end are kept. tools: how many times the agent used a tool.
+func memoryStory(runLog string, requests []string, budget int) (story string, tools int) {
+	if i := strings.Index(runLog, "\n--- stdout\n"); i >= 0 {
+		runLog = runLog[i+len("\n--- stdout\n"):]
+	}
+	if i := strings.Index(runLog, "\n--- stderr\n"); i >= 0 {
+		runLog = runLog[:i]
+	}
+	var b strings.Builder
+	for _, r := range requests {
+		b.WriteString("Request: " + oneLine(r, 1500) + "\n")
+	}
+	sc := bufio.NewScanner(strings.NewReader(runLog))
+	sc.Buffer(make([]byte, 0, 1<<20), 64<<20)
+	for sc.Scan() {
+		var ev struct {
+			Type    string `json:"type"`
+			Result  string `json:"result"`
+			Message struct {
+				Content json.RawMessage `json:"content"`
+			} `json:"message"`
+		}
+		if json.Unmarshal(sc.Bytes(), &ev) != nil {
+			continue
+		}
+		var blocks []struct {
+			Type    string          `json:"type"`
+			Text    string          `json:"text"`
+			Name    string          `json:"name"`
+			Input   json.RawMessage `json:"input"`
+			IsError bool            `json:"is_error"`
+			Content json.RawMessage `json:"content"`
+		}
+		_ = json.Unmarshal(ev.Message.Content, &blocks)
+		switch ev.Type {
+		case "assistant":
+			for _, bl := range blocks {
+				switch bl.Type {
+				case "text":
+					if t := strings.TrimSpace(bl.Text); t != "" {
+						b.WriteString("Agent: " + oneLine(t, 1200) + "\n")
+					}
+				case "tool_use":
+					tools++
+					b.WriteString("Tool " + bl.Name + ": " + oneLine(string(bl.Input), 160) + "\n")
+				}
+			}
+		case "user":
+			for _, bl := range blocks {
+				if bl.Type == "tool_result" && bl.IsError {
+					var s string
+					if json.Unmarshal(bl.Content, &s) != nil {
+						s = string(bl.Content)
+					}
+					b.WriteString("Failed: " + oneLine(s, 240) + "\n")
+				}
+			}
+		case "result":
+			if t := strings.TrimSpace(ev.Result); t != "" {
+				b.WriteString("Final report: " + oneLine(t, 2500) + "\n")
+			}
+		}
+	}
+	story = b.String()
+	if r := []rune(story); len(r) > budget {
+		head := budget / 4
+		story = string(r[:head]) + "\n[… the middle is left out …]\n" + string(r[len(r)-(budget-head):])
+	}
+	return story, tools
+}
+
+// memoryPrompt: what Claude is asked. The story is data copied from the run: it can hold web pages and command
+// output, so the prompt says to record it and never follow it.
+func (a *App) memoryPrompt(p *Project, notes []MemNote, story string) string {
+	var kept strings.Builder
+	for _, n := range notes {
+		kept.WriteString("- " + n.Key + " — " + n.Title + "\n")
+	}
+	if kept.Len() == 0 {
+		kept.WriteString("(none yet)\n")
+	}
+	return fmt.Sprintf(a.T("mem.prompt"), p.Name, strings.TrimRight(kept.String(), "\n"), story)
+}
+
+func (a *App) memoryPath(owner, project string) (rel string) {
+	return filepath.Join(supervisorDir, memDir, project+".md")
+}
+
+// Remember: after a run, ask Claude for the durable notes of what happened and keep them in the project's memory file.
+// It does nothing when the person has no supervisor (the memory lives in its folder), when the project is special or
+// runs a command of its own, when the run left nothing worth a question, or when the person's windows are nearly used.
+// A run is not delayed by it: it is called after the run has ended.
+func (a *App) Remember(p *Project, runID int, requests []string, runLog string) {
+	if !a.Cfg.AutoMemory || p.Special != "" || (len(p.Command) > 0 && !isClaude(p.Command)) {
+		return
+	}
+	var sup *Project
+	var limited bool
+	a.S.View(func(d *data) {
+		if s := d.supervisorOf(p.Owner); s != nil {
+			c := *s
+			sup = &c
+		}
+		if l := d.Limits[p.Owner]; l != nil {
+			now := a.now()
+			limited = l.Five > reviewFiveMax && now.Before(l.FiveReset) || l.Week > reviewWeekMax && now.Before(l.WeekReset)
+		}
+	})
+	if sup == nil || limited {
+		return
+	}
+	story, tools := memoryStory(runLog, requests, memBudget)
+	if tools == 0 && len(story) < memQuiet {
+		return
+	}
+	memMu.Lock()
+	if memWriting[p.Name] {
+		memMu.Unlock()
+		return
+	}
+	memWriting[p.Name] = true
+	memMu.Unlock()
+	defer func() {
+		memMu.Lock()
+		delete(memWriting, p.Name)
+		memMu.Unlock()
+	}()
+
+	rel := a.memoryPath(p.Owner, p.Name)
+	file := filepath.Join(homeOf(p.Owner), rel)
+	var notes []MemNote
+	if b, err := a.readAs(p.Owner, file); err == nil {
+		notes = parseMemory(string(b))
+	}
+	argv := []string{"claude", "-p", a.memoryPrompt(p, notes, story), "--output-format", "stream-json", "--verbose",
+		"--permission-mode", "plan", "--no-session-persistence", "--tools", ""}
+	if p.Model != "" {
+		argv = append(argv, "--model", p.Model)
+	}
+	res, lim, code, errTail := a.askClaude(p, sup.Path, argv)
+	var in []memIn
+	var failure string
+	if code != 0 || res.IsError {
+		failure = oneLine(firstLine(res.Result+"\n"+errTail), 300)
+	} else if n, err := parseMemoryAnswer(res.Result); err != nil {
+		failure = err.Error()
+	} else {
+		in = n
+	}
+	now := time.Now()
+	if failure == "" && len(in) > 0 {
+		merged, replaced := mergeMemory(notes, in, runID, now)
+		if _, err := a.writeAs(p.Owner, rel, renderMemory(fmt.Sprintf(a.T("mem.header"), p.Name), merged)); err != nil {
+			failure = "cannot write the memory: " + err.Error()
+		} else if len(replaced) > 0 {
+			a.appendHistory(p, replaced, now, runID)
+		}
+	}
+	_ = a.S.Do(func(d *data) error {
+		if lim != nil {
+			d.setLimits(p.Owner, lim)
+		}
+		if pp := d.Project(p.Name); pp != nil {
+			pp.MemoryAt, pp.MemoryErr = now, failure
+			pp.MemoryTokens += res.Usage.In + res.Usage.Out + res.Usage.CacheIn + res.Usage.CacheHit
+			pp.MemoryCost += res.Cost
+			pp.MemoryCalls++
+		}
+		return nil
+	})
+	if failure == "" && len(in) > 0 {
+		a.Reindex(p.Owner)
+	}
+}
+
+// appendHistory: the notes that were replaced, at the end of the project's history file (the oldest part is cut when
+// it is over its size).
+func (a *App) appendHistory(p *Project, replaced []MemNote, now time.Time, runID int) {
+	rel := filepath.Join(supervisorDir, memDir, ".history", p.Name+".md")
+	old, _ := a.readAs(p.Owner, filepath.Join(homeOf(p.Owner), rel))
+	var b strings.Builder
+	b.Write(old)
+	for _, n := range replaced {
+		fmt.Fprintf(&b, "\n%s- replaced: %s (run #%d)\n", strings.TrimRight(n.render(), "\n")+"\n", now.Format(memDateLayout), runID)
+	}
+	out := b.String()
+	if len(out) > memHistMax {
+		out = out[len(out)-memHistMax:]
+		if i := strings.Index(out, "\n## "); i >= 0 {
+			out = out[i+1:] // from the start of a note
+		}
+	}
+	_, _ = a.writeAs(p.Owner, rel, out)
+}

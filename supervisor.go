@@ -167,6 +167,7 @@ func (a *App) Reindex(owner string) {
 				sources = append(sources, "--add", "convos:"+p.Name+"="+conversationsDir(owner, p.Path))
 			}
 			if p.Owner == owner && p.Special == "" {
+				sources = append(sources, "--add", "memory:"+p.Name+"="+filepath.Join(sup.Path, memDir, p.Name+".md"))
 				sources = append(sources, "--add", "goals:"+p.Name+"="+filepath.Join(p.Path, p.GoalsFile),
 					"--add", "rules:"+p.Name+"="+filepath.Join(p.Path, "CLAUDE.md"))
 			}

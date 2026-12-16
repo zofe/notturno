@@ -196,13 +196,39 @@ func (a *App) execReview(p *Project, started time.Time, auto bool, prompt string
 		argv = append(argv, "--model", p.Model)
 	}
 	argv = append(argv, refArgs(p)...)
+	res, lim, code, errTail := a.askClaude(p, p.Path, argv)
+	rv := &Review{Started: started, Finished: time.Now(), Auto: auto, Status: "done",
+		Tokens: res.Usage.In + res.Usage.Out + res.Usage.CacheIn + res.Usage.CacheHit, Cost: res.Cost}
+	var notes []noteIn
+	if code != 0 || res.IsError {
+		rv.Status, rv.Error = "failed", oneLine(firstLine(res.Result+"\n"+errTail), 300)
+	} else if n, err := parseNotes(res.Result); err != nil {
+		rv.Status, rv.Error = "failed", err.Error()
+	} else {
+		notes = n
+	}
+	_ = a.S.Do(func(d *data) error {
+		if lim != nil {
+			d.setLimits(p.Owner, lim)
+		}
+		if pp := d.Project(p.Name); pp != nil {
+			rv.Notes = pp.addReview(d, rv, notes, time.Now())
+		}
+		return nil
+	})
+}
+
+// askClaude: one question to Claude Code (argv, that starts with "claude") as the project's owner, in dir, with the
+// run timeout. No conversation is kept. It returns what Claude answered, the limits it reported (or nil), the exit
+// code (-1 failed, -2 did not start) and the end of its error output.
+func (a *App) askClaude(p *Project, dir string, argv []string) (claudeOut, *Limits, int, string) {
 	ctx, cancel := context.WithTimeout(context.Background(), a.Cfg.RunTimeout)
 	defer cancel()
 	env := []string{"NOTTURNO_PROJECT=" + p.Name}
 	if tok := a.claudeTokenOf(p.Owner); tok != "" {
 		env = append(env, "CLAUDE_CODE_OAUTH_TOKEN="+tok)
 	}
-	cmd := a.commandAs(ctx, p.Owner, p.Path, env, argv...)
+	cmd := a.commandAs(ctx, p.Owner, dir, env, argv...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
 	cmd.WaitDelay = 20 * time.Second
@@ -222,25 +248,7 @@ func (a *App) execReview(p *Project, started time.Time, auto bool, prompt string
 		}
 	}
 	res, lim := parseRun(strings.TrimSpace(out.String()))
-	rv := &Review{Started: started, Finished: time.Now(), Auto: auto, Status: "done",
-		Tokens: res.Usage.In + res.Usage.Out + res.Usage.CacheIn + res.Usage.CacheHit, Cost: res.Cost}
-	var notes []noteIn
-	if code != 0 || res.IsError {
-		rv.Status, rv.Error = "failed", oneLine(firstLine(res.Result+"\n"+tail(errb.String(), 300)), 300)
-	} else if n, err := parseNotes(res.Result); err != nil {
-		rv.Status, rv.Error = "failed", err.Error()
-	} else {
-		notes = n
-	}
-	_ = a.S.Do(func(d *data) error {
-		if lim != nil {
-			d.setLimits(p.Owner, lim)
-		}
-		if pp := d.Project(p.Name); pp != nil {
-			rv.Notes = pp.addReview(d, rv, notes, time.Now())
-		}
-		return nil
-	})
+	return res, lim, code, tail(errb.String(), 300)
 }
 
 // addReview: the review's result in the project: the notes not yet handled are replaced by the new ones, except

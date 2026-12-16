@@ -113,6 +113,9 @@ func collect(label, path string) ([]piece, int) {
 			if p != path && (strings.HasPrefix(d.Name(), ".") || conversations) { // a conversation's subfolders are its subagents and tool results
 				return filepath.SkipDir
 			}
+			if label == "notes" && d.Name() == memDir && filepath.Dir(p) == path { // the projects' memory is a kind of its own
+				return filepath.SkipDir
+			}
 			return nil
 		}
 		if n := strings.ToLower(d.Name()); strings.HasSuffix(n, ".md") && !conversations || strings.HasSuffix(n, ".jsonl") && conversations {

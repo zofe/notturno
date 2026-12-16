@@ -1,0 +1,297 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestMemoryNotesRoundTripAndHandEdits(t *testing.T) {
+	day := time.Date(2026, 12, 16, 0, 0, 0, 0, time.Local)
+	notes := []MemNote{
+		{Key: "decision/db", Kind: "decision", Title: "Use SQLite", Body: "**What**: Chose SQLite.\n**Why**: No server.", Updated: day, Run: 62},
+		{Key: "block/ci", Kind: "block", Title: "CI is red — flaky", Body: "**What**: x", Updated: day},
+	}
+	text := renderMemory("header --> sneaky", notes)
+	if strings.Count(text, "-->") != 1 {
+		t.Fatalf("a header cannot close its own comment: %q", text)
+	}
+	got := parseMemory(text)
+	if len(got) != 2 || got[0] != notes[0] || got[1].Title != "CI is red — flaky" || got[1].Run != 0 || got[1].Kind != "block" {
+		t.Fatalf("round trip: %+v", got)
+	}
+	// edited by hand: no metadata, a bare title as the heading, text before the first note
+	hand := "some words\n\n## My own note\nPlain text the person wrote.\n\n## Key With Spaces — Title\n- kind: learned\n\nbody\n"
+	got = parseMemory(hand)
+	if len(got) != 2 || got[0].Key != "my-own-note" || got[0].Body != "Plain text the person wrote." ||
+		got[1].Key != "key-with-spaces" || got[1].Title != "Title" || got[1].Kind != "learned" {
+		t.Fatalf("by hand: %+v", got)
+	}
+	for in, want := range map[string]string{"Decision/One Per Person!": "decision/one-per-person", "  --a__b--  ": "a__b", "": "", "é": ""} {
+		if g := memKey(in); g != want {
+			t.Errorf("memKey(%q) = %q, want %q", in, g, want)
+		}
+	}
+	if k := memKey(strings.Repeat("ab", 100)); len(k) != memKeyMax {
+		t.Errorf("key length %d", len(k))
+	}
+}
+
+func TestMemoryAnswerIsParsedStrictly(t *testing.T) {
+	in, err := parseMemoryAnswer("Sure.\n```json\n" + `{"notes":[
+		{"key":"Decision/DB","kind":"Decision","title":"Use SQLite","what":"w","why":"y","where":"db.go"},
+		{"key":"","kind":"bogus","title":"No key given","what":"w"},
+		{"key":"x","kind":"block","title":"","what":"no title"},
+		{"key":"y","kind":"block","title":"Nothing said"}]}` + "\n```")
+	if err != nil || len(in) != 2 {
+		t.Fatalf("%+v %v", in, err)
+	}
+	if in[0].Key != "decision/db" || in[0].Kind != "decision" || in[0].body() != "**What**: w\n**Why**: y\n**Where**: db.go" {
+		t.Errorf("first: %+v", in[0])
+	}
+	if in[1].Key != "no-key-given" || in[1].Kind != "learned" {
+		t.Errorf("a missing key comes from the title, an unknown kind becomes learned: %+v", in[1])
+	}
+	var six strings.Builder
+	six.WriteString(`{"notes":[`)
+	for i := 0; i < 8; i++ {
+		if i > 0 {
+			six.WriteString(",")
+		}
+		six.WriteString(`{"key":"k` + string(rune('a'+i)) + `","kind":"learned","title":"t","what":"w"}`)
+	}
+	six.WriteString("]}")
+	if in, _ := parseMemoryAnswer(six.String()); len(in) != memNotesMax {
+		t.Errorf("at most %d notes, got %d", memNotesMax, len(in))
+	}
+	if in, err := parseMemoryAnswer(`{"notes":[]}`); err != nil || len(in) != 0 {
+		t.Errorf("nothing to remember: %+v %v", in, err)
+	}
+	for _, bad := range []string{"no json here", `{"notes": 3}`} {
+		if _, err := parseMemoryAnswer(bad); err == nil {
+			t.Errorf("%q should be an error", bad)
+		}
+	}
+}
+
+func TestANoteWithTheSameKeyReplacesTheOldOne(t *testing.T) {
+	d1, d2 := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC)
+	a := memIn{Key: "decision/db", Kind: "decision", Title: "Use SQLite", What: "Chose SQLite."}
+	b := memIn{Key: "rejected/orm", Kind: "rejected", Title: "No ORM", What: "Dropped it."}
+	notes, replaced := mergeMemory(nil, []memIn{a, b}, 1, d1)
+	if len(notes) != 2 || len(replaced) != 0 {
+		t.Fatalf("%+v %+v", notes, replaced)
+	}
+	// the same note again: nothing changes, nothing goes to the history
+	notes2, replaced := mergeMemory(notes, []memIn{a}, 2, d2)
+	if len(replaced) != 0 || notes2[0].Run != 1 || !notes2[0].Updated.Equal(d1) {
+		t.Fatalf("the same thing said again: %+v %+v", notes2, replaced)
+	}
+	// changed: the new one replaces the old, at the end (the most recent); the old one is returned
+	a.Title, a.What = "Use Postgres", "Switched."
+	notes3, replaced := mergeMemory(notes, []memIn{a}, 3, d2)
+	if len(notes3) != 2 || notes3[1].Key != "decision/db" || notes3[1].Title != "Use Postgres" || notes3[1].Run != 3 ||
+		len(replaced) != 1 || replaced[0].Title != "Use SQLite" {
+		t.Fatalf("%+v %+v", notes3, replaced)
+	}
+	if notes[0].Title != "Use SQLite" {
+		t.Fatal("the notes given are not changed")
+	}
+	// over its size: the oldest go
+	var many []MemNote
+	for i := 0; i < memFileMax; i++ {
+		many = append(many, MemNote{Key: "k" + string(rune('a'+i%26)) + string(rune('a'+i/26)), Title: "t", Body: "b", Updated: d2.Add(time.Duration(i) * time.Hour)})
+	}
+	out, replaced := mergeMemory(many, []memIn{{Key: "new", Kind: "learned", Title: "n", What: "w"}}, 9, d2.Add(1000*time.Hour))
+	if len(out) != memFileMax || len(replaced) != 1 || replaced[0].Key != many[0].Key || out[len(out)-1].Key != "new" {
+		t.Fatalf("%d notes, replaced %+v", len(out), replaced)
+	}
+}
+
+func TestTheStoryOfARunForClaude(t *testing.T) {
+	log := "claude\n--- stdout\n" + strings.Join([]string{
+		`{"type":"system","subtype":"init"}`,
+		`{"type":"assistant","message":{"content":[{"type":"thinking","thinking":"SECRETTHOUGHT"},{"type":"text","text":"I will try the cache first."},{"type":"tool_use","name":"Bash","input":{"command":"go test ./..."}}]}}`,
+		`{"type":"user","message":{"content":[{"type":"tool_result","content":"ok output NOISE","is_error":false}]}}`,
+		`{"type":"user","message":{"content":[{"type":"tool_result","content":"permission denied: go build","is_error":true}]}}`,
+		`{"type":"result","result":"Fixed it, see db.go.","is_error":false}`,
+	}, "\n") + "\n--- stderr\nSTDERRNOISE\n"
+	story, tools := memoryStory(log, []string{"fix the   cache"}, memBudget)
+	if tools != 1 {
+		t.Errorf("tools: %d", tools)
+	}
+	for _, want := range []string{"Request: fix the cache", "Agent: I will try the cache first.", "Tool Bash: ", "go test", "Failed: permission denied: go build", "Final report: Fixed it, see db.go."} {
+		if !strings.Contains(story, want) {
+			t.Errorf("missing %q in:\n%s", want, story)
+		}
+	}
+	for _, left := range []string{"SECRETTHOUGHT", "NOISE", "STDERRNOISE"} {
+		if strings.Contains(story, left) {
+			t.Errorf("%s should not be there", left)
+		}
+	}
+	long := strings.Repeat(`{"type":"assistant","message":{"content":[{"type":"text","text":"line"}]}}`+"\n", 3000)
+	cut, _ := memoryStory(long, []string{"START"}, 2000)
+	if r := []rune(cut); len(r) > 2100 || !strings.HasPrefix(cut, "Request: START") || !strings.Contains(cut, "the middle is left out") {
+		t.Errorf("over the budget: %d characters", len(r))
+	}
+}
+
+// memoryOf: the memory file of "game" (felice's, in the home of the test) or "".
+func memoryOf(t *testing.T, hist bool) string {
+	t.Helper()
+	p := filepath.Join(os.Getenv("HOME"), supervisorDir, memDir, "game.md")
+	if hist {
+		p = filepath.Join(os.Getenv("HOME"), supervisorDir, memDir, ".history", "game.md")
+	}
+	b, _ := os.ReadFile(p)
+	return string(b)
+}
+
+func (e *env) memoryCalls() (n int, errText string) {
+	e.a.S.View(func(d *data) { p := d.Project("game"); n, errText = p.MemoryCalls, p.MemoryErr })
+	return
+}
+
+func (e *env) waitMemory(calls int) {
+	e.t.Helper()
+	for i := 0; i < 500; i++ {
+		if n, _ := e.memoryCalls(); n >= calls {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	e.t.Fatalf("the notes of the run were not asked for (%d calls wanted)", calls)
+}
+
+func TestTheEndOfARunKeepsItsNotesInTheMemoryFile(t *testing.T) {
+	e := newEnv(t)
+	e.a.Cfg.AutoMemory = true
+	if err := e.a.EnsureSupervisor("felice"); err != nil {
+		t.Fatal(err)
+	}
+	e.runOnce("MEMFIRST choose a database")
+	e.waitMemory(1)
+	got := memoryOf(t, false)
+	for _, want := range []string{"## decision/db — Use SQLite", "- kind: decision", "(run #", "**Why**: No server to run.", "## rejected/orm — No ORM"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+	if !strings.HasPrefix(got, "<!-- ") || !strings.Contains(got, "game") {
+		t.Errorf("header: %q", got[:min(len(got), 80)])
+	}
+	var tokens int
+	e.a.S.View(func(d *data) { tokens = d.Project("game").MemoryTokens })
+	if tokens == 0 {
+		t.Error("what the call used is kept")
+	}
+	// the supervisor's search finds the notes, as their own kind
+	var hits []hit
+	for i := 0; i < 200; i++ {
+		hits, _ = e.a.SearchNotes("felice", "Postgres SQLite database", 5, "memory")
+		if len(hits) > 0 {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if len(hits) == 0 || hits[0].Source != "memory:game" {
+		t.Fatalf("hits: %+v", hits)
+	}
+	if h, _ := e.a.SearchNotes("felice", "Postgres SQLite database", 5, "notes"); len(h) != 0 {
+		t.Fatalf("the memory is not among the supervisor's own notes: %+v", h)
+	}
+
+	// a later run decides differently: same key, the old one goes to the history
+	e.runOnce("MEMSECOND switch the database")
+	e.waitMemory(2)
+	got, hist := memoryOf(t, false), memoryOf(t, true)
+	if strings.Contains(got, "Use SQLite") || !strings.Contains(got, "Use Postgres") || !strings.Contains(got, "No ORM") {
+		t.Fatalf("after the second run:\n%s", got)
+	}
+	if !strings.Contains(hist, "Use SQLite") || !strings.Contains(hist, "- replaced: ") {
+		t.Fatalf("history:\n%s", hist)
+	}
+	if strings.Index(got, "No ORM") > strings.Index(got, "Use Postgres") {
+		t.Errorf("the newest note is last:\n%s", got)
+	}
+
+	// nothing durable: the file does not change
+	before := memoryOf(t, false)
+	e.runOnce("MEMNONE just look around")
+	e.waitMemory(3)
+	if memoryOf(t, false) != before {
+		t.Error("an answer with no notes leaves the file as it is")
+	}
+}
+
+func TestNoNotesWhenThereIsNothingToRememberOrNoSupervisorOrNoRoom(t *testing.T) {
+	e := newEnv(t)
+	e.a.Cfg.AutoMemory = true
+	still := func(why string) {
+		t.Helper()
+		time.Sleep(250 * time.Millisecond)
+		if n, _ := e.memoryCalls(); n != 0 {
+			t.Fatalf("%s: Claude was asked", why)
+		}
+	}
+	e.runOnce("MEMFIRST no supervisor yet")
+	still("a person without a supervisor")
+
+	if err := e.a.EnsureSupervisor("felice"); err != nil {
+		t.Fatal(err)
+	}
+	e.runOnce("QUIET")
+	still("a quiet run: no tool, a one-word report")
+
+	// the run itself reports the limits, so the guard is tried by asking directly, with the windows nearly used
+	var p Project
+	e.a.S.View(func(d *data) { p = *d.Project("game") })
+	long := "MEMFIRST " + strings.Repeat("x", 400)
+	for name, l := range map[string]*Limits{
+		"the 5-hour window": {Five: 0.9, FiveReset: time.Now().Add(time.Hour)},
+		"the weekly window": {Week: 0.9, WeekReset: time.Now().Add(time.Hour)},
+	} {
+		_ = e.a.S.Do(func(d *data) error { d.Limits = map[string]*Limits{"felice": l}; return nil })
+		e.a.Remember(&p, 99, []string{long}, "")
+		still(name + " is nearly used")
+	}
+	// …and a window that has already reset does not hold it back
+	_ = e.a.S.Do(func(d *data) error {
+		d.Limits = map[string]*Limits{"felice": {Five: 0.9, FiveReset: time.Now().Add(-time.Hour)}}
+		return nil
+	})
+	e.a.Remember(&p, 99, []string{long}, "")
+	e.waitMemory(1)
+	_ = e.a.S.Do(func(d *data) error { d.Project("game").MemoryCalls = 0; return nil })
+
+	_ = e.a.S.Do(func(d *data) error { d.Limits = nil; return nil })
+	before := memoryOf(t, false)
+	e.a.Cfg.AutoMemory = false
+	e.runOnce("MEMSECOND turned off")
+	still("turned off")
+	if memoryOf(t, false) != before {
+		t.Error("the file did not change")
+	}
+}
+
+func TestAFailedAskLeavesTheFileAndSaysWhy(t *testing.T) {
+	e := newEnv(t)
+	e.a.Cfg.AutoMemory = true
+	if err := e.a.EnsureSupervisor("felice"); err != nil {
+		t.Fatal(err)
+	}
+	e.runOnce("MEMFIRST first")
+	e.waitMemory(1)
+	before := memoryOf(t, false)
+	e.runOnce("BOOM " + strings.Repeat("x", 400)) // the run fails, and so does the fake Claude asked for its notes
+	e.waitMemory(2)
+	if _, why := e.memoryCalls(); why == "" {
+		t.Error("the failure is kept")
+	}
+	if memoryOf(t, false) != before {
+		t.Error("a failed ask changes nothing")
+	}
+}

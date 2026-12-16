@@ -31,7 +31,10 @@ case "$*" in *BOOM*) echo "something broke" >&2; exit 3;; esac
 sid=$(echo "$*" | sed -n 's/.*--\(resume\|session-id\) \([^ ]*\).*/\2/p')
 [ -n "$sid" ] && mkdir -p "$HOME/.claude/projects/p" && echo '{}' >> "$HOME/.claude/projects/p/$sid.jsonl"
 echo '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":'$five',"unifiedWindows":{"five_hour":{"utilization":0.09,"resetsAt":'$five'},"seven_day":{"utilization":0.15,"resetsAt":'$week'}}}}'
-case "$*" in *"--permission-mode plan"*"--no-session-persistence"*) r='Here: {"notes":[{"kind":"tests","title":"Test the menu","why":"It has none.","step":"Write one test."},{"kind":"bogus","title":"Split snow","why":"Too big.","step":"Cut it in two."}]}';;
+case "$*" in *MEMNONE*--tools*) r='{"notes":[]}';;
+*MEMSECOND*--tools*) r='{"notes":[{"key":"decision/db","kind":"decision","title":"Use Postgres","what":"Switched to Postgres.","why":"SQLite was too slow.","where":"db.go"}]}';;
+*--tools*) r='{"notes":[{"key":"decision/db","kind":"decision","title":"Use SQLite","what":"Chose SQLite.","why":"No server to run.","where":"db.go"},{"key":"rejected/orm","kind":"rejected","title":"No ORM","what":"Dropped the ORM.","why":"Too heavy."}]}';;
+*"--permission-mode plan"*"--no-session-persistence"*) r='Here: {"notes":[{"kind":"tests","title":"Test the menu","why":"It has none.","step":"Write one test."},{"kind":"bogus","title":"Split snow","why":"Too big.","step":"Cut it in two."}]}';;
 *QUIET*) r='[SILENT]';; *ASK*) r='[QUESTION] Red or blue?';; *) r="Done: shots/a.png. args: $*";; esac
 printf '{"type":"result","result":%s,"session_id":"%s","is_error":false,"total_cost_usd":0.0123,"usage":{"input_tokens":10,"output_tokens":5,"cache_creation_input_tokens":100,"cache_read_input_tokens":200}}\n' "$(printf '%s' "$r" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))')" "$sid"
 `
@@ -100,6 +103,7 @@ func newEnv(t *testing.T) *env {
 	_ = os.WriteFile(filepath.Join(proj, "agent", "goals.md"), []byte("- [x] menu\n- [ ] snow\n- [ ] sled\n"), 0o644)
 	cfg := defaultConfig()
 	cfg.Data, cfg.BatchDelay, cfg.RunTimeout, cfg.Open = filepath.Join(dir, "data"), 0, 20*time.Second, true
+	cfg.AutoMemory = false // a test that is about the notes of a run turns it on
 	a, err := NewApp(cfg)
 	if err != nil {
 		t.Fatal(err)

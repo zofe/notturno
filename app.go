@@ -27,6 +27,7 @@ type Config struct {
 	MultiUser   bool          // installed with sudo: projects run as their owners (asuser.go)
 	MCPListen   string        // where the memory MCP server listens, loopback only: NOTTURNO_MCP_LISTEN ("off" turns it off)
 	AutoReview  bool          // a signal can start a review of the project (review.go); NOTTURNO_AUTO_REVIEW=0 turns it off
+	AutoMemory  bool          // a run's end asks Claude for the notes to remember (memory.go); NOTTURNO_AUTO_MEMORY=0 turns it off
 }
 
 func defaultConfig() Config {
@@ -34,7 +35,7 @@ func defaultConfig() Config {
 	return Config{
 		Data: filepath.Join(home, ".notturno"), Listen: "0.0.0.0:8790", Lang: "en",
 		RunTimeout: 60 * time.Minute, LimitRetry: 30 * time.Minute, BatchDelay: 20 * time.Second,
-		MaxParallel: 2, IdleClose: 60 * time.Minute, AutoReview: true, MCPListen: mcpDefaultListen,
+		MaxParallel: 2, IdleClose: 60 * time.Minute, AutoReview: true, AutoMemory: true, MCPListen: mcpDefaultListen,
 	}
 }
 

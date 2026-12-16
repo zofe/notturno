@@ -40,7 +40,12 @@ type Project struct {
 	ReviewNotes  []*Note              `json:"review_notes,omitempty"` // what the reviews suggested (review.go)
 	Reviews      []*Review            `json:"reviews,omitempty"`
 	LastReview   time.Time            `json:"last_review,omitempty"`
-	SignalSeen   map[string]time.Time `json:"signal_seen,omitempty"` // when a signal last started a review       `json:"goal_head_runs,omitempty"` // ...and for how many runs in a row it has been first
+	SignalSeen   map[string]time.Time `json:"signal_seen,omitempty"`  // when a signal last started a review       `json:"goal_head_runs,omitempty"` // ...and for how many runs in a row it has been first
+	MemoryAt     time.Time            `json:"memory_at,omitempty"`    // the last time the notes of a run were asked for (memnotes.go)
+	MemoryErr    string               `json:"memory_err,omitempty"`   // …and why it failed, if it did
+	MemoryCalls  int                  `json:"memory_calls,omitempty"` // how many times, and what they used
+	MemoryTokens int                  `json:"memory_tokens,omitempty"`
+	MemoryCost   float64              `json:"memory_cost,omitempty"`
 }
 
 type Timer struct {

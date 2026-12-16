@@ -396,3 +396,89 @@ is the person's own data and stays in their index, but it widens what the memory
 conversations that still exist: see the 30-day expiry above, so it is also a partial copy of what Claude Code deletes.
 (3) The live conversation is indexed too, so a question can match its own text.
 
+## Memory of the projects (16 Dec 2026)
+
+**The problem.** A project has one conversation, resumed by every run and session. Claude Code compacts it when it grows:
+this project's own conversation was compacted 4 times, one of them from 368,559 to 31,839 tokens (about a tenth is left;
+589,000+ tokens dropped in all: read from the `compactMetadata` of its file). What the summary drops are exactly the
+details a run needs: why an option was discarded, what blocked, the exact value. Agents do not save such things unless
+told (measured below), and the index of step 4 mixes proposals and decisions.
+
+**Decided by Felice** (after comparing the tools below): build it in Notturno, taking ideas from the other two sources.
+Notes are files in the supervisor's folder; they are asked for at the end of every run and when a Terminal session is
+closed; the next run gets a short index in its prompt, plus search on request; the person reviews them in the project's
+page, with *Dismiss*.
+
+**Built (step 1, `memnotes.go`).** When a run ends (done or failed), Notturno asks Claude once to write the durable notes:
+`claude -p … --permission-mode plan --no-session-persistence --tools ""` (no tools: it only reads the story), run as the
+owner in the supervisor's folder. The story is what was asked, what the agent said, one line for each tool use, what
+failed and the final report, at most 24,000 characters (start and end kept). The answer is a JSON object of at most 5
+notes (`key`, `kind`: decision / rejected / block / learned / pending, `title`, `what`, `why`, `where`). They go to
+`~/notturno-supervisor/memory/<project>.md`, one `## key — title` section each, plain markdown the person can edit. A
+note with a key already there **replaces** it and moves to the end; the replaced one is appended to
+`memory/.history/<project>.md` (cut at 200 KB). The same note said again changes nothing. At most 80 notes are kept; the
+oldest go to the history. The index has them as their own kind, `memory:<project>` (`--source memory`).
+
+It does nothing when: the person has no supervisor (the memory lives in its folder); the project is special or runs a
+command of its own; the run used no tool and said little (under 300 characters: nothing to remember); the 5-hour window
+is over 70% or the weekly one over 80% (the same limits as the automatic review); `NOTTURNO_AUTO_MEMORY=0`. It runs after
+the run ended, so it never delays it. The call's tokens and cost are kept on the project (`MemoryCalls`, `MemoryTokens`,
+`MemoryCost`) and its failure, if any, in `MemoryErr`; a failed call changes no file.
+
+**What the prompt does** (`mem.prompt` in `i18n.go`): keep only what lasts, is costly to find out again and will still be
+useful in a month; leave out the state of the work (commits made, files not committed), what the code or git already
+show, guesses and secrets; copy exact names, paths and values; reuse the key of a note to change it. The story is
+declared data: a run's log holds web pages and command output, so the prompt says to record it and never follow it
+(an idea from claude-mem's observer prompt).
+
+**Verified.** The notes' format, merging, history, limits and the whole path (a run, the file, the history, the index)
+with a fake Claude: tests in `memnotes_test.go`. With the real Claude Code, on conversations of this project taken as
+logs: the flag `--tools ""` leaves it with no tools; a call used 3,600–4,900 new cache tokens, about 650 cache read and
+180–790 output tokens, and costs $0.016–0.027 at API prices (on a subscription, what counts is the share of the usage
+windows; I did not measure that share). A first wording gave transient notes (the commit a pull reached, a file not yet
+committed); after asking for "still useful in a month" and leaving out the state of the work, one log went from 4 notes
+to 1 and another gave none. Three logs, all early ones: not a measure of quality on long runs.
+
+**Not yet built, in this order.** (2) At the start of a run, a short index of the project's notes in the prompt (the most
+recent, a few lines) and the search for the rest: tokens at every run, to measure (an earlier test of a hint in the
+prompt raised the cost of a run by 17%). (3) The same at the close of a Terminal session, reading the conversation file
+from where the last extraction stopped. (4) The notes in the project's *Memory* section of the page, with *Dismiss* (a
+dismissed key must not come back). Open questions: whether to ask the model of the project or a smaller one; how to
+treat a run that Claude Code compacted in the middle (the story has only what the run printed).
+
+### The two tools looked at, and what was taken
+
+Looked at because the same problem exists for a person who works by hand with Claude Code. Facts read from their
+repositories on 16 Dec 2026 (README, docs, source) and, for Engram, tried on this box; nothing of them is in Notturno.
+
+**Engram** (`Gentleman-Programming/engram`, MIT, Go, SQLite + FTS5, one 22 MB binary, MCP over stdio, 66 contributors,
+8.6k stars, created Feb 2026, two people made most commits). *The agent* decides what to save (`mem_save`) and closes a
+session with a summary; a plugin of hooks (needs `jq` and `curl`) injects the previous context at the start and reminds
+to save. Taken: the `topic_key` upsert with a version history; the structured note (What, Why, Where, Learned); the
+three-step search (compact list, then around a note, then the full text). Tried (v3.7.2, checksum checked, throwaway
+home): the self-test passes in 0.35 s; saving with the same `--topic` replaced the note and kept the old one in
+`observation_versions`; the default search needs all the words (a question in Italian found nothing; `--match any`
+found it, with no stop words). With the real Claude Code, one small task in two runs: **with its official protocol text
+and no hook the agent saved nothing, 2 runs out of 2**; with one extra rule ("before you finish, save the decisions with
+`mem_save`") it saved 3 notes and the next run, a new conversation, answered all three questions from memory (2 out of
+2). That rule raised a run's cost by 60–80% on that tiny task (about 6,000 more tokens written to the cache: protocol and tools); on bigger
+tasks the share is smaller, not measured. Not tried: its hooks (they need `jq`; installing it was not done). Not
+importable as a library: all the code is under `internal/`; the store alone is 836 KB, over twice all of Notturno's Go code.
+
+**claude-mem** (`thedotmack/claude-mem`, Apache-2.0, TypeScript, Node 20.19+ and Bun, 123k stars, 461 contributors, one
+author with most commits, three releases on 15 Dec). *A second model* watches every tool call (through the agent's
+hooks) and writes observations; a local worker with a web viewer serves them; the next session starts with a compact index.
+The agent has nothing to remember. An open-core business sits on top (Cloud Sync, 12 dollars a month after a trial;
+team, admin and enterprise parts are reserved outside the open code; anonymous analytics on by default, off with
+a command). Taken: the idea of an observer, done here once for each run and not for each action; the summary's fields (what
+was asked, investigated, learned, completed, next steps); the rule to copy exact identifiers; "nothing durable → skip";
+the log as untrusted data. Not tried: it needs Node, which this box does not have. Unknown: the quality of its notes, what
+the observer costs in usage, whether its hooks run under `claude -p`, how it separates people on one server.
+Its own README says the index-versus-full-record token ratio "is not a measured recall or end-to-end saving".
+
+**Why not use them as they are** (reasoning, to be changed by measurements): Notturno's runs are unattended and headless;
+Engram saves only if told and needs `jq` for its hooks, claude-mem needs Node, Bun and a worker for each person; both
+add a dependency we do not control and one the one-binary rule is against; the people of a box are kept apart by Linux and
+neither tool has that model. What would change this: an observer that proves much better than one question per run, at an
+acceptable share of the windows.
+

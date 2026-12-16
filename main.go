@@ -40,6 +40,7 @@ func configFromEnv() Config {
 	c.Open = os.Getenv("NOTTURNO_OPEN") == "1"
 	c.MultiUser = os.Getenv("NOTTURNO_MULTIUSER") == "1"
 	c.AutoReview = os.Getenv("NOTTURNO_AUTO_REVIEW") != "0"
+	c.AutoMemory = os.Getenv("NOTTURNO_AUTO_MEMORY") != "0"
 	str("NOTTURNO_MCP_LISTEN", &c.MCPListen)
 	if v, err := strconv.Atoi(os.Getenv("NOTTURNO_PARALLEL")); err == nil && v > 0 {
 		c.MaxParallel = v

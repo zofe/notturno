@@ -311,6 +311,11 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	})
 	if finalStatus == "done" || finalStatus == "failed" {
 		a.trackGoalHead(p, runID)
+		var asked []string
+		for _, e := range events {
+			asked = append(asked, e.Body)
+		}
+		go a.Remember(p, runID, asked, out.String())
 	}
 	a.Reindex(p.Owner) // its goals file or the supervisor's notes may have changed
 	a.Wake()

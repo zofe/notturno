@@ -45,27 +45,31 @@ What else is there:
 - **Schedule**: `every 3h`, `daily 08:00`, `every 2h 08:00-21:00`; wake-ups (⏰) and recaps (📋). Each person sets
   *Your schedule* once and all their projects follow it; a project can add its own timers or keep only its own.
 - **Telegram**: one bot; each person connects their own chat (My account → Connect Telegram). Commands act on
-  Notturno: `/status`, `/goals`, `/run <project> [what to do]`, `/open`, `/stepin`, `/close`, `/pause`, `/resume`, `/new`
-  (Italian: `/stato`, `/obiettivi`, `/vai`, `/apri`, `/intervieni`, `/chiudi`…). Reply to one of a project's messages and what you write becomes a request to it, as with `/run`.
+  Notturno: `/status`, `/goals`, `/run <project> [what to do]`, `/open`, `/close`, `/pause`, `/resume`… (also in
+  Italian). Reply to one of a project's messages and what you write becomes a request to it.
 - **Terminal** and **Shell**: the project's conversation in tmux, shown in the panel; a shell as yourself in the
   project's folder. With a full `claude auth login` on the box the same session is also in the Claude app.
 - **Usage limits**: the 5-hour and weekly windows of your Claude subscription, on the home, in `/status` and in
   the recap; at the limit a project waits until the window resets.
-- **Point of view**: on each project, what Notturno notices without spending a token (stalled, a goal that discourages,
-  failed runs, only small commits, dependencies far behind or vulnerable, a goal that costs twice as much as before) and **Review now**: a new Claude reads the project, changes nothing and leaves at
-  most three notes, each with **Add to goals** (it appends to the goals file) and **Dismiss**. A review is not a run:
-  it has its own list with its cost. A signal can start one by itself, at most once in 3 days per project and twice a
-  day per person, and not when the 5-hour window is over 70% or the weekly one over 80%; set
-  `NOTTURNO_AUTO_REVIEW=0` to turn that off.
-- **Supervisor** (menu): a conversation of your own, with its Terminal, that reads all your projects and changes none.
-  It writes only in `~/notturno-supervisor`, which the agents of your projects can read (read-only). It never wakes up by
-  itself and is not in the project list nor in Telegram's commands. It has a search (SQLite FTS5, BM25) over its notes
-  your projects' goals files and `CLAUDE.md`, and what was said in their conversations (your messages and Claude's
-  answers, not the tool calls); the index is rebuilt from the files, which stay the source, and
-  `notturno search [--source notes|goals|rules|convos] "a few words"` is how the agents ask it. Building from source needs Go 1.26.
-  Notturno also serves the same search to the agents of your projects as an MCP server, "memory" (tools `search` and
-  `read`, read-only), on `127.0.0.1:8791` only (`NOTTURNO_MCP_LISTEN`, `off` to turn it off), with a token for each
-  project; it hands the connection to Claude Code by itself at every run and session of a person who has a supervisor.
+- **Point of view**: on each project, what Notturno notices without spending a token (stalled, a goal that
+  discourages, failed runs, only small commits, dependencies far behind or vulnerable, a goal that costs twice as
+  much as before) and **Review now**: a fresh Claude reads the project, changes nothing and leaves at most three
+  notes, each with **Add to goals** or **Dismiss**. A signal can start one by itself, rarely and never when your
+  usage windows are nearly used (`NOTTURNO_AUTO_REVIEW=0` turns it off).
+- **Supervisor** (menu): a conversation of your own, with its Terminal, that reads all your projects and changes
+  none; it writes only in `~/notturno-supervisor`, which your projects' agents can read. It never wakes up by itself
+  and is not in the project list. It searches (SQLite, BM25) what is written: its notes, your projects' goals,
+  `CLAUDE.md`, memory and conversations. Agents ask it with `notturno search "a few words"` or through an MCP server,
+  "memory", on `127.0.0.1:8791` only (`NOTTURNO_MCP_LISTEN=off` turns it off) that Notturno hands to Claude Code
+  by itself. Building from source needs Go 1.26.
+- **Memory of the projects**: a project's conversation is one and long, and Claude Code compacts it as it grows:
+  details are lost. When a run ends, Notturno asks Claude once to write down only what lasts (decisions with their
+  reason, options discarded, real blocks, constraints, work left pending) in
+  `~/notturno-supervisor/memory/<project>.md`. Each note has a key; a newer note with the same key replaces the old
+  one, which goes to `.history`. The file is plain markdown: read it, edit it. The supervisor and the agents of your
+  other projects find it in the search. It costs one short question per run, skipped when the run left nothing worth
+  keeping or your usage windows are nearly used (`NOTTURNO_AUTO_MEMORY=0` turns it off). How it works and what is
+  next: [docs/supervisor.md](docs/supervisor.md).
 - **States**, the same words everywhere: *idle*, *working*, *in your hands*, *usage limit*, *paused*.
 
 ## Install
@@ -109,19 +113,10 @@ release → Run workflow**), after the tests pass.
 
 ## Forks
 
-By default every box takes its updates from this repository's releases. If you fork Notturno and change it, press
-**Update** and the original's binary would replace yours. To have your own releases instead:
-
-1. **On GitHub**: in your fork, open *Actions* and enable the workflows (a fork starts with them off).
-2. **Publish a release**: push a tag like `v0.1.0` (`git tag v0.1.0 && git push origin v0.1.0`). The *release* workflow
-   builds the binaries and publishes the release; it needs no setup. The *new release* workflow (Actions → *new
-   release* → *Run workflow*) does the same after running the tests, but it pushes the tag with a deploy key: create
-   an SSH key pair, add the public key in *Settings → Deploy keys* with write access, and the private key as the
-   secret `RELEASE_DEPLOY_KEY`.
-3. **On the box**: set `NOTTURNO_RELEASES_REPO=you/notturno` in the service's environment (`/etc/notturno/env`) and
-   restart it. *Updates* then looks at your releases. A value that is not like `owner/repo` turns updates off, with a
-   message: it never falls back to the original's.
-4. **To install from your fork**: `curl -fsSL https://raw.githubusercontent.com/you/notturno/main/install.sh | NOTTURNO_REPO=you/notturno sh`.
+By default every box takes its updates from this repository's releases, so **Update** would replace a fork's binary
+with the original's. To have your own releases, set `NOTTURNO_RELEASES_REPO=you/notturno` on the box (a value that is
+not like `owner/repo` turns updates off, it never falls back to the original's) and publish them from your fork; to
+install from it, `NOTTURNO_REPO=you/notturno`. Step by step: [docs/forks.md](docs/forks.md).
 
 More: [docs/design.md](docs/design.md) (how it is built) and [docs/starter.md](docs/starter.md) (how to prepare a
 repository for an agent that works alone).
