@@ -629,3 +629,31 @@ func TestARunYouStoppedLeavesItsNotesToo(t *testing.T) {
 		t.Fatalf("the notes of what it did before it was stopped:\n%s", got)
 	}
 }
+
+func TestTheProjectPageKeepsTheSecondaryCardsClosedAndHidesPrepareOnceDone(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	b := do("GET", "/p/game", "en", "").Body.String()
+	if !strings.Contains(b, `id="prep"`) {
+		t.Fatal("a project not yet prepared shows Prepare with Claude")
+	}
+	if i, j := strings.Index(b, `id="queue"`), strings.Index(b, `id="pov"`); i < 0 || j < i {
+		t.Fatalf("the point of view comes after the history and the queue (%d %d)", i, j)
+	}
+	if !strings.Contains(b, `<details id="povd">`) {
+		t.Fatal("the point of view is closed by default")
+	}
+	// prepared: rules, goals and permissions are there
+	_ = os.WriteFile(filepath.Join(e.proj, "CLAUDE.md"), []byte("# rules\n"), 0o644)
+	_ = os.MkdirAll(filepath.Join(e.proj, "agent"), 0o755)
+	_ = os.WriteFile(filepath.Join(e.proj, "agent", "goals.md"), []byte("- [ ] sled\n"), 0o644)
+	_ = os.MkdirAll(filepath.Join(e.proj, ".claude"), 0o755)
+	_ = os.WriteFile(filepath.Join(e.proj, ".claude", "settings.json"), []byte(`{"permissions":{"allow":["Bash(go test:*)"]}}`), 0o644)
+	if b := do("GET", "/p/game", "en", "").Body.String(); strings.Contains(b, `id="prep"`) || strings.Contains(b, "Prepare with Claude") {
+		t.Fatal("once prepared, the block is gone")
+	}
+	// the small buttons stay on one line: the diagram's rule is for the diagram only
+	if !strings.Contains(b, "svg.mini{width:100%") || strings.Contains(b, "}.mini{width:100%") || strings.Contains(b, "\n.mini{width:100%") {
+		t.Fatal("a rule for .mini would make every small button a block")
+	}
+}

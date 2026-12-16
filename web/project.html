@@ -23,28 +23,6 @@
 <div class="grid"><div>
 <div class="card" id="diag" data-live>{{diagram $p}}
 <p class="small mute" style="text-align:right;margin:2px 4px 0"><a href="/about">{{t "dg.source"}} →</a></p></div>
-<div class="card" id="pov" data-live><h2>{{t "Point of view"}}</h2>
-{{with signals $p}}{{range .}}<p>{{.}}</p>{{end}}{{else}}<p class="small mute">{{t "Nothing stands out."}}</p>{{end}}
-{{$r := review $p}}
-{{range $r.Notes}}<div style="border-top:1px solid var(--line);padding:8px 0"><div><span class="small mute">{{.Kind}}</span> · <b>{{.Title}}</b></div>
-<div class="small">{{.Why}}</div>{{if .Step}}<div class="small mute">→ {{.Step}}</div>{{end}}
-<div class="row" style="margin-top:6px">
-<form method="post" action="/act" class="in"><input type="hidden" name="action" value="note_add"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="note" value="{{.ID}}"><button class="btn go mini">{{t "Add to goals"}}</button></form>
-<form method="post" action="/act" class="in"><input type="hidden" name="action" value="note_dismiss"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="note" value="{{.ID}}"><button class="btn mini">{{t "Dismiss"}}</button></form></div></div>{{end}}
-<div class="row" style="margin-top:8px">
-{{if $r.Running}}<span class="small mute">⏳ {{t "Reviewing…"}}</span>
-{{else}}<form method="post" action="/act" class="in" title="{{t "A new Claude reads the project and changes nothing; it costs tokens"}}"><input type="hidden" name="action" value="review"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn mini">{{t "Review now"}}</button></form>{{end}}
-</div>
-{{with $r.Done}}<div class="small mute" style="margin-top:6px">{{range .}}<div>{{when .Started}} · {{if .Auto}}{{t "from a signal"}}{{else}}{{t "by you"}}{{end}}{{if eq .Status "failed"}} · {{.Error}}{{else}} · {{.Notes}} {{t "notes"}}{{end}}{{if .Cost}} · ${{printf "%.2f" .Cost}}{{end}}{{if .Tokens}} · {{.Tokens}} {{t "tokens"}}{{end}}</div>{{end}}</div>{{end}}
-</div>
-{{$m := memory $p}}{{if $m.Show}}<div class="card" id="memnotes" data-live><h2>{{t "Memory"}}</h2>
-<p class="small mute">{{t "What Notturno kept from this project's runs, for the next ones. The file is plain markdown: edit it if you like."}} <code>{{$m.File}}</code></p>
-{{range $m.Notes}}<div style="border-top:1px solid var(--line);padding:8px 0"><div><span class="small mute">{{.Kind}}</span> · <b>{{.Title}}</b></div>
-<div class="small">{{md .Body}}</div>
-<div class="row small mute" style="margin-top:4px"><span>{{if not .Updated.IsZero}}{{.Updated.Format "2006-01-02"}}{{end}}{{if .Run}} · <a href="/run/{{.Run}}">run #{{.Run}}</a>{{end}}</span>
-<form method="post" action="/act" class="in" title="{{t "Remove it from the memory; it will not be written again"}}"><input type="hidden" name="action" value="memory_dismiss"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="key" value="{{.Key}}"><button class="btn mini">{{t "Dismiss"}}</button></form></div></div>{{else}}<p class="small mute">{{t "No notes yet: they come after the next run."}}</p>{{end}}
-{{if $m.Calls}}<div class="small mute" style="margin-top:6px">{{t "Asked to Claude:"}} {{if not $m.At.IsZero}}{{ago $m.At}} · {{end}}{{$m.Calls}} {{t "times"}} · {{$m.Tokens}} {{t "tokens"}}{{if $m.Err}} · ⚠️ {{$m.Err}}{{end}}</div>{{end}}
-</div>{{end}}
 <div class="card" id="report" data-live><h2>{{t "p.history"}}</h2>
 {{with $p.Working}}<div class="small" style="margin-bottom:8px">{{template "badge" "working"}} run #{{.ID}} · {{ago .Started}}</div>{{end}}
 {{with $p.Last}}<div class="small mute">run #{{.ID}} · {{when .Started}}{{if not .Finished.IsZero}} · {{ago .Finished}}{{end}} {{if ne .Status "done"}}{{template "badge" (print "r-" .Status)}}{{end}}
@@ -63,11 +41,32 @@
 <textarea name="text" placeholder="{{t "p.wakeph"}}"></textarea><div class="row" style="margin-top:8px"><button class="btn go">{{t "p.wakego"}}</button>
 <span class="small mute">{{t "p.wakehelp"}}</span></div></form></details>
 </div>
+<div class="card" id="pov" data-live>{{$r := review $p}}<details id="povd"><summary style="cursor:pointer"><h2 style="display:inline;margin:0">{{t "Point of view"}}</h2>{{with $r.Notes}} <span class="chip">{{len .}}</span>{{end}}</summary>
+{{with signals $p}}{{range .}}<p>{{.}}</p>{{end}}{{else}}<p class="small mute">{{t "Nothing stands out."}}</p>{{end}}
+{{range $r.Notes}}<div style="border-top:1px solid var(--line);padding:8px 0"><div><span class="small mute">{{.Kind}}</span> · <b>{{.Title}}</b></div>
+<div class="small">{{.Why}}</div>{{if .Step}}<div class="small mute">→ {{.Step}}</div>{{end}}
+<div class="row" style="margin-top:6px">
+<form method="post" action="/act" class="in"><input type="hidden" name="action" value="note_add"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="note" value="{{.ID}}"><button class="btn go mini">{{t "Add to goals"}}</button></form>
+<form method="post" action="/act" class="in"><input type="hidden" name="action" value="note_dismiss"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="note" value="{{.ID}}"><button class="btn mini">{{t "Dismiss"}}</button></form></div></div>{{end}}
+<div class="row" style="margin-top:8px">
+{{if $r.Running}}<span class="small mute">⏳ {{t "Reviewing…"}}</span>
+{{else}}<form method="post" action="/act" class="in" title="{{t "A new Claude reads the project and changes nothing; it costs tokens"}}"><input type="hidden" name="action" value="review"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn mini">{{t "Review now"}}</button></form>{{end}}
+</div>
+{{with $r.Done}}<div class="small mute" style="margin-top:6px">{{range .}}<div>{{when .Started}} · {{if .Auto}}{{t "from a signal"}}{{else}}{{t "by you"}}{{end}}{{if eq .Status "failed"}} · {{.Error}}{{else}} · {{.Notes}} {{t "notes"}}{{end}}{{if .Cost}} · ${{printf "%.2f" .Cost}}{{end}}{{if .Tokens}} · {{.Tokens}} {{t "tokens"}}{{end}}</div>{{end}}</div>{{end}}
+</details></div>
+{{$m := memory $p}}{{if $m.Show}}<div class="card" id="memnotes" data-live><details id="memd"><summary style="cursor:pointer"><h2 style="display:inline;margin:0">{{t "Memory"}}</h2>{{with $m.Notes}} <span class="small mute">{{len .}}</span>{{end}}</summary>
+<p class="small mute">{{t "What Notturno kept from this project's runs, for the next ones. The file is plain markdown: edit it if you like."}} <code>{{$m.File}}</code></p>
+{{range $m.Notes}}<div style="border-top:1px solid var(--line);padding:8px 0"><div><span class="small mute">{{.Kind}}</span> · <b>{{.Title}}</b></div>
+<div class="small">{{md .Body}}</div>
+<div class="row small mute" style="margin-top:4px"><span>{{if not .Updated.IsZero}}{{.Updated.Format "2006-01-02"}}{{end}}{{if .Run}} · <a href="/run/{{.Run}}">run #{{.Run}}</a>{{end}}</span>
+<form method="post" action="/act" class="in" title="{{t "Remove it from the memory; it will not be written again"}}"><input type="hidden" name="action" value="memory_dismiss"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="key" value="{{.Key}}"><button class="btn mini">{{t "Dismiss"}}</button></form></div></div>{{else}}<p class="small mute">{{t "No notes yet: they come after the next run."}}</p>{{end}}
+{{if $m.Calls}}<div class="small mute" style="margin-top:6px">{{t "Asked to Claude:"}} {{if not $m.At.IsZero}}{{ago $m.At}} · {{end}}{{$m.Calls}} {{t "times"}} · {{$m.Tokens}} {{t "tokens"}}{{if $m.Err}} · ⚠️ {{$m.Err}}{{end}}</div>{{end}}
+</details></div>{{end}}
 </div>
 
 <div>
-<details class="card" id="prep"{{if eq (index .Settings "unprepared") "yes"}} open{{end}}>
-<summary style="display:block;cursor:pointer"><h2 style="margin:0">{{t "Prepare with Claude"}}{{if ne (index .Settings "unprepared") "yes"}} <span class="small mute" style="font-weight:400">{{t "· done, open to see the prompt"}}</span>{{end}}</h2></summary>
+{{if eq (index .Settings "unprepared") "yes"}}<details class="card" id="prep" open>
+<summary style="display:block;cursor:pointer"><h2 style="margin:0">{{t "Prepare with Claude"}}</h2></summary>
 <p class="small" style="margin:10px 0">{{t "Open the project's session and paste this prompt: Claude reads the repository and, with you, writes CLAUDE.md, the goals and the permissions the runs need. It happens in the project's conversation, so the runs will know."}}</p>
 <textarea id="setupprompt" readonly style="min-height:120px;font-size:12.5px">{{index .Settings "setup"}}</textarea>
 <div class="row" style="margin-top:8px">
@@ -76,7 +75,7 @@
 </div>
 <script>function copySetup(b){const t=document.getElementById('setupprompt');const done=()=>{b.textContent='{{t "Copied"}}';setTimeout(()=>b.textContent='{{t "Copy the prompt"}}',2000)};
 if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.value).then(done)}else{t.select();document.execCommand('copy');t.blur();done()}}</script>
-</details>
+</details>{{end}}
 <div class="card" id="sched" data-live><h2>{{t "p.schedule"}}</h2>
 <form method="post" action="/act" class="row small" style="margin:-4px 0 10px"><input type="hidden" name="action" value="own_schedule"><input type="hidden" name="project" value="{{$p.Name}}">
 {{if $p.OwnSchedule}}<span class="mute" style="flex:1">{{t "Own schedule only: the timers below."}}</span><button class="btn mini">{{if eq $p.Owner $.Me.Name}}{{t "Follow your schedule too"}}{{else}}{{t "Follow the owner's schedule too"}}{{end}}</button>
