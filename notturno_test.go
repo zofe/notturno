@@ -110,6 +110,8 @@ func newEnv(t *testing.T) *env {
 	a.tgBase = srv.URL
 	a.tg = NewTelegram("TOKEN")
 	a.tg.base = srv.URL
+	indexOut = inProcessIndex // not the test binary as a subprocess: it would run the tests again
+	t.Cleanup(func() { indexOut = realIndexOut })
 	tmux = func(args ...string) (string, error) { return "", fmt.Errorf("no tmux") } // no sessions unless a test says so
 	t.Cleanup(func() {                                                               // before the temp dir goes: runs and session watchers still writing finish
 		for i := 0; i < 500; i++ {

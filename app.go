@@ -203,6 +203,7 @@ func (a *App) Tick() {
 }
 
 func (a *App) Loop(stop <-chan struct{}) {
+	go a.reindexAll() // the indexes of the supervisors, up to date after a restart
 	t := time.NewTicker(5 * time.Second)
 	defer t.Stop()
 	for {
@@ -323,5 +324,19 @@ func (a *App) personTimer(d *data, u *User, t *Timer) {
 		if !p.Paused && !p.OwnSchedule {
 			d.AddEvent(p.Name, "timer", t.Spec, a.T("timer.default"), 0)
 		}
+	}
+}
+
+func (a *App) reindexAll() {
+	var owners []string
+	a.S.View(func(d *data) {
+		for _, p := range d.Projects {
+			if p.Special == "supervisor" {
+				owners = append(owners, p.Owner)
+			}
+		}
+	})
+	for _, o := range owners {
+		a.Reindex(o)
 	}
 }

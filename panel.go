@@ -93,6 +93,9 @@ func (a *App) viewReview(p *Project, lang string) viewReview {
 }
 
 type view struct {
+	Hits     []hit // the supervisor page: the answer of the index to Query
+	Query    string
+	Idx      indexInfo
 	A        *App
 	Title    string
 	Flash    string
@@ -509,6 +512,15 @@ func (a *App) Handler() http.Handler {
 				v.P = &x
 			}
 		})
+		if v.P != nil {
+			v.Idx = a.indexInfoOf(owner)
+			if v.Query = strings.TrimSpace(r.URL.Query().Get("q")); v.Query != "" {
+				var err error
+				if v.Hits, err = a.SearchNotes(owner, v.Query); err != nil {
+					v.Flash = "⚠️ " + err.Error()
+				}
+			}
+		}
 		render(w, r, "supervisor.html", v)
 	}))
 	mux.HandleFunc("GET /p/{name}", guard(func(w http.ResponseWriter, r *http.Request) {
@@ -882,6 +894,13 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		if err := a.EnsureSupervisor(owner); err != nil {
 			fail(err)
 		}
+	case "supervisor_reindex":
+		back = "/supervisor"
+		owner := me.Name
+		if owner == "" {
+			owner = currentUser()
+		}
+		a.Reindex(owner)
 	case "review":
 		if err := a.StartReview(name, false, nil); err != nil {
 			fail(err)

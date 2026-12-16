@@ -187,6 +187,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	"sig.efficiency":  {"A closed goal costs about $%.2f this week, against $%.2f on average in the four weeks before.", "Un obiettivo chiuso costa circa %.2f $ questa settimana, contro %.2f $ in media nelle quattro settimane prima."},
 	"sig.outdated":    {"Dependencies in use for more than 6 months while a newer version exists: %d.", "Dipendenze in uso da più di 6 mesi con una versione più nuova disponibile: %d."},
 	"sig.vulnerable":  {"Known vulnerabilities in the dependencies: %d.", "Vulnerabilità note nelle dipendenze: %d."},
+	"idx.stats":       {"%d files, %d pieces", "%d file, %d pezzi"},
 	"sig.small":       {"%[1]d small commits this week while «%[2]s» stays open: is that goal too big?", "%[1]d piccoli commit questa settimana mentre «%[2]s» resta aperto: quell’obiettivo è troppo grande?"},
 	"tg.replystale":   {"You opened the terminal of %s after this message, so it may be out of date. Use /run %[1]s <what to do> to start a run.", "Dopo questo messaggio hai aperto il terminale di %s, quindi potrebbe essere superato. Usa /run %[1]s <cosa fare> per far partire una run."},
 	"tg.replyunknown": {"I do not know which project this message belongs to (messages are kept for two weeks). Use /run <project> <what to do>.", "Non so a quale progetto appartenga questo messaggio (i messaggi si conservano due settimane). Usa /run <progetto> <cosa fare>."},

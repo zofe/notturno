@@ -59,7 +59,9 @@ What else is there:
   `NOTTURNO_AUTO_REVIEW=0` to turn that off.
 - **Supervisor** (menu): a conversation of your own, with its Terminal, that reads all your projects and changes none.
   It writes only in `~/notturno-supervisor`, which the agents of your projects can read (read-only). It never wakes up by
-  itself and is not in the project list nor in Telegram's commands.
+  itself and is not in the project list nor in Telegram's commands. It has a search (SQLite FTS5, BM25) over its notes
+  and your projects' goals files and `CLAUDE.md`; the index is rebuilt from the files, which stay the source, and
+  `notturno search "a few words"` is how the agents ask it. Building from source needs Go 1.26.
 - **States**, the same words everywhere: *idle*, *working*, *in your hands*, *usage limit*, *paused*.
 
 ## Install

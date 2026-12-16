@@ -6,9 +6,13 @@ package main
 // and is not listed among the projects, nor in Telegram, nor on any schedule.
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -23,9 +27,15 @@ read-only: read them, never change them. Write only in this folder.
 Keep here what is worth remembering across projects, as plain markdown files (one topic a file) and an index in this
 README.md. The agents of the person's projects can read this folder, so write for them too: short, concrete, dated.
 
+To find what is already written here and in their projects' goals and rules, ask the index (BM25, rebuilt by Notturno
+from these files, which stay the source): notturno search "a few words of the question"
+
 Talk to the person in their language, in plain words, like a colleague who suggests and never lectures. Say what you
 verified apart from what you guess.
 `
+
+// supervisorPerms: the supervisor may search its index without asking.
+const supervisorPerms = `{"permissions":{"allow":["Bash(notturno search:*)"]}}` + "\n"
 
 func supervisorName(owner string) string {
 	var b strings.Builder
@@ -50,8 +60,8 @@ func (a *App) EnsureSupervisor(owner string) error {
 		return nil
 	}
 	dir := filepath.Join(homeOf(owner), supervisorDir)
-	sh := `mkdir -p "$1" && { [ -e "$1/README.md" ] || printf '%s' "$2" > "$1/README.md"; }`
-	if _, err := a.runAs(owner, "", nil, "sh", "-c", sh, "sh", dir, supervisorStart); err != nil {
+	sh := `mkdir -p "$1/.claude" && { [ -e "$1/README.md" ] || printf '%s' "$2" > "$1/README.md"; } && { [ -e "$1/.claude/settings.json" ] || printf '%s' "$3" > "$1/.claude/settings.json"; }`
+	if _, err := a.runAs(owner, "", nil, "sh", "-c", sh, "sh", dir, supervisorStart, supervisorPerms); err != nil {
 		return fmt.Errorf("cannot make %s: %v", dir, err)
 	}
 	err := a.S.Do(func(d *data) error {
@@ -63,6 +73,9 @@ func (a *App) EnsureSupervisor(owner string) error {
 		return nil
 	})
 	a.refreshOwners()
+	if err == nil {
+		a.Reindex(owner)
+	}
 	return err
 }
 
@@ -99,4 +112,117 @@ func (a *App) effectiveRefs(p *Project) []string {
 		}
 	})
 	return refs
+}
+
+// ----------------------------------------------------------------------------- the index
+
+type indexInfo struct {
+	Running bool
+	again   bool // asked again while it was running
+	Stats   indexStats
+	Err     string
+}
+
+var (
+	idxMu    sync.Mutex
+	idxState = map[string]*indexInfo{}
+)
+
+// indexOut: run `notturno <args>` as the owner and return what it printed (replaceable in tests).
+var indexOut = realIndexOut
+
+func realIndexOut(a *App, owner string, args ...string) ([]byte, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return nil, err
+	}
+	exe = strings.TrimSuffix(exe, " (deleted)") // the binary was replaced by an update
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	return a.commandAs(ctx, owner, "", nil, append([]string{exe}, args...)...).Output()
+}
+
+func (a *App) indexInfoOf(owner string) indexInfo {
+	idxMu.Lock()
+	defer idxMu.Unlock()
+	if i := idxState[owner]; i != nil {
+		return *i
+	}
+	return indexInfo{}
+}
+
+// Reindex: the owner's index again, in the background, one at a time (asked again while it runs: once more after).
+func (a *App) Reindex(owner string) {
+	var sup *Project
+	sources := []string{}
+	a.S.View(func(d *data) {
+		if sup = d.supervisorOf(owner); sup == nil {
+			return
+		}
+		sources = append(sources, "--add", "notes="+sup.Path)
+		for _, p := range d.Projects {
+			if p.Owner == owner && p.Special == "" {
+				sources = append(sources, "--add", "goals:"+p.Name+"="+filepath.Join(p.Path, p.GoalsFile),
+					"--add", "rules:"+p.Name+"="+filepath.Join(p.Path, "CLAUDE.md"))
+			}
+		}
+	})
+	if sup == nil {
+		return
+	}
+	idxMu.Lock()
+	i := idxState[owner]
+	if i == nil {
+		i = &indexInfo{}
+		idxState[owner] = i
+	}
+	if i.Running {
+		i.again = true
+		idxMu.Unlock()
+		return
+	}
+	i.Running = true
+	idxMu.Unlock()
+	db := filepath.Join(sup.Path, indexSubdir, indexFile)
+	go func() {
+		for {
+			out, err := indexOut(a, owner, append([]string{"index", "--db", db}, sources...)...)
+			var st indexStats
+			if err == nil {
+				err = json.Unmarshal(out, &st)
+			}
+			idxMu.Lock()
+			if err != nil {
+				i.Err = oneLine(err.Error(), 200)
+			} else {
+				i.Stats, i.Err = st, ""
+			}
+			if !i.again {
+				i.Running = false
+				idxMu.Unlock()
+				return
+			}
+			i.again = false
+			idxMu.Unlock()
+		}
+	}()
+}
+
+// SearchNotes: the best pieces of the owner's index for a question.
+func (a *App) SearchNotes(owner, q string) ([]hit, error) {
+	var db string
+	a.S.View(func(d *data) {
+		if s := d.supervisorOf(owner); s != nil {
+			db = filepath.Join(s.Path, indexSubdir, indexFile)
+		}
+	})
+	if db == "" {
+		return nil, nil
+	}
+	out, err := indexOut(a, owner, "search", "--db", db, "--json", "-n", "8", q)
+	if err != nil {
+		return nil, fmt.Errorf("search: %v", err)
+	}
+	var hits []hit
+	return hits, json.Unmarshal(out, &hits)
 }

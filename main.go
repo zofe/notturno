@@ -3,6 +3,8 @@
 //	notturno install   guided setup of the service
 //	notturno serve     the control plane: scheduler, runs, Telegram, panel
 //	notturno status    one line per project (reads the store)
+//	notturno index     rebuild the supervisor's search index (run by the service, as the person)
+//	notturno search    the best pieces of that index for a few words: notturno search "a question"
 //
 // Settings come from the environment (see README): NOTTURNO_DATA, NOTTURNO_LISTEN, NOTTURNO_PASSWORD,
 // NOTTURNO_TELEGRAM_TOKEN, NOTTURNO_LANG, NOTTURNO_PUBLIC_HOST, NOTTURNO_TERM_PORT.
@@ -52,6 +54,16 @@ func main() {
 	switch cmd {
 	case "serve":
 		if err := serve(configFromEnv()); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	case "index":
+		if err := cmdIndex(os.Args[2:], os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	case "search":
+		if err := cmdSearch(os.Args[2:], os.Stdout); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
@@ -114,7 +126,7 @@ func main() {
 	case "version":
 		fmt.Println("notturno", version)
 	default:
-		fmt.Println("notturno", version, "— always-on runner for your coding agents\n\n  sudo notturno install   set up the box (service, people, sudo rule) · without sudo: just you\n  notturno serve    start the control plane (panel, scheduler, Telegram)\n  notturno update   install the latest release (notturno rollback goes back)\n  notturno status   one line per project\n  notturno version")
+		fmt.Println("notturno", version, "— always-on runner for your coding agents\n\n  sudo notturno install   set up the box (service, people, sudo rule) · without sudo: just you\n  notturno serve    start the control plane (panel, scheduler, Telegram)\n  notturno update   install the latest release (notturno rollback goes back)\n  notturno status   one line per project\n  notturno search   look in the supervisor’s notes, goals and rules: notturno search \"a question\"\n  notturno version")
 	}
 }
 

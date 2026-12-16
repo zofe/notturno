@@ -308,6 +308,7 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	if finalStatus == "done" || finalStatus == "failed" {
 		a.trackGoalHead(p, runID)
 	}
+	a.Reindex(p.Owner) // its goals file or the supervisor's notes may have changed
 	a.Wake()
 }
 

@@ -227,3 +227,23 @@ project gets the supervisor's folder in the same way. The report of a supervisor
 like a project's. **Not tested with a real Claude Code**: that the supervisor's session finds the folders, and what the
 agents do with the supervisor's folder.
 
+## The search index (step 4, built)
+
+Decided by Felice: SQLite with FTS5 and BM25; it indexes the supervisor's folder and, for each of the person's
+projects, its goals file and its `CLAUDE.md` (not the run reports, not the code, for now); the database is
+`~/notturno-supervisor/.index/index.db`, in the person's home.
+
+How: `go.mod` is now Go 1.26 with `modernc.org/sqlite` (the release build is still `CGO_ENABLED=0`; the workflows read the
+Go version from `go.mod` or use `stable`, so they did not change). The service never touches the person's home: it runs
+`notturno index` and `notturno search` as the person (`commandAs`). The index is rebuilt whole, in a new file that
+replaces the old one in one step, when the supervisor is created, after every run of the person's projects, on start and
+with the button *Update the index*; one rebuild at a time. Pieces are cut at headings and at a blank line after about
+1,200 characters; the title weighs three times the text; the words of a question are quoted (nothing in it is syntax),
+any may match, and the small words of English and Italian are dropped. Porter stemming is English only.
+
+**Verified** on this box with the release build: 7 files, 62 pieces from this repository's `docs/`, `agent/goals.md` and
+`CLAUDE.md` in well under a second, a 119 KB database. On six questions in English and Italian, the right piece was
+first for 2 and in the first two for 3 or 4; the rest were misses, mostly because the documents are in English and a
+question in Italian shares no words with them (BM25 does not translate). **This is not a measure of tokens saved**:
+that is step 5. The binary is about 22 MB (it was about 10.7 MB before SQLite; not compared in the same build mode).
+
