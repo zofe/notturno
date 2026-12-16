@@ -4,6 +4,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/zofe/notturno/internal/i18n"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -65,6 +66,9 @@ func NewApp(cfg Config) (*App, error) {
 }
 
 // T: words for Telegram and the agent, in the configured language. UI: words of the panel, in English.
+// tr: a text of the panel, Telegram or the prompt in lang (internal/i18n).
+func tr(lang, key string) string { return i18n.T(lang, key) }
+
 func (a *App) T(key string) string { return tr(a.lang(), key) }
 
 func (a *App) UI(key string) string { return tr("en", key) }

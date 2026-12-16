@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/zofe/notturno/internal/i18n"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -648,12 +649,7 @@ func TestPanelPages(t *testing.T) {
 	}
 }
 
-func TestEveryTextHasBothLanguages(t *testing.T) {
-	for k, v := range texts {
-		if v[0] == "" || v[1] == "" {
-			t.Errorf("%s", k)
-		}
-	}
+func TestEveryTextTheCodeUsesExists(t *testing.T) { // both languages of each: internal/i18n
 	src, _ := os.ReadFile("panel.go")
 	files, _ := filepath.Glob("*.go")
 	html, _ := filepath.Glob("web/*.html")
@@ -664,7 +660,7 @@ func TestEveryTextHasBothLanguages(t *testing.T) {
 		all.Write(b)
 	}
 	for _, m := range regexpAll(`(?:T|t|tf|tr\(lang,)\(?\s*"([a-z]+\.[a-z0-9-]+)"`, all.String()) {
-		if _, ok := texts[m]; !ok {
+		if !i18n.Has(m) {
 			t.Errorf("missing text %q", m)
 		}
 	}

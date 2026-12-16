@@ -25,9 +25,9 @@ with `-ldflags "-X main.version=…"`). If `~/sdk/go/bin/go` is missing, say so 
 - Layout: `cmd/notturno` only starts the program; the code is in `internal/app` (package `app`), one concern per file
   (`telegram.go`, `session.go`, `schedule.go`, `users.go`…). Panel pages are `internal/app/web/*.html` and the *How it
   works* page `internal/app/docs/about*.md`, embedded in the binary. The repository's root keeps only docs and setup.
-- Every user-facing word (panel, Telegram, prompts) lives in `internal/app/i18n.go` as `key: {English, Italian}` (short keys such as
+- Every user-facing word (panel, Telegram, prompts) lives in `internal/i18n/i18n.go` as `key: {English, Italian}` (short keys such as
   `dg.run`). Add both languages; never hardcode a visible string elsewhere. The panel pages' texts are written in
-  English in `web/*.html` (`{{t "…"}}`) and their Italian is in `internal/app/i18n_ui.go`, keyed by the English text.
+  English in `web/*.html` (`{{t "…"}}`) and their Italian is in `internal/i18n/ui.go`, keyed by the English text.
 - Use the same state words everywhere: *idle*, *working*, *in your hands* (yours), *usage limit*, *paused*.
 - Permissions for runs are in `.claude/settings.json` (versioned in the repository): keep the list short, nothing destructive.
 - Settings come from `NOTTURNO_*` environment variables (see `internal/app/main.go`); document new ones in the README.

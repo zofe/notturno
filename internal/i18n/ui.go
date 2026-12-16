@@ -1,4 +1,4 @@
-package app
+package i18n
 
 // uiIT: the panel's texts in Italian, by their English text (what the templates write in {{t "…"}}).
 var uiIT = map[string]string{

@@ -1,4 +1,4 @@
-package app
+package i18n
 
 // Words of the panel, Telegram and the prompt, in English and Italian.
 
@@ -257,7 +257,9 @@ var texts = map[string][2]string{ // key: {en, it}
 		"Gestisci tutto, poi vai avanti con il primo obiettivo aperto. Lavora a piccoli passi verificati e fai commit di quello che funziona. Tieni aggiornato il file degli obiettivi (spunta quello che è fatto). Il tuo messaggio finale è il report per il proprietario, letto sul telefono: cosa hai fatto, cosa guardare, cosa viene dopo, in poche righe. Se ti serve una decisione, inizialo con [DOMANDA]; se non c'è niente da dire, scrivi solo [SILENZIO]. Per ricontrollare qualcosa più tardi (una build, una risposta), aggiungi un'ultima riga \"[RICONTROLLA 30m] cosa controllare\" (m o h)."},
 }
 
-func tr(lang, key string) string {
+// T: the text of key in lang ("it" or anything else for English). A key that is not in the table is an English
+// text of a template: its Italian, if there is one, or itself.
+func T(lang, key string) string {
 	t, ok := texts[key]
 	if !ok { // a text written in English in the templates
 		if it, ok := uiIT[key]; ok && lang == "it" {
@@ -269,4 +271,10 @@ func tr(lang, key string) string {
 		return t[1]
 	}
 	return t[0]
+}
+
+// Has: whether key is in the table (the tests check that every key the code uses is there).
+func Has(key string) bool {
+	_, ok := texts[key]
+	return ok
 }
