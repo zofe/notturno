@@ -353,3 +353,26 @@ and "what went wrong", which need structure (decisions and blocks recorded as su
 for. Not compared head to head with the BM25 index. The throwaway folder is still there (venv 501 MB, home 167 MB,
 palace 13 MB): to be deleted when Felice says.
 
+### MemPalace against the BM25 index (same day)
+
+The same conversations turned into text (user and assistant messages only: 260 messages, 224 KB, 10 files) by a throwaway
+script, indexed with the real `notturno index` (0.05 s, a 450 KB file, no new dependency; the script is not in the
+product), then the same questions on both. MemPalace had mined the raw files, 8.5 MB, so the corpora are not identical.
+Both include the live conversation, which contains the questions themselves: it inflates both with echoes.
+
+| Question | MemPalace (semantic) | BM25 on the text |
+|---|---|---|
+| tried and discarded, terminal copy | the topic, not the cause | the topic, plus a report listing what was verified; not the cause either |
+| why one supervisor per person | the right discussion, first (but a superseded recommendation) | the right passage, third; first two are echoes |
+| where the agent got stuck | echoes of the request | two real hits (the `go` command blocked, from the word "bloccato") |
+| *paraphrase*: avoid mixing projects of different people | **the right passage, first** | relevant passages 2nd and 3rd, an echo first |
+| *paraphrase*: what a review cost | missed | missed |
+
+Time per search 1.2 s against 0.01 s; on disk 13 MB (+ 0.5 GB of Python and a 79 MB model) against 0.45 MB.
+
+**Reading** (5 questions, one project, not a benchmark): a tie on the lexical questions, MemPalace ahead on the one
+paraphrase that had a clear answer, both blind to what a vague question asks for. Its one advantage is real but small
+here, and it costs a lot more. **Recommendation: do not adopt it now**; to get the text of past conversations into
+the supervisor's search, turn them into text and add them to the BM25 index (cheap, an easy goal), and revisit MemPalace
+or an embedding search only if questions by meaning, without shared words, turn out to matter in practice.
+
