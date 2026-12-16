@@ -223,6 +223,10 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 	if err != nil && !sessionOpen(name) {
 		return "", fmt.Errorf("tmux: %v", err)
 	}
+	// the wheel scrolls Claude's output: tmux keeps it (in the browser the terminal has no history of its own, and
+	// the wheel would become arrow keys, which Claude reads as "older prompts"). Only this session; to copy, hold
+	// Shift (Option on a Mac) while you drag.
+	_, _ = tmuxP(name, "set-option", "-t", "="+tmuxName(name)+":", "mouse", "on")
 	_ = a.S.Do(func(d *data) error {
 		if pp := d.Project(name); pp != nil {
 			pp.LastSession = time.Now()

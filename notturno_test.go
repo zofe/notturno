@@ -509,6 +509,7 @@ func TestSessionPausesTheProjectAndResumesTheConversation(t *testing.T) {
 	r := e.runOnce("first")
 	var mu sync.Mutex
 	sessions := map[string]string{}
+	mouse := ""
 	tmux = func(args ...string) (string, error) {
 		mu.Lock()
 		defer mu.Unlock()
@@ -521,6 +522,8 @@ func TestSessionPausesTheProjectAndResumesTheConversation(t *testing.T) {
 		switch args[0] {
 		case "new-session":
 			sessions[args[3]] = args[len(args)-1]
+		case "set-option":
+			mouse = strings.Join(args, " ")
 		case "has-session":
 			if _, ok := sessions[target]; !ok {
 				return "", fmt.Errorf("no")
@@ -543,6 +546,9 @@ func TestSessionPausesTheProjectAndResumesTheConversation(t *testing.T) {
 	_ = e.a.S.Do(func(d *data) error { d.User("felice").ClaudeToken = "sk-ant-oat01-secret"; return nil })
 	if _, err := e.a.OpenSession("game", false); err != nil {
 		t.Fatal(err)
+	}
+	if mouse != "set-option -t =nt-game: mouse on" {
+		t.Fatalf("the wheel is for tmux, in this session only: %q", mouse)
 	}
 	cmd := sessions["nt-game"]
 	if strings.Contains(cmd, "secret") || strings.Contains(cmd, "--remote-control") ||
