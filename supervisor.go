@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -161,6 +162,10 @@ func (a *App) Reindex(owner string) {
 		}
 		sources = append(sources, "--add", "notes="+sup.Path)
 		for _, p := range d.Projects {
+			if p.Owner == owner {
+				// what was said in the project's conversations, where Claude Code keeps them
+				sources = append(sources, "--add", "convos:"+p.Name+"="+conversationsDir(owner, p.Path))
+			}
 			if p.Owner == owner && p.Special == "" {
 				sources = append(sources, "--add", "goals:"+p.Name+"="+filepath.Join(p.Path, p.GoalsFile),
 					"--add", "rules:"+p.Name+"="+filepath.Join(p.Path, "CLAUDE.md"))
@@ -208,6 +213,14 @@ func (a *App) Reindex(owner string) {
 	}()
 }
 
+var reNotAlnum = regexp.MustCompile(`[^A-Za-z0-9]`)
+
+// conversationsDir: where Claude Code keeps the conversations of a folder: ~/.claude/projects/<the path, every
+// character that is not a letter or a digit turned into a dash>.
+func conversationsDir(owner, projectPath string) string {
+	return filepath.Join(homeOf(owner), ".claude", "projects", reNotAlnum.ReplaceAllString(filepath.Clean(projectPath), "-"))
+}
+
 // ReadNote: a file of the owner's index, as the index has it.
 func (a *App) ReadNote(owner, source, path string) (string, error) {
 	var db string
@@ -227,7 +240,7 @@ func (a *App) ReadNote(owner, source, path string) (string, error) {
 }
 
 // SearchNotes: the best pieces of the owner's index for a question (n: how many, 0 for the default).
-func (a *App) SearchNotes(owner, q string, n int) ([]hit, error) {
+func (a *App) SearchNotes(owner, q string, n int, source ...string) ([]hit, error) {
 	var db string
 	a.S.View(func(d *data) {
 		if s := d.supervisorOf(owner); s != nil {
@@ -240,7 +253,11 @@ func (a *App) SearchNotes(owner, q string, n int) ([]hit, error) {
 	if n < 1 || n > searchTopMax {
 		n = 8
 	}
-	out, err := indexOut(a, owner, "search", "--db", db, "--json", "-n", fmt.Sprint(n), q)
+	args := []string{"search", "--db", db, "--json", "-n", fmt.Sprint(n)}
+	if len(source) > 0 && source[0] != "" {
+		args = append(args, "--source", source[0])
+	}
+	out, err := indexOut(a, owner, append(args, q)...)
 	if err != nil {
 		return nil, fmt.Errorf("search: %v", err)
 	}

@@ -74,6 +74,7 @@ func (a *App) mcpVerify(token string) (project, owner string, ok bool) {
 type memorySearchIn struct {
 	Query string `json:"query" jsonschema:"a few words of the question, as you would type them in a search box"`
 	Limit int    `json:"limit,omitempty" jsonschema:"how many pieces, 1 to 20 (default 5)"`
+	Kind  string `json:"kind,omitempty" jsonschema:"only one kind of source: notes, goals, rules or convos (what was said in the conversations); default all"`
 }
 
 type memoryReadIn struct {
@@ -94,13 +95,13 @@ func (a *App) mcpServer() *mcp.Server {
 		}
 		return ""
 	}
-	mcp.AddTool(s, &mcp.Tool{Name: "search", Description: "Search what the supervisor knows: its notes, and the goals file and CLAUDE.md of all the projects of the same person (BM25 over short pieces). Use it before reading many files to find where something was decided or written. Returns the best pieces, each with its source and path."},
+	mcp.AddTool(s, &mcp.Tool{Name: "search", Description: "Search what the supervisor knows: its notes, the goals file and CLAUDE.md of all the projects of the same person, and what was said in their conversations (BM25 over short pieces). Use it before reading many files to find where something was decided or written. Returns the best pieces, each with its source and path."},
 		func(ctx context.Context, req *mcp.CallToolRequest, in memorySearchIn) (*mcp.CallToolResult, any, error) {
 			owner := ownerOf(req)
 			if owner == "" {
 				return nil, nil, fmt.Errorf("not allowed")
 			}
-			hits, err := a.SearchNotes(owner, in.Query, in.Limit)
+			hits, err := a.SearchNotes(owner, in.Query, in.Limit, in.Kind)
 			if err != nil {
 				return nil, nil, err
 			}

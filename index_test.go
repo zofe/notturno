@@ -208,3 +208,98 @@ func TestSmallWordsAreLeftOutOfAQuestion(t *testing.T) {
 		t.Fatal(q)
 	}
 }
+
+func TestConversationsAreIndexedAsWhatWasSaid(t *testing.T) {
+	dir := t.TempDir()
+	convos := filepath.Join(dir, "convos")
+	lines := []string{
+		`{"type":"queue-operation","operation":"enqueue"}`,
+		`{"type":"user","timestamp":"2026-12-14T14:35:10.000Z","message":{"role":"user","content":"the copy from the terminal does not work on my Mac"}}`,
+		`{"type":"assistant","timestamp":"2026-12-14T14:36:00.000Z","message":{"role":"assistant","content":[{"type":"thinking","thinking":"secretthought"},{"type":"text","text":"The cause is the full-screen mode, which takes the mouse."},{"type":"tool_use","name":"Bash","input":{"command":"toolcommandmarker"}}]}}`,
+		`{"type":"user","timestamp":"2026-12-14T14:36:30.000Z","message":{"role":"user","content":[{"type":"tool_result","content":"toolresultmarker"}]}}`,
+		`not json at all`,
+		`{"type":"assistant","message":{"content":"a plain string answer"}}`,
+	}
+	write(t, filepath.Join(convos, "abc.jsonl"), strings.Join(lines, "\n")+"\n")
+	write(t, filepath.Join(convos, "abc", "subagents", "agent.jsonl"), `{"type":"user","message":{"content":"subagentmarker"}}`+"\n")
+	write(t, filepath.Join(convos, "notes.md"), "# not a conversation\n\nmdmarker\n")
+	db := filepath.Join(dir, "i", "index.db")
+	st, err := buildIndex(db, map[string]string{"convos:game": convos})
+	if err != nil || st.Files != 1 {
+		t.Fatalf("stats: %+v %v", st, err)
+	}
+	h, err := searchIndex(db, "full-screen mode mouse", 3)
+	if err != nil || len(h) == 0 || h[0].Source != "convos:game" || h[0].Path != "abc.jsonl" || h[0].Heading != "assistant 2026-12-14T14:36" {
+		t.Fatalf("hit: %+v %v", h, err)
+	}
+	for _, left := range []string{"secretthought", "toolcommandmarker", "toolresultmarker", "subagentmarker", "mdmarker"} {
+		if h, _ := searchIndex(db, left, 3); len(h) != 0 {
+			t.Fatalf("%s is in the index: %+v", left, h)
+		}
+	}
+	if h, _ := searchIndex(db, "plain string answer", 3); len(h) != 1 {
+		t.Fatalf("a message that is a plain string: %+v", h)
+	}
+	if fi, err := os.Stat(db); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("the index may hold what was said: %v %v", fi, err)
+	}
+}
+
+func TestSearchCanBeLimitedToAKindOfSource(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "n", "a.md"), "# Snow\n\nsnow in the notes\n")
+	write(t, filepath.Join(dir, "g", "goals.md"), "- [ ] snow in the goals\n")
+	write(t, filepath.Join(dir, "c", "x.jsonl"), `{"type":"user","message":{"content":"snow in a conversation"}}`+"\n")
+	db := filepath.Join(dir, "index.db")
+	if _, err := buildIndex(db, map[string]string{"notes": filepath.Join(dir, "n"), "goals:game": filepath.Join(dir, "g", "goals.md"), "convos:game": filepath.Join(dir, "c")}); err != nil {
+		t.Fatal(err)
+	}
+	count := func(kind string) (n int, sources string) {
+		h, err := searchIndex(db, "snow", 10, kind)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, x := range h {
+			sources += x.Source + " "
+		}
+		return len(h), sources
+	}
+	if n, _ := count(""); n != 3 {
+		t.Fatalf("all: %d", n)
+	}
+	if n, s := count("goals"); n != 1 || s != "goals:game " {
+		t.Fatalf("goals: %d %s", n, s)
+	}
+	if n, s := count("convos"); n != 1 || s != "convos:game " {
+		t.Fatalf("convos: %d %s", n, s)
+	}
+	if n, s := count("notes"); n != 1 || s != "notes " {
+		t.Fatalf("notes: %d %s", n, s) // "notes" is a source of its own, not a prefix of the others
+	}
+	if n, _ := count("goal"); n != 0 { // a kind is a whole word, not the start of one
+		t.Fatalf("goal: %d", n)
+	}
+}
+
+func TestTheSupervisorIndexesTheConversationsOfTheProjects(t *testing.T) {
+	e := newEnv(t)
+	if got := conversationsDir("felice", "/home/x/projects/my.app_2"); !strings.HasSuffix(got, filepath.Join(".claude", "projects", "-home-x-projects-my-app-2")) {
+		t.Fatal(got)
+	}
+	// where Claude Code would keep the conversations of "game"
+	write(t, filepath.Join(conversationsDir("felice", e.proj), "c1.jsonl"),
+		`{"type":"user","timestamp":"2026-12-14T10:00:00Z","message":{"content":"why did we pick the heron codename for the sled"}}`+"\n")
+	if err := e.a.EnsureSupervisor("felice"); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 500 && e.a.indexInfoOf("felice").Running; i++ {
+		time.Sleep(20 * time.Millisecond)
+	}
+	hits, err := e.a.SearchNotes("felice", "heron codename", 0, "convos")
+	if err != nil || len(hits) == 0 || hits[0].Source != "convos:game" {
+		t.Fatalf("hits: %+v %v", hits, err)
+	}
+	if hits, _ := e.a.SearchNotes("felice", "heron codename", 0, "goals"); len(hits) != 0 {
+		t.Fatalf("goals hold no conversation: %+v", hits)
+	}
+}

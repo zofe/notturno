@@ -7,7 +7,7 @@ package main
 // It is written and read by two subcommands that run as the person (their home is not ours to touch):
 //
 //	notturno index --db FILE --add label=path ...   rebuild the index from files and folders (*.md)
-//	notturno search [--db FILE] [-n N] [--json] words...   the best pieces for a question
+//	notturno search [--db FILE] [-n N] [--source KIND] [--json] words...   the best pieces for a question
 //
 // The agents can run the second themselves.
 
@@ -31,8 +31,9 @@ import (
 const (
 	indexSubdir  = ".index"
 	indexFile    = "index.db"
-	chunkMax     = 1200    // characters of a piece, more or less: it breaks at a blank line
-	fileMax      = 1 << 20 // a bigger file is not a note
+	chunkMax     = 1200     // characters of a piece, more or less: it breaks at a blank line
+	fileMax      = 1 << 20  // a bigger file is not a note
+	convoMax     = 64 << 20 // a conversation can be big: this is the most of one file we read
 	searchTop    = 5
 	searchTopMax = 20
 )
@@ -74,15 +75,23 @@ func collect(label, path string) ([]piece, int) {
 	var out []piece
 	files := 0
 	add := func(file, rel string) {
-		if fi, err := os.Stat(file); err != nil || fi.Size() > fileMax {
+		max := int64(fileMax)
+		if strings.HasSuffix(file, ".jsonl") {
+			max = convoMax
+		}
+		if fi, err := os.Stat(file); err != nil || fi.Size() > max {
 			return
 		}
 		b, err := os.ReadFile(file)
 		if err != nil {
 			return
 		}
+		text := string(b)
+		if strings.HasSuffix(file, ".jsonl") {
+			text = conversationText(b)
+		}
 		files++
-		for _, c := range chunk(string(b)) {
+		for _, c := range chunk(text) {
 			c.Source, c.Path = label, rel
 			out = append(out, c)
 		}
@@ -95,23 +104,70 @@ func collect(label, path string) ([]piece, int) {
 		add(path, filepath.Base(path))
 		return out, files
 	}
+	conversations := strings.HasPrefix(label, "convos")
 	_ = filepath.WalkDir(path, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
 		}
 		if d.IsDir() {
-			if p != path && strings.HasPrefix(d.Name(), ".") {
+			if p != path && (strings.HasPrefix(d.Name(), ".") || conversations) { // a conversation's subfolders are its subagents and tool results
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		if strings.HasSuffix(strings.ToLower(d.Name()), ".md") {
+		if n := strings.ToLower(d.Name()); strings.HasSuffix(n, ".md") && !conversations || strings.HasSuffix(n, ".jsonl") && conversations {
 			rel, _ := filepath.Rel(path, p)
 			add(p, rel)
 		}
 		return nil
 	})
 	return out, files
+}
+
+// conversationText: what was said in a Claude Code conversation file (one JSON object a line), as markdown: a
+// heading for each message of the person or of Claude with its time, then its text. Tool calls and what tools
+// returned are left out: they are what makes the file big and are not what was said.
+func conversationText(b []byte) string {
+	var out strings.Builder
+	for _, line := range strings.Split(string(b), "\n") {
+		var e struct {
+			Type      string `json:"type"`
+			Timestamp string `json:"timestamp"`
+			Message   struct {
+				Content json.RawMessage `json:"content"`
+			} `json:"message"`
+		}
+		if json.Unmarshal([]byte(line), &e) != nil || (e.Type != "user" && e.Type != "assistant") {
+			continue
+		}
+		var text string
+		var plain string
+		if json.Unmarshal(e.Message.Content, &plain) == nil {
+			text = plain
+		} else {
+			var blocks []struct {
+				Type string `json:"type"`
+				Text string `json:"text"`
+			}
+			if json.Unmarshal(e.Message.Content, &blocks) != nil {
+				continue
+			}
+			for _, bl := range blocks {
+				if bl.Type == "text" && strings.TrimSpace(bl.Text) != "" {
+					text += bl.Text + "\n"
+				}
+			}
+		}
+		if text = strings.TrimSpace(text); text == "" {
+			continue
+		}
+		ts := e.Timestamp
+		if len(ts) > 16 {
+			ts = ts[:16]
+		}
+		fmt.Fprintf(&out, "## %s %s\n\n%s\n\n", e.Type, ts, text)
+	}
+	return out.String()
 }
 
 type indexStats struct {
@@ -163,6 +219,7 @@ func buildIndex(dbPath string, sources map[string]string) (indexStats, error) {
 	if err := db.Close(); err != nil {
 		return st, err
 	}
+	_ = os.Chmod(tmp, 0o600) // it may hold what was said in conversations
 	return st, os.Rename(tmp, dbPath)
 }
 
@@ -206,7 +263,7 @@ var stopWords = func() map[string]bool {
 }()
 
 // searchIndex: the best pieces for a question.
-func searchIndex(dbPath, q string, n int) ([]hit, error) {
+func searchIndex(dbPath, q string, n int, source ...string) ([]hit, error) {
 	m := matchQuery(q)
 	if m == "" {
 		return nil, nil
@@ -222,8 +279,13 @@ func searchIndex(dbPath, q string, n int) ([]hit, error) {
 	if n < 1 || n > searchTopMax {
 		n = searchTop
 	}
+	where, args := "chunks MATCH ?", []any{m}
+	if len(source) > 0 && source[0] != "" { // a kind of source: "goals" finds "goals:game", "convos" finds "convos:game"
+		where += " AND (source = ? OR source LIKE ?)"
+		args = append(args, source[0], source[0]+":%")
+	}
 	rows, err := db.Query(`SELECT source, path, heading, snippet(chunks, 3, '[', ']', '…', 28), bm25(chunks, 0, 0, 3, 1)
-		FROM chunks WHERE chunks MATCH ? ORDER BY bm25(chunks, 0, 0, 3, 1) LIMIT ?`, m, n)
+		FROM chunks WHERE `+where+` ORDER BY bm25(chunks, 0, 0, 3, 1) LIMIT ?`, append(args, n)...)
 	if err != nil {
 		return nil, err
 	}
@@ -324,7 +386,7 @@ func cmdRead(args []string, out io.Writer) error {
 
 // cmdSearch: `notturno search [--db FILE] [-n N] [--json] words...`.
 func cmdSearch(args []string, out io.Writer) error {
-	db, n, asJSON := defaultIndexPath(), searchTop, false
+	db, n, asJSON, source := defaultIndexPath(), searchTop, false, ""
 	var words []string
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
@@ -336,13 +398,17 @@ func cmdSearch(args []string, out io.Writer) error {
 			if i++; i < len(args) {
 				n, _ = strconv.Atoi(args[i])
 			}
+		case "--source":
+			if i++; i < len(args) {
+				source = args[i]
+			}
 		case "--json":
 			asJSON = true
 		default:
 			words = append(words, args[i])
 		}
 	}
-	hits, err := searchIndex(db, strings.Join(words, " "), n)
+	hits, err := searchIndex(db, strings.Join(words, " "), n, source)
 	if err != nil {
 		return err
 	}

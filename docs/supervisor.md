@@ -376,3 +376,23 @@ here, and it costs a lot more. **Recommendation: do not adopt it now**; to get t
 the supervisor's search, turn them into text and add them to the BM25 index (cheap, an easy goal), and revisit MemPalace
 or an embedding search only if questions by meaning, without shared words, turn out to matter in practice.
 
+## Conversations in the index (added after the MemPalace comparison)
+
+Decided by Felice after the comparison above. For each project of the person (the supervisor's own too), the index now
+holds what was said in its conversation files (`~/.claude/projects/<the folder's path with every character that is not a
+letter or a digit turned into a dash>/*.jsonl`): the messages of the person and the answers of Claude, as text, one
+piece per stretch under a heading `user|assistant <date and time>`. Left out: tool calls and their results, Claude's
+reasoning, and the subfolders (subagents, tool results). The source label is `convos:<project>`; search and the MCP tool
+`search` take an optional kind (`notes`, `goals`, `rules`, `convos`) to look at one kind only. The database file is now
+mode 600, since it holds conversations.
+
+**Verified**: on this project's 11 conversation files, 352 pieces in 0.1 s, a 460 KB database; two real questions found
+the right passage first or second. Tests cover the conversion (what stays, what goes), the kind filter and the supervisor
+building the label from the project's path.
+
+**To keep in mind**: (1) every agent of the person's projects can now search what the person said in *all* their other
+projects' conversations, secrets typed in a message included (tool output is left out, which is where most come from); it
+is the person's own data and stays in their index, but it widens what the memory server shows. (2) The index only sees
+conversations that still exist: see the 30-day expiry above, so it is also a partial copy of what Claude Code deletes.
+(3) The live conversation is indexed too, so a question can match its own text.
+

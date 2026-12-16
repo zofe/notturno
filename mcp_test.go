@@ -95,6 +95,12 @@ func TestTheMemoryServer(t *testing.T) {
 	if s, bad := call("search", map[string]any{"query": "sled"}); bad || !strings.Contains(s, "source: goals:game") || !strings.Contains(s, "goals.md") {
 		t.Fatalf("search: %q %v", s, bad)
 	}
+	if s, bad := call("search", map[string]any{"query": "sled", "kind": "goals"}); bad || !strings.Contains(s, "goals:game") {
+		t.Fatalf("search, goals only: %q %v", s, bad)
+	}
+	if s, bad := call("search", map[string]any{"query": "sled", "kind": "convos"}); bad || s != "nothing found" {
+		t.Fatalf("search, conversations only: %q %v", s, bad)
+	}
 	if s, bad := call("search", map[string]any{"query": "zebra"}); bad || s != "nothing found" {
 		t.Fatalf("search, nothing: %q %v", s, bad)
 	}

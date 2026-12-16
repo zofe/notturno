@@ -60,8 +60,9 @@ What else is there:
 - **Supervisor** (menu): a conversation of your own, with its Terminal, that reads all your projects and changes none.
   It writes only in `~/notturno-supervisor`, which the agents of your projects can read (read-only). It never wakes up by
   itself and is not in the project list nor in Telegram's commands. It has a search (SQLite FTS5, BM25) over its notes
-  and your projects' goals files and `CLAUDE.md`; the index is rebuilt from the files, which stay the source, and
-  `notturno search "a few words"` is how the agents ask it. Building from source needs Go 1.26.
+  your projects' goals files and `CLAUDE.md`, and what was said in their conversations (your messages and Claude's
+  answers, not the tool calls); the index is rebuilt from the files, which stay the source, and
+  `notturno search [--source notes|goals|rules|convos] "a few words"` is how the agents ask it. Building from source needs Go 1.26.
   Notturno also serves the same search to the agents of your projects as an MCP server, "memory" (tools `search` and
   `read`, read-only), on `127.0.0.1:8791` only (`NOTTURNO_MCP_LISTEN`, `off` to turn it off), with a token for each
   project; it hands the connection to Claude Code by itself at every run and session of a person who has a supervisor.
