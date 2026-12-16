@@ -32,7 +32,7 @@ const (
 )
 
 var keptEnv = []string{"CLAUDE_CODE_OAUTH_TOKEN", "NOTTURNO_REPO_TOKEN", "NOTTURNO_REPO_USER", "GH_TOKEN",
-	"GITLAB_TOKEN", "GITLAB_HOST", "GIT_TERMINAL_PROMPT", "NOTTURNO_PROJECT", "NOTTURNO_RUN"}
+	"GITLAB_TOKEN", "GITLAB_HOST", "GIT_TERMINAL_PROMPT", "NOTTURNO_PROJECT", "NOTTURNO_RUN", "NOTTURNO_MCP_TOKEN"}
 
 const sysUnitText = `[Unit]
 Description=Notturno: always-on runner for your coding agents

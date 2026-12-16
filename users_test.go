@@ -120,7 +120,7 @@ func TestRunsAsTheOwnerWithoutSecretsOnTheCommandLine(t *testing.T) {
 	if strings.Contains(strings.Join(c.Args, " "), "secret") {
 		t.Fatal("a secret on the command line")
 	}
-	if !strings.Contains(sudoersText(), "CLAUDE_CODE_OAUTH_TOKEN") || !strings.Contains(sudoersText(), "(%notturno-users)") {
+	if !strings.Contains(sudoersText(), "CLAUDE_CODE_OAUTH_TOKEN") || !strings.Contains(sudoersText(), "NOTTURNO_MCP_TOKEN") || !strings.Contains(sudoersText(), "(%notturno-users)") {
 		t.Fatal("the sudo rule must keep the secrets' variables and allow only notturno-users")
 	}
 	if argv, direct := e.a.asOwner(currentUser(), "/x", "git"); !direct || len(argv) != 1 {
