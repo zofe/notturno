@@ -1,4 +1,4 @@
-package app
+package schedule
 
 // Timers: "every 30m", "every 3h", "every 1d", "daily 08:00", "every 2h 08:00-21:00" (only inside the window,
 // aligned to its start: 08:00, 10:00 … 20:00).

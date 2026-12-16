@@ -5,6 +5,7 @@ package app
 import (
 	"fmt"
 	"github.com/zofe/notturno/internal/i18n"
+	"github.com/zofe/notturno/internal/schedule"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -160,7 +161,7 @@ func (a *App) Tick() {
 				t.Enabled = false
 				continue
 			}
-			next, err := NextFire(t.Spec, now)
+			next, err := schedule.NextFire(t.Spec, now)
 			if err != nil {
 				t.Enabled = false
 				continue

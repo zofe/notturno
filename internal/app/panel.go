@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/zofe/notturno/internal/index"
+	"github.com/zofe/notturno/internal/schedule"
 	"html/template"
 	"net"
 	"net/http"
@@ -981,7 +982,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		if kind != "recap" {
 			kind = "wake"
 		}
-		next, err := NextFire(spec, a.now())
+		next, err := schedule.NextFire(spec, a.now())
 		if err != nil {
 			fail(err)
 			break
@@ -1002,7 +1003,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 					}
 					t.Enabled = !t.Enabled
 					if t.Enabled {
-						t.Next, _ = NextFire(t.Spec, a.now())
+						t.Next, _ = schedule.NextFire(t.Spec, a.now())
 					}
 				}
 				out = append(out, t)
@@ -1053,7 +1054,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		if kind != "recap" {
 			kind = "wake"
 		}
-		next, err := NextFire(spec, a.now())
+		next, err := schedule.NextFire(spec, a.now())
 		if err != nil {
 			fail(err)
 			break
@@ -1074,7 +1075,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 					}
 					t.Enabled = !t.Enabled
 					if t.Enabled {
-						t.Next, _ = NextFire(t.Spec, a.now())
+						t.Next, _ = schedule.NextFire(t.Spec, a.now())
 					}
 				}
 				out = append(out, t)
