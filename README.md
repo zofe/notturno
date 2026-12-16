@@ -62,6 +62,9 @@ What else is there:
   itself and is not in the project list nor in Telegram's commands. It has a search (SQLite FTS5, BM25) over its notes
   and your projects' goals files and `CLAUDE.md`; the index is rebuilt from the files, which stay the source, and
   `notturno search "a few words"` is how the agents ask it. Building from source needs Go 1.26.
+  Notturno also serves the same search to the agents of your projects as an MCP server, "memory" (tools `search` and
+  `read`, read-only), on `127.0.0.1:8791` only (`NOTTURNO_MCP_LISTEN`, `off` to turn it off), with a token for each
+  project; it hands the connection to Claude Code by itself at every run and session of a person who has a supervisor.
 - **States**, the same words everywhere: *idle*, *working*, *in your hands*, *usage limit*, *paused*.
 
 ## Install

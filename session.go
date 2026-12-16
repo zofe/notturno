@@ -185,6 +185,8 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 		argv = append(argv, "--model", p.Model)
 	}
 	argv = append(argv, refArgs(&p)...)
+	margs, menv := a.mcpArgs(&p) // the supervisor's memory, when there is one (mcp.go)
+	argv = append(argv, margs...)
 	// the project's conversation: the one its runs continue. A new project has none yet: Notturno names it
 	// now, so closing and opening the terminal, and the first run, find the same one.
 	if p.Conversation == "" {
@@ -199,7 +201,7 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 		argv = append(argv, "--remote-control", p.Name)
 	}
 	targs := []string{"new-session", "-d", "-s", tmuxName(name), "-x", "160", "-y", "45", "-c", p.Path}
-	for _, e := range repoEnv(&p) { // the repository's token, also for you in the session
+	for _, e := range append(repoEnv(&p), menv...) { // the repository's token, also for you in the session; the memory's
 		targs = append(targs, "-e", e)
 	}
 	targs = append(targs, shellJoin(argv))

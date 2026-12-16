@@ -40,6 +40,7 @@ func configFromEnv() Config {
 	c.Open = os.Getenv("NOTTURNO_OPEN") == "1"
 	c.MultiUser = os.Getenv("NOTTURNO_MULTIUSER") == "1"
 	c.AutoReview = os.Getenv("NOTTURNO_AUTO_REVIEW") != "0"
+	str("NOTTURNO_MCP_LISTEN", &c.MCPListen)
 	if v, err := strconv.Atoi(os.Getenv("NOTTURNO_PARALLEL")); err == nil && v > 0 {
 		c.MaxParallel = v
 	}
@@ -64,6 +65,11 @@ func main() {
 		}
 	case "search":
 		if err := cmdSearch(os.Args[2:], os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	case "read":
+		if err := cmdRead(os.Args[2:], os.Stdout); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
@@ -140,6 +146,7 @@ func serve(cfg Config) error {
 	go a.Loop(stop)
 	go a.DeliverLoop(stop)
 	a.StartTelegram()
+	a.StartMCP()
 	srv := &http.Server{Addr: cfg.Listen, Handler: a.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	ln, err := listen(cfg.Listen)
 	if err != nil {

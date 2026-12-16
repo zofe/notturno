@@ -25,6 +25,7 @@ type Config struct {
 	IdleClose   time.Duration // an open session with no activity closes after…
 	Open        bool          // no login at all (tests, or NOTTURNO_OPEN=1 behind your own auth)
 	MultiUser   bool          // installed with sudo: projects run as their owners (asuser.go)
+	MCPListen   string        // where the memory MCP server listens, loopback only: NOTTURNO_MCP_LISTEN ("off" turns it off)
 	AutoReview  bool          // a signal can start a review of the project (review.go); NOTTURNO_AUTO_REVIEW=0 turns it off
 }
 
@@ -33,7 +34,7 @@ func defaultConfig() Config {
 	return Config{
 		Data: filepath.Join(home, ".notturno"), Listen: "0.0.0.0:8790", Lang: "en",
 		RunTimeout: 60 * time.Minute, LimitRetry: 30 * time.Minute, BatchDelay: 20 * time.Second,
-		MaxParallel: 2, IdleClose: 60 * time.Minute, AutoReview: true,
+		MaxParallel: 2, IdleClose: 60 * time.Minute, AutoReview: true, MCPListen: mcpDefaultListen,
 	}
 }
 
@@ -45,6 +46,9 @@ type App struct {
 	tg     *Telegram     // the bot now (see bot(), StartTelegram)
 	tgStop chan struct{} // stops its polling
 	tgBase string        // tests: a fake Telegram
+
+	mcpAddr   string // where the memory server is listening ("" when it is not): mcp.go
+	mcpSecret []byte
 }
 
 func NewApp(cfg Config) (*App, error) {

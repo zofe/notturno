@@ -166,6 +166,10 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	ctx, cancel := context.WithTimeout(context.Background(), a.Cfg.RunTimeout)
 	defer cancel()
 	env := append([]string{"NOTTURNO_PROJECT=" + p.Name, fmt.Sprintf("NOTTURNO_RUN=%d", runID)}, repoEnv(p)...)
+	if isClaude(argv) { // the supervisor's memory, when there is one (mcp.go)
+		margs, menv := a.mcpArgs(p)
+		argv, env = append(argv, margs...), append(env, menv...)
+	}
 	if tok := a.claudeTokenOf(p.Owner); tok != "" { // the owner's (Settings), else the box's
 		env = append(env, "CLAUDE_CODE_OAUTH_TOKEN="+tok)
 	}

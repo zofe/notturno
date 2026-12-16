@@ -19,6 +19,8 @@ func inProcessIndex(_ *App, _ string, args ...string) ([]byte, error) {
 		err = cmdIndex(args[1:], &b)
 	case "search":
 		err = cmdSearch(args[1:], &b)
+	case "read":
+		err = cmdRead(args[1:], &b)
 	}
 	return b.Bytes(), err
 }
@@ -149,14 +151,14 @@ func TestTheSupervisorIndexesItsNotesAndTheProjectsGoals(t *testing.T) {
 	e.a.Reindex("felice") // asked while running: once more after, not in parallel
 	time.Sleep(10 * time.Millisecond)
 	waitIdle()
-	hits, err := e.a.SearchNotes("felice", "measure tokens")
+	hits, err := e.a.SearchNotes("felice", "measure tokens", 0)
 	if err != nil || len(hits) == 0 || hits[0].Path != "lessons.md" {
 		t.Fatalf("hits: %+v %v", hits, err)
 	}
-	if hits, _ := e.a.SearchNotes("felice", "sled"); len(hits) == 0 || hits[0].Source != "goals:game" {
+	if hits, _ := e.a.SearchNotes("felice", "sled", 0); len(hits) == 0 || hits[0].Source != "goals:game" {
 		t.Fatalf("goals: %+v", hits)
 	}
-	if hits, _ := e.a.SearchNotes("someone", "sled"); hits != nil {
+	if hits, _ := e.a.SearchNotes("someone", "sled", 0); hits != nil {
 		t.Fatal("a person without a supervisor has no index")
 	}
 

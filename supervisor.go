@@ -208,8 +208,26 @@ func (a *App) Reindex(owner string) {
 	}()
 }
 
-// SearchNotes: the best pieces of the owner's index for a question.
-func (a *App) SearchNotes(owner, q string) ([]hit, error) {
+// ReadNote: a file of the owner's index, as the index has it.
+func (a *App) ReadNote(owner, source, path string) (string, error) {
+	var db string
+	a.S.View(func(d *data) {
+		if s := d.supervisorOf(owner); s != nil {
+			db = filepath.Join(s.Path, indexSubdir, indexFile)
+		}
+	})
+	if db == "" {
+		return "", fmt.Errorf("no supervisor, no memory")
+	}
+	out, err := indexOut(a, owner, "read", "--db", db, "--source", source, "--path", path)
+	if err != nil {
+		return "", fmt.Errorf("read: %s is not in the index", path)
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+// SearchNotes: the best pieces of the owner's index for a question (n: how many, 0 for the default).
+func (a *App) SearchNotes(owner, q string, n int) ([]hit, error) {
 	var db string
 	a.S.View(func(d *data) {
 		if s := d.supervisorOf(owner); s != nil {
@@ -219,7 +237,10 @@ func (a *App) SearchNotes(owner, q string) ([]hit, error) {
 	if db == "" {
 		return nil, nil
 	}
-	out, err := indexOut(a, owner, "search", "--db", db, "--json", "-n", "8", q)
+	if n < 1 || n > searchTopMax {
+		n = 8
+	}
+	out, err := indexOut(a, owner, "search", "--db", db, "--json", "-n", fmt.Sprint(n), q)
 	if err != nil {
 		return nil, fmt.Errorf("search: %v", err)
 	}

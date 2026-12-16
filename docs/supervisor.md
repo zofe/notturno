@@ -247,3 +247,34 @@ first for 2 and in the first two for 3 or 4; the rest were misses, mostly becaus
 question in Italian shares no words with them (BM25 does not translate). **This is not a measure of tokens saved**:
 that is step 5. The binary is about 22 MB (it was about 10.7 MB before SQLite; not compared in the same build mode).
 
+## The memory MCP server and the token measurement (step 5, built)
+
+Decided by Felice: two read-only tools, **search** and **read**; the server inside Notturno on its own port, loopback
+only (`127.0.0.1:8791`, `NOTTURNO_MCP_LISTEN`, `off` turns it off; any other address is refused); each project has its own
+token (a signature of its name, made with a key in the data folder), so a call searches only the index of the project's
+owner; Notturno adds the connection to every run and session by itself, only for a person who has a supervisor.
+
+How: the MCP SDK (`github.com/modelcontextprotocol/go-sdk` v1.9.1), stateless streamable HTTP, a bearer-token check
+before the tools. Claude Code is started with `--mcp-config` whose Authorization header is `${NOTTURNO_MCP_TOKEN}`, and
+`--allowedTools mcp__memory__search,mcp__memory__read`; the token is in that environment variable, on no command line.
+
+**Verified with the real Claude Code**: it expands the variable in the header, connects (`status: connected`), finds the
+tools through its tool search and uses `search` (a made-up fact in a note was found and answered, 3 cents, 6 seconds).
+
+**Measured, and the result is not the one hoped for.** Four questions about this repository's `CLAUDE.md` and goals file,
+asked from a neutral folder with the repository added read-only (as the supervisor does), plan mode, with and without
+the memory, order alternated; the answers of all runs were right. One run each, one repository, one account, a warm
+prompt cache for everything after the first run, so differences of a cent are noise:
+
+| | cost of the 4 runs | turns | tool the agent used |
+|---|---|---|---|
+| without memory | $0.143 | 3, 3, 3, 3 | `Bash` (grep and cat) |
+| with memory, no hint | $0.128 | 2, 4, 3, 3 | **never the memory**: `Bash` |
+| with memory and "use mcp__memory__search first" | $0.168 | 4, 5, 5, 5 | memory, then still `Bash` to check |
+
+So: **left alone, the agent does not use the memory** (it prefers `Bash`), and **told to use it, it costs more here**
+(about 17% more: one more turn to load the tool, one to search, then it opens the file anyway). On a repository this
+small the baseline is already cheap (about 3 cents a question). **There is no evidence of a saving**; the experiment
+does not cover the case where the memory should help (many projects, long documents, knowledge outside the files an
+agent would think of). Nothing in the prompts tells the agents to use the memory, on purpose.
+

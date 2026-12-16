@@ -516,7 +516,7 @@ func (a *App) Handler() http.Handler {
 			v.Idx = a.indexInfoOf(owner)
 			if v.Query = strings.TrimSpace(r.URL.Query().Get("q")); v.Query != "" {
 				var err error
-				if v.Hits, err = a.SearchNotes(owner, v.Query); err != nil {
+				if v.Hits, err = a.SearchNotes(owner, v.Query, 0); err != nil {
 					v.Flash = "⚠️ " + err.Error()
 				}
 			}

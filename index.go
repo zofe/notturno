@@ -272,6 +272,56 @@ func cmdIndex(args []string, out io.Writer) error {
 	return json.NewEncoder(out).Encode(st)
 }
 
+// readFile: the pieces of one file of the index, joined.
+func readFile(dbPath, source, path string) (string, error) {
+	if _, err := os.Stat(dbPath); err != nil {
+		return "", fmt.Errorf("no index yet (%s)", dbPath)
+	}
+	db, err := sql.Open("sqlite", "file:"+dbPath+"?mode=ro")
+	if err != nil {
+		return "", err
+	}
+	defer db.Close()
+	rows, err := db.Query(`SELECT body FROM chunks WHERE source = ? AND path = ? ORDER BY rowid`, source, path)
+	if err != nil {
+		return "", err
+	}
+	defer rows.Close()
+	var parts []string
+	for rows.Next() {
+		var b string
+		if err := rows.Scan(&b); err != nil {
+			return "", err
+		}
+		parts = append(parts, b)
+	}
+	if len(parts) == 0 {
+		return "", fmt.Errorf("%s · %s is not in the index", source, path)
+	}
+	return strings.Join(parts, "\n\n"), rows.Err()
+}
+
+// cmdRead: `notturno read [--db FILE] --source S --path P`.
+func cmdRead(args []string, out io.Writer) error {
+	db, source, path := defaultIndexPath(), "", ""
+	for i := 0; i+1 < len(args); i += 2 {
+		switch args[i] {
+		case "--db":
+			db = args[i+1]
+		case "--source":
+			source = args[i+1]
+		case "--path":
+			path = args[i+1]
+		}
+	}
+	s, err := readFile(db, source, path)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintln(out, s)
+	return err
+}
+
 // cmdSearch: `notturno search [--db FILE] [-n N] [--json] words...`.
 func cmdSearch(args []string, out io.Writer) error {
 	db, n, asJSON := defaultIndexPath(), searchTop, false
