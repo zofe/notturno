@@ -1130,8 +1130,21 @@ func TestTheReviewGivesNotesAndYouHandleThem(t *testing.T) {
 		t.Fatal("a note handled twice")
 	}
 	b, _ := os.ReadFile(filepath.Join(e.proj, "agent", "goals.md"))
-	if !strings.HasSuffix(string(b), "- [ ] sled\n- [ ] Test the menu — Write one test.\n") {
-		t.Fatalf("goals file: %q", b)
+	if !strings.HasSuffix(string(b), "- [ ] sled\n- [ ] Test the menu — Write one test. "+fmt.Sprintf(e.a.T("review.addedmark"), time.Now().Format("02/01"))+"\n") {
+		t.Fatalf("goals file: the line says where it came from: %q", b)
+	}
+	// the next run is told which goals came from the Supervisor, once
+	var added []string
+	e.a.S.View(func(d *data) { added = d.Project("game").GoalsAdded })
+	if len(added) != 1 || added[0] != "Test the menu — Write one test." {
+		t.Fatalf("goals added: %q", added)
+	}
+	told := e.runOnce("go on")
+	if !strings.Contains(told.Report, "accepted them in the panel") || !strings.Contains(told.Report, "- Test the menu — Write one test.") {
+		t.Fatalf("the run is not told: %q", told.Report)
+	}
+	if again := e.runOnce("go on again"); strings.Contains(again.Report, "accepted them in the panel") {
+		t.Fatalf("told twice: %q", again.Report)
 	}
 	// the next review says the same two things: neither comes back, both were handled
 	e.review(false, nil)

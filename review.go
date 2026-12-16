@@ -307,6 +307,7 @@ func (a *App) HandleNote(project string, id int, add bool) error {
 		if note.Step != "" {
 			line += " — " + note.Step
 		}
+		line += " " + fmt.Sprintf(a.T("review.addedmark"), a.now().Format("02/01")) // where it came from, for whoever reads the file
 		file := filepath.Join(p.Path, p.GoalsFile)
 		// the file ends with a newline before the new line; the folder and the file are created if missing
 		sh := `mkdir -p "$(dirname "$2")" && { [ ! -s "$2" ] || [ -z "$(tail -c1 "$2")" ] || echo >> "$2"; } && printf '%s\n' "$1" >> "$2"`
@@ -321,6 +322,11 @@ func (a *App) HandleNote(project string, id int, add bool) error {
 					n.Status, n.Handled = "dismissed", time.Now()
 					if add {
 						n.Status = "added"
+						line := note.Title
+						if note.Step != "" {
+							line += " — " + note.Step
+						}
+						pp.GoalsAdded = append(pp.GoalsAdded, line) // the next run is told (buildPrompt)
 					}
 				}
 			}

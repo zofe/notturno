@@ -197,6 +197,12 @@ plan --no-session-persistence` answers in about 8 seconds for about 5 cents, in 
 repository, and the answer is the JSON asked for, wrapped in a code fence (the reader takes what is between the first
 `{` and the last `}`). One review, one account: not a measure of the average cost.
 
+**Where an added goal came from (16 Dec 2026).** *Add to goals* appends the line with a mark, "(from the Supervisor,
+accepted in the panel on DD/MM)", so whoever reads the file (a run, a session, a person) knows where it came from; the
+project keeps the lines (`GoalsAdded`) and the next run is told, once, that the Supervisor proposed them, the owner
+accepted them, and the goals file is changed and not committed: the run commits them. Before this, an agent saw only an
+uncommitted change of unknown origin in the goals file.
+
 ## Dependency and efficiency signals (built)
 
 - **Dependencies**: Notturno runs, as the project's owner and in the background at most once a day, `go list -m -u -json

@@ -47,6 +47,7 @@ type Project struct {
 	MemoryTokens    int                  `json:"memory_tokens,omitempty"`
 	MemoryCost      float64              `json:"memory_cost,omitempty"`
 	MemoryDismissed []*MemDismissed      `json:"memory_dismissed,omitempty"` // notes you dismissed: they are not written again (memnotes.go)
+	GoalsAdded      []string             `json:"goals_added,omitempty"`      // goals the supervisor proposed and the person accepted in the panel, for the next run (review.go)
 	SessionConv     string               `json:"session_conv,omitempty"`     // the open session: its conversation…
 	SessionFrom     int64                `json:"session_from,omitempty"`     // …and how big its file was when it opened (memnotes.go)
 }
