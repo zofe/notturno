@@ -34,7 +34,7 @@ One binary, no dependencies, a web panel (English or Italian, light or dark) and
 
 ![The loop: schedule, agent follow-ups and your requests start a session and run; the report goes to you; you write from Telegram or step in from the terminal](docs/images/loop.png)
 
-The panel's **How it works** page ([docs/about.md](docs/about.md), in Italian [docs/about.it.md](docs/about.it.md))
+The panel's **How it works** page ([internal/app/docs/about.md](internal/app/docs/about.md), in Italian [about.it.md](internal/app/docs/about.it.md))
 tells it step by step, with use cases, and how it follows Anthropic's article
 [Building always-on agents](https://claude.com/it/resources/articles/building-always-on-agents).
 

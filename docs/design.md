@@ -1,6 +1,6 @@
 # Notturno — design
 
-*Always-on runner for your coding agents.* How it is built; for how it is used, see [about.md](about.md).
+*Always-on runner for your coding agents.* How it is built; for how it is used, see [about.md](../internal/app/docs/about.md).
 
 ## Words
 

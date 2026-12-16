@@ -7,7 +7,7 @@ panel in one Go binary. Read `README.md` for what it does and `docs/design.md` f
 
 Go 1.26 (needed by `modernc.org/sqlite`, the supervisor's index: pure Go, no cgo) and the standard library. The owner has
 approved, for the supervisor (`docs/supervisor.md`), also the MCP SDK (`github.com/modelcontextprotocol/go-sdk`): add it
-only in the goal that says so, and no other dependency without asking. Everything is in the root package `main`.
+only in the goal that says so, and no other dependency without asking.
 
 ```bash
 ~/sdk/go/bin/go build ./...
@@ -17,22 +17,23 @@ only in the goal that says so, and no other dependency without asking. Everythin
 
 Always use `~/sdk/go/bin/go` (`go` is not in the PATH).
 
-CI runs `go vet ./... && go test ./...`; the release build is `CGO_ENABLED=0 go build -trimpath` (version set with
-`-ldflags "-X main.version=…"`). If `~/sdk/go/bin/go` is missing, say so in the report instead of guessing.
+CI runs `go vet ./... && go test ./...`; the release build is `CGO_ENABLED=0 go build -trimpath ./cmd/notturno` (version set
+with `-ldflags "-X main.version=…"`). If `~/sdk/go/bin/go` is missing, say so in the report instead of guessing.
 
 ## Conventions
 
-- Flat layout: one concern per file (`telegram.go`, `session.go`, `schedule.go`, `users.go`…). Panel pages are
-  `web/*.html`, embedded in the binary.
-- Every user-facing word (panel, Telegram, prompts) lives in `i18n.go` as `key: {English, Italian}` (short keys such as
+- Layout: `cmd/notturno` only starts the program; the code is in `internal/app` (package `app`), one concern per file
+  (`telegram.go`, `session.go`, `schedule.go`, `users.go`…). Panel pages are `internal/app/web/*.html` and the *How it
+  works* page `internal/app/docs/about*.md`, embedded in the binary. The repository's root keeps only docs and setup.
+- Every user-facing word (panel, Telegram, prompts) lives in `internal/app/i18n.go` as `key: {English, Italian}` (short keys such as
   `dg.run`). Add both languages; never hardcode a visible string elsewhere. The panel pages' texts are written in
-  English in `web/*.html` (`{{t "…"}}`) and their Italian is in `i18n_ui.go`, keyed by the English text.
+  English in `web/*.html` (`{{t "…"}}`) and their Italian is in `internal/app/i18n_ui.go`, keyed by the English text.
 - Use the same state words everywhere: *idle*, *working*, *in your hands* (yours), *usage limit*, *paused*.
 - Permissions for runs are in `.claude/settings.json` (versioned in the repository): keep the list short, nothing destructive.
-- Settings come from `NOTTURNO_*` environment variables (see `main.go`); document new ones in the README.
+- Settings come from `NOTTURNO_*` environment variables (see `internal/app/main.go`); document new ones in the README.
 - Code, comments, commit messages and docs are in English.
 - Keep changes small and in the style of the surrounding code. Add or update a test with every behavior change
-  (`notturno_test.go`, `users_test.go`, `update_test.go`).
+  (`internal/app/*_test.go`).
 
 ## Do not touch
 
