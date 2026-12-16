@@ -1,4 +1,4 @@
-package app
+package index
 
 // The index of the supervisor's knowledge: the notes in ~/notturno-supervisor and, for each of the person's
 // projects, its goals file and its CLAUDE.md, cut in pieces and searched with BM25 (SQLite FTS5). The files stay
@@ -29,13 +29,15 @@ import (
 )
 
 const (
-	indexSubdir  = ".index"
-	indexFile    = "index.db"
-	chunkMax     = 1200     // characters of a piece, more or less: it breaks at a blank line
-	fileMax      = 1 << 20  // a bigger file is not a note
-	convoMax     = 64 << 20 // a conversation can be big: this is the most of one file we read
-	searchTop    = 5
-	searchTopMax = 20
+	SupervisorDir = "notturno-supervisor" // the supervisor's folder, in the person's home
+	MemoryDir     = "memory"              // in it, the notes of the projects (a source of their own)
+	Subdir        = ".index"              // in it, the database
+	File          = "index.db"
+	chunkMax      = 1200     // characters of a piece, more or less: it breaks at a blank line
+	fileMax       = 1 << 20  // a bigger file is not a note
+	convoMax      = 64 << 20 // a conversation can be big: this is the most of one file we read
+	searchTop     = 5
+	SearchTopMax  = 20
 )
 
 // indexTree: the pieces of one or more files, by source label. A label is "notes", "goals:<project>" or "rules:<project>".
@@ -113,7 +115,7 @@ func collect(label, path string) ([]piece, int) {
 			if p != path && (strings.HasPrefix(d.Name(), ".") || conversations) { // a conversation's subfolders are its subagents and tool results
 				return filepath.SkipDir
 			}
-			if label == "notes" && d.Name() == memDir && filepath.Dir(p) == path { // the projects' memory is a kind of its own
+			if label == "notes" && d.Name() == MemoryDir && filepath.Dir(p) == path { // the projects' memory is a kind of its own
 				return filepath.SkipDir
 			}
 			return nil
@@ -173,15 +175,16 @@ func conversationText(b []byte) string {
 	return out.String()
 }
 
-type indexStats struct {
+// Stats: what a rebuild of the index found.
+type Stats struct {
 	Files  int       `json:"files"`
 	Pieces int       `json:"pieces"`
 	At     time.Time `json:"at"`
 }
 
 // buildIndex: the whole index again, in a new file that replaces the old one in one step.
-func buildIndex(dbPath string, sources map[string]string) (indexStats, error) {
-	st := indexStats{At: time.Now()}
+func buildIndex(dbPath string, sources map[string]string) (Stats, error) {
+	st := Stats{At: time.Now()}
 	if err := os.MkdirAll(filepath.Dir(dbPath), 0o700); err != nil {
 		return st, err
 	}
@@ -226,7 +229,8 @@ func buildIndex(dbPath string, sources map[string]string) (indexStats, error) {
 	return st, os.Rename(tmp, dbPath)
 }
 
-type hit struct {
+// Hit: a piece of the index that answers a question.
+type Hit struct {
 	Source  string  `json:"source"`
 	Path    string  `json:"path"`
 	Heading string  `json:"heading"`
@@ -266,7 +270,7 @@ var stopWords = func() map[string]bool {
 }()
 
 // searchIndex: the best pieces for a question.
-func searchIndex(dbPath, q string, n int, source ...string) ([]hit, error) {
+func searchIndex(dbPath, q string, n int, source ...string) ([]Hit, error) {
 	m := matchQuery(q)
 	if m == "" {
 		return nil, nil
@@ -279,7 +283,7 @@ func searchIndex(dbPath, q string, n int, source ...string) ([]hit, error) {
 		return nil, err
 	}
 	defer db.Close()
-	if n < 1 || n > searchTopMax {
+	if n < 1 || n > SearchTopMax {
 		n = searchTop
 	}
 	where, args := "chunks MATCH ?", []any{m}
@@ -293,9 +297,9 @@ func searchIndex(dbPath, q string, n int, source ...string) ([]hit, error) {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []hit
+	var out []Hit
 	for rows.Next() {
-		var h hit
+		var h Hit
 		if err := rows.Scan(&h.Source, &h.Path, &h.Heading, &h.Snippet, &h.Score); err != nil {
 			return nil, err
 		}
@@ -307,11 +311,11 @@ func searchIndex(dbPath, q string, n int, source ...string) ([]hit, error) {
 
 func defaultIndexPath() string {
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, supervisorDir, indexSubdir, indexFile)
+	return filepath.Join(home, SupervisorDir, Subdir, File)
 }
 
-// cmdIndex: `notturno index --db FILE --add label=path ...`; prints the stats as JSON.
-func cmdIndex(args []string, out io.Writer) error {
+// CmdIndex: `notturno index --db FILE --add label=path ...`; prints the stats as JSON.
+func CmdIndex(args []string, out io.Writer) error {
 	db, sources := "", map[string]string{}
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
@@ -366,8 +370,8 @@ func readFile(dbPath, source, path string) (string, error) {
 	return strings.Join(parts, "\n\n"), rows.Err()
 }
 
-// cmdRead: `notturno read [--db FILE] --source S --path P`.
-func cmdRead(args []string, out io.Writer) error {
+// CmdRead: `notturno read [--db FILE] --source S --path P`.
+func CmdRead(args []string, out io.Writer) error {
 	db, source, path := defaultIndexPath(), "", ""
 	for i := 0; i+1 < len(args); i += 2 {
 		switch args[i] {
@@ -387,8 +391,8 @@ func cmdRead(args []string, out io.Writer) error {
 	return err
 }
 
-// cmdSearch: `notturno search [--db FILE] [-n N] [--json] words...`.
-func cmdSearch(args []string, out io.Writer) error {
+// CmdSearch: `notturno search [--db FILE] [-n N] [--json] words...`.
+func CmdSearch(args []string, out io.Writer) error {
 	db, n, asJSON, source := defaultIndexPath(), searchTop, false, ""
 	var words []string
 	for i := 0; i < len(args); i++ {
@@ -417,7 +421,7 @@ func cmdSearch(args []string, out io.Writer) error {
 	}
 	if asJSON {
 		if hits == nil {
-			hits = []hit{}
+			hits = []Hit{}
 		}
 		return json.NewEncoder(out).Encode(hits)
 	}

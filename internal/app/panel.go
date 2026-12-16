@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/zofe/notturno/internal/index"
 	"html/template"
 	"net"
 	"net/http"
@@ -132,7 +133,7 @@ func (a *App) viewReview(p *Project, lang string) viewReview {
 }
 
 type view struct {
-	Hits     []hit // the supervisor page: the answer of the index to Query
+	Hits     []index.Hit // the supervisor page: the answer of the index to Query
 	Query    string
 	Idx      indexInfo
 	A        *App

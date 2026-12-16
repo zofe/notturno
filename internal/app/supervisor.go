@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/zofe/notturno/internal/index"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -17,7 +18,7 @@ import (
 	"time"
 )
 
-const supervisorDir = "notturno-supervisor"
+const supervisorDir = index.SupervisorDir
 
 // supervisorStart: written once in the folder; the person and the supervisor change it as they like.
 const supervisorStart = `# Supervisor
@@ -120,7 +121,7 @@ func (a *App) effectiveRefs(p *Project) []string {
 type indexInfo struct {
 	Running bool
 	again   bool // asked again while it was running
-	Stats   indexStats
+	Stats   index.Stats
 	Err     string
 }
 
@@ -189,13 +190,13 @@ func (a *App) Reindex(owner string) {
 	}
 	i.Running = true
 	idxMu.Unlock()
-	db := filepath.Join(sup.Path, indexSubdir, indexFile)
+	db := filepath.Join(sup.Path, index.Subdir, index.File)
 	background.Add(1)
 	go func() {
 		defer background.Done()
 		for {
 			out, err := indexOut(a, owner, append([]string{"index", "--db", db}, sources...)...)
-			var st indexStats
+			var st index.Stats
 			if err == nil {
 				err = json.Unmarshal(out, &st)
 			}
@@ -229,7 +230,7 @@ func (a *App) ReadNote(owner, source, path string) (string, error) {
 	var db string
 	a.S.View(func(d *data) {
 		if s := d.supervisorOf(owner); s != nil {
-			db = filepath.Join(s.Path, indexSubdir, indexFile)
+			db = filepath.Join(s.Path, index.Subdir, index.File)
 		}
 	})
 	if db == "" {
@@ -243,17 +244,17 @@ func (a *App) ReadNote(owner, source, path string) (string, error) {
 }
 
 // SearchNotes: the best pieces of the owner's index for a question (n: how many, 0 for the default).
-func (a *App) SearchNotes(owner, q string, n int, source ...string) ([]hit, error) {
+func (a *App) SearchNotes(owner, q string, n int, source ...string) ([]index.Hit, error) {
 	var db string
 	a.S.View(func(d *data) {
 		if s := d.supervisorOf(owner); s != nil {
-			db = filepath.Join(s.Path, indexSubdir, indexFile)
+			db = filepath.Join(s.Path, index.Subdir, index.File)
 		}
 	})
 	if db == "" {
 		return nil, nil
 	}
-	if n < 1 || n > searchTopMax {
+	if n < 1 || n > index.SearchTopMax {
 		n = 8
 	}
 	args := []string{"search", "--db", db, "--json", "-n", fmt.Sprint(n)}
@@ -264,6 +265,6 @@ func (a *App) SearchNotes(owner, q string, n int, source ...string) ([]hit, erro
 	if err != nil {
 		return nil, fmt.Errorf("search: %v", err)
 	}
-	var hits []hit
+	var hits []index.Hit
 	return hits, json.Unmarshal(out, &hits)
 }

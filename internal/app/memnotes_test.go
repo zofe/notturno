@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/zofe/notturno/internal/index"
 	"net/http/httptest"
 	"os"
 	"os/exec"
@@ -193,7 +194,7 @@ func TestTheEndOfARunKeepsItsNotesInTheMemoryFile(t *testing.T) {
 		t.Error("what the call used is kept")
 	}
 	// the supervisor's search finds the notes, as their own kind
-	var hits []hit
+	var hits []index.Hit
 	for i := 0; i < 200; i++ {
 		hits, _ = e.a.SearchNotes("felice", "Postgres SQLite database", 5, "memory")
 		if len(hits) > 0 {

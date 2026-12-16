@@ -13,6 +13,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"github.com/zofe/notturno/internal/index"
 	"net/http"
 	"os"
 	"os/exec"
@@ -64,17 +65,17 @@ func Main(v string) {
 			os.Exit(1)
 		}
 	case "index":
-		if err := cmdIndex(os.Args[2:], os.Stdout); err != nil {
+		if err := index.CmdIndex(os.Args[2:], os.Stdout); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
 	case "search":
-		if err := cmdSearch(os.Args[2:], os.Stdout); err != nil {
+		if err := index.CmdSearch(os.Args[2:], os.Stdout); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
 	case "read":
-		if err := cmdRead(os.Args[2:], os.Stdout); err != nil {
+		if err := index.CmdRead(os.Args[2:], os.Stdout); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}

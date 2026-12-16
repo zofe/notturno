@@ -14,6 +14,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"github.com/zofe/notturno/internal/index"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -23,7 +24,7 @@ import (
 )
 
 const (
-	memDir        = "memory"
+	memDir        = index.MemoryDir
 	memNotesMax   = 5                    // notes one run can add or change
 	memFileMax    = 80                   // notes kept for a project; the oldest go to the history
 	memBudget     = 24000                // characters of a run's story given to Claude
