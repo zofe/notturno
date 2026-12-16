@@ -502,6 +502,17 @@ it was fixed, the choice still open about how agents find it, the Go version dif
 messages only, none. Tests: what the story keeps and drops, the offsets of the file, and a whole session (open, talk,
 close) in which a note of the session replaces one of a run and what came before the session is not read.
 
+**Built (decided by Felice): a disconnected window asks for the notes too, without closing the session.** When the
+terminal window loses its connection (a reload, a timeout, a phone asleep), the panel sees the window's connection to ttyd
+end (`termProxy`, a project session only, not a person's shell). The tmux session stays open, on purpose, so no work is
+lost; Notturno asks for the notes of what was said from the session's mark to where the conversation is now, and moves the
+mark there, so the real closing asks only for what came after (`RememberDetached`, `memnotes.go`). At most one ask every
+5 minutes for a project (`memDetachGap`); a disconnection skipped for this leaves its part to the next disconnection or to
+the closing. The mark is read and moved, or read and cleared at the closing, inside one change of the store, so the two
+never ask for the same part. Test: through the panel with a fake ttyd that drops the connection: the notes are asked, the
+session stays open, the mark moves; a reload right after asks nothing; 6 minutes later it asks; the closing asks nothing
+again. Not tried with the real ttyd in a browser.
+
 **Not yet built, open questions.** The index of the notes is in a run's prompt but not in a Terminal session, which opens
 without a prompt of ours (it could go in with `--append-system-prompt`, not measured). A very long session is cut in the
 middle (24,000 characters: the start and the end are kept). Whether to ask the model of the project or a smaller one; how to

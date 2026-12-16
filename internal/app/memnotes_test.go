@@ -1,8 +1,11 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"github.com/zofe/notturno/internal/index"
+	"net"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
@@ -604,6 +607,161 @@ func TestTheClosingOfASessionKeepsItsNotes(t *testing.T) {
 	time.Sleep(200 * time.Millisecond)
 	if m, _ := e.memoryCalls(); m != n {
 		t.Errorf("asked again: %d then %d", n, m)
+	}
+}
+
+func TestADisconnectedWindowAsksTheNotesButKeepsTheSession(t *testing.T) {
+	e := newEnv(t)
+	e.a.Cfg.AutoMemory = true
+	if err := e.a.EnsureSupervisor("felice"); err != nil {
+		t.Fatal(err)
+	}
+	memDetachMu.Lock()
+	delete(memDetachLast, "game") // another test may have asked a moment ago
+	memDetachMu.Unlock()
+	lookPath = func(string) (string, error) { return "/bin/true", nil }
+	defer func() { lookPath = exec.LookPath }()
+	var mu sync.Mutex
+	sessions := map[string]bool{}
+	tmux = func(args ...string) (string, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch args[0] {
+		case "new-session":
+			sessions[args[3]] = true
+		case "has-session":
+			if !sessions[strings.TrimSuffix(strings.TrimPrefix(args[2], "="), ":")] {
+				return "", fmt.Errorf("no")
+			}
+		case "kill-session":
+			delete(sessions, "nt-game")
+		case "display-message":
+			return fmt.Sprint(time.Now().Unix()), nil
+		case "capture-pane":
+			return "Remote Control active", nil
+		}
+		return "", nil
+	}
+	r := e.runOnce("first")
+	e.waitMemory(1)
+	_ = e.a.S.Do(func(d *data) error { d.User("felice").ClaudeToken = "sk-ant-oat01-secret"; return nil })
+	file := filepath.Join(os.Getenv("HOME"), ".claude", "projects", "p", r.Conversation+".jsonl")
+	appendLine := func(line string) {
+		f, err := os.OpenFile(file, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0o644)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = f.WriteString(line + "\n")
+		f.Close()
+	}
+	// a ttyd that takes the window's connection and then drops it, as a reload or a phone asleep does
+	realTTYD := startTTYD
+	defer func() { startTTYD = realTTYD }()
+	startTTYD = func(args ...string) (*exec.Cmd, error) {
+		var sock string
+		for i, a := range args {
+			if a == "-i" {
+				sock = args[i+1]
+			}
+		}
+		ln, err := net.Listen("unix", sock)
+		if err != nil {
+			return nil, err
+		}
+		go func() {
+			_ = http.Serve(ln, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				c, _, err := w.(http.Hijacker).Hijack()
+				if err != nil {
+					return
+				}
+				_, _ = c.Write([]byte("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n"))
+				time.Sleep(50 * time.Millisecond)
+				c.Close()
+			}))
+		}()
+		c := exec.Command("sleep", "30")
+		if err := c.Start(); err != nil {
+			return nil, err
+		}
+		go func() { _ = c.Wait(); ln.Close() }()
+		return c, nil
+	}
+	path, err := e.a.OpenTerminal("game", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeTerminal("game")
+	var me User
+	e.a.S.View(func(d *data) { me = *d.User("felice") })
+	panel := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		e.a.termProxy(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, &me)))
+	}))
+	defer panel.Close()
+	disconnect := func() {
+		req, _ := http.NewRequest("GET", panel.URL+path+"ws", nil)
+		req.Header.Set("Connection", "Upgrade")
+		req.Header.Set("Upgrade", "websocket")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if resp.StatusCode != http.StatusSwitchingProtocols {
+			t.Fatalf("the window's connection: %s", resp.Status)
+		}
+		resp.Body.Close()
+	}
+	mark := func() (conv string, from int64) {
+		e.a.S.View(func(d *data) { p := d.Project("game"); conv, from = p.SessionConv, p.SessionFrom })
+		return
+	}
+	appendLine(`{"type":"user","message":{"content":"MEMSECOND let us switch to Postgres, we decided this together"}}`)
+	appendLine(`{"type":"assistant","message":{"content":[{"type":"text","text":"Done: Postgres it is, as you decided in this session."}]}}`)
+	size := func() int64 { fi, _ := os.Stat(file); return fi.Size() }
+
+	disconnect() // the window, through the panel, loses its connection
+	e.waitMemory(2)
+	if !strings.Contains(memoryOf(t, false), "Use Postgres") {
+		t.Fatalf("the notes of the session so far:\n%s", memoryOf(t, false))
+	}
+	if conv, from := mark(); conv != r.Conversation || from != size() {
+		t.Fatalf("the session stays open and its mark moves to where the conversation is: %q %d (size %d)", conv, from, size())
+	}
+	if !sessionOpen("game") {
+		t.Fatal("the session is not closed")
+	}
+
+	appendLine(`{"type":"user","message":{"content":"MEMNONE we only looked at the logs together for a while, nothing was decided here"}}`)
+	appendLine(`{"type":"assistant","message":{"content":[{"type":"text","text":"The logs look normal: no errors since this morning."}]}}`)
+	before, _ := mark()
+	_, fromBefore := mark()
+	e.a.RememberDetached("game") // a reload right after: too soon
+	time.Sleep(200 * time.Millisecond)
+	if n, _ := e.memoryCalls(); n != 2 {
+		t.Fatalf("one ask every few minutes for a project: %d calls", n)
+	}
+	if conv, from := mark(); conv != before || from != fromBefore {
+		t.Fatal("what is skipped stays for later")
+	}
+
+	e.a.now = func() time.Time { return time.Now().Add(memDetachGap + time.Minute) }
+	e.a.RememberDetached("game") // later: it is asked
+	e.waitMemory(3)
+	if _, from := mark(); from != size() {
+		t.Fatalf("the mark moves again: %d (size %d)", from, size())
+	}
+
+	mu.Lock()
+	delete(sessions, "nt-game") // the real closing: nothing new since the last disconnection
+	mu.Unlock()
+	for i := 0; i < 250; i++ {
+		if conv, _ := mark(); conv == "" {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if n, _ := e.memoryCalls(); n != 3 {
+		t.Errorf("the closing does not ask again what the disconnections took: %d calls", n)
 	}
 }
 

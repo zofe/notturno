@@ -600,23 +600,91 @@ func (a *App) conversationSize(owner, id string) int64 {
 
 // conversationTail: what the conversation file holds after its first `from` bytes, at most the last 3 MB of it.
 func (a *App) conversationTail(owner, id string, from int64) (string, error) {
-	return a.runAs(owner, "", nil, "sh", "-c", conversationFile+`; [ -n "$f" ] && tail -c +"$(($2 + 1))" "$f" | tail -c 3000000`, "sh", id, strconv.FormatInt(from, 10))
+	return a.conversationPart(owner, id, from, 0)
+}
+
+// conversationPart: the bytes from `from` to `to` (0: to the end), at most the last 3 MB of them.
+func (a *App) conversationPart(owner, id string, from, to int64) (string, error) {
+	cut := "cat"
+	if to > from {
+		cut = "head -c " + strconv.FormatInt(to-from, 10)
+	}
+	return a.runAs(owner, "", nil, "sh", "-c", conversationFile+`; [ -n "$f" ] && tail -c +"$(($2 + 1))" "$f" | `+cut+` | tail -c 3000000`, "sh", id, strconv.FormatInt(from, 10))
 }
 
 // RememberSession: a Terminal session has closed: the notes of what was said in it, from the conversation file, from
 // where it was when the session opened (while a session is open no run starts, so all of it is the session's).
 func (a *App) RememberSession(name string) {
 	var p Project
-	a.S.View(func(d *data) {
-		if pp := d.Project(name); pp != nil {
+	_ = a.S.Do(func(d *data) error { // read and cleared together: a disconnection may move the mark at the same time
+		if pp := d.Project(name); pp != nil && pp.SessionConv != "" {
 			p = *pp
+			pp.SessionConv, pp.SessionFrom = "", 0 // once
 		}
+		return nil
 	})
-	if p.Name == "" || p.SessionConv == "" {
+	if p.Name == "" {
 		return
 	}
-	_ = a.S.Do(func(d *data) error { d.Project(name).SessionConv, d.Project(name).SessionFrom = "", 0; return nil }) // once
 	text, err := a.conversationTail(p.Owner, p.SessionConv, p.SessionFrom)
+	if err != nil || text == "" {
+		return
+	}
+	a.Remember(&p, 0, nil, text)
+}
+
+// memDetachGap: at most one ask for notes on a disconnection every this long, for a project.
+const memDetachGap = 5 * time.Minute
+
+var (
+	memDetachMu   sync.Mutex
+	memDetachLast = map[string]time.Time{}
+)
+
+// RememberDetached: the terminal window of a session disconnected (a reload, a timeout, a phone asleep). The session
+// stays open, so its work is not lost, but the notes of what was said so far are asked now, and the session's mark
+// moves on, so its real closing does not ask them again. At most one every memDetachGap for a project; what is skipped
+// is not lost: the next disconnection or the closing takes it.
+func (a *App) RememberDetached(name string) {
+	if !a.Cfg.AutoMemory || !sessionOpen(name) {
+		return
+	}
+	now := a.now()
+	memDetachMu.Lock()
+	last, seen := memDetachLast[name]
+	memDetachMu.Unlock()
+	if seen && now.Sub(last) < memDetachGap {
+		return
+	}
+	var owner, conv string
+	a.S.View(func(d *data) {
+		if p := d.Project(name); p != nil {
+			owner, conv = p.Owner, p.SessionConv
+		}
+	})
+	if conv == "" {
+		return
+	}
+	to := a.conversationSize(owner, conv)
+	memDetachMu.Lock()
+	if last, seen := memDetachLast[name]; seen && now.Sub(last) < memDetachGap { // another window, at the same time
+		memDetachMu.Unlock()
+		return
+	}
+	memDetachLast[name] = now
+	memDetachMu.Unlock()
+	var p Project
+	_ = a.S.Do(func(d *data) error { // read and moved together: the closing may clear the mark at the same time
+		if pp := d.Project(name); pp != nil && pp.SessionConv == conv && pp.SessionFrom < to {
+			p = *pp
+			pp.SessionFrom = to
+		}
+		return nil
+	})
+	if p.Name == "" { // closed meanwhile, or nothing new
+		return
+	}
+	text, err := a.conversationPart(p.Owner, conv, p.SessionFrom, to)
 	if err != nil || text == "" {
 		return
 	}

@@ -812,6 +812,15 @@ func (a *App) termProxy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sock := t.sock
+	if t.project != "" && strings.EqualFold(r.Header.Get("Upgrade"), "websocket") {
+		defer func() { // the window disconnected: the session stays, its notes so far are asked (memnotes.go)
+			memPending.Add(1)
+			go func() {
+				defer memPending.Done()
+				a.RememberDetached(t.project)
+			}()
+		}()
+	}
 	rp := &httputil.ReverseProxy{
 		Director: func(q *http.Request) { q.URL.Scheme, q.URL.Host = "http", "ttyd"; q.Header.Del("Cookie") },
 		Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
