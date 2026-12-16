@@ -278,3 +278,78 @@ small the baseline is already cheap (about 3 cents a question). **There is no ev
 does not cover the case where the memory should help (many projects, long documents, knowledge outside the files an
 agent would think of). Nothing in the prompts tells the agents to use the memory, on purpose.
 
+## Conversations expire after 30 days by default (verification, 16 Dec 2026)
+
+**Verified in the official documentation** (`code.claude.com/docs/en/claude-directory`, section "Cleaned up automatically"):
+Claude Code deletes `~/.claude/projects/<project>/<session>.jsonl` (the conversation transcript), and its subagent and
+tool-result files, once they are older than `cleanupPeriodDays`. The default is **30 days**, the minimum is 1 (0 is a
+validation error), and the key can be set in any settings file (`~/.claude/settings.json` among them). Auto memory
+(`projects/<project>/memory/`) is not swept. The sweep is skipped with `--bare`. Transcripts started in Claude Desktop or
+Cowork are exempt by default.
+
+**Not verified, hypotheses.** (1) What "older" counts from: the documentation does not say; I assume the file's last
+modification time, which would mean a conversation used every few weeks never expires. (2) When the sweep runs. I tried to
+see it work in a throwaway config folder (`CLAUDE_CONFIG_DIR`, `cleanupPeriodDays: 1`, files 40, 10, 2 and 0 days old,
+the project folder named as for the working directory): after `claude -p` (with and without
+`--no-session-persistence`, with and without `--settings`) **nothing was deleted within 15 seconds**, and an interactive
+start stopped at the first-run screen. So I cannot say that headless runs sweep, or how soon after start. (3) That a
+resumed conversation is spared.
+
+**What it means for Notturno** (read in the code): `conversationExists` looks for `~/.claude/projects/*/<id>.jsonl`; when it
+is missing, a run and a session start **a new conversation with the same id** (`--session-id`), with no warning in the
+panel or in the report. So a project that stays untouched past the period (if the sweep counts as hypothesised) would
+silently lose its conversation. The Terminal sessions are not in Notturno's own run logs (`logs/run-N.log` holds only
+what each run printed).
+
+Proposals, not built (Felice decides): (a) when a project's conversation file is missing but the project has had runs,
+say so in the run's report and on the project page; (b) Notturno sets a high `cleanupPeriodDays` in each owner's
+`~/.claude/settings.json` (it already writes into the owner's home for `.claude.json`) — this also protects the
+conversations of everything else the person does with Claude Code, so it needs their consent; passing `--settings` on
+Notturno's own runs would not protect against a sweep started by the person's own `claude`; (c) a copy of each
+project's conversation file kept by Notturno (the files hold everything that went through a tool, in plain text).
+
+## MemPalace (experiment, 16 Dec 2026)
+
+**What it is** (PyPI metadata, verified): the package `mempalace` 3.12.0 (released 12 Nov 2026, Python 3.10+), whose
+project links point to `github.com/MemPalace/mempalace`; it depends on ChromaDB, `huggingface-hub`, NumPy, tokenizers and
+PyYAML. From its own description: it files conversations and project files word for word and finds them again by semantic
+search, with no API key for the basic functions; it can run as an MCP server (`mempalace mcp`, `mempalace serve` for a
+team sharing one palace) and has a `--wing` per project. I did not verify its benchmark claims (one of them is disputed
+by independent reviewers, as Felice noted), nor the team server.
+
+**Possible role**: the memory of *what was said*, next to the BM25 index of *what is written* (step 4) and, later, a
+structured graph of projects, technologies and decisions. Hypothesised integration: Notturno does not embed it; it
+connects it to every project as an MCP server and, after each run, makes it mine the conversation and the report, one
+wing per project. **Against**: Python and about 0.5 GB of dependencies on the server, a model downloaded at first use,
+data that grows with every conversation, plaintext copies of transcripts (which may contain secrets that went through a
+tool), and keeping different people apart on one server (a palace per person, or a team server with its own access
+rules: not looked at).
+
+**What I did**, no sudo, no Docker, nothing in Notturno's configuration, everything in `/home/felice/mempalace-experiment`
+(outside the repository; a fake `HOME` so nothing is written in the real one):
+- `python3 -m venv` fails here (`ensurepip` is missing, it would need `apt`). Worked: `venv --without-pip`, then PyPA's
+  `pip.pyz`. Install: 43 s, **495 MB**.
+- **It did not work out of the box**: the dependencies resolved to `tokenizers` 1.0.0, which lacks `enable_truncation`
+  that the embedder of ChromaDB 1.5.9 calls; all 11 files failed. Pinned `tokenizers==0.23.3`: it worked.
+- `mempalace mine <this project's conversations> --mode convos --wing notturno`: 11 files, 8.5 MB, **761 drawers in 62 s**
+  on 1 CPU, a **9 MB** palace, plus 79 MB of embedding model downloaded to the cache. A second `mine` re-did the one
+  file that had changed (the live conversation) in 4 s and the palace went to 13 MB; I did not check whether it
+  duplicated drawers. Peak memory: not measured.
+- Each search takes about **1.2 s**.
+
+**Three searches** (I know the right answers: I was there):
+1. "what did we already try and discard to make copy from the terminal work": found the topic (our reports about
+   copying) but **not the answer** (the wrong Shift/Option hypothesis, the real cause: full-screen mode); the top
+   result was a report saying the cause was not yet found. Partly useful.
+2. "why did we decide on one supervisor per person": **useful**: the two top results are the discussion where it was
+   decided. But the first is *my earlier recommendation* (the shared folder, option B), later overridden by Felice: the
+   history holds proposals as well as decisions and nothing says which won.
+3. "where did the agent get stuck": **not useful**: the top results were this very request (the live conversation is
+   mined too) and a plan; the real blocks ("Not logged in", a command not in the allow list, the git identity) did not come
+   up. A vague question matches words, not events.
+
+**My reading** (opinion, one project, 3 queries): good for "find where we talked about X"; weak for "what was decided"
+and "what went wrong", which need structure (decisions and blocks recorded as such), exactly what the SQLite graph is
+for. Not compared head to head with the BM25 index. The throwaway folder is still there (venv 501 MB, home 167 MB,
+palace 13 MB): to be deleted when Felice says.
+
