@@ -23,7 +23,8 @@ const fakeClaude = `#!/bin/sh
 # like claude -p --output-format stream-json --verbose: one event a line, the limits, the result last
 now=$(date +%s); five=$((now+3600)); week=$((now+86400*3))
 echo '{"type":"system","subtype":"init","session_id":"x"}'
-case "$*" in *SLEEP*) sleep 30;; esac
+case "$*" in *MEMSTOP*) echo '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"go test ./..."}}]}}';; esac
+case "$*" in *--tools*) ;; *SLEEP*) sleep 30;; esac
 case "$*" in *LIMIT*)
   echo '{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":'$five',"unifiedWindows":{"five_hour":{"utilization":1.0,"resetsAt":'$five'},"seven_day":{"utilization":0.5,"resetsAt":'$week'}}}}'
   echo '{"type":"result","result":"You have hit your 5-hour limit · resets 6pm","is_error":true}'; exit 1;; esac

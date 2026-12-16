@@ -107,7 +107,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	"p.terminal":     {"Terminal", "Terminale"},
 	"p.close":        {"Close session", "Chiudi la sessione"},
 	"p.stopopen":     {"Step in", "Intervieni"},
-	"p.stopconfirm":  {"Step in: stop run #%d and open its conversation?", "Intervieni: fermo la run #%d e ti apro la sua conversazione?"},
+	"p.stopconfirm":  {"Step in: stop run #%d and open its conversation? What it was doing right now stops; its work so far stays, and so do its notes.", "Intervieni: fermo la run #%d e ti apro la sua conversazione? Quello che stava facendo in questo momento si interrompe; il lavoro fatto finora resta, e anche le sue note."},
 	"p.pause":        {"Pause", "Sospendi"},
 	"p.resume":       {"Resume", "Riprendi"},
 	"p.conversation": {"conversation", "conversazione"},

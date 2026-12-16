@@ -605,3 +605,27 @@ func TestTheClosingOfASessionKeepsItsNotes(t *testing.T) {
 		t.Errorf("asked again: %d then %d", n, m)
 	}
 }
+
+func TestARunYouStoppedLeavesItsNotesToo(t *testing.T) {
+	e := newEnv(t)
+	e.a.Cfg.AutoMemory = true
+	if err := e.a.EnsureSupervisor("felice"); err != nil {
+		t.Fatal(err)
+	}
+	_ = e.a.S.Do(func(d *data) error { d.AddEvent("game", "panel", "", "MEMFIRST MEMSTOP SLEEP", 0); return nil })
+	e.a.Tick()
+	e.wait(func(d *data) bool { return d.Working("game") != nil })
+	id := e.lastRun().ID
+	time.Sleep(300 * time.Millisecond) // the tool use is in the log
+	for i := 0; i < 100 && !StopRun(id); i++ {
+		time.Sleep(20 * time.Millisecond)
+	}
+	e.wait(func(d *data) bool { return d.Run(id).Status != "working" })
+	if r := e.lastRun(); r.Status != "stopped" {
+		t.Fatalf("status %s", r.Status)
+	}
+	e.waitMemory(1)
+	if got := memoryOf(t, false); !strings.Contains(got, "decision/db") {
+		t.Fatalf("the notes of what it did before it was stopped:\n%s", got)
+	}
+}

@@ -315,7 +315,7 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 		finalStatus = r.Status
 		return nil
 	})
-	if finalStatus == "done" || finalStatus == "failed" {
+	if finalStatus == "done" || finalStatus == "failed" || finalStatus == "stopped" { // a stopped run leaves its notes too
 		a.trackGoalHead(p, runID)
 		var asked []string
 		for _, e := range events {
