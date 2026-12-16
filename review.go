@@ -178,7 +178,12 @@ func (a *App) StartReview(name string, auto bool, sigs []Signal) error {
 		}
 		return nil
 	})
-	go a.execReview(&p, started, auto, a.reviewPrompt(&p, sigs, seen))
+	prompt := a.reviewPrompt(&p, sigs, seen)
+	background.Add(1)
+	go func() {
+		defer background.Done()
+		a.execReview(&p, started, auto, prompt)
+	}()
 	return nil
 }
 

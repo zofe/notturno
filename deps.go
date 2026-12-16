@@ -139,7 +139,9 @@ func (a *App) depSignals(p *Project) []Signal {
 	if !r.running && time.Since(r.at) >= depsEvery {
 		r.running = true
 		cp := *p
+		background.Add(1)
 		go func() {
+			defer background.Done()
 			old, bad, ok := depChecks(a, &cp)
 			depMu.Lock()
 			r.running, r.at = false, time.Now()

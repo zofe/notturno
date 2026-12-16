@@ -190,7 +190,9 @@ func (a *App) Reindex(owner string) {
 	i.Running = true
 	idxMu.Unlock()
 	db := filepath.Join(sup.Path, indexSubdir, indexFile)
+	background.Add(1)
 	go func() {
+		defer background.Done()
 		for {
 			out, err := indexOut(a, owner, append([]string{"index", "--db", db}, sources...)...)
 			var st indexStats

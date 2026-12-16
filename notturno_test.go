@@ -132,6 +132,7 @@ func newEnv(t *testing.T) *env {
 			time.Sleep(20 * time.Millisecond)
 		}
 		memPending.Wait() // the asks for notes started by what ended above
+		background.Wait() // index updates, dependency checks, reviews: they write in the test's folders
 		time.Sleep(30 * time.Millisecond)
 	})
 	if err := a.AddProject("game", proj, "", "felice"); err != nil {

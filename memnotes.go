@@ -56,6 +56,7 @@ var (
 	memMu      sync.Mutex
 	memLocks   = map[string]*sync.Mutex{}
 	memPending sync.WaitGroup // asks for notes still going on (a test waits for them before it ends)
+	background sync.WaitGroup // index updates, dependency checks and reviews still going on (a test waits for them too)
 	memFileMu  sync.Mutex     // the read, change and write of a memory file: an ask and a dismissal can come together
 )
 
