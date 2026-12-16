@@ -285,8 +285,12 @@ func (a *App) watchSession(name string, poll time.Duration) {
 		}
 		return nil
 	})
-	go a.RememberSession(name) // the notes of what was said in it (memnotes.go)
-	a.Wake()                   // what waited in the queue goes now
+	memPending.Add(1)
+	go func() { // the notes of what was said in it (memnotes.go)
+		defer memPending.Done()
+		a.RememberSession(name)
+	}()
+	a.Wake() // what waited in the queue goes now
 }
 
 // Adopt sessions left open by a previous process: they are watched (and closed when idle) again.

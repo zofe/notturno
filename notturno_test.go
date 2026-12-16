@@ -130,6 +130,7 @@ func newEnv(t *testing.T) *env {
 			}
 			time.Sleep(20 * time.Millisecond)
 		}
+		memPending.Wait() // the asks for notes started by what ended above
 		time.Sleep(30 * time.Millisecond)
 	})
 	if err := a.AddProject("game", proj, "", "felice"); err != nil {

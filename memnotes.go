@@ -51,11 +51,12 @@ type MemNote struct {
 }
 
 var (
-	reMemRun  = regexp.MustCompile(`run #(\d+)`)
-	reMemKey  = regexp.MustCompile(`[^a-z0-9/_-]+`)
-	memMu     sync.Mutex
-	memLocks  = map[string]*sync.Mutex{}
-	memFileMu sync.Mutex // the read, change and write of a memory file: an ask and a dismissal can come together
+	reMemRun   = regexp.MustCompile(`run #(\d+)`)
+	reMemKey   = regexp.MustCompile(`[^a-z0-9/_-]+`)
+	memMu      sync.Mutex
+	memLocks   = map[string]*sync.Mutex{}
+	memPending sync.WaitGroup // asks for notes still going on (a test waits for them before it ends)
+	memFileMu  sync.Mutex     // the read, change and write of a memory file: an ask and a dismissal can come together
 )
 
 func memLockOf(project string) *sync.Mutex {

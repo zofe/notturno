@@ -318,7 +318,11 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 		for _, e := range events {
 			asked = append(asked, e.Body)
 		}
-		go a.Remember(p, runID, asked, out.String())
+		memPending.Add(1)
+		go func() {
+			defer memPending.Done()
+			a.Remember(p, runID, asked, out.String())
+		}()
 	}
 	a.Reindex(p.Owner) // its goals file or the supervisor's notes may have changed
 	a.Wake()
