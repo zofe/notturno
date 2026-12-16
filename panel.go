@@ -79,6 +79,45 @@ type viewNote struct {
 	Kind, Title, Why, Step string
 }
 
+// viewMemory: the notes of the project's memory (memnotes.go) for its page: only for a person who has a supervisor,
+// and once there is something to show.
+type viewMemNote struct {
+	Key, Kind, Title, Body string
+	Updated                time.Time
+	Run                    int
+}
+
+type viewMemory struct {
+	Show          bool
+	Notes         []viewMemNote // the newest first
+	File          string
+	At            time.Time
+	Err           string
+	Calls, Tokens int
+}
+
+func (a *App) viewMemory(p *Project, lang string) viewMemory {
+	if p.Special != "" || !a.hasSupervisor(p.Owner) {
+		return viewMemory{}
+	}
+	v := viewMemory{File: "~/" + filepath.Join(supervisorDir, memDir, p.Name+".md"), At: p.MemoryAt, Err: p.MemoryErr, Calls: p.MemoryCalls, Tokens: p.MemoryTokens}
+	if b, err := a.readAs(p.Owner, filepath.Join(homeOf(p.Owner), a.memoryPath(p.Owner, p.Name))); err == nil {
+		notes := parseMemory(string(b))
+		for i := len(notes) - 1; i >= 0; i-- {
+			n := notes[i]
+			v.Notes = append(v.Notes, viewMemNote{n.Key, tr(lang, "memkind."+n.Kind), n.Title, n.Body, n.Updated, n.Run})
+		}
+	}
+	v.Show = len(v.Notes) > 0 || v.Calls > 0
+	return v
+}
+
+func (a *App) hasSupervisor(owner string) bool {
+	has := false
+	a.S.View(func(d *data) { has = d.supervisorOf(owner) != nil })
+	return has
+}
+
 func (a *App) viewReview(p *Project, lang string) viewReview {
 	v := viewReview{Running: a.Reviewing(p.Name)}
 	for _, n := range p.ReviewNotes {
@@ -174,6 +213,7 @@ func (a *App) langFuncs(l string) template.FuncMap {
 		"warns":      func(v viewProject) []string { return a.warns(v, l) },
 		"pov":        func(v viewProject) string { return a.povLine(v, l) },
 		"review":     func(v viewProject) viewReview { return a.viewReview(v.Project, l) },
+		"memory":     func(v viewProject) viewMemory { return a.viewMemory(v.Project, l) },
 		"signals": func(v viewProject) []string {
 			var out []string
 			for _, s := range a.Signals(v.Project, v.Hist) {
@@ -794,7 +834,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	// who may do what: a project's actions to its owner (and admins); the box's to admins
 	projectActions := map[string]bool{"run": true, "pause": true, "resume": true, "new_conversation": true,
 		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true,
-		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "review": true, "note_add": true, "note_dismiss": true}
+		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "review": true, "note_add": true, "note_dismiss": true, "memory_dismiss": true}
 	adminActions := map[string]bool{"update_check": true, "update_now": true, "auto_update": true,
 		"settings_save": true, "add_user": true, "new_invite": true, "toggle_admin": true}
 	if projectActions[action] {
@@ -908,6 +948,10 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	case "note_add", "note_dismiss":
 		id, _ := strconv.Atoi(r.FormValue("note"))
 		if err := a.HandleNote(name, id, action == "note_add"); err != nil {
+			fail(err)
+		}
+	case "memory_dismiss":
+		if err := a.DismissMemory(name, r.FormValue("key")); err != nil {
 			fail(err)
 		}
 	case "pause", "resume":

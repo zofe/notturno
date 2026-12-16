@@ -14,38 +14,46 @@ import (
 )
 
 type Project struct {
-	Name         string    `json:"name"`
-	Path         string    `json:"path"`
-	Repo         string    `json:"repo,omitempty"`
-	RepoToken    string    `json:"repo_token,omitempty"`  // limited to this repository (see repo.go)
-	RepoAccess   string    `json:"repo_access,omitempty"` // push | read | read only: why
-	RepoChecked  time.Time `json:"repo_checked,omitempty"`
-	Owner        string    `json:"owner"`
-	GoalsFile    string    `json:"goals_file"`
-	Model        string    `json:"model,omitempty"`
-	Command      []string  `json:"command,omitempty"` // empty: claude -p (see agent.go)
-	Paused       bool      `json:"paused,omitempty"`
-	Conversation string    `json:"conversation,omitempty"` // the Claude session its runs continue
-	LimitedUntil time.Time `json:"limited_until,omitempty"`
-	Parent       string    `json:"parent,omitempty"`       // forked from
-	Refs         []string  `json:"refs,omitempty"`         // folders the agent reads but does not change (a legacy codebase…)
-	OwnSchedule  bool      `json:"own_schedule,omitempty"` // its own timers only: the owner's schedule does not wake it
-	Created      time.Time `json:"created"`
-	LastSession  time.Time `json:"last_session,omitempty"` // when you last opened its terminal (signals.go)
-	GoalHead     string    `json:"goal_head,omitempty"`    // the first open goal after the last run...
-	GoalHeadRuns int
-	Special      string               `json:"special,omitempty"`      // "supervisor": a person's supervisor (supervisor.go), not an ordinary project
-	GoalsDone    int                  `json:"goals_done,omitempty"`   // ticked boxes in the goals file after the last run
-	GoalsSeen    bool                 `json:"goals_seen,omitempty"`   // GoalsDone is known (the first run only counts)
-	ReviewNotes  []*Note              `json:"review_notes,omitempty"` // what the reviews suggested (review.go)
-	Reviews      []*Review            `json:"reviews,omitempty"`
-	LastReview   time.Time            `json:"last_review,omitempty"`
-	SignalSeen   map[string]time.Time `json:"signal_seen,omitempty"`  // when a signal last started a review       `json:"goal_head_runs,omitempty"` // ...and for how many runs in a row it has been first
-	MemoryAt     time.Time            `json:"memory_at,omitempty"`    // the last time the notes of a run were asked for (memnotes.go)
-	MemoryErr    string               `json:"memory_err,omitempty"`   // …and why it failed, if it did
-	MemoryCalls  int                  `json:"memory_calls,omitempty"` // how many times, and what they used
-	MemoryTokens int                  `json:"memory_tokens,omitempty"`
-	MemoryCost   float64              `json:"memory_cost,omitempty"`
+	Name            string    `json:"name"`
+	Path            string    `json:"path"`
+	Repo            string    `json:"repo,omitempty"`
+	RepoToken       string    `json:"repo_token,omitempty"`  // limited to this repository (see repo.go)
+	RepoAccess      string    `json:"repo_access,omitempty"` // push | read | read only: why
+	RepoChecked     time.Time `json:"repo_checked,omitempty"`
+	Owner           string    `json:"owner"`
+	GoalsFile       string    `json:"goals_file"`
+	Model           string    `json:"model,omitempty"`
+	Command         []string  `json:"command,omitempty"` // empty: claude -p (see agent.go)
+	Paused          bool      `json:"paused,omitempty"`
+	Conversation    string    `json:"conversation,omitempty"` // the Claude session its runs continue
+	LimitedUntil    time.Time `json:"limited_until,omitempty"`
+	Parent          string    `json:"parent,omitempty"`       // forked from
+	Refs            []string  `json:"refs,omitempty"`         // folders the agent reads but does not change (a legacy codebase…)
+	OwnSchedule     bool      `json:"own_schedule,omitempty"` // its own timers only: the owner's schedule does not wake it
+	Created         time.Time `json:"created"`
+	LastSession     time.Time `json:"last_session,omitempty"` // when you last opened its terminal (signals.go)
+	GoalHead        string    `json:"goal_head,omitempty"`    // the first open goal after the last run...
+	GoalHeadRuns    int
+	Special         string               `json:"special,omitempty"`      // "supervisor": a person's supervisor (supervisor.go), not an ordinary project
+	GoalsDone       int                  `json:"goals_done,omitempty"`   // ticked boxes in the goals file after the last run
+	GoalsSeen       bool                 `json:"goals_seen,omitempty"`   // GoalsDone is known (the first run only counts)
+	ReviewNotes     []*Note              `json:"review_notes,omitempty"` // what the reviews suggested (review.go)
+	Reviews         []*Review            `json:"reviews,omitempty"`
+	LastReview      time.Time            `json:"last_review,omitempty"`
+	SignalSeen      map[string]time.Time `json:"signal_seen,omitempty"`  // when a signal last started a review       `json:"goal_head_runs,omitempty"` // ...and for how many runs in a row it has been first
+	MemoryAt        time.Time            `json:"memory_at,omitempty"`    // the last time the notes of a run were asked for (memnotes.go)
+	MemoryErr       string               `json:"memory_err,omitempty"`   // …and why it failed, if it did
+	MemoryCalls     int                  `json:"memory_calls,omitempty"` // how many times, and what they used
+	MemoryTokens    int                  `json:"memory_tokens,omitempty"`
+	MemoryCost      float64              `json:"memory_cost,omitempty"`
+	MemoryDismissed []*MemDismissed      `json:"memory_dismissed,omitempty"` // notes you dismissed: they are not written again (memnotes.go)
+}
+
+// MemDismissed: a note of the project's memory that you dismissed, kept so it does not come back.
+type MemDismissed struct {
+	Key   string    `json:"key"`
+	Title string    `json:"title"`
+	At    time.Time `json:"at"`
 }
 
 type Timer struct {

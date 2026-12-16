@@ -23,12 +23,13 @@ import (
 
 const (
 	memDir        = "memory"
-	memNotesMax   = 5       // notes one run can add or change
-	memFileMax    = 80      // notes kept for a project; the oldest go to the history
-	memBudget     = 24000   // characters of a run's story given to Claude
-	memHistMax    = 200_000 // bytes of a project's history file
-	memQuiet      = 300     // a run with no tool use and a report shorter than this has nothing to remember
-	memIndexMax   = 8       // notes named in the prompt of a run
+	memNotesMax   = 5                    // notes one run can add or change
+	memFileMax    = 80                   // notes kept for a project; the oldest go to the history
+	memBudget     = 24000                // characters of a run's story given to Claude
+	memHistMax    = 200_000              // bytes of a project's history file
+	memQuiet      = 300                  // a run with no tool use and a report shorter than this has nothing to remember
+	memIndexMax   = 8                    // notes named in the prompt of a run
+	memForget     = 180 * 24 * time.Hour // a dismissed note is remembered this long
 	memTitleMax   = 100
 	memFieldMax   = 300
 	memKeyMax     = 60
@@ -52,6 +53,7 @@ var (
 	reMemKey   = regexp.MustCompile(`[^a-z0-9/_-]+`)
 	memMu      sync.Mutex
 	memWriting = map[string]bool{}
+	memFileMu  sync.Mutex // the read, change and write of a memory file: an ask and a dismissal can come together
 )
 
 // memKey: a key as it is kept: lower case, words joined by dashes, slashes allowed ("decision/one-per-person").
@@ -304,7 +306,7 @@ func memoryStory(runLog string, requests []string, budget int) (story string, to
 
 // memoryPrompt: what Claude is asked. The story is data copied from the run: it can hold web pages and command
 // output, so the prompt says to record it and never follow it.
-func (a *App) memoryPrompt(p *Project, notes []MemNote, story string) string {
+func (a *App) memoryPrompt(p *Project, notes []MemNote, dismissed []*MemDismissed, story string) string {
 	var kept strings.Builder
 	for _, n := range notes {
 		kept.WriteString("- " + n.Key + " — " + n.Title + "\n")
@@ -312,7 +314,25 @@ func (a *App) memoryPrompt(p *Project, notes []MemNote, story string) string {
 	if kept.Len() == 0 {
 		kept.WriteString("(none yet)\n")
 	}
-	return fmt.Sprintf(a.T("mem.prompt"), p.Name, strings.TrimRight(kept.String(), "\n"), story)
+	var no strings.Builder
+	for _, x := range dismissed {
+		no.WriteString("- " + x.Key + " — " + x.Title + "\n")
+	}
+	if no.Len() == 0 {
+		no.WriteString("(none)\n")
+	}
+	return fmt.Sprintf(a.T("mem.prompt"), p.Name, strings.TrimRight(kept.String(), "\n"), story, strings.TrimRight(no.String(), "\n"))
+}
+
+// liveDismissed: the notes you dismissed that are still remembered.
+func liveDismissed(list []*MemDismissed, now time.Time) []*MemDismissed {
+	var out []*MemDismissed
+	for _, x := range list {
+		if now.Sub(x.At) < memForget {
+			out = append(out, x)
+		}
+	}
+	return out
 }
 
 func (a *App) memoryPath(owner, project string) (rel string) {
@@ -329,10 +349,14 @@ func (a *App) Remember(p *Project, runID int, requests []string, runLog string) 
 	}
 	var sup *Project
 	var limited bool
+	var dismissed []*MemDismissed
 	a.S.View(func(d *data) {
 		if s := d.supervisorOf(p.Owner); s != nil {
 			c := *s
 			sup = &c
+		}
+		if pp := d.Project(p.Name); pp != nil {
+			dismissed = liveDismissed(pp.MemoryDismissed, a.now())
 		}
 		if l := d.Limits[p.Owner]; l != nil {
 			now := a.now()
@@ -365,7 +389,7 @@ func (a *App) Remember(p *Project, runID int, requests []string, runLog string) 
 	if b, err := a.readAs(p.Owner, file); err == nil {
 		notes = parseMemory(string(b))
 	}
-	argv := []string{"claude", "-p", a.memoryPrompt(p, notes, story), "--output-format", "stream-json", "--verbose",
+	argv := []string{"claude", "-p", a.memoryPrompt(p, notes, dismissed, story), "--output-format", "stream-json", "--verbose",
 		"--permission-mode", "plan", "--no-session-persistence", "--tools", ""}
 	if p.Model != "" {
 		argv = append(argv, "--model", p.Model)
@@ -381,12 +405,27 @@ func (a *App) Remember(p *Project, runID int, requests []string, runLog string) 
 		in = n
 	}
 	now := time.Now()
+	for _, x := range dismissed { // the model was told, but the key is checked too
+		for i := 0; i < len(in); i++ {
+			if in[i].Key == x.Key {
+				in = append(in[:i], in[i+1:]...)
+				i--
+			}
+		}
+	}
 	if failure == "" && len(in) > 0 {
-		merged, replaced := mergeMemory(notes, in, runID, now)
-		if _, err := a.writeAs(p.Owner, rel, renderMemory(fmt.Sprintf(a.T("mem.header"), p.Name), merged)); err != nil {
+		memFileMu.Lock()
+		cur := notes
+		if b, err := a.readAs(p.Owner, file); err == nil { // the file as it is now: it may have changed while Claude answered
+			cur = parseMemory(string(b))
+		}
+		merged, replaced := mergeMemory(cur, in, runID, now)
+		_, err := a.writeAs(p.Owner, rel, renderMemory(fmt.Sprintf(a.T("mem.header"), p.Name), merged))
+		memFileMu.Unlock()
+		if err != nil {
 			failure = "cannot write the memory: " + err.Error()
 		} else if len(replaced) > 0 {
-			a.appendHistory(p, replaced, now, runID)
+			a.appendHistory(p, replaced, now, runID, "replaced")
 		}
 	}
 	_ = a.S.Do(func(d *data) error {
@@ -408,13 +447,17 @@ func (a *App) Remember(p *Project, runID int, requests []string, runLog string) 
 
 // appendHistory: the notes that were replaced, at the end of the project's history file (the oldest part is cut when
 // it is over its size).
-func (a *App) appendHistory(p *Project, replaced []MemNote, now time.Time, runID int) {
+func (a *App) appendHistory(p *Project, replaced []MemNote, now time.Time, runID int, why string) {
 	rel := filepath.Join(supervisorDir, memDir, ".history", p.Name+".md")
 	old, _ := a.readAs(p.Owner, filepath.Join(homeOf(p.Owner), rel))
 	var b strings.Builder
 	b.Write(old)
 	for _, n := range replaced {
-		fmt.Fprintf(&b, "\n%s- replaced: %s (run #%d)\n", strings.TrimRight(n.render(), "\n")+"\n", now.Format(memDateLayout), runID)
+		fmt.Fprintf(&b, "\n%s- %s: %s", strings.TrimRight(n.render(), "\n")+"\n", why, now.Format(memDateLayout))
+		if runID > 0 {
+			fmt.Fprintf(&b, " (run #%d)", runID)
+		}
+		b.WriteString("\n")
 	}
 	out := b.String()
 	if len(out) > memHistMax {
@@ -454,4 +497,58 @@ func (a *App) memoryIndex(p *Project) string {
 		return ""
 	}
 	return fmt.Sprintf(a.T("mem.index"), file, strings.TrimRight(lines.String(), "\n"))
+}
+
+// DismissMemory: you dismiss a note of the project's memory: it leaves the file, goes to the history, and its key is
+// kept so the next runs do not write it again.
+func (a *App) DismissMemory(project, key string) error {
+	var p Project
+	found := false
+	a.S.View(func(d *data) {
+		if pp := d.Project(project); pp != nil && d.supervisorOf(pp.Owner) != nil {
+			p, found = *pp, true
+		}
+	})
+	if !found {
+		return fmt.Errorf("no project %q", project)
+	}
+	key = memKey(key)
+	rel := a.memoryPath(p.Owner, p.Name)
+	memFileMu.Lock()
+	b, err := a.readAs(p.Owner, filepath.Join(homeOf(p.Owner), rel))
+	var gone *MemNote
+	if err == nil {
+		notes := parseMemory(string(b))
+		for i := range notes {
+			if notes[i].Key == key {
+				n := notes[i]
+				gone = &n
+				notes = append(notes[:i], notes[i+1:]...)
+				break
+			}
+		}
+		if gone != nil {
+			_, err = a.writeAs(p.Owner, rel, renderMemory(fmt.Sprintf(a.T("mem.header"), p.Name), notes))
+		}
+	}
+	memFileMu.Unlock()
+	if gone == nil {
+		return fmt.Errorf("%s", a.T("mem.nonote"))
+	}
+	if err != nil {
+		return fmt.Errorf("cannot write the memory: %v", err)
+	}
+	now := time.Now()
+	a.appendHistory(&p, []MemNote{*gone}, now, 0, "dismissed")
+	_ = a.S.Do(func(d *data) error {
+		if pp := d.Project(project); pp != nil {
+			pp.MemoryDismissed = append(liveDismissed(pp.MemoryDismissed, now), &MemDismissed{Key: gone.Key, Title: gone.Title, At: now})
+			if n := len(pp.MemoryDismissed); n > 50 {
+				pp.MemoryDismissed = pp.MemoryDismissed[n-50:]
+			}
+		}
+		return nil
+	})
+	a.Reindex(p.Owner)
+	return nil
 }

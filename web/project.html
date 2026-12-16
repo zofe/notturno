@@ -37,6 +37,14 @@
 </div>
 {{with $r.Done}}<div class="small mute" style="margin-top:6px">{{range .}}<div>{{when .Started}} · {{if .Auto}}{{t "from a signal"}}{{else}}{{t "by you"}}{{end}}{{if eq .Status "failed"}} · {{.Error}}{{else}} · {{.Notes}} {{t "notes"}}{{end}}{{if .Cost}} · ${{printf "%.2f" .Cost}}{{end}}{{if .Tokens}} · {{.Tokens}} {{t "tokens"}}{{end}}</div>{{end}}</div>{{end}}
 </div>
+{{$m := memory $p}}{{if $m.Show}}<div class="card" id="memnotes" data-live><h2>{{t "Memory"}}</h2>
+<p class="small mute">{{t "What Notturno kept from this project's runs, for the next ones. The file is plain markdown: edit it if you like."}} <code>{{$m.File}}</code></p>
+{{range $m.Notes}}<div style="border-top:1px solid var(--line);padding:8px 0"><div><span class="small mute">{{.Kind}}</span> · <b>{{.Title}}</b></div>
+<div class="small">{{md .Body}}</div>
+<div class="row small mute" style="margin-top:4px"><span>{{if not .Updated.IsZero}}{{.Updated.Format "2006-01-02"}}{{end}}{{if .Run}} · <a href="/run/{{.Run}}">run #{{.Run}}</a>{{end}}</span>
+<form method="post" action="/act" class="in" title="{{t "Remove it from the memory; it will not be written again"}}"><input type="hidden" name="action" value="memory_dismiss"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="key" value="{{.Key}}"><button class="btn mini">{{t "Dismiss"}}</button></form></div></div>{{else}}<p class="small mute">{{t "No notes yet: they come after the next run."}}</p>{{end}}
+{{if $m.Calls}}<div class="small mute" style="margin-top:6px">{{t "Asked to Claude:"}} {{if not $m.At.IsZero}}{{ago $m.At}} · {{end}}{{$m.Calls}} {{t "times"}} · {{$m.Tokens}} {{t "tokens"}}{{if $m.Err}} · ⚠️ {{$m.Err}}{{end}}</div>{{end}}
+</div>{{end}}
 <div class="card" id="report" data-live><h2>{{t "p.history"}}</h2>
 {{with $p.Working}}<div class="small" style="margin-bottom:8px">{{template "badge" "working"}} run #{{.ID}} · {{ago .Started}}</div>{{end}}
 {{with $p.Last}}<div class="small mute">run #{{.ID}} · {{when .Started}}{{if not .Finished.IsZero}} · {{ago .Finished}}{{end}} {{if ne .Status "done"}}{{template "badge" (print "r-" .Status)}}{{end}}

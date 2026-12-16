@@ -460,11 +460,23 @@ two rules. With the index the agent read the file at once and did the rest in fe
 index cost less than the exploration. Three runs per row, one task: it shows a direction, not a rate. The earlier test of
 a hint that raised the cost by 17% was a different thing (it asked to use a tool first).
 
-**Not yet built, in this order.** (3) The same extraction at the close of a Terminal session, reading the conversation
-file from where the last extraction stopped. (4) The notes in the project's *Memory* section of the page, with *Dismiss*
-(a dismissed key must not come back). Open questions: whether to ask the model of the project or a smaller one; how to
-treat a run that Claude Code compacted in the middle (the story has only what the run printed); whether the index should
-rank (pending and blocks first) instead of only recency.
+**Built (step 4): you see them and you can dismiss them.** The project's page has a *Memory* card (it appears once the
+person has a supervisor and there is a note, or an ask was made): the notes, newest first, each with its kind, title,
+text, date and the run it came from, the path of the file, and *Dismiss*; below, when the notes were last asked for, how
+many times and the tokens used, and the error if the last ask failed. *Dismiss* takes the note out of the file, appends
+it to `.history` (`- dismissed: <date>`) and keeps its key and title on the project (`MemoryDismissed`, at most 50, for 180
+days). It does not come back: the prompt of the extraction lists them ("do not write them again, in any wording"), and
+a note with a dismissed key is dropped anyway. The read, change and write of a file now happen under one lock, and an ask
+re-reads the file after Claude answered, so a dismissal or a hand edit made meanwhile is not lost.
+
+Checked with the real Claude Code on a log of this project: told that "Go is not in the PATH" was dismissed, it did not
+write it again (without that line it had, with a key of its own). Claude's answers vary from call to call (2 notes one
+time, 4 another on the same log).
+
+**Not yet built.** (3) The same extraction at the close of a Terminal session, reading the conversation file from where
+the last extraction stopped. Open questions: whether to ask the model of the project or a smaller one; how to treat a
+run that Claude Code compacted in the middle (the story has only what the run printed); whether the index in the prompt
+should rank (pending and blocks first) instead of only recency; editing a note from the page (today: edit the file).
 
 ### The two tools looked at, and what was taken
 

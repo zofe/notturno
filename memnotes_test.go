@@ -1,6 +1,7 @@
 package main
 
 import (
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -347,5 +348,109 @@ func TestTheNextRunIsToldTheNewestNotes(t *testing.T) {
 	p.Command = []string{"my-agent"}
 	if e.a.memoryIndex(&p) != "" {
 		t.Error("a command of its own: no index")
+	}
+}
+
+func (e *env) panelDo(t *testing.T) func(method, path, lang, form string) *httptest.ResponseRecorder {
+	e.a.Cfg.Password, e.a.Cfg.Open = "pw", false
+	h := e.a.Handler()
+	req := httptest.NewRequest("POST", "/login", strings.NewReader("password=pw"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	cookie := strings.Split(w.Header().Get("Set-Cookie"), ";")[0]
+	return func(method, path, lang, form string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(form))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Cookie", cookie+"; lang="+lang)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		return w
+	}
+}
+
+func TestDismissingANoteTakesItOutAndItDoesNotComeBack(t *testing.T) {
+	e := newEnv(t)
+	e.a.Cfg.AutoMemory = true
+	if err := e.a.EnsureSupervisor("felice"); err != nil {
+		t.Fatal(err)
+	}
+	e.runOnce("MEMFIRST choose a database")
+	e.waitMemory(1)
+	if !strings.Contains(memoryOf(t, false), "decision/db") {
+		t.Fatal("the first run made the notes")
+	}
+	if err := e.a.DismissMemory("game", "decision/nothing"); err == nil {
+		t.Fatal("a note that is not there")
+	}
+	if err := e.a.DismissMemory("nope", "decision/db"); err == nil {
+		t.Fatal("a project that is not there")
+	}
+	if err := e.a.DismissMemory("game", "Decision/DB"); err != nil {
+		t.Fatal(err)
+	}
+	got, hist := memoryOf(t, false), memoryOf(t, true)
+	if strings.Contains(got, "decision/db") || !strings.Contains(got, "rejected/orm") {
+		t.Fatalf("only that note leaves:\n%s", got)
+	}
+	if !strings.Contains(hist, "Use SQLite") || !strings.Contains(hist, "- dismissed: ") || strings.Contains(hist, "(run #0)") {
+		t.Fatalf("history:\n%s", hist)
+	}
+	var kept []*MemDismissed
+	e.a.S.View(func(d *data) { kept = d.Project("game").MemoryDismissed })
+	if len(kept) != 1 || kept[0].Key != "decision/db" || kept[0].Title != "Use SQLite" {
+		t.Fatalf("the key is kept: %+v", kept)
+	}
+	// the fake Claude proposes the same two notes again: the dismissed one stays out, the other changes nothing
+	e.runOnce("MEMFIRST again")
+	e.waitMemory(2)
+	if got := memoryOf(t, false); strings.Contains(got, "decision/db") || strings.Count(got, "## ") != 1 {
+		t.Fatalf("it came back:\n%s", got)
+	}
+	// and the prompt says so
+	p := &Project{Name: "game"}
+	prompt := e.a.memoryPrompt(p, nil, kept, "story")
+	if !strings.Contains(prompt, "dismissed") || !strings.Contains(prompt, "decision/db — Use SQLite") {
+		t.Fatalf("the prompt:\n%s", prompt)
+	}
+	// forgotten after a while
+	if n := len(liveDismissed([]*MemDismissed{{Key: "k", At: time.Now().Add(-memForget - time.Hour)}, {Key: "j", At: time.Now()}}, time.Now())); n != 1 {
+		t.Fatalf("live: %d", n)
+	}
+}
+
+func TestTheProjectPageShowsTheNotesAndDismissesThem(t *testing.T) {
+	e := newEnv(t)
+	e.a.Cfg.AutoMemory = true
+	do := e.panelDo(t)
+	if b := do("GET", "/p/game", "en", "").Body.String(); strings.Contains(b, `id="memnotes"`) {
+		t.Fatal("no supervisor, no notes card")
+	}
+	if err := e.a.EnsureSupervisor("felice"); err != nil {
+		t.Fatal(err)
+	}
+	if b := do("GET", "/p/game", "en", "").Body.String(); strings.Contains(b, `id="memnotes"`) {
+		t.Fatal("nothing to show yet")
+	}
+	e.runOnce("MEMFIRST choose a database")
+	e.waitMemory(1)
+	b := do("GET", "/p/game", "en", "").Body.String()
+	for _, want := range []string{`id="memnotes"`, "Use SQLite", "No ORM", "decision", "name=\"key\" value=\"decision/db\"", "memory_dismiss", "notturno-supervisor/memory/game.md", "Asked to Claude:"} {
+		if !strings.Contains(b, want) {
+			t.Fatalf("the page lacks %q", want)
+		}
+	}
+	if strings.Index(b, "No ORM") > strings.Index(b, "Use SQLite") {
+		t.Fatal("the newest note first")
+	}
+	if it := do("GET", "/p/game", "it", "").Body.String(); !strings.Contains(it, "Chiesto a Claude:") || !strings.Contains(it, "decisione") || !strings.Contains(it, "scartato") {
+		t.Fatal("in Italian")
+	}
+	if c := do("POST", "/act", "en", "action=memory_dismiss&project=game&key=decision/db").Code; c != 303 {
+		t.Fatalf("dismiss: %d", c)
+	}
+	b = do("GET", "/p/game", "en", "").Body.String()
+	if strings.Contains(b, "Use SQLite") || !strings.Contains(b, "No ORM") {
+		t.Fatal("after dismissing, only the other note is left")
 	}
 }
