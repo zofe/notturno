@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -27,7 +28,8 @@ const (
 	memFileMax    = 80                   // notes kept for a project; the oldest go to the history
 	memBudget     = 24000                // characters of a run's story given to Claude
 	memHistMax    = 200_000              // bytes of a project's history file
-	memQuiet      = 300                  // a run with no tool use and a report shorter than this has nothing to remember
+	memQuiet      = 300                  // a run with no tool use and a story shorter than this has nothing to remember
+	memQuietChat  = 100                  // …for a session, where what the person wrote is already a sign
 	memIndexMax   = 8                    // notes named in the prompt of a run
 	memForget     = 180 * 24 * time.Hour // a dismissed note is remembered this long
 	memTitleMax   = 100
@@ -49,12 +51,21 @@ type MemNote struct {
 }
 
 var (
-	reMemRun   = regexp.MustCompile(`run #(\d+)`)
-	reMemKey   = regexp.MustCompile(`[^a-z0-9/_-]+`)
-	memMu      sync.Mutex
-	memWriting = map[string]bool{}
-	memFileMu  sync.Mutex // the read, change and write of a memory file: an ask and a dismissal can come together
+	reMemRun  = regexp.MustCompile(`run #(\d+)`)
+	reMemKey  = regexp.MustCompile(`[^a-z0-9/_-]+`)
+	memMu     sync.Mutex
+	memLocks  = map[string]*sync.Mutex{}
+	memFileMu sync.Mutex // the read, change and write of a memory file: an ask and a dismissal can come together
 )
+
+func memLockOf(project string) *sync.Mutex {
+	memMu.Lock()
+	defer memMu.Unlock()
+	if memLocks[project] == nil {
+		memLocks[project] = &sync.Mutex{}
+	}
+	return memLocks[project]
+}
 
 // memKey: a key as it is kept: lower case, words joined by dashes, slashes allowed ("decision/one-per-person").
 func memKey(s string) string {
@@ -249,13 +260,15 @@ func memoryStory(runLog string, requests []string, budget int) (story string, to
 	sc.Buffer(make([]byte, 0, 1<<20), 64<<20)
 	for sc.Scan() {
 		var ev struct {
-			Type    string `json:"type"`
-			Result  string `json:"result"`
-			Message struct {
+			Type             string `json:"type"`
+			Result           string `json:"result"`
+			IsMeta           bool   `json:"isMeta"`
+			IsCompactSummary bool   `json:"isCompactSummary"`
+			Message          struct {
 				Content json.RawMessage `json:"content"`
 			} `json:"message"`
 		}
-		if json.Unmarshal(sc.Bytes(), &ev) != nil {
+		if json.Unmarshal(sc.Bytes(), &ev) != nil || ev.IsMeta || ev.IsCompactSummary {
 			continue
 		}
 		var blocks []struct {
@@ -280,8 +293,25 @@ func memoryStory(runLog string, requests []string, budget int) (story string, to
 					b.WriteString("Tool " + bl.Name + ": " + oneLine(string(bl.Input), 160) + "\n")
 				}
 			}
-		case "user":
+		case "user": // in a run's log only tool results; in a conversation file, also what the person wrote
+			var plain string
+			if json.Unmarshal(ev.Message.Content, &plain) == nil {
+				blocks = append(blocks, struct {
+					Type    string          `json:"type"`
+					Text    string          `json:"text"`
+					Name    string          `json:"name"`
+					Input   json.RawMessage `json:"input"`
+					IsError bool            `json:"is_error"`
+					Content json.RawMessage `json:"content"`
+				}{Type: "text", Text: plain})
+			}
 			for _, bl := range blocks {
+				if bl.Type == "text" {
+					// what Claude Code puts in a conversation by itself starts with "<" (reminders, commands) or "[Request"
+					if t := strings.TrimSpace(bl.Text); t != "" && !strings.HasPrefix(t, "<") && !strings.HasPrefix(t, "[Request") && !strings.HasPrefix(t, "Caveat:") {
+						b.WriteString("Person: " + oneLine(t, 1500) + "\n")
+					}
+				}
 				if bl.Type == "tool_result" && bl.IsError {
 					var s string
 					if json.Unmarshal(bl.Content, &s) != nil {
@@ -367,21 +397,16 @@ func (a *App) Remember(p *Project, runID int, requests []string, runLog string) 
 		return
 	}
 	story, tools := memoryStory(runLog, requests, memBudget)
-	if tools == 0 && len(story) < memQuiet {
+	quiet := memQuiet
+	if runID == 0 { // a session: its story is a conversation
+		quiet = memQuietChat
+	}
+	if tools == 0 && len(story) < quiet {
 		return
 	}
-	memMu.Lock()
-	if memWriting[p.Name] {
-		memMu.Unlock()
-		return
-	}
-	memWriting[p.Name] = true
-	memMu.Unlock()
-	defer func() {
-		memMu.Lock()
-		delete(memWriting, p.Name)
-		memMu.Unlock()
-	}()
+	lock := memLockOf(p.Name) // one ask at a time for a project: a run that ends as a session closes waits its turn
+	lock.Lock()
+	defer lock.Unlock()
 
 	rel := a.memoryPath(p.Owner, p.Name)
 	file := filepath.Join(homeOf(p.Owner), rel)
@@ -551,4 +576,46 @@ func (a *App) DismissMemory(project, key string) error {
 	})
 	a.Reindex(p.Owner)
 	return nil
+}
+
+// conversationFile: a shell fragment that sets f to the file of the conversation $1 (Claude Code keeps it in a folder
+// named after the project's path, which Notturno does not need to know).
+const conversationFile = `f=$(ls "$HOME"/.claude/projects/*/"$1".jsonl 2>/dev/null | head -1)`
+
+// conversationSize: the bytes of the owner's conversation file (0 if there is none).
+func (a *App) conversationSize(owner, id string) int64 {
+	if id == "" {
+		return 0
+	}
+	out, err := a.runAs(owner, "", nil, "sh", "-c", conversationFile+`; if [ -n "$f" ]; then wc -c < "$f"; else echo 0; fi`, "sh", id)
+	if err != nil {
+		return 0
+	}
+	n, _ := strconv.ParseInt(strings.TrimSpace(out), 10, 64)
+	return n
+}
+
+// conversationTail: what the conversation file holds after its first `from` bytes, at most the last 3 MB of it.
+func (a *App) conversationTail(owner, id string, from int64) (string, error) {
+	return a.runAs(owner, "", nil, "sh", "-c", conversationFile+`; [ -n "$f" ] && tail -c +"$(($2 + 1))" "$f" | tail -c 3000000`, "sh", id, strconv.FormatInt(from, 10))
+}
+
+// RememberSession: a Terminal session has closed: the notes of what was said in it, from the conversation file, from
+// where it was when the session opened (while a session is open no run starts, so all of it is the session's).
+func (a *App) RememberSession(name string) {
+	var p Project
+	a.S.View(func(d *data) {
+		if pp := d.Project(name); pp != nil {
+			p = *pp
+		}
+	})
+	if p.Name == "" || p.SessionConv == "" {
+		return
+	}
+	_ = a.S.Do(func(d *data) error { d.Project(name).SessionConv, d.Project(name).SessionFrom = "", 0; return nil }) // once
+	text, err := a.conversationTail(p.Owner, p.SessionConv, p.SessionFrom)
+	if err != nil || text == "" {
+		return
+	}
+	a.Remember(&p, 0, nil, text)
 }

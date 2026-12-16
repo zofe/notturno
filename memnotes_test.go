@@ -1,10 +1,13 @@
 package main
 
 import (
+	"fmt"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -452,5 +455,153 @@ func TestTheProjectPageShowsTheNotesAndDismissesThem(t *testing.T) {
 	b = do("GET", "/p/game", "en", "").Body.String()
 	if strings.Contains(b, "Use SQLite") || !strings.Contains(b, "No ORM") {
 		t.Fatal("after dismissing, only the other note is left")
+	}
+}
+
+func TestTheStoryOfASessionHasWhatThePersonSaid(t *testing.T) {
+	log := strings.Join([]string{
+		`{"type":"queue-operation","operation":"enqueue"}`,
+		`{"type":"user","message":{"role":"user","content":"let us keep SQLite, no server please"}}`,
+		`{"type":"user","message":{"role":"user","content":[{"type":"text","text":"and no ORM either"}]}}`,
+		`{"type":"user","message":{"role":"user","content":[{"type":"text","text":"<system-reminder>REMINDERNOISE</system-reminder>"}]}}`,
+		`{"type":"user","isMeta":true,"message":{"role":"user","content":"METANOISE"}}`,
+		`{"type":"user","isCompactSummary":true,"message":{"role":"user","content":"COMPACTNOISE"}}`,
+		`{"type":"user","message":{"role":"user","content":"<command-name>/clear</command-name>"}}`,
+		`{"type":"user","message":{"role":"user","content":"[Request interrupted by user]"}}`,
+		`{"type":"assistant","message":{"content":[{"type":"text","text":"Agreed: SQLite, no ORM."}]}}`,
+	}, "\n")
+	story, tools := memoryStory(log, nil, memBudget)
+	if tools != 0 {
+		t.Errorf("tools %d", tools)
+	}
+	for _, want := range []string{"Person: let us keep SQLite, no server please", "Person: and no ORM either", "Agent: Agreed: SQLite, no ORM."} {
+		if !strings.Contains(story, want) {
+			t.Errorf("missing %q in:\n%s", want, story)
+		}
+	}
+	for _, left := range []string{"REMINDERNOISE", "METANOISE", "COMPACTNOISE", "command-name", "interrupted"} {
+		if strings.Contains(story, left) {
+			t.Errorf("%s should not be there", left)
+		}
+	}
+}
+
+func TestTheConversationFileIsReadFromWhereTheSessionOpened(t *testing.T) {
+	e := newEnv(t)
+	id := "abc-123"
+	if e.a.conversationSize("felice", id) != 0 || e.a.conversationSize("felice", "") != 0 {
+		t.Fatal("no file, no size")
+	}
+	file := filepath.Join(os.Getenv("HOME"), ".claude", "projects", "-some-project", id+".jsonl")
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	before := "first line\nsecond line\n"
+	if err := os.WriteFile(file, []byte(before), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	from := e.a.conversationSize("felice", id)
+	if from != int64(len(before)) {
+		t.Fatalf("size %d", from)
+	}
+	f, _ := os.OpenFile(file, os.O_APPEND|os.O_WRONLY, 0o644)
+	_, _ = f.WriteString("third line\n")
+	f.Close()
+	got, err := e.a.conversationTail("felice", id, from)
+	if err != nil || got != "third line" {
+		t.Fatalf("after the session opened: %q %v", got, err)
+	}
+	if got, _ := e.a.conversationTail("felice", id, 0); !strings.HasPrefix(got, "first line") {
+		t.Fatalf("from the start: %q", got)
+	}
+	if got, _ := e.a.conversationTail("felice", id, from+100); got != "" {
+		t.Fatalf("past the end: %q", got)
+	}
+	if _, err := e.a.conversationTail("felice", "nope", 0); err == nil {
+		t.Fatal("no such conversation")
+	}
+}
+
+func TestTheClosingOfASessionKeepsItsNotes(t *testing.T) {
+	e := newEnv(t)
+	e.a.Cfg.AutoMemory = true
+	if err := e.a.EnsureSupervisor("felice"); err != nil {
+		t.Fatal(err)
+	}
+	lookPath = func(string) (string, error) { return "/bin/true", nil }
+	defer func() { lookPath = exec.LookPath }()
+	var mu sync.Mutex
+	sessions := map[string]bool{}
+	tmux = func(args ...string) (string, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch args[0] {
+		case "new-session":
+			sessions[args[3]] = true
+		case "has-session":
+			if !sessions[strings.TrimSuffix(strings.TrimPrefix(args[2], "="), ":")] {
+				return "", fmt.Errorf("no")
+			}
+		case "kill-session":
+			delete(sessions, "nt-game")
+		case "display-message":
+			return fmt.Sprint(time.Now().Unix()), nil
+		case "capture-pane":
+			return "Remote Control active", nil
+		}
+		return "", nil
+	}
+	r := e.runOnce("first") // the run makes the project's conversation, and has notes of its own
+	e.waitMemory(1)
+	_ = e.a.S.Do(func(d *data) error { d.User("felice").ClaudeToken = "sk-ant-oat01-secret"; return nil })
+	file := filepath.Join(os.Getenv("HOME"), ".claude", "projects", "p", r.Conversation+".jsonl")
+	appendLine := func(line string) {
+		f, err := os.OpenFile(file, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0o644)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = f.WriteString(line + "\n")
+		f.Close()
+	}
+	appendLine(`{"type":"user","message":{"content":"OLDSECRET what the runs talked about before"}}`)
+	if _, err := e.a.OpenSession("game", false); err != nil {
+		t.Fatal(err)
+	}
+	var conv string
+	var from int64
+	e.a.S.View(func(d *data) { p := d.Project("game"); conv, from = p.SessionConv, p.SessionFrom })
+	if conv != r.Conversation || from == 0 {
+		t.Fatalf("the session remembers its conversation and where it began: %q %d", conv, from)
+	}
+	// in the session the person and Claude talk and decide
+	appendLine(`{"type":"user","message":{"content":"MEMSECOND let us switch to Postgres, we decided this together"}}`)
+	appendLine(`{"type":"assistant","message":{"content":[{"type":"text","text":"Done: Postgres it is, as you decided in this session."}]}}`)
+	mu.Lock()
+	delete(sessions, "nt-game") // closed
+	mu.Unlock()
+	e.waitMemory(2)
+	got := memoryOf(t, false)
+	if !strings.Contains(got, "Use Postgres") || strings.Contains(got, "Use SQLite") || strings.Contains(got, "leak/old") {
+		t.Fatalf("the notes of the session replace the run's, and nothing of what came before the session is in them:\n%s", got)
+	}
+	section := got[strings.Index(got, "## decision/db"):]
+	if i := strings.Index(section[3:], "## "); i >= 0 {
+		section = section[:i+3]
+	}
+	if strings.Contains(section, "(run #") {
+		t.Errorf("a session is not a run:\n%s", section)
+	}
+	if !strings.Contains(memoryOf(t, true), "Use SQLite") {
+		t.Error("the replaced note is in the history")
+	}
+	e.a.S.View(func(d *data) { p := d.Project("game"); conv, from = p.SessionConv, p.SessionFrom })
+	if conv != "" || from != 0 {
+		t.Errorf("the mark is cleared once: %q %d", conv, from)
+	}
+	n, _ := e.memoryCalls()
+	e.a.RememberSession("game") // nothing more to remember
+	time.Sleep(200 * time.Millisecond)
+	if m, _ := e.memoryCalls(); m != n {
+		t.Errorf("asked again: %d then %d", n, m)
 	}
 }

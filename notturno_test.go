@@ -31,7 +31,8 @@ case "$*" in *BOOM*) echo "something broke" >&2; exit 3;; esac
 sid=$(echo "$*" | sed -n 's/.*--\(resume\|session-id\) \([^ ]*\).*/\2/p')
 [ -n "$sid" ] && mkdir -p "$HOME/.claude/projects/p" && echo '{}' >> "$HOME/.claude/projects/p/$sid.jsonl"
 echo '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":'$five',"unifiedWindows":{"five_hour":{"utilization":0.09,"resetsAt":'$five'},"seven_day":{"utilization":0.15,"resetsAt":'$week'}}}}'
-case "$*" in *MEMNONE*--tools*) r='{"notes":[]}';;
+case "$*" in *OLDSECRET*--tools*) r='{"notes":[{"key":"leak/old","kind":"learned","title":"Leaked old","what":"w"}]}';;
+*MEMNONE*--tools*) r='{"notes":[]}';;
 *MEMSECOND*--tools*) r='{"notes":[{"key":"decision/db","kind":"decision","title":"Use Postgres","what":"Switched to Postgres.","why":"SQLite was too slow.","where":"db.go"}]}';;
 *--tools*) r='{"notes":[{"key":"decision/db","kind":"decision","title":"Use SQLite","what":"Chose SQLite.","why":"No server to run.","where":"db.go"},{"key":"rejected/orm","kind":"rejected","title":"No ORM","what":"Dropped the ORM.","why":"Too heavy."}]}';;
 *"--permission-mode plan"*"--no-session-persistence"*) r='Here: {"notes":[{"kind":"tests","title":"Test the menu","why":"It has none.","step":"Write one test."},{"kind":"bogus","title":"Split snow","why":"Too big.","step":"Cut it in two."}]}';;

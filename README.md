@@ -63,7 +63,7 @@ What else is there:
   "memory", on `127.0.0.1:8791` only (`NOTTURNO_MCP_LISTEN=off` turns it off) that Notturno hands to Claude Code
   by itself. Building from source needs Go 1.26.
 - **Memory of the projects**: a project's conversation is one and long, and Claude Code compacts it as it grows:
-  details are lost. When a run ends, Notturno asks Claude once to write down only what lasts (decisions with their
+  details are lost. When a run ends or a Terminal session closes, Notturno asks Claude once to write down only what lasts (decisions with their
   reason, options discarded, real blocks, constraints, work left pending) in
   `~/notturno-supervisor/memory/<project>.md`. Each note has a key; a newer note with the same key replaces the old
   one, which goes to `.history`. The file is plain markdown: read it, edit it, or dismiss a note on the project's page (it is not written again). The next run's prompt starts with the newest notes (title and key, 8

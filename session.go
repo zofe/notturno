@@ -205,6 +205,7 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 		targs = append(targs, "-e", e)
 	}
 	targs = append(targs, shellJoin(argv))
+	from := a.conversationSize(p.Owner, p.Conversation) // what the conversation holds before this session adds to it
 	var err error
 	if pre := asProjectOwner(name); pre != nil {
 		// in the owner's own systemd scope: it survives a restart of Notturno
@@ -228,6 +229,7 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 			if p.Conversation != "" {
 				pp.Conversation = p.Conversation
 			}
+			pp.SessionConv, pp.SessionFrom = p.Conversation, from
 		}
 		if remote {
 			d.Note(name, a.T("session.opened"))
@@ -283,7 +285,8 @@ func (a *App) watchSession(name string, poll time.Duration) {
 		}
 		return nil
 	})
-	a.Wake() // what waited in the queue goes now
+	go a.RememberSession(name) // the notes of what was said in it (memnotes.go)
+	a.Wake()                   // what waited in the queue goes now
 }
 
 // Adopt sessions left open by a previous process: they are watched (and closed when idle) again.

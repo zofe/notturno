@@ -473,10 +473,26 @@ Checked with the real Claude Code on a log of this project: told that "Go is not
 write it again (without that line it had, with a key of its own). Claude's answers vary from call to call (2 notes one
 time, 4 another on the same log).
 
-**Not yet built.** (3) The same extraction at the close of a Terminal session, reading the conversation file from where
-the last extraction stopped. Open questions: whether to ask the model of the project or a smaller one; how to treat a
-run that Claude Code compacted in the middle (the story has only what the run printed); whether the index in the prompt
-should rank (pending and blocks first) instead of only recency; editing a note from the page (today: edit the file).
+**Built (step 3): a closed Terminal session leaves its notes too.** When a session opens, Notturno notes how big the
+conversation's file is (`SessionConv`, `SessionFrom` on the project; the file is in `~/.claude/projects/*/<id>.jsonl`).
+When `watchSession` sees it closed (idle, closed by you, or Claude exited) it reads what the file holds after that point
+(at most the last 3 MB; while a session is open no run starts, so all of it is the session's) and asks for the notes as it
+does for a run. The story now also has what the person wrote (`Person: …`) besides what the agent said and did; what
+Claude Code puts in a conversation by itself (reminders, commands, the compaction summary, interrupted requests) is left
+out. A session asks when the story has a tool use or at least 100 characters (a run: 300). The notes of a session carry no
+run number. Asks for one project queue up, one at a time (a session closing starts the run that waited: both ask).
+A session opened before the update has no mark and gives no notes.
+
+Checked with the real Claude Code on two conversations of this project: one gave 5 notes (the `go` not in the PATH and how
+it was fixed, the choice still open about how agents find it, the Go version difference in CI), the other, with short
+messages only, none. Tests: what the story keeps and drops, the offsets of the file, and a whole session (open, talk,
+close) in which a note of the session replaces one of a run and what came before the session is not read.
+
+**Not yet built, open questions.** The index of the notes is in a run's prompt but not in a Terminal session, which opens
+without a prompt of ours (it could go in with `--append-system-prompt`, not measured). A very long session is cut in the
+middle (24,000 characters: the start and the end are kept). Whether to ask the model of the project or a smaller one; how to
+treat a run that Claude Code compacted in the middle (the story has only what the run printed); whether the index should
+rank (pending and blocks first) instead of only recency; editing a note from the page (today: edit the file).
 
 ### The two tools looked at, and what was taken
 
