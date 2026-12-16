@@ -163,6 +163,22 @@ not read from the cache and how many times the agent opens files (to check that 
 
 Each step is useful on its own.
 
+**Where the steps are (moved here from the goals file, 16 Dec 2026).** Steps 1 to 5 are built; details in the sections
+below.
+
+- Signals (no AI): a stalled project, a goal that discourages, failed runs, only small things; the dependency signals
+  (Go checked; npm and composer not tried) and the efficiency ones.
+- The review per project: the **Review now** button and the start from the signals, the *Point of view* box with notes
+  that have **Add to goals** and **Dismiss**, and the line on the home page.
+- The supervisor as a special project: page `/supervisor`, Terminal, folder `~/notturno-supervisor` read-only for the
+  agents.
+- The search index: SQLite with BM25 on the supervisor's notes, the goals and the projects' `CLAUDE.md` (and the
+  conversations), with `notturno search`.
+- The MCP server "memory" (search, read) given by Notturno to runs and sessions; the token measurement is done, with no
+  saving shown yet.
+
+Still to do (step 6): the charts (the way to draw them is open decision 6) and the sharing in a team (open decision 3).
+
 ## Open decisions for Felice
 
 Decided: one supervisor per person; newer Go, SQLite with FTS5/BM25 and the MCP SDK; files as the source and the
