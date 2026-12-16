@@ -2,7 +2,10 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -124,6 +127,17 @@ func TestTheMemoryServer(t *testing.T) {
 	r := e.runOnce("hello")
 	if !strings.Contains(r.Report, "--mcp-config") || strings.Contains(r.Report, e.a.mcpToken("game")) {
 		t.Fatalf("the run: %q", r.Report)
+	}
+	// the token reaches Claude from a file of the owner (sudo would drop a variable it does not know), not from the run's environment
+	want := fmt.Sprintf("tokenlen=%d", len(e.a.mcpToken("game")))
+	if !strings.Contains(r.Report, want) {
+		t.Fatalf("the run does not get the token (%s): %q", want, r.Report)
+	}
+	file := filepath.Join(os.Getenv("HOME"), mcpTokenDir, "mcp-game")
+	if b, err := os.ReadFile(file); err != nil || string(b) != e.a.mcpToken("game") {
+		t.Fatalf("the token file: %q %v", b, err)
+	} else if fi, _ := os.Stat(file); fi.Mode().Perm() != 0o600 {
+		t.Fatalf("mode %v", fi.Mode())
 	}
 }
 

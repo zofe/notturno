@@ -502,6 +502,16 @@ middle (24,000 characters: the start and the end are kept). Whether to ask the m
 treat a run that Claude Code compacted in the middle (the story has only what the run printed); whether the index should
 rank (pending and blocks first) instead of only recency; editing a note from the page (today: edit the file).
 
+**The runs and `sudo` (found 16 Dec 2026, fixed).** A run of a project of another person goes through `sudo -u <person>`, which
+drops every variable it does not know; `NOTTURNO_MCP_TOKEN` was not in the list (`keptEnv`, in the rule `notturno install`
+wrote on 11 Dec), so a run reached the memory server with the literal text `Bearer ${NOTTURNO_MCP_TOKEN}` (Claude Code
+does not expand a missing variable) and got "invalid token". A session was not affected (tmux sets the variable itself),
+and the panel's own search never goes through the server. Fixed without touching the system: before a run Notturno writes
+the project's token in a file of the owner (`~/.config/notturno/mcp-<project>`, mode 600) and Claude is started through
+`sh -c` that reads it, the way a session reads the Claude token. Checked with the real Claude Code: with the variable
+absent, the server received the token of the file. `NOTTURNO_MCP_TOKEN` is also in `keptEnv` now (harmless; a later
+`notturno install` writes it, nothing needs to be done for this fix). Not run inside a real multi-person service.
+
 ### The two tools looked at, and what was taken
 
 Looked at because the same problem exists for a person who works by hand with Claude Code. Facts read from their

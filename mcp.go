@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -186,4 +187,18 @@ func (a *App) mcpArgs(p *Project) (args, env []string) {
 	cfg := fmt.Sprintf(`{"mcpServers":{"%s":{"type":"http","url":"http://%s/mcp","headers":{"Authorization":"Bearer ${NOTTURNO_MCP_TOKEN}"}}}}`, mcpServerName, a.mcpAddr)
 	tools := "mcp__" + mcpServerName + "__search,mcp__" + mcpServerName + "__read"
 	return []string{"--mcp-config", cfg, "--allowedTools", tools}, []string{"NOTTURNO_MCP_TOKEN=" + a.mcpToken(p.Name)}
+}
+
+// mcpTokenDir: where, in the owner's home, a project's memory token waits for its run (mode 600).
+const mcpTokenDir = ".config/notturno"
+
+var reTokenName = regexp.MustCompile(`[^a-z0-9_-]`)
+
+// mcpTokenFile: puts the project's token in a file of its owner and returns the file's name. A run's environment
+// goes through sudo, which keeps only the variables it knows; a session's does not (tmux). The same way the owner's
+// Claude token reaches a session: from a file, never on a command line.
+func (a *App) mcpTokenFile(p *Project) (string, error) {
+	name := "mcp-" + reTokenName.ReplaceAllString(strings.ToLower(p.Name), "_")
+	_, err := a.writeAs(p.Owner, filepath.Join(mcpTokenDir, name), a.mcpToken(p.Name))
+	return name, err
 }

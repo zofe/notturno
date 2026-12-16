@@ -171,7 +171,14 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	env := append([]string{"NOTTURNO_PROJECT=" + p.Name, fmt.Sprintf("NOTTURNO_RUN=%d", runID)}, repoEnv(p)...)
 	if isClaude(argv) { // the supervisor's memory, when there is one (mcp.go)
 		margs, menv := a.mcpArgs(p)
-		argv, env = append(argv, margs...), append(env, menv...)
+		argv = append(argv, margs...)
+		if len(menv) > 0 { // the token goes in the owner's own file, which claude reads: sudo drops variables it does not know
+			if file, err := a.mcpTokenFile(p); err == nil {
+				argv = append([]string{"sh", "-c", `f="$HOME/` + mcpTokenDir + `/$1"; shift; NOTTURNO_MCP_TOKEN="$(cat "$f")" exec "$@"`, "sh", file}, argv...)
+			} else {
+				argv = argv[:len(argv)-len(margs)] // no token, no memory: the run goes on without it
+			}
+		}
 	}
 	if tok := a.claudeTokenOf(p.Owner); tok != "" { // the owner's (Settings), else the box's
 		env = append(env, "CLAUDE_CODE_OAUTH_TOKEN="+tok)

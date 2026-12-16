@@ -37,7 +37,7 @@ case "$*" in *OLDSECRET*--tools*) r='{"notes":[{"key":"leak/old","kind":"learned
 *MEMSECOND*--tools*) r='{"notes":[{"key":"decision/db","kind":"decision","title":"Use Postgres","what":"Switched to Postgres.","why":"SQLite was too slow.","where":"db.go"}]}';;
 *--tools*) r='{"notes":[{"key":"decision/db","kind":"decision","title":"Use SQLite","what":"Chose SQLite.","why":"No server to run.","where":"db.go"},{"key":"rejected/orm","kind":"rejected","title":"No ORM","what":"Dropped the ORM.","why":"Too heavy."}]}';;
 *"--permission-mode plan"*"--no-session-persistence"*) r='Here: {"notes":[{"kind":"tests","title":"Test the menu","why":"It has none.","step":"Write one test."},{"kind":"bogus","title":"Split snow","why":"Too big.","step":"Cut it in two."}]}';;
-*QUIET*) r='[SILENT]';; *ASK*) r='[QUESTION] Red or blue?';; *) r="Done: shots/a.png. args: $*";; esac
+*QUIET*) r='[SILENT]';; *ASK*) r='[QUESTION] Red or blue?';; *) r="Done: shots/a.png. args: $* tokenlen=${#NOTTURNO_MCP_TOKEN}";; esac
 printf '{"type":"result","result":%s,"session_id":"%s","is_error":false,"total_cost_usd":0.0123,"usage":{"input_tokens":10,"output_tokens":5,"cache_creation_input_tokens":100,"cache_read_input_tokens":200}}\n' "$(printf '%s' "$r" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))')" "$sid"
 `
 
