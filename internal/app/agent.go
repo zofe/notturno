@@ -313,10 +313,16 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 				pp.Conversation = r.Conversation
 			}
 			if chat := d.chatOf(pp); chat != 0 && !reSilent(report) {
-				text := reTag.ReplaceAllString(report, "")
-				head := "☾ " + pp.Name
-				if isQuestion(report) {
-					head = "❓ " + pp.Name
+				asks, rest := splitAsks(reTag.ReplaceAllString(report, ""))
+				head, text := "☾ "+pp.Name, rest
+				switch {
+				case len(asks) > 0: // the questions first, apart from the rest
+					head = askMark + " " + pp.Name + " · " + fmt.Sprintf(a.T("tg.nasks"), len(asks))
+					text = "• " + strings.Join(asks, "\n• ") + "\n———\n" + rest
+				case isQuestion(report):
+					head = askMark + " " + pp.Name
+				}
+				if isQuestion(report) || len(asks) > 0 {
 					text += "\n\n" + fmt.Sprintf(a.T("tg.answer"), a.panelURL()+"/p/"+pp.Name+"/terminal")
 				}
 				d.Send(chat, pp.Name, runID, fmt.Sprintf("%s\n%s\n\n— run #%d", head, strings.TrimSpace(text), runID),
@@ -368,6 +374,27 @@ func reSilent(s string) bool {
 func isQuestion(s string) bool {
 	m := reTag.FindStringSubmatch(s)
 	return m != nil && (m[1] == "QUESTION" || m[1] == "DOMANDA")
+}
+
+// askMark: a line of a report that starts with it is a question for the owner (the prompt asks for at most 3). The
+// panel shows them in a box above the report, Telegram first.
+const askMark = "✋"
+
+// splitAsks: the questions of a report (without the mark) and the rest of it.
+func splitAsks(s string) (asks []string, rest string) {
+	var keep []string
+	for _, line := range strings.Split(s, "\n") {
+		l := strings.TrimSpace(line)
+		l = strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(l, "- "), "* "))
+		if q, ok := strings.CutPrefix(l, askMark); ok {
+			if q = strings.TrimSpace(strings.TrimPrefix(q, "\uFE0F")); q != "" {
+				asks = append(asks, q)
+				continue
+			}
+		}
+		keep = append(keep, line)
+	}
+	return asks, strings.TrimSpace(strings.Join(keep, "\n"))
 }
 
 // Images and videos the report names, that exist in the project: they go with the message (at most 5).

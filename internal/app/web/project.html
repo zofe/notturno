@@ -27,7 +27,7 @@
 {{with $p.Working}}<div class="small" style="margin-bottom:8px">{{template "badge" "working"}} run #{{.ID}} · {{ago .Started}}</div>{{end}}
 {{with $p.Last}}<div class="small mute">run #{{.ID}} · {{when .Started}}{{if not .Finished.IsZero}} · {{ago .Finished}}{{end}} {{if ne .Status "done"}}{{template "badge" (print "r-" .Status)}}{{end}}
  · <a href="/run/{{.ID}}">{{t "p.details"}}</a></div>
-<div class="report">{{md .Report}}</div>{{else}}<p class="mute small">{{t "p.noruns"}}</p>{{end}}
+<div class="report">{{report .Report}}</div>{{else}}<p class="mute small">{{t "p.noruns"}}</p>{{end}}
 {{if $p.Runs}}<div class="row small mute" style="margin-top:14px;gap:5px">{{t "p.recent"}}:
 {{range $p.Runs}}<a href="/run/{{.ID}}" class="dot {{.Status}}" title="#{{.ID}} · {{when .Started}} · {{first .Report}}"></a>{{end}}</div>{{end}}
 </div>

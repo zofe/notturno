@@ -26,7 +26,7 @@ func (a *App) setupPrompt(p *Project) string {
 	b.WriteString("4. Permissions: list the commands a run will need (build, tests, git add/commit/push…) and propose an allow list for .claude/settings.json. Write it only after I agree, and nothing destructive.\n")
 	b.WriteString("5. Commit and push these files.\n\n")
 	b.WriteString("For the runs Notturno starts, remember: your final message is the report, read on a phone: what you did, what to look at, what is next, in a few lines. " +
-		"Start it with [QUESTION] when you need my decision; write only [SILENT] when there is nothing to tell; " +
+		"Start it with [QUESTION] when you need my decisions, each question on a line of its own that starts with \"✋ \" (at most 3, short, with the choices); write only [SILENT] when there is nothing to tell; " +
 		"add a last line \"[FOLLOWUP 30m] what to check\" to look again later.")
 	if a.lang() == "it" {
 		b.WriteString("\n\nTalk to me in Italian.")

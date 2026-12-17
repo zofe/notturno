@@ -56,7 +56,9 @@ with `-ldflags "-X main.version=…"`). If `~/sdk/go/bin/go` is missing, say so 
 
 It is read on a phone: what you did, what to look at, what is next, in a few lines.
 
-- Start with `[QUESTION]` when you need the owner's decision.
+- Start with `[QUESTION]` when you need the owner's decision, and write each question on a line of its own that starts
+  with `✋ ` (at most 3, short, with the choices: `✋ Grafici: Mermaid o SVG?`). The panel shows them in a box above the
+  report, Telegram first.
 - Write only `[SILENT]` when there is nothing to tell.
 - To look again later, end with a last line: `[FOLLOWUP 30m] what to check`.
 

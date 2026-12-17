@@ -171,8 +171,9 @@ func (a *App) tmpl() *template.Template {
 	funcs := a.langFuncs("en") // replaced on every page by the reader's language (see pageFor)
 	other := template.FuncMap{
 		"when":    a.when,
-		"first":   func(s string) string { return firstLine(reTag.ReplaceAllString(s, "")) },
+		"first":   firstOfReport,
 		"md":      renderMD,
+		"report":  renderReport,
 		"aboutmd": aboutHTML,
 		"q":       func(s string) string { return strings.ReplaceAll(s, " ", "%20") },
 		"short": func(s string) string {
@@ -1257,6 +1258,14 @@ var (
 	reLink = regexp.MustCompile(`https?://[^\s<)]+`)
 )
 
+// inlineMD: one line, escaped, with `code`, **bold** and links.
+func inlineMD(line string) string {
+	l := template.HTMLEscapeString(line)
+	l = reCode.ReplaceAllString(l, "<code>$1</code>")
+	l = reBold.ReplaceAllString(l, "<b>$1</b>")
+	return reLink.ReplaceAllString(l, `<a href="$0" target="_blank" rel="noopener">$0</a>`)
+}
+
 func renderMD(s string) template.HTML {
 	s = reTag.ReplaceAllString(s, "")
 	// blocks first: a line that continues the previous one (indented, or plain text after text) joins it
@@ -1275,10 +1284,7 @@ func renderMD(s string) template.HTML {
 	var b strings.Builder
 	inList := ""
 	for _, line := range lines {
-		l := template.HTMLEscapeString(line)
-		l = reCode.ReplaceAllString(l, "<code>$1</code>")
-		l = reBold.ReplaceAllString(l, "<b>$1</b>")
-		l = reLink.ReplaceAllString(l, `<a href="$0" target="_blank" rel="noopener">$0</a>`)
+		l := inlineMD(line)
 		tag := "ul"
 		if m := reNum.FindStringSubmatch(l); m != nil {
 			l, tag = "- "+m[1], "ol"
@@ -1308,6 +1314,30 @@ func renderMD(s string) template.HTML {
 		b.WriteString("</" + inList + ">")
 	}
 	return template.HTML(b.String())
+}
+
+// renderReport: a run's report, its questions (askMark) in a box above the rest.
+func renderReport(s string) template.HTML {
+	asks, rest := splitAsks(reTag.ReplaceAllString(s, ""))
+	var b strings.Builder
+	if len(asks) > 0 {
+		b.WriteString(`<div class="asks">`)
+		for _, q := range asks {
+			b.WriteString(`<div class="ask"><span>` + askMark + `</span><span>` + inlineMD(q) + `</span></div>`)
+		}
+		b.WriteString(`</div>`)
+	}
+	b.WriteString(string(renderMD(rest)))
+	return template.HTML(b.String())
+}
+
+// firstOfReport: the line that stands for a report in lists: its first question, if it has any.
+func firstOfReport(s string) string {
+	asks, rest := splitAsks(reTag.ReplaceAllString(s, ""))
+	if len(asks) > 0 {
+		return firstLine(askMark + " " + asks[0])
+	}
+	return firstLine(rest)
 }
 
 // homeLine: the home's headline and the line under it, from the projects' states.

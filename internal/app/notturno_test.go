@@ -38,7 +38,10 @@ case "$*" in *OLDSECRET*--tools*) r='{"notes":[{"key":"leak/old","kind":"learned
 *MEMSECOND*--tools*) r='{"notes":[{"key":"decision/db","kind":"decision","title":"Use Postgres","what":"Switched to Postgres.","why":"SQLite was too slow.","where":"db.go"}]}';;
 *--tools*) r='{"notes":[{"key":"decision/db","kind":"decision","title":"Use SQLite","what":"Chose SQLite.","why":"No server to run.","where":"db.go"},{"key":"rejected/orm","kind":"rejected","title":"No ORM","what":"Dropped the ORM.","why":"Too heavy."}]}';;
 *"--permission-mode plan"*"--no-session-persistence"*) r='Here: {"notes":[{"kind":"tests","title":"Test the menu","why":"It has none.","step":"Write one test."},{"kind":"bogus","title":"Split snow","why":"Too big.","step":"Cut it in two."}]}';;
-*QUIET*) r='[SILENT]';; *ASK*) r='[QUESTION] Red or blue?';; *) r="Done: shots/a.png. args: $* tokenlen=${#NOTTURNO_MCP_TOKEN}";; esac
+*ASKS*) r='[QUESTION] I closed three goals.
+✋ Charts: **Mermaid** or SVG?
+- ✋ Did you try v0.3.44?
+The rest waits.';; *QUIET*) r='[SILENT]';; *ASK*) r='[QUESTION] Red or blue?';; *) r="Done: shots/a.png. args: $* tokenlen=${#NOTTURNO_MCP_TOKEN}";; esac
 printf '{"type":"result","result":%s,"session_id":"%s","is_error":false,"total_cost_usd":0.0123,"usage":{"input_tokens":10,"output_tokens":5,"cache_creation_input_tokens":100,"cache_read_input_tokens":200}}\n' "$(printf '%s' "$r" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))')" "$sid"
 `
 
@@ -239,8 +242,41 @@ func TestSilentAndQuestion(t *testing.T) {
 	}
 	e.runOnce("ASK me")
 	e.a.Deliver()
-	if tx := e.tg.texts(); len(tx) != 1 || !strings.HasPrefix(tx[0], "❓ game\nRed or blue?") || !strings.Contains(tx[0], "/p/game/terminal") {
+	if tx := e.tg.texts(); len(tx) != 1 || !strings.HasPrefix(tx[0], "✋ game\nRed or blue?") || !strings.Contains(tx[0], "/p/game/terminal") {
 		t.Fatalf("question: %v", tx)
+	}
+	e.runOnce("ASKS me") // questions on lines of their own: first, apart from the rest
+	e.a.Deliver()
+	tx := e.tg.texts()
+	want := "✋ game · questions for you: 2\n• Charts: **Mermaid** or SVG?\n• Did you try v0.3.44?\n———\nI closed three goals.\nThe rest waits."
+	if len(tx) != 2 || !strings.HasPrefix(tx[1], want) || !strings.Contains(tx[1], "/p/game/terminal") {
+		t.Fatalf("questions apart:\n%s\nwant prefix:\n%s", tx[len(tx)-1], want)
+	}
+	var report string
+	e.a.S.View(func(d *data) { report = d.LastRun("game").Report })
+	page := string(renderReport(report))
+	if !strings.HasPrefix(page, `<div class="asks"><div class="ask"><span>✋</span><span>Charts: <b>Mermaid</b> or SVG?</span></div>`) ||
+		strings.Count(page, `class="ask"`) != 2 || strings.Contains(page, "[QUESTION]") || !strings.Contains(page, "<p>I closed three goals.") {
+		t.Fatalf("the panel's report: %s", page)
+	}
+	if f := firstOfReport(report); f != "✋ Charts: **Mermaid** or SVG?" {
+		t.Fatalf("the line in lists: %q", f)
+	}
+}
+
+func TestTheQuestionsOfAReportAreFoundOnTheirLines(t *testing.T) {
+	asks, rest := splitAsks("Done.\n✋ One?\n- ✋️ Two, in a list?\n  ✋\nsaid ✋ in the middle\nEnd.")
+	if len(asks) != 2 || asks[0] != "One?" || asks[1] != "Two, in a list?" {
+		t.Fatalf("asks %q", asks)
+	}
+	if rest != "Done.\n  ✋\nsaid ✋ in the middle\nEnd." {
+		t.Fatalf("rest %q", rest)
+	}
+	if asks, rest := splitAsks("No questions here."); asks != nil || rest != "No questions here." {
+		t.Fatal("a report without questions stays as it is")
+	}
+	if f := firstOfReport("[QUESTION] Old style: red or blue?"); f != "Old style: red or blue?" {
+		t.Fatalf("old style %q", f)
 	}
 }
 

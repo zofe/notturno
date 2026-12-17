@@ -25,7 +25,7 @@
 {{with $p.Working}}<div class="small" style="margin-bottom:8px">{{template "badge" "working"}} run #{{.ID}} · {{ago .Started}}</div>{{end}}
 {{with $p.Last}}<div class="small mute">run #{{.ID}} · {{when .Started}}{{if not .Finished.IsZero}} · {{ago .Finished}}{{end}} {{if ne .Status "done"}}{{template "badge" (print "r-" .Status)}}{{end}}
  · <a href="/run/{{.ID}}">{{t "p.details"}}</a></div>
-<div class="report">{{md .Report}}</div>{{else}}<p class="mute small">{{t "p.noruns"}}</p>{{end}}</div>
+<div class="report">{{report .Report}}</div>{{else}}<p class="mute small">{{t "p.noruns"}}</p>{{end}}</div>
 <div class="card" id="search" data-live><h2>{{t "Search the notes"}}</h2>
 <div class="row small mute" style="margin-bottom:8px">{{if .Idx.Stats.At.IsZero}}{{if .Idx.Running}}⏳ {{t "Building the index…"}}{{else}}{{t "The index is not built yet."}}{{end}}{{else}}{{tf "idx.stats" .Idx.Stats.Files .Idx.Stats.Pieces}} · {{ago .Idx.Stats.At}}{{if .Idx.Running}} · ⏳{{end}}{{end}}
 <form method="post" action="/act" class="in"><input type="hidden" name="action" value="supervisor_reindex"><button class="btn mini">{{t "Update the index"}}</button></form></div>
