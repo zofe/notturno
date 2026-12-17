@@ -177,7 +177,8 @@ below.
 - The MCP server "memory" (search, read) given by Notturno to runs and sessions; the token measurement is done, with no
   saving shown yet.
 
-Still to do (step 6): the charts (the way to draw them is open decision 6) and the sharing in a team (open decision 3).
+Still to do (step 6): the charts (Mermaid, decided 17 Dec 2026) and the sharing in a team (open decision 3; Felice, 17 Dec:
+later, it stays personal for now). MemPalace: not adopted (Felice, 17 Dec 2026).
 
 ## Open decisions for Felice
 
@@ -191,7 +192,7 @@ database as an index. Still open:
 3. **How a team shares** (after the first version): projects and knowledge together.
 4. **Where the skill lives** and how a developer adapts it (in the project, or in the supervisor's folder).
 5. **How long a dismissed note is remembered.**
-6. **Charts**: Mermaid with an embedded JS library, or SVG drawn by Notturno.
+6. **Charts**: decided by Felice on 17 Dec 2026: Mermaid, embedded, to try.
 7. **Reviews and runs**: whether a review counts among the project's runs, or is shown apart so that *Session and
    run* keeps its meaning.
 8. **A fresh conversation with a hand-over summary** (section 7, point 4): yes or no, since it changes "one

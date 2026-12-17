@@ -450,8 +450,9 @@ func TestTheProjectPageShowsTheNotesAndDismissesThem(t *testing.T) {
 	if strings.Index(b, "No ORM") > strings.Index(b, "Use SQLite") {
 		t.Fatal("the newest note first")
 	}
-	if it := do("GET", "/p/game", "it", "").Body.String(); !strings.Contains(it, "Chiesto a Claude:") || !strings.Contains(it, "decisione") || !strings.Contains(it, "scartato") {
-		t.Fatal("in Italian")
+	if it := do("GET", "/p/game", "it", "").Body.String(); !strings.Contains(it, "Chiesto a Claude:") || !strings.Contains(it, "decisione") || !strings.Contains(it, "scartato") ||
+		!strings.Contains(it, "cosa l&#39;agente ricorda da un run all&#39;altro") || !strings.Contains(it, "non riparta da zero") {
+		t.Fatal("in Italian, with what the memory is for")
 	}
 	if c := do("POST", "/act", "en", "action=memory_dismiss&project=game&key=decision/db").Code; c != 303 {
 		t.Fatalf("dismiss: %d", c)
