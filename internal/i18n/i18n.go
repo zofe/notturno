@@ -160,7 +160,6 @@ var texts = map[string][2]string{ // key: {en, it}
 	"tg.nobot":         {"The Telegram bot is not set up.", "Il bot Telegram non è configurato."},
 	"tg.setup":         {"How to set it up", "Come configurarlo"},
 	"tg.unlink":        {"Unlink", "Scollega"},
-	"chart.runs":       {"runs", "run"},
 	"tg.nasks":         {"questions for you: %d", "domande per te: %d"},
 	"tg.answer":        {"Answer in its session, from the panel's terminal (%s).", "Rispondi nella sua sessione, dal terminale del pannello (%s)."},
 	"tg.pconnect":      {"☾ Hi! To get your projects' reports here, open My account in the panel and press Connect Telegram: %s", "☾ Ciao! Per ricevere qui i report dei tuoi progetti, apri My account nel pannello e premi Connect Telegram: %s"},

@@ -226,7 +226,6 @@ func (a *App) langFuncs(l string) template.FuncMap {
 		"short":      shortName,
 		"review":     func(v viewProject) viewReview { return a.viewReview(v.Project, l) },
 		"memory":     func(v viewProject) viewMemory { return a.viewMemory(v.Project, l) },
-		"runschart":  func(v viewProject) string { return runsChart(v.Hist, a.now(), l) },
 		"signals": func(v viewProject) []string {
 			var out []string
 			for _, s := range a.Signals(v.Project, v.Hist) {

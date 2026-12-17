@@ -7,26 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 )
-
-func TestTheRunsChartCountsTheRunsOfEachDay(t *testing.T) {
-	now := time.Date(2026, 12, 17, 9, 30, 0, 0, time.Local)
-	at := func(daysAgo, hour int) *Run {
-		d := now.AddDate(0, 0, -daysAgo)
-		return &Run{Started: time.Date(d.Year(), d.Month(), d.Day(), hour, 0, 0, 0, time.Local)}
-	}
-	if c := runsChart([]*Run{at(20, 10)}, now, "en"); c != "" {
-		t.Fatalf("nothing in the last 14 days, no chart: %q", c)
-	}
-	c := runsChart([]*Run{at(0, 1), at(0, 8), at(2, 23), at(13, 0), at(14, 12)}, now, "it")
-	for _, want := range []string{"xychart\n", `x-axis ["04/12", "05/12",`, `"17/12"]`, `y-axis "run" 0 --> 10`,
-		"bar [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2]"} {
-		if !strings.Contains(c, want) {
-			t.Fatalf("chart lacks %q:\n%s", want, c)
-		}
-	}
-}
 
 func TestAReportCanHoldAChart(t *testing.T) {
 	h := string(renderMD("Here is the shape:\n```mermaid\ngraph LR\n  A[\"<b>web</b>\"] --> B\n```\nThat is all."))
@@ -38,20 +19,9 @@ func TestAReportCanHoldAChart(t *testing.T) {
 	}
 }
 
-func TestTheProjectPageHasTheChartAndMermaidIsServed(t *testing.T) {
+func TestMermaidIsServed(t *testing.T) {
 	e := newEnv(t)
 	do := e.panelDo(t)
-	if b := do("GET", "/p/game", "en", "").Body.String(); strings.Contains(b, `id="charts"`) {
-		t.Fatal("no runs, no chart")
-	}
-	e.runOnce("go")
-	b := do("GET", "/p/game", "it", "").Body.String()
-	for _, want := range []string{`<details id="chartd">`, "Grafici", "run al giorno, ultimi 14 giorni", `<pre class="mermaid">xychart`, "/static/" + mermaidJS} {
-		if !strings.Contains(b, want) {
-			t.Fatalf("the page lacks %q", want)
-		}
-	}
-
 	h := e.a.Handler()
 	get := func(gz bool) *httptest.ResponseRecorder {
 		req := httptest.NewRequest("GET", "/static/"+mermaidJS, nil)

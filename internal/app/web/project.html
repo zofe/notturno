@@ -1,7 +1,7 @@
 {{template "head" .}}{{$p := .P}}
 <div id="top" data-live>
 <div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:12px">
- <div><h1>{{$p.Name}} {{template "badge" $p.State}}</h1>
+ <div><h1 class="ih"><i class="av" style="--h:{{$p.Hue}}" aria-hidden="true">{{short $p.Name}}</i>{{$p.Name}} {{template "badge" $p.State}}</h1>
  <div class="small mute">{{$p.Owner}} · <code>{{$p.Path}}</code>{{if $p.Parent}} · {{tf "fork.of" $p.Parent}}{{end}}</div>
  <div class="small mute" style="margin-top:4px">{{t (print "help." $p.State)}}</div></div>
  <div class="row">
@@ -21,9 +21,7 @@
 </div>
 
 <div class="grid"><div>
-<div class="card" id="diag" data-live>{{diagram $p}}
-<p class="small mute" style="text-align:right;margin:2px 4px 0"><a href="/about">{{t "dg.source"}} →</a></p></div>
-<div class="card" id="report" data-live><h2>{{t "p.history"}}</h2>
+<div class="card" id="report" data-live><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg>{{t "p.history"}}</h2>
 {{with $p.Working}}<div class="small" style="margin-bottom:8px">{{template "badge" "working"}} run #{{.ID}} · {{ago .Started}}</div>{{end}}
 {{with $p.Last}}<div class="small mute">run #{{.ID}} · {{when .Started}}{{if not .Finished.IsZero}} · {{ago .Finished}}{{end}} {{if ne .Status "done"}}{{template "badge" (print "r-" .Status)}}{{end}}
  · <a href="/run/{{.ID}}">{{t "p.details"}}</a></div>
@@ -33,7 +31,7 @@
 </div>
 
 <div class="card" id="queue" data-live>
-{{if $p.Queue}}<h2>{{tf "p.queue" (len $p.Queue)}}</h2>
+{{if $p.Queue}}<h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>{{tf "p.queue" (len $p.Queue)}}</h2>
 {{range $p.Queue}}<div class="row small" style="border-top:1px solid var(--line);padding:6px 0"><span style="flex:1"><b>{{.Source}}</b>{{if .From}} · {{.From}}{{end}} · {{when .Created}} — {{.Body}}</span>
 <form method="post" action="/act" class="in"><input type="hidden" name="action" value="cancel_event"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="event" value="{{.ID}}"><button class="btn mini">✕</button></form></div>{{end}}{{end}}
 <details id="wake"><summary class="btn">{{t "p.wakenow"}}</summary>
@@ -41,7 +39,7 @@
 <textarea name="text" placeholder="{{t "p.wakeph"}}"></textarea><div class="row" style="margin-top:8px"><button class="btn go">{{t "p.wakego"}}</button>
 <span class="small mute">{{t "p.wakehelp"}}</span></div></form></details>
 </div>
-<div class="card" id="pov" data-live>{{$r := review $p}}<details id="povd"><summary style="cursor:pointer"><h2 style="display:inline;margin:0">{{t "Point of view"}}</h2>{{with $r.Notes}} <span class="chip">{{len .}}</span>{{end}}</summary>
+<div class="card" id="pov" data-live>{{$r := review $p}}<details id="povd"><summary style="cursor:pointer"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.5"/></svg>{{t "Point of view"}}</h2>{{with $r.Notes}} <span class="chip">{{len .}}</span>{{end}}</summary>
 {{with signals $p}}{{range .}}<p>{{.}}</p>{{end}}{{else}}<p class="small mute">{{t "Nothing stands out."}}</p>{{end}}
 {{range $r.Notes}}<div style="border-top:1px solid var(--line);padding:8px 0"><div><span class="small mute">{{.Kind}}</span> · <b>{{.Title}}</b></div>
 <div class="small">{{.Why}}</div>{{if .Step}}<div class="small mute">→ {{.Step}}</div>{{end}}
@@ -54,7 +52,7 @@
 </div>
 {{with $r.Done}}<div class="small mute" style="margin-top:6px">{{range .}}<div>{{when .Started}} · {{if .Auto}}{{t "from a signal"}}{{else}}{{t "by you"}}{{end}}{{if eq .Status "failed"}} · {{.Error}}{{else}} · {{.Notes}} {{t "notes"}}{{end}}{{if .Cost}} · ${{printf "%.2f" .Cost}}{{end}}{{if .Tokens}} · {{.Tokens}} {{t "tokens"}}{{end}}</div>{{end}}</div>{{end}}
 </details></div>
-{{$m := memory $p}}{{if $m.Show}}<div class="card" id="memnotes" data-live><details id="memd"><summary style="cursor:pointer"><h2 style="display:inline;margin:0">{{t "Memory"}}</h2>{{with $m.Notes}} <span class="small mute">{{len .}}</span>{{end}} <span class="small mute">· {{t "what the agent remembers from one run to the next"}}</span></summary>
+{{$m := memory $p}}{{if $m.Show}}<div class="card" id="memnotes" data-live><details id="memd"><summary style="cursor:pointer"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>{{t "Memory"}}</h2>{{with $m.Notes}} <span class="small mute">{{len .}}</span>{{end}} <span class="small mute">· {{t "what the agent remembers from one run to the next"}}</span></summary>
 <p class="small mute">{{t "So the agent does not start from zero. When a run ends, or a Terminal session closes, Notturno asks Claude what is worth remembering: decisions, ways dropped, blocks, things learned, things pending. The newest notes go in the next run's prompt, and the agent can search all of them. Dismiss a note that no longer holds: it will not be written again. The file is plain markdown: edit it if you like."}} <code>{{$m.File}}</code></p>
 {{range $m.Notes}}<div style="border-top:1px solid var(--line);padding:8px 0"><div><span class="small mute">{{.Kind}}</span> · <b>{{.Title}}</b></div>
 <div class="small">{{md .Body}}</div>
@@ -62,13 +60,13 @@
 <form method="post" action="/act" class="in" title="{{t "Remove it from the memory; it will not be written again"}}"><input type="hidden" name="action" value="memory_dismiss"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="key" value="{{.Key}}"><button class="btn mini">{{t "Dismiss"}}</button></form></div></div>{{else}}<p class="small mute">{{t "No notes yet: they come after the next run."}}</p>{{end}}
 {{if $m.Calls}}<div class="small mute" style="margin-top:6px">{{t "Asked to Claude:"}} {{if not $m.At.IsZero}}{{ago $m.At}} · {{end}}{{$m.Calls}} {{t "times"}} · {{$m.Tokens}} {{t "tokens"}}{{if $m.Err}} · ⚠️ {{$m.Err}}{{end}}</div>{{end}}
 </details></div>{{end}}
-{{with runschart $p}}<div class="card" id="charts"><details id="chartd"><summary style="cursor:pointer"><h2 style="display:inline;margin:0">{{t "Charts"}}</h2> <span class="small mute">· {{t "runs per day, last 14 days"}}</span></summary>
-<pre class="mermaid">{{.}}</pre></details></div>{{end}}
+<div class="card" id="diag" data-live><details id="dgd"><summary style="cursor:pointer"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg>{{t "The loop of this project"}}</h2> <span class="small mute">· {{t "who wakes it, what it reads, where the report goes"}}</span></summary>{{diagram $p}}
+<p class="small mute" style="text-align:right;margin:2px 4px 0"><a href="/about">{{t "dg.source"}} →</a></p></details></div>
 </div>
 
 <div>
 {{if eq (index .Settings "unprepared") "yes"}}<details class="card" id="prep" open>
-<summary style="display:block;cursor:pointer"><h2 style="margin:0">{{t "Prepare with Claude"}}</h2></summary>
+<summary style="display:block;cursor:pointer"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L15 9M14 4v3M19 9h-3M17.5 5.5l-2 2"/></svg>{{t "Prepare with Claude"}}</h2></summary>
 <p class="small" style="margin:10px 0">{{t "Open the project's session and paste this prompt: Claude reads the repository and, with you, writes CLAUDE.md, the goals and the permissions the runs need. It happens in the project's conversation, so the runs will know."}}</p>
 <textarea id="setupprompt" readonly style="min-height:120px;font-size:12.5px">{{index .Settings "setup"}}</textarea>
 <div class="row" style="margin-top:8px">
@@ -78,7 +76,7 @@
 <script>function copySetup(b){const t=document.getElementById('setupprompt');const done=()=>{b.textContent='{{t "Copied"}}';setTimeout(()=>b.textContent='{{t "Copy the prompt"}}',2000)};
 if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.value).then(done)}else{t.select();document.execCommand('copy');t.blur();done()}}</script>
 </details>{{end}}
-<div class="card" id="sched" data-live><h2>{{t "p.schedule"}}</h2>
+<div class="card" id="sched" data-live><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>{{t "p.schedule"}}</h2>
 <form method="post" action="/act" class="row small" style="margin:-4px 0 10px"><input type="hidden" name="action" value="own_schedule"><input type="hidden" name="project" value="{{$p.Name}}">
 {{if $p.OwnSchedule}}<span class="mute" style="flex:1">{{t "Own schedule only: the timers below."}}</span><button class="btn mini">{{if eq $p.Owner $.Me.Name}}{{t "Follow your schedule too"}}{{else}}{{t "Follow the owner's schedule too"}}{{end}}</button>
 {{else}}<input type="hidden" name="on" value="1"><span class="mute" style="flex:1">{{if eq $p.Owner $.Me.Name}}{{t "Follows"}} <a href="/account#schedule">{{t "your schedule"}}</a>{{else}}{{t "Follows the owner's schedule"}}{{end}}{{t ", plus the timers below."}}</span><button class="btn mini">{{t "Own schedule only"}}</button>{{end}}</form>
@@ -94,18 +92,19 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <p class="small mute">{{t "p.specs"}}</p></details>
 </div>
 
-<div class="card"><h2>Telegram</h2>
+<section class="card small" id="settings"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>{{t "Project settings"}}</h2>
+<details class="set" id="set-tg"{{if not $p.Chat}} open{{end}}><summary>Telegram{{if not $p.Chat}} <span class="chip">⚠</span>{{end}}</summary>
 {{if $p.Chat}}<p class="small">{{if eq $p.Owner $.Me.Name}}{{t "Reports go to your chat with the bot"}}{{else}}{{tf "Reports go to %s's chat with the bot" $p.Owner}}{{end}}{{if ne $p.Chat "connected"}} ({{$p.Chat}}){{end}}.</p>
 {{else if not .HasTg}}<p class="problem">⚠ {{t "tg.nobot"}}{{if .Me.Admin}} <a href="/admin/telegram">{{t "tg.setup"}}</a>{{end}}</p>
 {{else}}<p class="problem">⚠ {{t "Reports reach nobody:"}} {{if eq $p.Owner $.Me.Name}}<a href="/account#telegram">{{t "connect your Telegram"}}</a> {{t "in My account"}}{{else}}{{tf "%s has not connected Telegram" $p.Owner}}{{end}}.</p>{{end}}
-</div>
+</details>
 
-<div class="card small" id="refs"><h2>{{t "Reference folders"}}</h2>
+<details class="set" id="set-refs"><summary>{{t "Reference folders"}}{{with $p.Refs}} <span class="mute">{{len .}}</span>{{end}}</summary>
 <p class="mute" style="margin:0 0 8px">{{t "Folders on this box the agent reads but does not change, like the old codebase it rewrites. One full path per line."}}</p>
 <form method="post" action="/act" class="stack"><input type="hidden" name="action" value="set_refs"><input type="hidden" name="project" value="{{$p.Name}}">
 <textarea name="refs" placeholder="/home/{{$p.Owner}}/projects/legacy" style="min-height:56px">{{range $p.Refs}}{{.}}
-{{end}}</textarea><div><button class="btn">{{t "Save"}}</button></div></form></div>
-<div class="card small" id="repo"><h2>{{t "Repository"}}</h2>
+{{end}}</textarea><div><button class="btn">{{t "Save"}}</button></div></form></details>
+<details class="set" id="set-repo"{{if and $p.Repo (ne $p.RepoAccess "push")}} open{{end}}><summary>{{t "Repository"}}{{if and $p.Repo (ne $p.RepoAccess "push")}} <span class="chip">⚠</span>{{end}}</summary>
 {{if $p.Repo}}<p><code>{{$p.Repo}}</code></p>
 {{if eq $p.RepoAccess "push"}}<p>✅ {{t "the agent can push"}} · {{t "checked"}} {{when $p.RepoChecked}}</p>
 {{else if $p.RepoToken}}<p class="problem">⚠ {{$p.RepoAccess}}</p>
@@ -116,9 +115,10 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <input type="password" name="token" placeholder="{{t "access token for this repository only"}}" autocomplete="off">
 {{if $p.Repo}}{{$l := tokenlink $p.Repo $p.Name}}<p class="mute">{{index $l 1}}{{if index $l 0}} · <a href="{{index $l 0}}" target="_blank" rel="noopener">{{t "create it →"}}</a>{{end}}</p>{{end}}
 <button class="btn go">{{t "Connect and test push"}}</button></form></details>
-<p class="mute" style="margin-top:8px">{{t "The token stays on this box and reaches only this project's runs (git, gh, glab)."}}</p></div>
+<p class="mute" style="margin-top:8px">{{t "The token stays on this box and reaches only this project's runs (git, gh, glab)."}}</p></details>
 
-<div class="card small"><h2>{{t "p.files"}}</h2><p>{{t "p.goals"}}: <code>{{$p.GoalsFile}}</code></p>
-<form method="post" action="/act" class="in"><input type="hidden" name="action" value="new_conversation"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn mini">{{t "p.newconvbtn"}}</button></form></div>
+<details class="set" id="set-files"><summary>{{t "p.files"}}</summary><p>{{t "p.goals"}}: <code>{{$p.GoalsFile}}</code></p>
+<form method="post" action="/act" class="in"><input type="hidden" name="action" value="new_conversation"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn mini">{{t "p.newconvbtn"}}</button></form></details>
+</section>
 </div></div>
 {{template "foot" .}}
