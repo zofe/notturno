@@ -157,10 +157,20 @@ func chatPrompt(events []*Event) string {
 	return strings.Join(out, "\n\n")
 }
 
-// chatTurn: one exchange of the chat's history: what was asked (by chat or otherwise) and the answer.
+// chatTurn: one exchange of the chat's history: what was asked (by chat or otherwise) and the answer, of a run or
+// of a Terminal session (sessionuse.go).
 type chatTurn struct {
 	Asked []string
 	Run   *Run
+	Term  *TermTurn
+}
+
+// ID: where the exchange is in the chat (runs and Terminal exchanges share the store's sequence).
+func (t chatTurn) ID() int {
+	if t.Term != nil {
+		return t.Term.ID
+	}
+	return t.Run.ID
 }
 
 // chatPage: what a chat shows: a page of exchanges, oldest first, whether there are older ones, the messages still
@@ -239,31 +249,46 @@ const chatPageSize = 15
 // chatOf: the exchanges of a project's chat with runs older than before (0: the newest), or newer than after.
 func chatOf(d *data, p *Project, before, after int) chatPage {
 	c := chatPage{Project: p.Name, URL: chatURL(p)}
-	var runs []*Run
-	for i := len(d.Runs) - 1; i >= 0; i-- {
-		r := d.Runs[i]
-		if r.Project != p.Name || (before > 0 && r.ID >= before) || r.ID <= after {
-			continue
+	in := func(id int) bool { return (before == 0 || id < before) && id > after }
+	var turns []chatTurn // newest first: the runs and the Terminal's exchanges, merged by their numbers
+	ri, ti := len(d.Runs)-1, len(d.TermTurns)-1
+	for {
+		for ri >= 0 && (d.Runs[ri].Project != p.Name || !in(d.Runs[ri].ID)) {
+			ri--
 		}
-		if len(runs) == chatPageSize && after == 0 {
+		for ti >= 0 && (d.TermTurns[ti].Project != p.Name || !in(d.TermTurns[ti].ID)) {
+			ti--
+		}
+		if ri < 0 && ti < 0 {
+			break
+		}
+		if len(turns) == chatPageSize && after == 0 {
 			c.More = true
 			break
 		}
-		runs = append(runs, r)
+		if ti >= 0 && (ri < 0 || d.TermTurns[ti].ID > d.Runs[ri].ID) {
+			turns = append(turns, chatTurn{Term: d.TermTurns[ti], Asked: []string{d.TermTurns[ti].Asked}})
+			ti--
+		} else {
+			turns = append(turns, chatTurn{Run: d.Runs[ri]})
+			ri--
+		}
 	}
-	for i := len(runs) - 1; i >= 0; i-- {
-		t := chatTurn{Run: runs[i]}
-		for _, id := range runs[i].Events {
-			for _, e := range d.Events {
-				if e.ID == id {
-					t.Asked = append(t.Asked, e.Body)
+	for i := len(turns) - 1; i >= 0; i-- {
+		t := turns[i]
+		if t.Run != nil {
+			for _, id := range t.Run.Events {
+				for _, e := range d.Events {
+					if e.ID == id {
+						t.Asked = append(t.Asked, e.Body)
+					}
 				}
 			}
 		}
-		if runs[i].Status == "working" {
-			c.Working = runs[i].ID
+		if t.Run != nil && t.Run.Status == "working" {
+			c.Working = t.Run.ID
 		} else {
-			c.After = max(c.After, runs[i].ID) // only an answered one: the page asks again for the one at work
+			c.After = max(c.After, t.ID()) // only an answered one: the page asks again for the one at work
 		}
 		c.Turns = append(c.Turns, t)
 	}

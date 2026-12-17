@@ -194,6 +194,7 @@ var uiIT = map[string]string{
 	"Write a message…":         "Scrivi un messaggio…",
 	"Stop the answer":          "Ferma la risposta",
 	"in the queue":             "in coda",
+	"in the Terminal":          "nel Terminale",
 	"What the answers cost":    "Quanto costano le risposte",
 	"last 30 days":             "ultimi 30 giorni",
 	"each":                     "l'una",

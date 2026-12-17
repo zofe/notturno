@@ -52,9 +52,11 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(tx
 bottom();const w=+box.dataset.working;if(w){box.querySelector('.turn[data-working]')?.removeAttribute('data-working');follow(w-1)}else if(box.querySelector('.queued'))follow(box.dataset.after)})();
 </script>{{end}}
 
-{{define "turns"}}{{with .ChatP}}{{if .More}}<span class="hasmore" hidden></span>{{end}}{{range .Turns}}<div class="turn" data-run="{{.Run.ID}}"{{if eq .Run.Status "working"}} data-working{{end}}>{{range .Asked}}<div class="msg me">{{.}}</div>{{end}}
-{{if ne .Run.Status "working"}}<div class="msg ai"><div class="report">{{chatreport .Run.Report}}</div><div class="meta"><a href="/run/{{.Run.ID}}">run #{{.Run.ID}}</a> · {{when .Run.Started}}{{if ne .Run.Status "done"}} · {{template "badge" (print "r-" .Run.Status)}}{{end}}<button type="button" class="copy" title="{{t "Copy"}}" aria-label="{{t "Copy"}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div></div>{{end}}</div>
-{{end}}{{range .Queued}}<div class="msg me queued">{{.}}<span class="q">{{t "in the queue"}}</span></div>{{end}}{{end}}{{end}}
+{{define "turns"}}{{with .ChatP}}{{if .More}}<span class="hasmore" hidden></span>{{end}}{{range .Turns}}{{if .Term}}<div class="turn" data-run="{{.ID}}"><div class="msg me">{{index .Asked 0}}</div>
+<div class="msg ai"><div class="report">{{chatreport .Term.Answer}}</div><div class="meta">{{t "in the Terminal"}} · {{when .Term.At}}{{template "copybtn" $}}</div></div></div>
+{{else}}<div class="turn" data-run="{{.Run.ID}}"{{if eq .Run.Status "working"}} data-working{{end}}>{{range .Asked}}<div class="msg me">{{.}}</div>{{end}}
+{{if ne .Run.Status "working"}}<div class="msg ai"><div class="report">{{chatreport .Run.Report}}</div><div class="meta"><a href="/run/{{.Run.ID}}">run #{{.Run.ID}}</a> · {{when .Run.Started}}{{if ne .Run.Status "done"}} · {{template "badge" (print "r-" .Run.Status)}}{{end}}{{template "copybtn" $}}</div></div>{{end}}</div>
+{{end}}{{end}}{{range .Queued}}<div class="msg me queued">{{.}}<span class="q">{{t "in the queue"}}</span></div>{{end}}{{end}}{{end}}
 
 {{define "props"}}<h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>{{t "Proposals"}}</h2><p class="small mute" style="margin:-8px 0 14px">{{if eq .P.Special "supervisor"}}{{t "from the reviews of your projects"}}{{else}}{{t "from the reviews of this project"}}{{end}}</p>
 <h3 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>{{t "To evaluate"}} <span class="mute">{{len .Props.Open}}</span></h3>
@@ -69,3 +71,6 @@ bottom();const w=+box.dataset.working;if(w){box.querySelector('.turn[data-workin
 <table class="small" style="margin-top:8px"><tr><th></th><th>{{t "each"}}</th><th>{{t "tokens each"}}</th><th>{{t "from the cache"}}</th><th>{{t "in all"}}</th></tr>
 {{range .}}<tr><td>{{if eq .Kind "chat"}}{{t "Chat messages"}}{{else if eq .Kind "terminal"}}{{t "Messages in the Terminal"}}{{else}}{{t "Other runs"}}{{end}} <span class="mute">({{.N}})</span></td>{{if .N}}<td>{{if eq .Kind "terminal"}}<span class="mute">—</span>{{else}}${{printf "%.3f" .Cost}}{{end}}</td><td>{{printf "%.0f" .Tokens}}</td><td>{{.CacheShare}}%</td><td>{{if eq .Kind "terminal"}}<span class="mute">—</span>{{else}}${{printf "%.2f" .Total}}{{end}}</td>{{else}}<td colspan="4" class="mute">—</td>{{end}}</tr>{{end}}</table>
 <p class="small mute">{{t "As Claude Code reports them. For the Terminal only the tokens are known, counted when the session closes: compare the tokens of one message."}}</p></details>{{end}}{{end}}{{end}}
+
+
+{{define "copybtn"}}<button type="button" class="copy" title="{{t "Copy"}}" aria-label="{{t "Copy"}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>{{end}}

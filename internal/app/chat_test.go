@@ -156,3 +156,46 @@ func TestInTheChatTheQuestionsStayWhereTheyAreWritten(t *testing.T) {
 		t.Fatalf("the questions in their place, between the text before and after:\n%s", h)
 	}
 }
+
+func TestTheTerminalsExchangesComeInTheChatInTheirPlace(t *testing.T) {
+	u := sessionUse(strings.Join([]string{
+		`{"type":"user","timestamp":"2026-12-17T16:40:00Z","message":{"role":"user","content":"why is the chat behind?"}}`,
+		`{"type":"assistant","message":{"id":"a1","content":[{"type":"text","text":"Let me look."}],"usage":{"output_tokens":5}}}`,
+		`{"type":"assistant","message":{"id":"a1","content":[{"type":"tool_use","name":"Read"}],"usage":{"output_tokens":9}}}`,
+		`{"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"..."}]}}`,
+		`{"type":"assistant","isSidechain":true,"message":{"id":"s1","content":[{"type":"text","text":"a subagent's words"}],"usage":{"output_tokens":3}}}`,
+		`{"type":"assistant","message":{"id":"a2","content":[{"type":"text","text":"It shows only runs."}],"usage":{"output_tokens":7}}}`,
+		`{"type":"assistant","message":{"id":"a2","content":[{"type":"text","text":"Shall I add them?"}],"usage":{"output_tokens":7}}}`,
+		`{"type":"user","timestamp":"2026-12-17T16:45:00Z","message":{"role":"user","content":"yes"}}`,
+		`{"type":"assistant","message":{"id":"a3","content":[{"type":"text","text":"Done."}],"usage":{"output_tokens":2}}}`,
+	}, "\n"))
+	if len(u.turns) != 2 || u.turns[0].Answer != "It shows only runs.\n\nShall I add them?" || u.turns[1].Asked != "yes" || u.turns[1].Answer != "Done." ||
+		u.turns[0].At.Minute() != 40 || u.Out != 9+3+7+2 {
+		t.Fatalf("the exchanges: the last text after each message, a subagent's words left out: %+v", u)
+	}
+
+	e := newEnv(t)
+	do := e.panelDo(t)
+	first := e.runOnce("before the session")
+	_ = e.a.S.Do(func(d *data) error {
+		for _, x := range u.turns {
+			x.ID, x.Project = d.next(), "game"
+			d.TermTurns = append(d.TermTurns, &x)
+		}
+		return nil
+	})
+	second := e.runOnce("after the session")
+	var c chatPage
+	e.a.S.View(func(d *data) { c = chatOf(d, d.Project("game"), 0, 0) })
+	var order []string
+	for _, x := range c.Turns {
+		order = append(order, x.Asked[0])
+	}
+	if strings.Join(order, "|") != "before the session|why is the chat behind?|yes|after the session" || c.After != second.ID {
+		t.Fatalf("in their place: %v, after %d", order, c.After)
+	}
+	b := do("GET", "/p/game/turns?before="+itoa(second.ID), "it", "").Body.String()
+	if !strings.Contains(b, "Shall I add them?") || !strings.Contains(b, "nel Terminale") || strings.Contains(b, "after the session") || !strings.Contains(b, `data-run="`+itoa(first.ID)+`"`) {
+		t.Fatalf("an older page with the Terminal's exchanges:\n%s", b)
+	}
+}

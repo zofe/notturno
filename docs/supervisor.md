@@ -616,4 +616,11 @@ the Terminal, Chat closes the session (after asking) and goes on in the chat; th
 ones when scrolled to the top (`/p/<project>/turns?before=`), shows messages waiting in the queue, can stop an answer
 (what it wrote stays) and copy one. The supervisor's notes are searched while one writes.
 
+Then (asked by Felice after v0.3.56): what is said in the Terminal session shows in the chat too. When the session
+closes, Notturno reads the conversation file from where it was when the session opened (no call to Claude,
+`sessionuse.go`): each message of the person, with the last text Claude wrote after it (not the tools, not a
+subagent's words), marked "in the Terminal". The same reading counts the tokens of the session, which the chat's
+column "What the answers cost" compares with a chat message (Claude Code writes no cost for a session). Checked on a
+real conversation file: one line per piece of an answer, with the message id and the usage of the whole message.
+
 Not yet: the tool lines are not kept in the history.
