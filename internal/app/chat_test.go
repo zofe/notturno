@@ -101,3 +101,11 @@ func TestAProjectHasItsChatWithOlderMessagesInPages(t *testing.T) {
 	}
 	_ = e.a.S.Do(func(d *data) error { d.LastRun("game").Status = "done"; return nil })
 }
+
+func TestInTheChatTheQuestionsStayWhereTheyAreWritten(t *testing.T) {
+	h := string(renderChatReport("[QUESTION] Two ways to go.\n\n✋ Charts: Mermaid or SVG?\n✋ Now or later?\n\nTell me."))
+	intro, asks, end := strings.Index(h, "Two ways"), strings.Index(h, `class="asks"`), strings.Index(h, "Tell me")
+	if intro < 0 || asks < 0 || end < 0 || !(intro < asks && asks < end) || strings.Count(h, `class="ask"`) != 2 || strings.Contains(h, "QUESTION") {
+		t.Fatalf("the questions in their place, between the text before and after:\n%s", h)
+	}
+}

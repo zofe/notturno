@@ -178,13 +178,14 @@ type view struct {
 func (a *App) tmpl() *template.Template {
 	funcs := a.langFuncs("en") // replaced on every page by the reader's language (see pageFor)
 	other := template.FuncMap{
-		"when":      a.when,
-		"first":     firstOfReport,
-		"md":        renderMD,
-		"report":    renderReport,
-		"mermaidjs": func() string { return mermaidJS },
-		"aboutmd":   aboutHTML,
-		"q":         func(s string) string { return strings.ReplaceAll(s, " ", "%20") },
+		"when":       a.when,
+		"first":      firstOfReport,
+		"md":         renderMD,
+		"report":     renderReport,
+		"chatreport": renderChatReport,
+		"mermaidjs":  func() string { return mermaidJS },
+		"aboutmd":    aboutHTML,
+		"q":          func(s string) string { return strings.ReplaceAll(s, " ", "%20") },
 		"short": func(s string) string {
 			if len(s) > 8 {
 				return s[:8]
@@ -1464,6 +1465,42 @@ func renderReport(s string) template.HTML {
 		b.WriteString(`</div>`)
 	}
 	b.WriteString(string(renderMD(rest)))
+	return template.HTML(b.String())
+}
+
+// renderChatReport: a report as a chat answer: its questions highlighted where they are written (often at the end),
+// not moved above the rest as on a report's page.
+func renderChatReport(s string) template.HTML {
+	var b strings.Builder
+	var text, asks []string
+	flush := func() {
+		if t := strings.TrimSpace(strings.Join(text, "\n")); t != "" {
+			b.WriteString(string(renderMD(t)))
+		}
+		text = nil
+		if len(asks) > 0 {
+			b.WriteString(`<div class="asks">`)
+			for _, q := range asks {
+				b.WriteString(`<div class="ask"><span>` + askMark + `</span><span>` + inlineMD(q) + `</span></div>`)
+			}
+			b.WriteString(`</div>`)
+			asks = nil
+		}
+	}
+	for _, line := range strings.Split(reTag.ReplaceAllString(s, ""), "\n") {
+		if q, _ := splitAsks(line); len(q) > 0 {
+			if len(text) > 0 {
+				flush()
+			}
+			asks = append(asks, q...)
+			continue
+		}
+		if len(asks) > 0 {
+			flush()
+		}
+		text = append(text, line)
+	}
+	flush()
 	return template.HTML(b.String())
 }
 
