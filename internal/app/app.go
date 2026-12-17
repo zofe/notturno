@@ -145,16 +145,14 @@ func (a *App) Tick() {
 					if chat := d.chatOf(p); chat != 0 {
 						d.Send(chat, p.Name, 0, a.Recap(d, p))
 					}
-				} else {
+				} else if t.Kind == "once" { // the agent's follow-up: always kept, it asks for something precise
 					text := t.Text
 					if text == "" {
 						text = a.T("timer.default")
 					}
-					from := t.Spec
-					if t.Kind == "once" {
-						from = "follow-up"
-					}
-					d.AddEvent(p.Name, "timer", from, text, 0)
+					d.AddEvent(p.Name, "timer", "follow-up", text, 0)
+				} else {
+					a.scheduleTime(d, p, t.Spec, t.Text)
 				}
 			}
 			if t.Kind == "once" { // a follow-up the agent set itself: done once fired
@@ -332,9 +330,31 @@ func (a *App) personTimer(d *data, u *User, t *Timer) {
 	}
 	for _, p := range ps {
 		if !p.Paused && !p.OwnSchedule {
-			d.AddEvent(p.Name, "timer", t.Spec, a.T("timer.default"), 0)
+			a.scheduleTime(d, p, t.Spec, "")
 		}
 	}
+}
+
+// scheduleTime: a time of the schedule came for a project. While the person works in its Terminal session, a plain
+// time ("go on with the goals") is skipped: they are moving it on themselves, and the next time comes. A time with a
+// text of its own waits in the queue, once: an older one with the same text is dropped.
+func (a *App) scheduleTime(d *data, p *Project, spec, text string) {
+	if !sessionOpen(p.Name) {
+		if text == "" {
+			text = a.T("timer.default")
+		}
+		d.AddEvent(p.Name, "timer", spec, text, 0)
+		return
+	}
+	if text == "" {
+		return
+	}
+	for _, e := range d.Pending(p.Name) {
+		if e.Source == "timer" && e.From != "follow-up" && e.Body == text {
+			e.Status = "cancelled"
+		}
+	}
+	d.AddEvent(p.Name, "timer", spec, text, 0)
 }
 
 func (a *App) reindexAll() {

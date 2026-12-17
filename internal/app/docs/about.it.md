@@ -105,6 +105,8 @@ In breve, come la racconta l'articolo, con accanto il nome che ogni parte ha in 
 - **Il progetto come unità**: ogni repository ha i suoi obiettivi, i suoi orari, la sua conversazione.
 - **La sessione è quella di Claude Code**: niente da imparare oltre a Claude Code, git e Telegram.
 - **Puoi intervenire**: la conversazione dell'agente si apre nel Terminale del pannello, e il progetto ti aspetta.
+- **Mentre sei nella sessione, la schedulazione non si accumula**: i suoi orari semplici si saltano (arriva il prossimo);
+  i messaggi, un orario con un testo suo (una volta sola) e i promemoria dell'agente aspettano, e partono in un solo run quando la chiudi.
 - **Uno schema per progetto**: quello dell'articolo, con i valori reali, così vedi subito a che punto è e cosa manca.
 
 ## Obiettivi del progetto

@@ -103,6 +103,8 @@ In short, as the article tells it, with the name each part has in Notturno:
 - **Projects as the unit**: each repository has its goals, its times, its conversation.
 - **The session is Claude Code's**: nothing to learn beyond Claude Code, git and Telegram.
 - **You can step in**: the agent's conversation opens in the panel's Terminal, and the project waits for you.
+- **While you are in the session, the schedule does not pile up**: its plain times are skipped (the next one comes);
+  messages, a time with a text of its own (once) and the agent's follow-ups wait, and go in one run when you close it.
 - **One diagram per project**: the article's, with real values, so you see at a glance where it is and what is missing.
 
 ## Goals of the project
