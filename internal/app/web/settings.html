@@ -25,13 +25,13 @@
 </div>
 <div class="card" id="schedule"><h2>{{t "Your schedule"}}</h2>
 <p class="small mute" style="margin:0 0 10px">{{t "When your projects wake up, and when the recap comes: for all of them at once. A project can keep its own schedule instead."}}</p>
-{{if .MyTimers}}<table class="small">{{range .MyTimers}}<tr><td>{{if eq .Kind "recap"}}📋 {{t "recap"}}{{else}}⏰ {{t "wake up"}}{{end}} <b>{{.Spec}}</b></td>
+{{if .MyTimers}}<table class="small">{{range .MyTimers}}<tr><td>{{if eq .Kind "recap"}}📋 {{t "recap"}}{{else}}⏰ {{t "wake up"}}{{end}} <b>{{.Spec}}</b>{{if eq .Kind "recap"}}{{if not (index $.Settings "tgchat")}} <span class="chip">⚠ {{t "nobody receives it: no Telegram"}}</span>{{end}}{{end}}</td>
 <td>{{if .Enabled}}{{t "next"}} {{when .Next}}{{else}}<span class="mute">{{t "off"}}</span>{{end}}</td>
 <td style="white-space:nowrap"><form method="post" action="/act" class="in"><input type="hidden" name="action" value="my_timer_toggle"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini">{{if .Enabled}}{{t "Pause"}}{{else}}{{t "Resume"}}{{end}}</button></form>
 <form method="post" action="/act" class="in"><input type="hidden" name="action" value="my_timer_del"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini warn">{{t "Delete"}}</button></form></td></tr>{{end}}</table>
 {{else}}<p class="problem" style="margin:0 0 10px">{{t "No schedule yet: your projects wake up only on their own timers, or when you run them."}}</p>{{end}}
 <form method="post" action="/act" class="row" style="margin-top:10px"><input type="hidden" name="action" value="my_timer_add">
-<select name="kind"><option value="wake">⏰ {{t "wake up"}}</option><option value="{{t "recap"}}">📋 {{t "recap"}}</option></select>
+<select name="kind"><option value="wake">⏰ {{t "wake up"}}</option>{{if index .Settings "tgchat"}}<option value="recap">📋 {{t "recap"}}</option>{{end}}</select>
 <input name="spec" placeholder="every 3h 22:00-07:00" required size="22"><button class="btn go">{{t "Add"}}</button></form>
 <p class="small mute">every 3h · every 2h 22:00-07:00 · daily 08:30</p>
 </div>

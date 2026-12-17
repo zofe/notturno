@@ -370,3 +370,14 @@ func (a *App) reindexAll() {
 		a.Reindex(o)
 	}
 }
+
+// hasTelegram: whether the project's reports and recaps reach someone (its owner's chat with the bot).
+func (a *App) hasTelegram(project string) bool {
+	ok := false
+	a.S.View(func(d *data) {
+		if p := d.Project(project); p != nil {
+			ok = d.chatOf(p) != 0
+		}
+	})
+	return ok
+}

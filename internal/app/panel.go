@@ -1101,6 +1101,10 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		if kind != "recap" {
 			kind = "wake"
 		}
+		if kind == "recap" && !a.hasTelegram(name) { // a recap goes only to Telegram: with none, it would reach nobody
+			fail(errors.New(tr(reqLang(r), "recap.notg")))
+			break
+		}
 		next, err := schedule.NextFire(spec, a.now())
 		if err != nil {
 			fail(err)
@@ -1172,6 +1176,14 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		spec, kind := strings.TrimSpace(r.FormValue("spec")), r.FormValue("kind")
 		if kind != "recap" {
 			kind = "wake"
+		}
+		if kind == "recap" {
+			tg := false
+			a.S.View(func(d *data) { u := d.User(me.Name); tg = u != nil && u.TgChat != 0 })
+			if !tg {
+				fail(errors.New(tr(reqLang(r), "recap.notg")))
+				break
+			}
 		}
 		next, err := schedule.NextFire(spec, a.now())
 		if err != nil {

@@ -187,6 +187,7 @@ var uiIT = map[string]string{
 	"dismissed":                         "scartata",
 	"Nothing to evaluate.":              "Niente da valutare.",
 	"writing…":                          "sta scrivendo…",
+	"nobody receives it: no Telegram":   "nessuno lo riceve: niente Telegram",
 	"The project's page":                "La pagina del progetto",
 	"Ask about this project: what it did, where it stands, what to do next. It is the same conversation as its runs and its Terminal.": "Chiedi di questo progetto: cosa ha fatto, a che punto è, cosa fare dopo. È la stessa conversazione dei suoi run e del suo Terminale.",
 	"Message":                          "Messaggio",

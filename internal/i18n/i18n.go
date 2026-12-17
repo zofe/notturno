@@ -262,6 +262,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	"prompt.pullfailed": {"Notturno could not bring this copy up to date with %s before this run (%s), so it may be behind. Do not force anything; if it matters for your work, say it in the report.",
 		"Prima di questa run Notturno non è riuscito ad aggiornare questa copia da %s (%s), quindi potrebbe essere indietro. Non forzare niente; se conta per il tuo lavoro, dillo nel report."},
 	"prompt.replyto": {"(a reply to your report of run #%d)", "(risposta al tuo report della run #%d)"},
+	"recap.notg":     {"A recap goes only to Telegram, and Telegram is not connected: it would reach nobody.", "Un riepilogo va solo su Telegram, che non è collegato: non arriverebbe a nessuno."},
 	"chat.stopped":   {"(stopped)", "(fermata)"},
 	"prompt.chat": {"[From the chat in the Notturno panel: answer as in a chat, in a few short lines and plain words. Give details, lists or the reasons only when asked. If you are not sure of something, say so.]",
 		"[Dalla chat del pannello di Notturno: rispondi come in una chat, in poche righe brevi e con parole semplici. Dettagli, elenchi o motivazioni solo se te li chiedo. Se di qualcosa non sei sicuro, dillo.]"},
