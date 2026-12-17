@@ -233,7 +233,7 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 			if p.Conversation != "" {
 				pp.Conversation = p.Conversation
 			}
-			pp.SessionConv, pp.SessionFrom = p.Conversation, from
+			pp.SessionConv, pp.SessionFrom, pp.SessionStart = p.Conversation, from, from
 		}
 		if remote {
 			d.Note(name, a.T("session.opened"))
@@ -292,6 +292,7 @@ func (a *App) watchSession(name string, poll time.Duration) {
 	memPending.Add(1)
 	go func() { // the notes of what was said in it (memnotes.go)
 		defer memPending.Done()
+		a.measureSession(name) // before the notes: they clear the session's conversation
 		a.RememberSession(name)
 	}()
 	a.Wake() // what waited in the queue goes now

@@ -120,13 +120,28 @@ func TestTheChatShowsWhatItsAnswersCost(t *testing.T) {
 		add("timer", 9, 1, 0, 40*24*time.Hour) // older than 30 days: not counted
 		return nil
 	})
+	// a Terminal session: two messages of the person, one tool result, an answer in two lines (counted once) and another
+	u := sessionUse(strings.Join([]string{
+		`{"type":"user","message":{"role":"user","content":"look at the tests"}}`,
+		`{"type":"assistant","message":{"id":"m1","usage":{"input_tokens":10,"output_tokens":5,"cache_creation_input_tokens":100,"cache_read_input_tokens":1000}}}`,
+		`{"type":"assistant","message":{"id":"m1","usage":{"input_tokens":10,"output_tokens":90,"cache_creation_input_tokens":100,"cache_read_input_tokens":1000}}}`,
+		`{"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"ok"}]}}`,
+		`{"type":"assistant","message":{"id":"m2","usage":{"input_tokens":0,"output_tokens":100,"cache_creation_input_tokens":0,"cache_read_input_tokens":2700}}}`,
+		`{"type":"user","message":{"role":"user","content":"thanks"}}`,
+	}, "\n"))
+	if u.Asked != 2 || u.tokens() != 4000 || u.CacheRead != 3700 {
+		t.Fatalf("the session: %+v", u)
+	}
+	u.Project, u.Closed = "game", time.Now()
+	_ = e.a.S.Do(func(d *data) error { d.Sessions = append(d.Sessions, &u); return nil })
 	var rows []costRow
 	e.a.S.View(func(d *data) { rows = costsOf(d, d.Project("game"), time.Now()) })
-	if c, o := rows[0], rows[1]; c.N != 2 || c.Cost != 0.03 || c.Tokens != 2000 || c.CacheShare != 90 || o.N != 1 || o.Total != 0.5 || o.CacheShare != 50 {
-		t.Fatalf("chat %+v, others %+v", c, o)
+	if c, s, o := rows[0], rows[1], rows[2]; c.N != 2 || c.Cost != 0.03 || c.Tokens != 2000 || c.CacheShare != 90 ||
+		s.N != 2 || s.Tokens != 2000 || s.CacheShare != 92 || o.N != 1 || o.Total != 0.5 || o.CacheShare != 50 {
+		t.Fatalf("chat %+v, terminal %+v, others %+v", c, s, o)
 	}
 	b := do("GET", "/p/game/chat", "it", "").Body.String()
-	if !strings.Contains(b, "Quanto costano le risposte") || !strings.Contains(b, "$0.030") || !strings.Contains(b, "$0.50") {
+	if !strings.Contains(b, "Quanto costano le risposte") || !strings.Contains(b, "$0.030") || !strings.Contains(b, "$0.50") || !strings.Contains(b, "Messaggi nel Terminale") {
 		t.Fatal("the costs, beside the chat")
 	}
 }

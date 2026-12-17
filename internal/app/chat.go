@@ -178,7 +178,7 @@ type chatPage struct {
 
 // costRow: the runs of one kind in the last 30 days, with what one costs on average.
 type costRow struct {
-	Kind              string // "chat" or "auto"
+	Kind              string // "chat", "terminal" (a message of yours in the session) or "auto"
 	N                 int
 	Cost, Tokens      float64 // averages
 	CacheShare        int     // % of the tokens read from the cache (cheap)
@@ -186,7 +186,8 @@ type costRow struct {
 	tokens, cacheRead int
 }
 
-// costsOf: chat messages against the other runs of a project, from what Claude Code reported for each run.
+// costsOf: a chat message against one in the Terminal session and the other runs of a project, from what Claude Code
+// reported for each run and wrote in the conversation for each session (sessionuse.go).
 func costsOf(d *data, p *Project, now time.Time) []costRow {
 	byID := map[int]*Event{}
 	for _, e := range d.Events {
@@ -194,7 +195,15 @@ func costsOf(d *data, p *Project, now time.Time) []costRow {
 			byID[e.ID] = e
 		}
 	}
-	rows := []costRow{{Kind: "chat"}, {Kind: "auto"}}
+	rows := []costRow{{Kind: "chat"}, {Kind: "terminal"}, {Kind: "auto"}}
+	for _, s := range d.Sessions { // a message of yours in the Terminal: its cost is not known, only its tokens
+		if s.Project == p.Name && now.Sub(s.Closed) <= 30*24*time.Hour {
+			x := &rows[1]
+			x.N += s.Asked
+			x.tokens += s.tokens()
+			x.cacheRead += s.CacheRead
+		}
+	}
 	for _, r := range d.Runs {
 		if r.Project != p.Name || r.Status == "working" || r.Cost == 0 || now.Sub(r.Started) > 30*24*time.Hour {
 			continue
@@ -205,7 +214,7 @@ func costsOf(d *data, p *Project, now time.Time) []costRow {
 				evs = append(evs, e)
 			}
 		}
-		x := &rows[1]
+		x := &rows[2]
 		if isChat(evs) {
 			x = &rows[0]
 		}

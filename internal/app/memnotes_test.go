@@ -580,11 +580,20 @@ func TestTheClosingOfASessionKeepsItsNotes(t *testing.T) {
 	}
 	// in the session the person and Claude talk and decide
 	appendLine(`{"type":"user","message":{"content":"MEMSECOND let us switch to Postgres, we decided this together"}}`)
-	appendLine(`{"type":"assistant","message":{"content":[{"type":"text","text":"Done: Postgres it is, as you decided in this session."}]}}`)
+	appendLine(`{"type":"assistant","message":{"id":"s1","content":[{"type":"text","text":"Done: Postgres it is, as you decided in this session."}],"usage":{"input_tokens":3,"output_tokens":20,"cache_creation_input_tokens":0,"cache_read_input_tokens":77}}}`)
 	mu.Lock()
 	delete(sessions, "nt-game") // closed
 	mu.Unlock()
 	e.waitMemory(2)
+	var used []SessionUse
+	e.a.S.View(func(d *data) {
+		for _, s := range d.Sessions {
+			used = append(used, *s)
+		}
+	})
+	if len(used) != 1 || used[0].Asked != 1 || used[0].tokens() != 100 || used[0].Project != "game" {
+		t.Fatalf("what the session used, from where it began (not the runs' talk before): %+v", used)
+	}
 	got := memoryOf(t, false)
 	if !strings.Contains(got, "Use Postgres") || strings.Contains(got, "Use SQLite") || strings.Contains(got, "leak/old") {
 		t.Fatalf("the notes of the session replace the run's, and nothing of what came before the session is in them:\n%s", got)

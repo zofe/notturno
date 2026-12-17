@@ -51,6 +51,7 @@ type Project struct {
 	GoalsAdded      []string             `json:"goals_added,omitempty"`      // goals the supervisor proposed and the person accepted in the panel, for the next run (review.go)
 	SessionConv     string               `json:"session_conv,omitempty"`     // the open session: its conversation…
 	SessionFrom     int64                `json:"session_from,omitempty"`     // …and how big its file was when it opened (memnotes.go)
+	SessionStart    int64                `json:"session_start,omitempty"`    // the same, but it does not move: what the session used (sessionuse.go)
 }
 
 // MemDismissed: a note of the project's memory that you dismissed, kept so it does not come back.
@@ -128,6 +129,7 @@ type data struct {
 	Settings map[string]string  `json:"settings,omitempty"`
 	Limits   map[string]*Limits `json:"limits,omitempty"` // per account (owner): the subscription's usage, from the last run
 	Seq      int                `json:"seq"`
+	Sessions []*SessionUse      `json:"sessions,omitempty"` // what closed Terminal sessions used (sessionuse.go)
 }
 
 type Store struct {
