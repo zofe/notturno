@@ -43,7 +43,8 @@ f.addEventListener('submit',async e=>{e.preventDefault();const t=ta.value.trim()
 if(busy){const q=document.createElement('span');q.className='q';q.textContent='{{t "in the queue"}}';me.append(q)}box.querySelector('.empty')?.remove();box.append(me);bottom();
 const fd=new FormData(f);ta.value='';ta.style.height='';const r=await fetch('/act',{method:'POST',body:new URLSearchParams(fd),headers:{'X-Chat':'1'}});if(r.ok&&!busy)follow(box.dataset.after)});
 stopb.addEventListener('click',()=>{const fd=new FormData(f);fd.set('action','chat_stop');fetch('/act',{method:'POST',body:new URLSearchParams(fd),headers:{'X-Chat':'1'}})});
-ta.addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();f.requestSubmit()}});
+ta.addEventListener('keydown',e=>{if(e.key!='Enter'||e.isComposing)return;e.preventDefault();
+if(e.altKey||e.shiftKey){ta.setRangeText('\n',ta.selectionStart,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'))}else f.requestSubmit()});
 ta.addEventListener('input',()=>{ta.style.height='';ta.style.height=Math.min(ta.scrollHeight,220)+'px'});
 box.addEventListener('click',e=>{const b=e.target.closest('.copy');if(!b)return;const txt=b.closest('.msg').querySelector('.report').innerText;
 const ok=()=>{b.classList.add('done');setTimeout(()=>b.classList.remove('done'),1500)};
