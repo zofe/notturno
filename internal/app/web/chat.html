@@ -5,7 +5,7 @@
  <div class="small"><a class="mute" href="/p/{{$p.Name}}">← {{t "The project's page"}}</a></div></div>
  <div class="row">{{template "chatswitch" .}}</div></div>
 </div>
-<div class="chatgrid">{{template "chatbox" .}}<aside class="props" id="props" data-live>{{template "props" .}}</aside></div>
+<div class="chatgrid">{{template "chatbox" .}}<aside class="props" id="props" data-live>{{template "props" .}}{{template "costs" .}}</aside></div>
 {{template "foot" .}}
 
 {{define "chatswitch"}}{{$p := .P}}<div class="seg" role="group" aria-label="{{t "Session"}}"><span class="on" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>{{t "Chat"}}</span>{{if eq $p.State "yours"}}<a href="/p/{{$p.Name}}/terminal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg>{{t "p.terminal"}}</a>{{else}}<form method="post" action="/act" class="in"{{if eq $p.State "working"}} onsubmit="return confirm('{{tf "p.stopconfirm" $p.Working.ID}}')"{{end}}><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{$p.Name}}">{{if eq $p.State "working"}}<input type="hidden" name="stop" value="1">{{end}}<button><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg>{{t "p.terminal"}}</button></form>{{end}}</div>
@@ -64,3 +64,8 @@ bottom();const w=+box.dataset.working;if(w){box.querySelector('.turn[data-workin
 {{else}}<p class="small mute">{{t "Nothing to evaluate."}}</p>{{end}}
 {{with .Props.Decided}}<h3 class="ih" style="margin-top:18px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg>{{t "Decided"}}</h3>
 {{range .}}<div class="prop"><span class="pd {{.Status}}"></span><div><div class="small mute">{{.Project}}</div><div>{{.Title}}</div><div class="small {{if eq .Status "added"}}ok{{else}}mute{{end}}">{{if eq .Status "added"}}{{t "added to the goals"}}{{else}}{{t "dismissed"}}{{end}} · {{when .Handled}}</div></div></div>{{end}}{{end}}{{end}}
+
+{{define "costs"}}{{with .ChatP}}{{with .Costs}}<details class="costs" style="margin-top:18px"><summary class="small">{{t "What the answers cost"}} <span class="mute">· {{t "last 30 days"}}</span></summary>
+<table class="small" style="margin-top:8px"><tr><th></th><th>{{t "each"}}</th><th>{{t "tokens each"}}</th><th>{{t "from the cache"}}</th><th>{{t "in all"}}</th></tr>
+{{range .}}<tr><td>{{if eq .Kind "chat"}}{{t "Chat messages"}}{{else}}{{t "Other runs"}}{{end}} <span class="mute">({{.N}})</span></td>{{if .N}}<td>${{printf "%.3f" .Cost}}</td><td>{{printf "%.0f" .Tokens}}</td><td>{{.CacheShare}}%</td><td>${{printf "%.2f" .Total}}</td>{{else}}<td colspan="4" class="mute">—</td>{{end}}</tr>{{end}}</table>
+<p class="small mute">{{t "As Claude Code reports each run. The Terminal session is not counted."}}</p></details>{{end}}{{end}}{{end}}

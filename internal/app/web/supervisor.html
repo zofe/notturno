@@ -13,7 +13,7 @@
 </div>
 <div class="chatgrid">{{template "chatbox" .}}
 <aside class="props" id="props" data-live>
-{{template "props" .}}
+{{template "props" .}}{{template "costs" .}}
 <div style="margin-top:18px"><details class="set" id="search"{{if .Query}} open{{end}}><summary>{{t "Search the notes"}}</summary>
 <div class="row small mute" style="margin-bottom:8px">{{if .Idx.Stats.At.IsZero}}{{if .Idx.Running}}⏳ {{t "Building the index…"}}{{else}}{{t "The index is not built yet."}}{{end}}{{else}}{{tf "idx.stats" .Idx.Stats.Files .Idx.Stats.Pieces}} · {{ago .Idx.Stats.At}}{{if .Idx.Running}} · ⏳{{end}}{{end}}
 <form method="post" action="/act" class="in"><input type="hidden" name="action" value="supervisor_reindex"><button class="btn mini">{{t "Update the index"}}</button></form></div>

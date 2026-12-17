@@ -567,6 +567,7 @@ func (a *App) Handler() http.Handler {
 				x := a.viewOf(d, s, true)
 				v.P = &x
 				c := chatOf(d, s, 0, 0)
+				c.Costs = costsOf(d, s, a.now())
 				v.ChatP = &c
 				v.Props = proposalsOf(d, Me(r))
 			}
@@ -627,6 +628,7 @@ func (a *App) Handler() http.Handler {
 		a.S.View(func(d *data) {
 			if p := d.Project(vp.Name); p != nil {
 				c := chatOf(d, p, 0, 0)
+				c.Costs = costsOf(d, p, a.now())
 				v.ChatP = &c
 				all := proposalsOf(d, Me(r))
 				for _, x := range all.Open {

@@ -3,6 +3,7 @@ package app
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestTheChatSendsOnlyTheTextAndTheAnswerComesInPieces(t *testing.T) {
@@ -100,6 +101,34 @@ func TestAProjectHasItsChatWithOlderMessagesInPages(t *testing.T) {
 		t.Fatal("after: the last answered run")
 	}
 	_ = e.a.S.Do(func(d *data) error { d.LastRun("game").Status = "done"; return nil })
+}
+
+func TestTheChatShowsWhatItsAnswersCost(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	_ = e.a.S.Do(func(d *data) error {
+		now := time.Now()
+		add := func(source string, cost float64, tokens, cache int, age time.Duration) {
+			ev := d.AddEvent("game", source, "", "x", 0)
+			ev.Status = "done"
+			d.Runs = append(d.Runs, &Run{ID: d.next(), Project: "game", Status: "done", Events: []int{ev.ID},
+				Started: now.Add(-age), Cost: cost, Tokens: tokens, TokensCacheRead: cache})
+		}
+		add("chat", 0.02, 1000, 900, time.Hour)
+		add("chat", 0.04, 3000, 2700, time.Hour)
+		add("timer", 0.50, 10000, 5000, time.Hour)
+		add("timer", 9, 1, 0, 40*24*time.Hour) // older than 30 days: not counted
+		return nil
+	})
+	var rows []costRow
+	e.a.S.View(func(d *data) { rows = costsOf(d, d.Project("game"), time.Now()) })
+	if c, o := rows[0], rows[1]; c.N != 2 || c.Cost != 0.03 || c.Tokens != 2000 || c.CacheShare != 90 || o.N != 1 || o.Total != 0.5 || o.CacheShare != 50 {
+		t.Fatalf("chat %+v, others %+v", c, o)
+	}
+	b := do("GET", "/p/game/chat", "it", "").Body.String()
+	if !strings.Contains(b, "Quanto costano le risposte") || !strings.Contains(b, "$0.030") || !strings.Contains(b, "$0.50") {
+		t.Fatal("the costs, beside the chat")
+	}
 }
 
 func TestInTheChatTheQuestionsStayWhereTheyAreWritten(t *testing.T) {

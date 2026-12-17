@@ -169,10 +169,60 @@ type chatPage struct {
 	Project string
 	URL     string // the chat's page: /supervisor, or /p/<project>/chat
 	Turns   []chatTurn
-	More    bool     // older exchanges exist (the page loads them when scrolled to the top)
-	Queued  []string // chat messages not taken by a run yet
-	Working int      // the run at work, whose answer the page follows
-	After   int      // the newest answered run shown: the page asks for what comes after it
+	More    bool      // older exchanges exist (the page loads them when scrolled to the top)
+	Queued  []string  // chat messages not taken by a run yet
+	Working int       // the run at work, whose answer the page follows
+	After   int       // the newest answered run shown: the page asks for what comes after it
+	Costs   []costRow // what a chat message costs next to a run of the schedule (only on the page, not the turns)
+}
+
+// costRow: the runs of one kind in the last 30 days, with what one costs on average.
+type costRow struct {
+	Kind              string // "chat" or "auto"
+	N                 int
+	Cost, Tokens      float64 // averages
+	CacheShare        int     // % of the tokens read from the cache (cheap)
+	Total             float64
+	tokens, cacheRead int
+}
+
+// costsOf: chat messages against the other runs of a project, from what Claude Code reported for each run.
+func costsOf(d *data, p *Project, now time.Time) []costRow {
+	byID := map[int]*Event{}
+	for _, e := range d.Events {
+		if e.Project == p.Name {
+			byID[e.ID] = e
+		}
+	}
+	rows := []costRow{{Kind: "chat"}, {Kind: "auto"}}
+	for _, r := range d.Runs {
+		if r.Project != p.Name || r.Status == "working" || r.Cost == 0 || now.Sub(r.Started) > 30*24*time.Hour {
+			continue
+		}
+		var evs []*Event
+		for _, id := range r.Events {
+			if e := byID[id]; e != nil {
+				evs = append(evs, e)
+			}
+		}
+		x := &rows[1]
+		if isChat(evs) {
+			x = &rows[0]
+		}
+		x.N++
+		x.Total += r.Cost
+		x.tokens += r.Tokens
+		x.cacheRead += r.TokensCacheRead
+	}
+	for i := range rows {
+		if x := &rows[i]; x.N > 0 {
+			x.Cost, x.Tokens = x.Total/float64(x.N), float64(x.tokens)/float64(x.N)
+			if x.tokens > 0 {
+				x.CacheShare = x.cacheRead * 100 / x.tokens
+			}
+		}
+	}
+	return rows
 }
 
 const chatPageSize = 15
