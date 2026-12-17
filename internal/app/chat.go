@@ -163,10 +163,35 @@ type chatTurn struct {
 	Run   *Run
 }
 
-// chatHistory: the last n runs of a project as exchanges, oldest first.
-func chatHistory(d *data, project string, n int) []chatTurn {
-	runs := d.RunsOf(project, n)
-	out := make([]chatTurn, 0, len(runs))
+// chatPage: what a chat shows: a page of exchanges, oldest first, whether there are older ones, the messages still
+// in the queue, and where the chat lives.
+type chatPage struct {
+	Project string
+	URL     string // the chat's page: /supervisor, or /p/<project>/chat
+	Turns   []chatTurn
+	More    bool     // older exchanges exist (the page loads them when scrolled to the top)
+	Queued  []string // chat messages not taken by a run yet
+	Working int      // the run at work, whose answer the page follows
+	After   int      // the newest answered run shown: the page asks for what comes after it
+}
+
+const chatPageSize = 15
+
+// chatOf: the exchanges of a project's chat with runs older than before (0: the newest), or newer than after.
+func chatOf(d *data, p *Project, before, after int) chatPage {
+	c := chatPage{Project: p.Name, URL: chatURL(p)}
+	var runs []*Run
+	for i := len(d.Runs) - 1; i >= 0; i-- {
+		r := d.Runs[i]
+		if r.Project != p.Name || (before > 0 && r.ID >= before) || r.ID <= after {
+			continue
+		}
+		if len(runs) == chatPageSize && after == 0 {
+			c.More = true
+			break
+		}
+		runs = append(runs, r)
+	}
 	for i := len(runs) - 1; i >= 0; i-- {
 		t := chatTurn{Run: runs[i]}
 		for _, id := range runs[i].Events {
@@ -176,9 +201,28 @@ func chatHistory(d *data, project string, n int) []chatTurn {
 				}
 			}
 		}
-		out = append(out, t)
+		if runs[i].Status == "working" {
+			c.Working = runs[i].ID
+		} else {
+			c.After = max(c.After, runs[i].ID) // only an answered one: the page asks again for the one at work
+		}
+		c.Turns = append(c.Turns, t)
 	}
-	return out
+	if before == 0 {
+		for _, e := range d.Pending(p.Name) {
+			if e.Source == "chat" {
+				c.Queued = append(c.Queued, e.Body)
+			}
+		}
+	}
+	return c
+}
+
+func chatURL(p *Project) string {
+	if p.Special == "supervisor" {
+		return "/supervisor"
+	}
+	return "/p/" + p.Name + "/chat"
 }
 
 // serveLive: the pieces of the project's chat answer as server-sent events ("piece", then "end"), from the piece

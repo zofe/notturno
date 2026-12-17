@@ -14,6 +14,7 @@
   <form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn go">🖥 {{t "p.terminal"}}</button></form>
   {{if $p.App}}<form method="post" action="/act" class="in" title="{{t "The same conversation, in the Claude app of the account signed in on this box"}}"><input type="hidden" name="action" value="open_session"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">📱 {{t "p.open"}}</button></form>{{end}}
  {{end}}
+ <a class="btn" href="/p/{{$p.Name}}/chat">💬 {{t "Chat"}}</a>
  <form method="post" action="/act" class="in" title="{{t "A shell as you in the project's folder, for the commands the agent may not run"}}"><input type="hidden" name="action" value="open_shell_here"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">⌨ {{t "Shell"}}</button></form>
  {{if $p.Paused}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="resume"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">▶ {{t "p.resume"}}</button></form>
  {{else}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="pause"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">⏸ {{t "p.pause"}}</button></form>{{end}}

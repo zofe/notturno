@@ -140,7 +140,7 @@ type view struct {
 	Hits     []index.Hit   // the supervisor page: the answer of the index to Query
 	Nav      string        // which item of the rail is this page (navOf)
 	Rail     []railProject // the reader's projects, in the rail
-	Chat     []chatTurn    // the supervisor page: the conversation, oldest first
+	ChatP    *chatPage     // a chat page: the conversation (chat.go)
 	Props    proposals     // the supervisor page: what the reviews proposed, to evaluate and decided
 	Waiting  []waitItem    // home: what waits for the reader
 	Query    string
@@ -565,7 +565,8 @@ func (a *App) Handler() http.Handler {
 			if s := d.supervisorOf(owner); s != nil {
 				x := a.viewOf(d, s, true)
 				v.P = &x
-				v.Chat = chatHistory(d, s.Name, 20)
+				c := chatOf(d, s, 0, 0)
+				v.ChatP = &c
 				v.Props = proposalsOf(d, Me(r))
 			}
 		})
@@ -579,6 +580,17 @@ func (a *App) Handler() http.Handler {
 			}
 		}
 		render(w, r, "supervisor.html", v)
+	}))
+	mux.HandleFunc("GET /supervisor/hits", guard(func(w http.ResponseWriter, r *http.Request) { // the results while one writes
+		owner := Me(r).Name
+		if owner == "" {
+			owner = currentUser()
+		}
+		v := view{Query: strings.TrimSpace(r.URL.Query().Get("q"))}
+		if v.Query != "" {
+			v.Hits, _ = a.SearchNotes(owner, v.Query, 8)
+		}
+		render(w, r, "hits", v)
 	}))
 	mux.HandleFunc("GET /p/{name}", guard(func(w http.ResponseWriter, r *http.Request) {
 		vp := project(w, r)
@@ -600,6 +612,51 @@ func (a *App) Handler() http.Handler {
 			}
 		})
 		render(w, r, "project.html", v)
+	}))
+	mux.HandleFunc("GET /p/{name}/chat", guard(func(w http.ResponseWriter, r *http.Request) {
+		vp := project(w, r)
+		if vp == nil {
+			return
+		}
+		if vp.Special == "supervisor" {
+			http.Redirect(w, r, "/supervisor", http.StatusSeeOther)
+			return
+		}
+		v := view{P: vp, Title: vp.Name + " · chat"}
+		a.S.View(func(d *data) {
+			if p := d.Project(vp.Name); p != nil {
+				c := chatOf(d, p, 0, 0)
+				v.ChatP = &c
+				all := proposalsOf(d, Me(r))
+				for _, x := range all.Open {
+					if x.Project == p.Name {
+						v.Props.Open = append(v.Props.Open, x)
+					}
+				}
+				for _, x := range all.Decided {
+					if x.Project == p.Name {
+						v.Props.Decided = append(v.Props.Decided, x)
+					}
+				}
+			}
+		})
+		render(w, r, "chat.html", v)
+	}))
+	mux.HandleFunc("GET /p/{name}/turns", guard(func(w http.ResponseWriter, r *http.Request) { // a piece of a chat, for its page's script
+		vp := project(w, r)
+		if vp == nil {
+			return
+		}
+		before, _ := strconv.Atoi(r.URL.Query().Get("before"))
+		after, _ := strconv.Atoi(r.URL.Query().Get("after"))
+		v := view{P: vp}
+		a.S.View(func(d *data) {
+			if p := d.Project(vp.Name); p != nil {
+				c := chatOf(d, p, before, after)
+				v.ChatP = &c
+			}
+		})
+		render(w, r, "turns", v)
 	}))
 	mux.HandleFunc("GET /p/{name}/live", guard(func(w http.ResponseWriter, r *http.Request) {
 		if vp := project(w, r); vp != nil {
@@ -873,7 +930,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	fail := func(err error) { msg = "⚠️ " + err.Error() }
 	me, action := Me(r), r.FormValue("action")
 	// who may do what: a project's actions to its owner (and admins); the box's to admins
-	projectActions := map[string]bool{"run": true, "chat": true, "pause": true, "resume": true, "new_conversation": true,
+	projectActions := map[string]bool{"run": true, "chat": true, "chat_stop": true, "pause": true, "resume": true, "new_conversation": true,
 		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true,
 		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "review": true, "note_add": true, "note_dismiss": true, "memory_dismiss": true}
 	adminActions := map[string]bool{"update_check": true, "update_now": true, "auto_update": true,
@@ -972,6 +1029,20 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			a.Wake()
 		}
 		if r.Header.Get("X-Chat") != "" { // sent by the page's script: it follows the answer itself
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+	case "chat_stop": // stop the answer being written: what it wrote stays, and so does the conversation
+		var id int
+		a.S.View(func(d *data) {
+			if r := d.Working(name); r != nil {
+				id = r.ID
+			}
+		})
+		if id != 0 {
+			StopRun(id)
+		}
+		if r.Header.Get("X-Chat") != "" {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}

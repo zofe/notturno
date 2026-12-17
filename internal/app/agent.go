@@ -273,6 +273,8 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 			r.Conversation = res.SessionID
 		}
 		switch {
+		case stopped && chat: // stopped from the chat: what it had written stays
+			r.Status, r.Report = "stopped", strings.TrimSpace(report+"\n\n"+a.T("chat.stopped"))
 		case stopped:
 			r.Status, r.Report = "stopped", a.T("run.stopped")
 		case limited:
