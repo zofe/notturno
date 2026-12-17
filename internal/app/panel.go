@@ -5,6 +5,7 @@ package app
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/hmac"
 	"crypto/rand"
@@ -18,6 +19,7 @@ import (
 	"github.com/zofe/notturno/internal/index"
 	"github.com/zofe/notturno/internal/schedule"
 	"html/template"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -170,12 +172,13 @@ type view struct {
 func (a *App) tmpl() *template.Template {
 	funcs := a.langFuncs("en") // replaced on every page by the reader's language (see pageFor)
 	other := template.FuncMap{
-		"when":    a.when,
-		"first":   firstOfReport,
-		"md":      renderMD,
-		"report":  renderReport,
-		"aboutmd": aboutHTML,
-		"q":       func(s string) string { return strings.ReplaceAll(s, " ", "%20") },
+		"when":      a.when,
+		"first":     firstOfReport,
+		"md":        renderMD,
+		"report":    renderReport,
+		"mermaidjs": func() string { return mermaidJS },
+		"aboutmd":   aboutHTML,
+		"q":         func(s string) string { return strings.ReplaceAll(s, " ", "%20") },
 		"short": func(s string) string {
 			if len(s) > 8 {
 				return s[:8]
@@ -217,6 +220,7 @@ func (a *App) langFuncs(l string) template.FuncMap {
 		"pov":        func(v viewProject) string { return a.povLine(v, l) },
 		"review":     func(v viewProject) viewReview { return a.viewReview(v.Project, l) },
 		"memory":     func(v viewProject) viewMemory { return a.viewMemory(v.Project, l) },
+		"runschart":  func(v viewProject) string { return runsChart(v.Hist, a.now(), l) },
 		"signals": func(v viewProject) []string {
 			var out []string
 			for _, s := range a.Signals(v.Project, v.Hist) {
@@ -228,7 +232,8 @@ func (a *App) langFuncs(l string) template.FuncMap {
 }
 
 // staticTypes: the files under /static/, all embedded from web/.
-var staticTypes = map[string]string{"inter.woff2": "font/woff2", "manrope.woff2": "font/woff2", "icon-32.png": "image/png", "icon-64.png": "image/png", "icon-180.png": "image/png", "icon-light-64.png": "image/png", "icon-light-180.png": "image/png"}
+var staticTypes = map[string]string{"inter.woff2": "font/woff2", "manrope.woff2": "font/woff2", "icon-32.png": "image/png", "icon-64.png": "image/png", "icon-180.png": "image/png", "icon-light-64.png": "image/png", "icon-light-180.png": "image/png",
+	mermaidJS: "text/javascript; charset=utf-8", "mermaid-LICENSE.txt": "text/plain; charset=utf-8"}
 
 // pages: the page templates once per language, cloned before any is executed (html/template allows no
 // clone after).
@@ -648,9 +653,18 @@ func (a *App) Handler() http.Handler {
 			return
 		}
 		b, err := webFS.ReadFile("web/" + f)
-		if err != nil {
-			http.NotFound(w, r)
-			return
+		if err != nil { // a big one is kept gzipped (Mermaid): as it is to a browser that takes gzip, else opened
+			if b, err = webFS.ReadFile("web/" + f + ".gz"); err != nil {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Vary", "Accept-Encoding")
+			if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+				w.Header().Set("Content-Encoding", "gzip")
+			} else if b, err = gunzip(b); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
 		}
 		w.Header().Set("Content-Type", types[f])
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
@@ -1268,6 +1282,12 @@ func inlineMD(line string) string {
 
 func renderMD(s string) template.HTML {
 	s = reTag.ReplaceAllString(s, "")
+	if i := strings.Index(s, "```mermaid"); i >= 0 { // a chart: the browser draws it (charts.go)
+		body := s[i+len("```mermaid"):]
+		if j := strings.Index(body, "```"); j >= 0 {
+			return renderMD(s[:i]) + template.HTML(`<pre class="mermaid">`+template.HTMLEscapeString(strings.TrimSpace(body[:j]))+`</pre>`) + renderMD(body[j+3:])
+		}
+	}
 	// blocks first: a line that continues the previous one (indented, or plain text after text) joins it
 	var lines []string
 	for _, raw := range strings.Split(s, "\n") {
@@ -1314,6 +1334,15 @@ func renderMD(s string) template.HTML {
 		b.WriteString("</" + inList + ">")
 	}
 	return template.HTML(b.String())
+}
+
+func gunzip(b []byte) ([]byte, error) {
+	z, err := gzip.NewReader(bytes.NewReader(b))
+	if err != nil {
+		return nil, err
+	}
+	defer z.Close()
+	return io.ReadAll(z)
 }
 
 // renderReport: a run's report, its questions (askMark) in a box above the rest.

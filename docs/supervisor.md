@@ -177,7 +177,16 @@ below.
 - The MCP server "memory" (search, read) given by Notturno to runs and sessions; the token measurement is done, with no
   saving shown yet.
 
-Still to do (step 6): the charts (Mermaid, decided 17 Dec 2026) and the sharing in a team (open decision 3; Felice, 17 Dec:
+**Charts, first try (17 Dec 2026).** Mermaid 13.0.0 (MIT) is embedded gzipped (`web/mermaid-13.0.0.min.js.gz`,
+0.9 MB more in the binary; the file was checked identical to the npm package, whose hash matches the registry). The
+browser loads it only on a page that has a chart, and draws a chart when it is visible (a closed box, when opened). The
+page's automatic update compares what the server sent, not the drawing, so a chart is not redrawn every 10 seconds.
+First chart, computed by Notturno with no AI: a project's runs per day in the last 14 days (box **Charts** /
+*Grafici* at the bottom of the project page, closed). Reports and notes may hold ```` ```mermaid ```` blocks too, drawn
+in the panel (on Telegram they stay text). Tests: the counts per day, the block in a report, the page, the file served
+gzipped and opened. Not seen in a real browser yet (none on this box).
+
+Still to do (step 6): more charts (Mermaid, decided 17 Dec 2026) and the sharing in a team (open decision 3; Felice, 17 Dec:
 later, it stays personal for now). MemPalace: not adopted (Felice, 17 Dec 2026).
 
 ## Open decisions for Felice

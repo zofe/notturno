@@ -2,9 +2,11 @@ package i18n
 
 // uiIT: the panel's texts in Italian, by their English text (what the templates write in {{t "…"}}).
 var uiIT = map[string]string{
-	"Review now":   "Rivedi ora",
-	"Add to goals": "Aggiungi agli obiettivi",
-	"Dismiss":      "Scarta",
+	"Charts":                     "Grafici",
+	"runs per day, last 14 days": "run al giorno, ultimi 14 giorni",
+	"Review now":                 "Rivedi ora",
+	"Add to goals":               "Aggiungi agli obiettivi",
+	"Dismiss":                    "Scarta",
 	"So the agent does not start from zero. When a run ends, or a Terminal session closes, Notturno asks Claude what is worth remembering: decisions, ways dropped, blocks, things learned, things pending. The newest notes go in the next run's prompt, and the agent can search all of them. Dismiss a note that no longer holds: it will not be written again. The file is plain markdown: edit it if you like.": "Serve perché l'agente non riparta da zero. Quando finisce un run, o si chiude una sessione Terminale, Notturno chiede a Claude cosa vale la pena ricordare: decisioni, strade scartate, blocchi, cose imparate, cose in sospeso. Le note più recenti vanno nel prompt del run successivo, e l'agente può cercarle tutte. Scarta una nota che non vale più: non verrà riscritta. Il file è markdown semplice: modificalo se vuoi.",
 	"what the agent remembers from one run to the next":       "cosa l'agente ricorda da un run all'altro",
 	"Remove it from the memory; it will not be written again": "Toglila dalla memoria; non verrà riscritta",

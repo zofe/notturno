@@ -701,7 +701,11 @@ func TestAShellInTheProjectIsOnlyForWhoOpenedIt(t *testing.T) {
 
 func TestStaticFilesAreEmbedded(t *testing.T) { // a file left out of git builds a release without it
 	for f := range staticTypes {
-		if b, err := webFS.ReadFile("web/" + f); err != nil || len(b) == 0 {
+		b, err := webFS.ReadFile("web/" + f)
+		if err != nil {
+			b, err = webFS.ReadFile("web/" + f + ".gz") // a big one is kept gzipped
+		}
+		if err != nil || len(b) == 0 {
 			t.Errorf("web/%s is not in the binary", f)
 		}
 	}

@@ -62,6 +62,8 @@
 <form method="post" action="/act" class="in" title="{{t "Remove it from the memory; it will not be written again"}}"><input type="hidden" name="action" value="memory_dismiss"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="key" value="{{.Key}}"><button class="btn mini">{{t "Dismiss"}}</button></form></div></div>{{else}}<p class="small mute">{{t "No notes yet: they come after the next run."}}</p>{{end}}
 {{if $m.Calls}}<div class="small mute" style="margin-top:6px">{{t "Asked to Claude:"}} {{if not $m.At.IsZero}}{{ago $m.At}} · {{end}}{{$m.Calls}} {{t "times"}} · {{$m.Tokens}} {{t "tokens"}}{{if $m.Err}} · ⚠️ {{$m.Err}}{{end}}</div>{{end}}
 </details></div>{{end}}
+{{with runschart $p}}<div class="card" id="charts"><details id="chartd"><summary style="cursor:pointer"><h2 style="display:inline;margin:0">{{t "Charts"}}</h2> <span class="small mute">· {{t "runs per day, last 14 days"}}</span></summary>
+<pre class="mermaid">{{.}}</pre></details></div>{{end}}
 </div>
 
 <div>
