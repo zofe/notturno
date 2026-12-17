@@ -136,7 +136,9 @@ func (a *App) viewReview(p *Project, lang string) viewReview {
 }
 
 type view struct {
-	Hits     []index.Hit // the supervisor page: the answer of the index to Query
+	Hits     []index.Hit   // the supervisor page: the answer of the index to Query
+	Nav      string        // which item of the rail is this page (navOf)
+	Rail     []railProject // the reader's projects, in the rail
 	Query    string
 	Idx      indexInfo
 	A        *App
@@ -232,7 +234,7 @@ func (a *App) langFuncs(l string) template.FuncMap {
 }
 
 // staticTypes: the files under /static/, all embedded from web/.
-var staticTypes = map[string]string{"inter.woff2": "font/woff2", "manrope.woff2": "font/woff2", "icon-32.png": "image/png", "icon-64.png": "image/png", "icon-180.png": "image/png", "icon-light-64.png": "image/png", "icon-light-180.png": "image/png",
+var staticTypes = map[string]string{"plex-sans.woff2": "font/woff2", "plex-sans-ext.woff2": "font/woff2", "plex-LICENSE.txt": "text/plain; charset=utf-8", "icon-32.png": "image/png", "icon-64.png": "image/png", "icon-180.png": "image/png", "icon-light-64.png": "image/png", "icon-light-180.png": "image/png",
 	mermaidJS: "text/javascript; charset=utf-8", "mermaid-LICENSE.txt": "text/plain; charset=utf-8"}
 
 // pages: the page templates once per language, cloned before any is executed (html/template allows no
@@ -382,6 +384,9 @@ func (a *App) Handler() http.Handler {
 		}
 		if bot != nil {
 			v.BotName = bot.me
+		}
+		if v.Nav = navOf(r.URL.Path); v.Me != nil {
+			a.S.View(func(d *data) { v.Rail = a.railOf(d, v.Me) })
 		}
 		if v.Flash == "" {
 			v.Flash = r.URL.Query().Get("msg")

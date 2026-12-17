@@ -170,6 +170,8 @@ var uiIT = map[string]string{
 	"Until %s.":           "Fino al %s.",
 	"Update to %s":        "Aggiorna alla %s",
 	"Updates":             "Aggiornamenti",
+	"Update":              "Aggiorna",
+	"Guide":               "Guida",
 	"Version":             "Versione",
 	"Welcome to notturno": "Benvenuto in notturno",
 	"Welcome, %s":         "Benvenuto, %s",

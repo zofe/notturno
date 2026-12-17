@@ -130,4 +130,5 @@ repository for an agent that works alone).
 ## License
 
 MIT. The panel embeds [Mermaid](https://mermaid.js.org) 13.0.0 (MIT, its license in
-`internal/app/web/mermaid-LICENSE.txt`) to draw charts, and the Inter and Manrope fonts.
+`internal/app/web/mermaid-LICENSE.txt`) to draw charts, and the IBM Plex Sans font (SIL Open Font License 1.1, in
+`internal/app/web/plex-LICENSE.txt`).
