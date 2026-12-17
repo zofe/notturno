@@ -1,7 +1,8 @@
 package app
 
 import (
-	"hash/fnv"
+	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -42,9 +43,7 @@ func (a *App) railOf(d *data, me *User) []railProject {
 		if !can(me, p) || p.Special != "" {
 			continue
 		}
-		h := fnv.New32a()
-		h.Write([]byte(p.Name))
-		out = append(out, railProject{Name: p.Name, Short: shortName(p.Name), Hue: int(h.Sum32() % 360), State: a.State(d, p)})
+		out = append(out, railProject{Name: p.Name, Short: shortName(p.Name), Hue: hueOf(d, p), State: a.State(d, p)})
 	}
 	return out
 }
@@ -61,3 +60,57 @@ func shortName(name string) string {
 	}
 	return string(r)
 }
+
+// waitItem: one thing on the home that waits for the person: the questions of a project's last report, a session of
+// theirs that holds back what is queued, a paused project.
+type waitItem struct {
+	Project string
+	Text    string
+}
+
+// waitingFor: what waits for the person, project by project, for the top of the home.
+func waitingFor(ps []viewProject, lang string) []waitItem {
+	var out []waitItem
+	for _, p := range ps {
+		if p.Last != nil && p.Working == nil {
+			if asks, _ := splitAsks(reTag.ReplaceAllString(p.Last.Report, "")); len(asks) == 1 {
+				out = append(out, waitItem{p.Name, fmt.Sprintf(tr(lang, "home.wait.ask"), plainMD(asks[0]))})
+			} else if len(asks) > 1 {
+				out = append(out, waitItem{p.Name, fmt.Sprintf(tr(lang, "home.wait.asks"), len(asks), plainMD(asks[0]))})
+			} else if isQuestion(p.Last.Report) {
+				out = append(out, waitItem{p.Name, fmt.Sprintf(tr(lang, "home.wait.ask"), firstLine(reTag.ReplaceAllString(p.Last.Report, "")))})
+			}
+		}
+		switch {
+		case p.State == "yours" && len(p.Queue) > 0:
+			out = append(out, waitItem{p.Name, fmt.Sprintf(tr(lang, "home.wait.session"), len(p.Queue))})
+		case p.State == "paused":
+			out = append(out, waitItem{p.Name, tr(lang, "home.wait.paused")})
+		}
+	}
+	return out
+}
+
+// lastRuns: how a project's last runs ended, oldest first, as the dots on its row of the home.
+func lastRuns(v viewProject, n int) []string {
+	var out []string
+	for _, r := range v.Runs {
+		if r.Status == "working" {
+			continue
+		}
+		if out = append(out, r.Status); len(out) == n {
+			break
+		}
+	}
+	slices.Reverse(out)
+	return out
+}
+
+// hueOf: the colour of a project's square: one of eight far apart, by the project's place among all the projects,
+// so the first eight never look alike and a project keeps its colour on every page.
+func hueOf(d *data, p *Project) int {
+	return []int{230, 150, 30, 330, 275, 0, 190, 90}[max(slices.Index(d.Projects, p), 0)%8]
+}
+
+// plainMD: a line of markdown as plain text, for the places that show a line alone (bold and code marks dropped).
+func plainMD(s string) string { return strings.NewReplacer("**", "", "`", "").Replace(s) }

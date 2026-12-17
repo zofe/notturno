@@ -631,7 +631,7 @@ func TestPanelPages(t *testing.T) {
 			t.Errorf("%s: %d %q", path, code, tail(body, 300))
 		}
 	}
-	if _, body := get("/", cookie+"; lang=it"); !strings.Contains(body, "Aggiungi un progetto") || !strings.Contains(body, "Promemoria dell") {
+	if _, body := get("/", cookie+"; lang=it"); !strings.Contains(body, "Aggiungi un progetto") || !strings.Contains(body, "Collegamenti") {
 		t.Error("the panel in Italian, when the reader chose it")
 	}
 	if _, body := get("/p/game", cookie+"; theme=light"); !strings.Contains(body, `data-theme="light"`) {

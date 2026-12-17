@@ -55,6 +55,7 @@ type viewProject struct {
 	Working *Run
 	Term    string
 	Chat    string // where its reports go: "" (nowhere yet) or the owner's Telegram name
+	Hue     int    // the colour of its square (hueOf)
 }
 
 // povLine: the one thing worth saying about a project, for the home: the first open note of a review, else the
@@ -139,6 +140,7 @@ type view struct {
 	Hits     []index.Hit   // the supervisor page: the answer of the index to Query
 	Nav      string        // which item of the rail is this page (navOf)
 	Rail     []railProject // the reader's projects, in the rail
+	Waiting  []waitItem    // home: what waits for the reader
 	Query    string
 	Idx      indexInfo
 	A        *App
@@ -220,6 +222,8 @@ func (a *App) langFuncs(l string) template.FuncMap {
 		"diagramAll": func(ps []viewProject) template.HTML { return a.diagramAll(ps, l) },
 		"warns":      func(v viewProject) []string { return a.warns(v, l) },
 		"pov":        func(v viewProject) string { return a.povLine(v, l) },
+		"lastruns":   func(v viewProject) []string { return lastRuns(v, 8) },
+		"short":      shortName,
 		"review":     func(v viewProject) viewReview { return a.viewReview(v.Project, l) },
 		"memory":     func(v viewProject) viewMemory { return a.viewMemory(v.Project, l) },
 		"runschart":  func(v viewProject) string { return runsChart(v.Hist, a.now(), l) },
@@ -294,7 +298,7 @@ func (a *App) agoL(l string, t time.Time) string {
 }
 
 func (a *App) viewOf(d *data, p *Project, full bool) viewProject {
-	v := viewProject{Project: p, State: a.State(d, p), Working: d.Working(p.Name), App: a.loggedInCached(p.Owner)}
+	v := viewProject{Project: p, State: a.State(d, p), Working: d.Working(p.Name), App: a.loggedInCached(p.Owner), Hue: hueOf(d, p)}
 	for i := len(d.Runs) - 1; i >= 0; i-- { // the last run that has a report (not the one at work)
 		if r := d.Runs[i]; r.Project == p.Name && r.Status != "working" {
 			v.Last = r
@@ -547,10 +551,7 @@ func (a *App) Handler() http.Handler {
 		l := reqLang(r)
 		a.S.View(func(d *data) { v.Lim = d.limitsOf(Me(r).Name) })
 		v.Box["headline"], v.Box["sub"] = homeLine(v.Projects, v.Counts2, a.when, func(k string) string { return tr(l, k) })
-		v.Box["span"] = "1" // the box tile fills the last row of small tiles (four to a row, after the first two rows)
-		if k := len(v.Small) + 2; k > 4 && (k-4)%4 != 0 {
-			v.Box["span"] = strconv.Itoa(4 - (k-4)%4 + 1)
-		}
+		v.Waiting = waitingFor(v.Projects, l)
 		render(w, r, "home.html", v)
 	}))
 	mux.HandleFunc("GET /supervisor", guard(func(w http.ResponseWriter, r *http.Request) {

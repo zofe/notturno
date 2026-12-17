@@ -40,3 +40,23 @@ func TestTheRailKnowsWhereYouAre(t *testing.T) {
 		}
 	}
 }
+
+func TestTheHomeShowsWhatWaitsForYou(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	if b := do("GET", "/", "it", "").Body.String(); strings.Contains(b, "Ti aspettano") || !strings.Contains(b, `<a class="prow" href="/p/game">`) {
+		t.Fatal("nothing waits: no box, and the project has its row")
+	}
+	e.runOnce("ASKS me")
+	b := do("GET", "/", "it", "").Body.String()
+	for _, want := range []string{"Ti aspettano", `<a class="ask" href="/p/game"><b>game</b><span>2 domande per te: Charts: Mermaid or SVG?</span>`,
+		`<i class="rd done" title="fatta">`, "Collegamenti"} {
+		if !strings.Contains(b, want) {
+			t.Fatalf("the home lacks %q", want)
+		}
+	}
+	e.runOnce("ASK me")
+	if b := do("GET", "/", "en", "").Body.String(); !strings.Contains(b, "<span>a question for you: Red or blue?</span>") {
+		t.Fatal("a question in the old form")
+	}
+}
