@@ -610,4 +610,10 @@ Terminal session open, the chat is closed and says so.
 
 The supervisor page is now the chat, with the proposals beside it (Felice chose the summary of proposals over one session
 per project): the open notes of the reviews of the person's projects, with Add to goals and Dismiss, and the last decided.
-Not yet: the tool lines are not kept in the history; the chat on the projects' pages.
+
+Then (v0.3.55, asked by Felice): every project has its chat (`/p/<project>/chat`, with its own proposals beside); from
+the Terminal, Chat closes the session (after asking) and goes on in the chat; the chat loads 15 exchanges and the older
+ones when scrolled to the top (`/p/<project>/turns?before=`), shows messages waiting in the queue, can stop an answer
+(what it wrote stays) and copy one. The supervisor's notes are searched while one writes.
+
+Not yet: the tool lines are not kept in the history.
