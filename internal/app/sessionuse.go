@@ -68,6 +68,8 @@ func sessionUse(lines string) SessionUse {
 	for _, l := range strings.Split(lines, "\n") {
 		var x struct {
 			Type    string `json:"type"`
+			Meta    bool   `json:"isMeta"`
+			Summary bool   `json:"isCompactSummary"`
 			Message struct {
 				ID      string          `json:"id"`
 				Usage   *usage          `json:"usage"`
@@ -77,8 +79,10 @@ func sessionUse(lines string) SessionUse {
 		if json.Unmarshal([]byte(l), &x) != nil {
 			continue
 		}
-		if x.Type == "user" { // written by the person: a text (a tool's result is a list instead)
-			if strings.HasPrefix(strings.TrimSpace(string(x.Message.Content)), `"`) {
+		if x.Type == "user" { // written by the person: a text (a tool's result is a list instead); not what Claude Code
+			// adds itself: meta lines, the summary of a compaction, a command's tags ("<command-name>…")
+			var text string
+			if !x.Meta && !x.Summary && json.Unmarshal(x.Message.Content, &text) == nil && !strings.HasPrefix(strings.TrimSpace(text), "<") {
 				asked++
 			}
 			continue
