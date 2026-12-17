@@ -32,6 +32,9 @@ alone are its **Permissions**.
    **Your requests** (a message of yours from Telegram with `/run`, or from the panel).
 2. **It wakes Claude** on the project, in the same conversation as always, and tells it what to do. Without a
    precise instruction: go on with the first open goal. This round of work is a **run**.
+   First, if the project follows a remote repository, Notturno brings its copy up to date (someone else may have
+   pushed meanwhile), only when that is safe: it never merges and never loses work. If it cannot, the copy stays as
+   it is and Claude is told.
 3. **Claude works** a few minutes: moves one or more goals forward, commits, ticks the ones done.
 4. **Claude writes the report**: what it did, what to look at, what is next. Notturno sends it to your Telegram;
    if there is nothing to tell, nothing arrives.

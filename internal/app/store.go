@@ -14,6 +14,7 @@ import (
 )
 
 type Project struct {
+	Pulled          string    `json:"-"` // a run's own copy: what the pull before it brought or why it failed (pull.go)
 	Name            string    `json:"name"`
 	Path            string    `json:"path"`
 	Repo            string    `json:"repo,omitempty"`

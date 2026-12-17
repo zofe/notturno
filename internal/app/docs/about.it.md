@@ -33,6 +33,9 @@ che può fare da solo sono i **Permessi**.
    pannello).
 2. **Sveglia Claude** sul progetto, nella stessa conversazione di sempre, e gli dice cosa fare. Senza
    un'istruzione precisa: riprendi dal primo obiettivo aperto. Questo giro di lavoro si chiama **run**.
+   Prima, se il progetto segue un repository remoto, Notturno aggiorna la sua copia (qualcun altro potrebbe aver
+   fatto push nel frattempo), solo se è sicuro: non unisce mai versioni e non perde mai lavoro. Se non può, la copia
+   resta com'è e Claude viene avvisato.
 3. **Claude lavora** qualche minuto: porta avanti uno o più obiettivi, fa i commit, spunta quelli fatti.
 4. **Claude scrive il report**: cosa ha fatto, cosa guardare, cosa viene dopo. Notturno te lo manda su Telegram;
    se non c'è niente da dire, non arriva niente.

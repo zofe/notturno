@@ -83,6 +83,9 @@ func buildPrompt(a *App, p *Project, run int, events []*Event, resumed bool) str
 	} else {
 		fmt.Fprintf(&b, a.T("prompt.new"), p.Name, run, p.GoalsFile)
 	}
+	if p.Pulled != "" {
+		b.WriteString("\n\n" + p.Pulled)
+	}
 	if idx := a.memoryIndex(p); idx != "" {
 		b.WriteString("\n\n" + idx)
 	}
@@ -171,6 +174,7 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	if resume != "" && isClaude(runCommand(p, "", "", "x")) && !a.conversationExists(p.Owner, resume) {
 		resume, newID = "", resume // named in the terminal but never used: start it with that name
 	}
+	p.Pulled = a.pullBeforeRun(p) // the copy up to date with its remote, safely (pull.go)
 	prompt := buildPrompt(a, p, runID, events, resume != "")
 	argv := runCommand(p, prompt, resume, newID)
 	ctx, cancel := context.WithTimeout(context.Background(), a.Cfg.RunTimeout)
