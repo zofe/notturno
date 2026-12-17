@@ -43,6 +43,7 @@ func runsChart(runs []*Run, now time.Time, lang string) string {
 	if total == 0 {
 		return ""
 	}
+	top = max(top, 10) // up to 10 the axis counts by one: fewer would show halves of a run
 	labels, values := make([]string, chartDays), make([]string, chartDays)
 	for i, n := range counts {
 		labels[i] = `"` + start.AddDate(0, 0, i).Format("02/01") + `"`

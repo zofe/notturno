@@ -94,7 +94,7 @@ const open=[...el.querySelectorAll('details[open]')].map(x=>x.id);el.innerHTML=e
 // updates by itself compares what the server sent, not the drawing
 const charts=(()=>{let lib;return root=>{const els=[...(root||document).querySelectorAll('pre.mermaid:not([data-processed])')].filter(e=>e.offsetParent);if(!els.length)return;
 lib=lib||new Promise((ok,ko)=>{const s=document.createElement('script');s.src='/static/{{mermaidjs}}';s.onload=ok;s.onerror=ko;document.head.append(s)}).then(()=>{
-const t=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:t=='light'?'default':'dark'})});
+const t=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:t=='light'?'default':'dark',themeVariables:{xyChart:{backgroundColor:'transparent'}}})});
 lib.then(()=>mermaid.run({nodes:els}))}})();
 document.querySelectorAll('[data-live]').forEach(el=>el._src=el.innerHTML);
 document.addEventListener('toggle',e=>charts(e.target),true);charts();

@@ -17,6 +17,10 @@ only in the goal that says so, and no other dependency without asking.
 
 Always use `~/sdk/go/bin/go` (`go` is not in the PATH).
 
+To see a panel page in a real browser (interactive sessions on this box): `. ~/tools/browser/env.sh`, then Python with
+Playwright (headless Chromium; its libraries are extracted under `~/tools/browser/root`, nothing is installed in the
+system). Start a test panel with its own `NOTTURNO_DATA` and `NOTTURNO_OPEN=1` on a free port, never the service's.
+
 CI runs `go vet ./... && go test ./...`; the release build is `CGO_ENABLED=0 go build -trimpath ./cmd/notturno` (version set
 with `-ldflags "-X main.version=…"`). If `~/sdk/go/bin/go` is missing, say so in the report instead of guessing.
 

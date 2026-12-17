@@ -20,7 +20,7 @@ func TestTheRunsChartCountsTheRunsOfEachDay(t *testing.T) {
 		t.Fatalf("nothing in the last 14 days, no chart: %q", c)
 	}
 	c := runsChart([]*Run{at(0, 1), at(0, 8), at(2, 23), at(13, 0), at(14, 12)}, now, "it")
-	for _, want := range []string{"xychart\n", `x-axis ["04/12", "05/12",`, `"17/12"]`, `y-axis "run" 0 --> 2`,
+	for _, want := range []string{"xychart\n", `x-axis ["04/12", "05/12",`, `"17/12"]`, `y-axis "run" 0 --> 10`,
 		"bar [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2]"} {
 		if !strings.Contains(c, want) {
 			t.Fatalf("chart lacks %q:\n%s", want, c)
