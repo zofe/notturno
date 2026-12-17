@@ -188,6 +188,7 @@ func (e *env) runOnce(body string) Run {
 	_ = e.a.S.Do(func(d *data) error { d.AddEvent("game", "panel", "", body, 0); return nil })
 	e.a.Tick()
 	e.wait(func(d *data) bool { r := d.LastRun("game"); return r != nil && r.Status != "working" })
+	runsEnding.Wait() // and what the run records after its status (goal counts)
 	return e.lastRun()
 }
 

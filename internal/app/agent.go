@@ -239,6 +239,8 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	noAuth := !stopped && !limited && (code != 0 || res.IsError) && reAuth.MatchString(all)
 
 	var finalStatus string
+	runsEnding.Add(1) // from here the run looks ended, but the goal counts below are still to come
+	defer runsEnding.Done()
 	_ = a.S.Do(func(d *data) error {
 		r, pp := d.Run(runID), d.Project(p.Name)
 		r.Finished, r.ExitCode, r.Tokens, r.Log = time.Now(), code, tokens, logPath
@@ -350,6 +352,9 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	a.Reindex(p.Owner) // its goals file or the supervisor's notes may have changed
 	a.Wake()
 }
+
+// runsEnding: runs whose status is set but whose end is still being recorded (goal counts); a test waits for it.
+var runsEnding sync.WaitGroup
 
 // StopRun stops a run at work (SIGTERM to its process group). Its conversation stays resumable.
 func StopRun(id int) bool {
