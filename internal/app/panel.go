@@ -140,6 +140,8 @@ type view struct {
 	Hits     []index.Hit   // the supervisor page: the answer of the index to Query
 	Nav      string        // which item of the rail is this page (navOf)
 	Rail     []railProject // the reader's projects, in the rail
+	Chat     []chatTurn    // the supervisor page: the conversation, oldest first
+	Props    proposals     // the supervisor page: what the reviews proposed, to evaluate and decided
 	Waiting  []waitItem    // home: what waits for the reader
 	Query    string
 	Idx      indexInfo
@@ -563,6 +565,8 @@ func (a *App) Handler() http.Handler {
 			if s := d.supervisorOf(owner); s != nil {
 				x := a.viewOf(d, s, true)
 				v.P = &x
+				v.Chat = chatHistory(d, s.Name, 20)
+				v.Props = proposalsOf(d, Me(r))
 			}
 		})
 		if v.P != nil {
@@ -596,6 +600,12 @@ func (a *App) Handler() http.Handler {
 			}
 		})
 		render(w, r, "project.html", v)
+	}))
+	mux.HandleFunc("GET /p/{name}/live", guard(func(w http.ResponseWriter, r *http.Request) {
+		if vp := project(w, r); vp != nil {
+			from, _ := strconv.Atoi(r.URL.Query().Get("from"))
+			serveLive(w, r, vp.Name, from)
+		}
 	}))
 	mux.HandleFunc("GET /p/{name}/terminal", guard(func(w http.ResponseWriter, r *http.Request) {
 		vp := project(w, r)
@@ -863,7 +873,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	fail := func(err error) { msg = "⚠️ " + err.Error() }
 	me, action := Me(r), r.FormValue("action")
 	// who may do what: a project's actions to its owner (and admins); the box's to admins
-	projectActions := map[string]bool{"run": true, "pause": true, "resume": true, "new_conversation": true,
+	projectActions := map[string]bool{"run": true, "chat": true, "pause": true, "resume": true, "new_conversation": true,
 		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true,
 		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "review": true, "note_add": true, "note_dismiss": true, "memory_dismiss": true}
 	adminActions := map[string]bool{"update_check": true, "update_now": true, "auto_update": true,
@@ -956,6 +966,15 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		_ = a.S.Do(func(d *data) error { d.AddEvent(name, "panel", "", body, 0); return nil })
 		a.Wake()
 		msg = tr(reqLang(r), "tg.runqueued")
+	case "chat": // a message from the chat: it goes in the queue like any other, and the run answers it in pieces
+		if body := strings.TrimSpace(r.FormValue("text")); body != "" {
+			_ = a.S.Do(func(d *data) error { d.AddEvent(name, "chat", me.Name, body, 0); return nil })
+			a.Wake()
+		}
+		if r.Header.Get("X-Chat") != "" { // sent by the page's script: it follows the answer itself
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 	case "supervisor_create":
 		back = "/supervisor"
 		owner := me.Name

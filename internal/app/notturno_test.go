@@ -25,6 +25,9 @@ const fakeClaude = `#!/bin/sh
 now=$(date +%s); five=$((now+3600)); week=$((now+86400*3))
 echo '{"type":"system","subtype":"init","session_id":"x"}'
 case "$*" in *MEMSTOP*) echo '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"go test ./..."}}]}}';; esac
+case "$*" in *--include-partial-messages*) echo '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"/x/agent/goals.md"}}]}}'
+  echo '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Snow "}}}'
+  echo '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"is first."}}}';; esac
 case "$*" in *--tools*) ;; *SLEEP*) sleep 30;; esac
 case "$*" in *LIMIT*)
   echo '{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":'$five',"unifiedWindows":{"five_hour":{"utilization":1.0,"resetsAt":'$five'},"seven_day":{"utilization":0.5,"resetsAt":'$week'}}}}'
@@ -1559,10 +1562,10 @@ func TestTheSupervisorPage(t *testing.T) {
 	if c := do("POST", "/act", "en", "action=supervisor_create").Code; c != 303 {
 		t.Fatalf("create: %d", c)
 	}
-	if b := do("GET", "/supervisor", "en", "").Body.String(); !strings.Contains(b, "notturno-supervisor") || !strings.Contains(b, "Ask the supervisor") || strings.Contains(b, "Start the supervisor") {
+	if b := do("GET", "/supervisor", "en", "").Body.String(); !strings.Contains(b, "notturno-supervisor") || !strings.Contains(b, "Write to the supervisor") || strings.Contains(b, "Start the supervisor") {
 		t.Fatal("after: its folder and the way to ask")
 	}
-	if b := do("GET", "/supervisor", "it", "").Body.String(); !strings.Contains(b, "Chiedi al supervisore") {
+	if b := do("GET", "/supervisor", "it", "").Body.String(); !strings.Contains(b, "Scrivi al Supervisore") {
 		t.Fatal("after, in Italian")
 	}
 	// apart from the projects: not on the home, its project page goes to /supervisor, not in Telegram

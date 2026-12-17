@@ -591,3 +591,21 @@ add a dependency we do not control and one the one-binary rule is against; the p
 neither tool has that model. What would change this: an observer that proves much better than one question per run, at an
 acceptable share of the windows.
 
+
+## The chat (17 Dec 2026)
+
+Decided by Felice: a chat in the panel as a light alternative to the Terminal, starting from the supervisor, with a switch
+between the two. Feasibility measured first with Felice's account (Claude Code 2.1.351): first words after 4.0 s with a
+tool call, 1.6 s without; a new process resuming the conversation remembered the first question; about 3 cents for three
+messages.
+
+How it works (`chat.go`): a message is an event with source `chat`; the run that takes it, when the conversation exists,
+sends Claude only the text (no run prompt) and adds `--include-partial-messages`. The run's output goes through a live
+buffer that the page reads as server-sent events (`/p/<project>/live?after=<last run>`): words of the answer, and one line
+per tool call ("Read goals.md"). When the run ends, the page reloads the conversation, where the answer is the run's report.
+A chat answer is not sent to Telegram. It is the same conversation as the runs and the Terminal, one at a time: with the
+Terminal session open, the chat is closed and says so.
+
+The supervisor page is now the chat, with the proposals beside it (Felice chose the summary of proposals over one session
+per project): the open notes of the reviews of the person's projects, with Add to goals and Dismiss, and the last decided.
+Not yet: the tool lines are not kept in the history; the chat on the projects' pages.

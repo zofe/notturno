@@ -1,0 +1,272 @@
+package app
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// The chat: a light way to talk with a project's Claude from the panel, without a terminal. A message is an event
+// with source "chat"; the run that takes it sends Claude only the text (the conversation already knows the rest) and
+// asks for the answer in pieces, which the panel shows while they come (/chat/<project>/live, server-sent events).
+// It is the same conversation as the runs and the Terminal: one at a time, and either one can go on from the other.
+
+// chatPiece: what the page shows while an answer comes: words of the answer, or a line on what Claude is doing.
+type chatPiece struct {
+	Kind string `json:"k"` // "text" or "tool"
+	Text string `json:"t"`
+}
+
+// liveRun: the pieces of a chat run's answer, as Claude writes them (the run's stdout goes through Write).
+type liveRun struct {
+	mu       sync.Mutex
+	run      int
+	line     []byte
+	pieces   []chatPiece
+	sawDelta bool
+	done     bool
+	changed  chan struct{}
+}
+
+var (
+	livesMu sync.Mutex
+	lives   = map[string]*liveRun{} // by project: the chat run at work, or the last one (kept for a late page)
+)
+
+func newLive(project string, run int) *liveRun {
+	l := &liveRun{run: run, changed: make(chan struct{})}
+	livesMu.Lock()
+	lives[project] = l
+	livesMu.Unlock()
+	return l
+}
+
+func liveOf(project string) *liveRun {
+	livesMu.Lock()
+	defer livesMu.Unlock()
+	return lives[project]
+}
+
+func (l *liveRun) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.line = append(l.line, p...)
+	for {
+		i := strings.IndexByte(string(l.line), '\n')
+		if i < 0 {
+			break
+		}
+		l.parse(l.line[:i])
+		l.line = l.line[i+1:]
+	}
+	return len(p), nil
+}
+
+// parse: one line of Claude's stream-json. Called with l.mu held.
+func (l *liveRun) parse(line []byte) {
+	var ev struct {
+		Type  string `json:"type"`
+		Event struct {
+			Type  string `json:"type"`
+			Delta struct {
+				Type string `json:"type"`
+				Text string `json:"text"`
+			} `json:"delta"`
+		} `json:"event"`
+		Message struct {
+			Content []struct {
+				Type  string         `json:"type"`
+				Text  string         `json:"text"`
+				Name  string         `json:"name"`
+				Input map[string]any `json:"input"`
+			} `json:"content"`
+		} `json:"message"`
+	}
+	if json.Unmarshal(line, &ev) != nil {
+		return
+	}
+	n := len(l.pieces)
+	switch ev.Type {
+	case "stream_event":
+		if ev.Event.Type == "content_block_delta" && ev.Event.Delta.Type == "text_delta" && ev.Event.Delta.Text != "" {
+			l.sawDelta = true
+			l.pieces = append(l.pieces, chatPiece{"text", ev.Event.Delta.Text})
+		}
+	case "assistant":
+		for _, c := range ev.Message.Content {
+			switch {
+			case c.Type == "tool_use":
+				l.pieces = append(l.pieces, chatPiece{"tool", toolLine(c.Name, c.Input)})
+			case c.Type == "text" && !l.sawDelta: // no pieces asked for: the whole text at once
+				l.pieces = append(l.pieces, chatPiece{"text", c.Text})
+			}
+		}
+	}
+	if len(l.pieces) != n {
+		l.wake()
+	}
+}
+
+func (l *liveRun) wake() {
+	close(l.changed)
+	l.changed = make(chan struct{})
+}
+
+func (l *liveRun) finish() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.done = true
+	l.wake()
+}
+
+// toolLine: what Claude is doing, in a few words: the tool and what it works on.
+func toolLine(name string, in map[string]any) string {
+	for _, k := range []string{"file_path", "path", "pattern", "query", "command", "url", "description"} {
+		if v, ok := in[k].(string); ok && v != "" {
+			if k == "file_path" || k == "path" {
+				v = filepath.Base(v)
+			}
+			return name + " " + oneLine(v, 70)
+		}
+	}
+	return name
+}
+
+// isChat: a run made only of chat messages.
+func isChat(events []*Event) bool {
+	for _, e := range events {
+		if e.Source != "chat" {
+			return false
+		}
+	}
+	return len(events) > 0
+}
+
+// chatPrompt: what a chat run sends Claude: the messages as they were written.
+func chatPrompt(events []*Event) string {
+	var out []string
+	for _, e := range events {
+		out = append(out, e.Body)
+	}
+	return strings.Join(out, "\n\n")
+}
+
+// chatTurn: one exchange of the chat's history: what was asked (by chat or otherwise) and the answer.
+type chatTurn struct {
+	Asked []string
+	Run   *Run
+}
+
+// chatHistory: the last n runs of a project as exchanges, oldest first.
+func chatHistory(d *data, project string, n int) []chatTurn {
+	runs := d.RunsOf(project, n)
+	out := make([]chatTurn, 0, len(runs))
+	for i := len(runs) - 1; i >= 0; i-- {
+		t := chatTurn{Run: runs[i]}
+		for _, id := range runs[i].Events {
+			for _, e := range d.Events {
+				if e.ID == id {
+					t.Asked = append(t.Asked, e.Body)
+				}
+			}
+		}
+		out = append(out, t)
+	}
+	return out
+}
+
+// serveLive: the pieces of the project's chat answer as server-sent events ("piece", then "end"), from the piece
+// numbered from. It waits a little for the run to start: the message may still be in the queue.
+func serveLive(w http.ResponseWriter, r *http.Request, project string, from int) {
+	fl, ok := w.(http.Flusher)
+	if !ok {
+		http.Error(w, "no streaming", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-store")
+	send := func(event string, v any) {
+		b, _ := json.Marshal(v)
+		fmt.Fprintf(w, "event: %s\ndata: %s\n\n", event, b)
+		fl.Flush()
+	}
+	after, _ := strconv.Atoi(r.URL.Query().Get("after")) // the last run the page has: wait for a newer one
+	since := time.Now()
+	var l *liveRun
+	for l = liveOf(project); l == nil || l.run <= after; l = liveOf(project) {
+		if time.Since(since) > 20*time.Second {
+			send("end", map[string]int{})
+			return
+		}
+		select {
+		case <-r.Context().Done():
+			return
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
+	for {
+		l.mu.Lock()
+		pieces, done, ch := l.pieces[min(from, len(l.pieces)):], l.done, l.changed
+		l.mu.Unlock()
+		for _, p := range pieces {
+			send("piece", p)
+		}
+		from += len(pieces)
+		if done {
+			send("end", map[string]int{"run": l.run})
+			return
+		}
+		select {
+		case <-r.Context().Done():
+			return
+		case <-ch:
+		case <-time.After(15 * time.Second):
+			fmt.Fprint(w, ": still here\n\n")
+			fl.Flush()
+		}
+	}
+}
+
+func (l *liveRun) isDone() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.done
+}
+
+// proposal: a note of a review of one of the person's projects, for the column beside the supervisor's chat.
+type proposal struct {
+	Project string
+	*Note
+}
+
+type proposals struct {
+	Open    []proposal // to evaluate, the newest first
+	Decided []proposal // added to the goals or dismissed, the last ones
+}
+
+// proposalsOf: what the reviews of the person's projects proposed: the open ones, and the last 8 decided.
+func proposalsOf(d *data, me *User) proposals {
+	var out proposals
+	for _, p := range d.Projects {
+		if !can(me, p) || p.Special != "" {
+			continue
+		}
+		for _, n := range p.ReviewNotes {
+			if n.Status == "open" {
+				out.Open = append(out.Open, proposal{p.Name, n})
+			} else if !n.Handled.IsZero() {
+				out.Decided = append(out.Decided, proposal{p.Name, n})
+			}
+		}
+	}
+	slices.SortFunc(out.Open, func(a, b proposal) int { return b.Created.Compare(a.Created) })
+	slices.SortFunc(out.Decided, func(a, b proposal) int { return b.Handled.Compare(a.Handled) })
+	out.Decided = out.Decided[:min(len(out.Decided), 8)]
+	return out
+}

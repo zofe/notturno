@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -176,7 +177,14 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	}
 	p.Pulled = a.pullBeforeRun(p) // the copy up to date with its remote, safely (pull.go)
 	prompt := buildPrompt(a, p, runID, events, resume != "")
+	chat := isChat(events) // from the panel's chat: only the text, and the answer in pieces (chat.go)
+	if chat && resume != "" {
+		prompt = chatPrompt(events)
+	}
 	argv := runCommand(p, prompt, resume, newID)
+	if chat && isClaude(argv) {
+		argv = append(argv, "--include-partial-messages")
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), a.Cfg.RunTimeout)
 	defer cancel()
 	env := append([]string{"NOTTURNO_PROJECT=" + p.Name, fmt.Sprintf("NOTTURNO_RUN=%d", runID)}, repoEnv(p)...)
@@ -203,6 +211,11 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	cmd.WaitDelay = 20 * time.Second
 	var out, errb strings.Builder
 	cmd.Stdout, cmd.Stderr = &out, &errb
+	if chat {
+		live := newLive(p.Name, runID)
+		defer live.finish() // after the run is recorded, so the page that reloads shows the answer
+		cmd.Stdout = io.MultiWriter(&out, live)
+	}
 
 	code := 0
 	if err := cmd.Start(); err != nil {
@@ -297,8 +310,8 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 		case code != 0 || res.IsError:
 			r.Status = "failed"
 			r.Report = strings.TrimSpace(report + "\n" + tail(errb.String(), 600))
-			if chat := d.chatOf(pp); chat != 0 {
-				d.Send(chat, pp.Name, runID, fmt.Sprintf(a.T("run.failed"), runID, code, tail(r.Report, 800)))
+			if tg := d.chatOf(pp); tg != 0 && !chat {
+				d.Send(tg, pp.Name, runID, fmt.Sprintf(a.T("run.failed"), runID, code, tail(r.Report, 800)))
 			}
 		default:
 			// [FOLLOWUP 30m] …: the agent sets itself a check for later (a one-shot timer)
@@ -318,7 +331,7 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 			if pp != nil && r.Conversation != "" {
 				pp.Conversation = r.Conversation
 			}
-			if chat := d.chatOf(pp); chat != 0 && !reSilent(report) {
+			if tg := d.chatOf(pp); tg != 0 && !reSilent(report) && !chat { // a chat's answer is read in the panel
 				asks, rest := splitAsks(reTag.ReplaceAllString(report, ""))
 				head, text := "☾ "+pp.Name, rest
 				switch {
@@ -331,7 +344,7 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 				if isQuestion(report) || len(asks) > 0 {
 					text += "\n\n" + fmt.Sprintf(a.T("tg.answer"), a.panelURL()+"/p/"+pp.Name+"/terminal")
 				}
-				d.Send(chat, pp.Name, runID, fmt.Sprintf("%s\n%s\n\n— run #%d", head, strings.TrimSpace(text), runID),
+				d.Send(tg, pp.Name, runID, fmt.Sprintf("%s\n%s\n\n— run #%d", head, strings.TrimSpace(text), runID),
 					a.citedMedia(p, report)...)
 			}
 		}
