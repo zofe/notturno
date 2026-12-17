@@ -15,10 +15,14 @@ func TestTheChatSendsOnlyTheTextAndTheAnswerComesInPieces(t *testing.T) {
 		t.Fatalf("chat without script: %d", w.Code)
 	}
 	e.a.Tick()
-	e.wait(func(d *data) bool { r := d.LastRun("game"); return r != nil && r.ID != first.ID && r.Status != "working" })
+	e.wait(func(d *data) bool {
+		r := d.LastRun("game")
+		return r != nil && r.ID != first.ID && r.Status != "working"
+	})
 	runsEnding.Wait()
 	r := e.lastRun()
-	if !strings.Contains(r.Report, "args: -p Which goal is first? --output-format") || !strings.Contains(r.Report, "--include-partial-messages") {
+	if !strings.Contains(r.Report, "args: -p [From the chat in the Notturno panel: answer as in a chat, in a few short lines") ||
+		!strings.Contains(r.Report, "say so.]\n\nWhich goal is first? --output-format") || !strings.Contains(r.Report, "--include-partial-messages") {
 		t.Fatalf("only the text, and the answer in pieces: %s", r.Report)
 	}
 	live := do("GET", "/p/game/live?after="+itoa(first.ID), "en", "").Body.String()

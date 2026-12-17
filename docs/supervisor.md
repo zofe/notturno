@@ -603,7 +603,9 @@ How it works (`chat.go`): a message is an event with source `chat`; the run that
 sends Claude only the text (no run prompt) and adds `--include-partial-messages`. The run's output goes through a live
 buffer that the page reads as server-sent events (`/p/<project>/live?after=<last run>`): words of the answer, and one line
 per tool call ("Read goals.md"). When the run ends, the page reloads the conversation, where the answer is the run's report.
-A chat answer is not sent to Telegram. It is the same conversation as the runs and the Terminal, one at a time: with the
+Every chat message starts with a short note (`prompt.chat`): answer as in a chat, in a few short lines, details only
+when asked (Felice, after the first try: the first answer was as long as a report). A chat answer is not sent to
+Telegram. It is the same conversation as the runs and the Terminal, one at a time: with the
 Terminal session open, the chat is closed and says so.
 
 The supervisor page is now the chat, with the proposals beside it (Felice chose the summary of proposals over one session

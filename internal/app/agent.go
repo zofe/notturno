@@ -178,8 +178,11 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	p.Pulled = a.pullBeforeRun(p) // the copy up to date with its remote, safely (pull.go)
 	prompt := buildPrompt(a, p, runID, events, resume != "")
 	chat := isChat(events) // from the panel's chat: only the text, and the answer in pieces (chat.go)
-	if chat && resume != "" {
-		prompt = chatPrompt(events)
+	if chat {              // a chat answers like a chat: short, unlike a run's report
+		if resume != "" {
+			prompt = chatPrompt(events)
+		}
+		prompt = a.T("prompt.chat") + "\n\n" + prompt
 	}
 	argv := runCommand(p, prompt, resume, newID)
 	if chat && isClaude(argv) {
