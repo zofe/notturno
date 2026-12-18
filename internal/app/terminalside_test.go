@@ -54,3 +54,25 @@ func TestBesideTheTerminalTheColumnAndWhatTheScheduleDoesNext(t *testing.T) {
 		t.Fatal("the follow-up, kept")
 	}
 }
+
+func TestADismissedProposalIsHiddenAndCanComeBack(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	var id int
+	_ = e.a.S.Do(func(d *data) error {
+		id = d.next()
+		d.Project("game").ReviewNotes = append(d.Project("game").ReviewNotes, &Note{ID: id, Title: "Cache the sprites", Status: "open", Created: time.Now()})
+		return nil
+	})
+	do("POST", "/act", "en", fmt.Sprintf("action=note_dismiss&project=game&note=%d", id))
+	b := do("GET", "/p/game/chat", "it", "").Body.String()
+	if !strings.Contains(b, `<details class="dismissed"`) || !strings.Contains(b, "Scartate (1)") || strings.Contains(b, `<h3 class="ih" style="margin-top:18px">`) {
+		t.Fatal("a dismissed proposal is hidden in its closed box, not among the decided")
+	}
+	do("POST", "/act", "en", fmt.Sprintf("action=note_restore&project=game&note=%d", id))
+	var status string
+	e.a.S.View(func(d *data) { status = d.Project("game").ReviewNotes[0].Status })
+	if b := do("GET", "/p/game/chat", "it", "").Body.String(); status != "open" || strings.Contains(b, "Scartate (") || !strings.Contains(b, "Cache the sprites") {
+		t.Fatalf("restored, it is to evaluate again: %s", status)
+	}
+}

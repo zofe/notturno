@@ -198,6 +198,8 @@ var uiIT = map[string]string{
 	"Documents":                         "Documenti",
 	"All goals done.":                   "Tutti gli obiettivi sono fatti.",
 	"Goals":                             "Obiettivi",
+	"Dismissed":                         "Scartate",
+	"Restore":                           "Recupera",
 	"All the goals":                     "Tutti gli obiettivi",
 	"Back to the chat":                  "Torna alla chat",
 	"Next time":                         "Prossimo orario",

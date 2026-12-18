@@ -56,6 +56,11 @@ func projectProposals(d *data, me *User, project string) proposals {
 			out.Decided = append(out.Decided, x)
 		}
 	}
+	for _, x := range all.Dismissed {
+		if x.Project == project {
+			out.Dismissed = append(out.Dismissed, x)
+		}
+	}
 	return out
 }
 

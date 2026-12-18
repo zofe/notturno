@@ -405,3 +405,17 @@ func (a *App) autoReviews() {
 		}
 	}
 }
+
+// RestoreNote: a dismissed proposal comes back among those to evaluate.
+func (a *App) RestoreNote(project string, id int) {
+	_ = a.S.Do(func(d *data) error {
+		if p := d.Project(project); p != nil {
+			for _, n := range p.ReviewNotes {
+				if n.ID == id && n.Status == "dismissed" {
+					n.Status, n.Handled = "open", time.Time{}
+				}
+			}
+		}
+		return nil
+	})
+}

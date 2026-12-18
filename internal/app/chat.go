@@ -374,11 +374,13 @@ type proposal struct {
 }
 
 type proposals struct {
-	Open    []proposal // to evaluate, the newest first
-	Decided []proposal // added to the goals or dismissed, the last ones
+	Open      []proposal // to evaluate, the newest first
+	Decided   []proposal // added to the goals, the last ones
+	Dismissed []proposal // dismissed, the last ones: hidden in a closed box, each can come back (Felice, 18 Dec)
 }
 
-// proposalsOf: what the reviews of the person's projects proposed: the open ones, and the last 8 decided.
+// proposalsOf: what the reviews of the person's projects proposed: the open ones, the last 8 added to the goals and
+// the last 20 dismissed.
 func proposalsOf(d *data, me *User) proposals {
 	var out proposals
 	for _, p := range d.Projects {
@@ -388,6 +390,8 @@ func proposalsOf(d *data, me *User) proposals {
 		for _, n := range p.ReviewNotes {
 			if n.Status == "open" {
 				out.Open = append(out.Open, proposal{p.Name, n})
+			} else if n.Status == "dismissed" {
+				out.Dismissed = append(out.Dismissed, proposal{p.Name, n})
 			} else if !n.Handled.IsZero() {
 				out.Decided = append(out.Decided, proposal{p.Name, n})
 			}
@@ -395,6 +399,8 @@ func proposalsOf(d *data, me *User) proposals {
 	}
 	slices.SortFunc(out.Open, func(a, b proposal) int { return b.Created.Compare(a.Created) })
 	slices.SortFunc(out.Decided, func(a, b proposal) int { return b.Handled.Compare(a.Handled) })
+	slices.SortFunc(out.Dismissed, func(a, b proposal) int { return b.Handled.Compare(a.Handled) })
 	out.Decided = out.Decided[:min(len(out.Decided), 8)]
+	out.Dismissed = out.Dismissed[:min(len(out.Dismissed), 20)]
 	return out
 }
