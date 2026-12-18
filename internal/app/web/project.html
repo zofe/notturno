@@ -113,11 +113,10 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <input name="verify" placeholder="{{t "How to check it is done (optional)"}}">
 <div><button class="btn go mini">{{t "Add"}}</button></div></form></details>{{end}}</div>
 <div class="kcol"><h3>{{if .Locked}}{{t "In progress"}}{{else}}{{t "Next"}}{{end}}</h3>
+{{range .Check}}{{template "kcheck" (dict "G" . "B" $b "P" $p "Back" "")}}{{end}}
 {{range .Doing}}{{template "kcard" (dict "G" . "B" $b "P" $p)}}<p class="small mute" style="margin:4px 2px 0">{{if $b.Working}}{{tf "board.workingon" $b.Working}}{{else if $b.Session}}{{t "a session is open in the Terminal"}}{{else}}{{t "the next run takes it"}}{{end}}</p>{{else}}<p class="small mute">{{t "Nothing: the open goals wait for your decision."}}</p>{{end}}
 {{if .RecentN}}<div class="kcard kdeduced"><span class="kflag">{{tf "board.deduced" .RecentN}}</span><details id="kded"><summary>{{index .Recent 0}}</summary>
 <ul class="small kbody" style="padding-left:16px">{{range .Recent}}<li>{{.}}</li>{{end}}</ul>{{if .RecentMore}}<p class="small mute" style="margin:4px 0 0">{{tf "board.donemore" .RecentMore}}</p>{{end}}</details></div>{{end}}</div>
-<div class="kcol"><h3>{{t "To check"}} <span class="mute">{{len .Check}}</span></h3>
-{{range .Check}}{{template "kcard" (dict "G" . "B" $b "P" $p)}}{{else}}<p class="small mute">{{t "Nothing to check."}}</p>{{end}}</div>
 <details class="kcol kdone" id="kdone"><summary><h3>{{t "Done"}} <span class="mute">{{.DoneCol}}</span></h3></summary>
 {{range .Done}}{{template "kcard" (dict "G" . "B" $b "P" $p)}}{{end}}
 {{if .DoneMore}}<p class="small mute" style="margin:6px 2px 0">{{tf "board.donemore" .DoneMore}}{{if .File}} <a href="/p/{{$p.Name}}/doc?f={{.File}}">{{t "All the goals"}}</a>{{end}}</p>{{end}}</details>
@@ -142,10 +141,17 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <div class="goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="{{.Total}}" aria-valuenow="{{.DoneN}}" aria-label="{{tf "p.goalsdone" .DoneN .Total}}"><i style="width:{{.Pct}}%"></i></div><span class="small mute">{{.DoneN}}/{{.Total}}</span></div>
 <div class="mcols">
 <div class="mcol"><h3>{{t "To do"}} <span class="mute">{{len .Todo}}</span></h3>{{range .Todo}}{{template "mcard" .}}{{end}}</div>
-<div class="mcol"><h3>{{if .Locked}}{{t "In progress"}}{{else}}{{t "Next"}}{{end}}</h3>{{range .Doing}}{{template "mcard" .}}{{end}}
-{{if .RecentN}}<div class="mcard mded" title="{{range .Recent}}{{.}}&#10;{{end}}"><span class="mt"><b>🔎 {{.RecentN}} commit</b> {{index .Recent 0}}</span></div>{{end}}
-<h3 class="msub">{{t "To check"}} <span class="mute">{{len .Check}}</span></h3>{{range .Check}}{{template "mcard" .}}{{end}}</div>
+<div class="mcol"><h3>{{if .Locked}}{{t "In progress"}}{{else}}{{t "Next"}}{{end}}</h3>{{$back := ""}}{{with $.ChatP}}{{$back = .URL}}{{end}}{{range .Check}}{{template "kcheck" (dict "G" . "B" $.Board "P" $p "Back" $back "Mini" true)}}{{end}}{{range .Doing}}{{template "mcard" .}}{{end}}
+{{if .RecentN}}<div class="mcard mded" title="{{range .Recent}}{{.}}&#10;{{end}}"><span class="mt"><b>🔎 {{.RecentN}} commit</b> {{index .Recent 0}}</span></div>{{end}}</div>
 <div class="mcol mdone"><h3>{{t "Done"}} <span class="mute">{{.DoneCol}}</span></h3>{{range .Done}}{{template "mcard" .}}{{end}}</div>
 </div></section>{{end}}{{end}}
 
 {{define "mcard"}}<div class="mcard {{.Col}}{{if .Ask}} kask{{end}}{{if .Stuck}} kstuck{{end}}{{if .Deduced}} kdedg{{end}}" title="{{.Text}}"><span class="mt">{{if .Ask}}✋ {{else if .Stuck}}⛔ {{else if .Deduced}}🔎 {{end}}{{.Title}}</span></div>{{end}}
+
+{{define "kcheck"}}{{$g := .G}}{{$b := .B}}{{$p := .P}}<div class="kcard kready{{if .Mini}} mready{{end}}{{if $g.Deduced}} kdedg{{end}}">
+<span class="kflag kreadyf">✔ {{t "Finished, to approve"}}{{if $g.Deduced}} · 🔎{{end}}</span>
+<div class="ktitle" title="{{$g.Text}}">{{$g.Title}}</div>
+{{with $g.Verified}}<p class="kverif">{{t "Checked by the agent"}}: {{.}}</p>{{end}}
+{{if not $b.Working}}<div class="row kact"><form method="post" action="/act" class="in" onsubmit="return confirm('{{t "Approve it: it goes to Done?"}}')"><input type="hidden" name="action" value="goal_confirm"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{$g.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}">{{with .Back}}<input type="hidden" name="back" value="{{.}}">{{end}}<button class="btn go mini">✓ {{t "Approve"}}</button></form>
+{{if not $b.Locked}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="goal_reopen"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{$g.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}"><button class="btn mini" title="{{t "It does not work: back in progress"}}">↩ {{t "It does not work"}}</button></form>{{end}}</div>{{end}}
+</div>{{end}}

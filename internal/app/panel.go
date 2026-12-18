@@ -1208,7 +1208,9 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			fail(err)
 		}
 	case "goal_add", "goal_top", "goal_up", "goal_down", "goal_confirm", "goal_reopen", "goal_tocheck", "goal_answer":
-		back = "/p/" + name + "#board"
+		if r.FormValue("back") == "" {
+			back = "/p/" + name + "#board"
+		}
 		line, _ := strconv.Atoi(r.FormValue("line"))
 		if err := a.BoardAction(name, action, line, r.FormValue("rev"), r.FormValue("text"), r.FormValue("verify")); err != nil {
 			fail(err)

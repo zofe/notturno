@@ -49,8 +49,9 @@ func TestTheBoardShowsTheGoalsAsAKanban(t *testing.T) {
 	if c := col("Prossimo"); !strings.Contains(c, "<summary>snow 🔍") && !strings.Contains(c, ">snow <span class=\"kv\"") || !strings.Contains(c, "lo prende il prossimo run") {
 		t.Fatalf("next (nothing works now): the first open goal that does not wait for you: %s", c)
 	}
-	if c := col("Da verificare"); !strings.Contains(c, "score") || !strings.Contains(c, "go test ./score passes") || !strings.Contains(c, `value="goal_confirm"`) {
-		t.Fatalf("to check: ticked with a way to check it, and how the agent checked: %s", c)
+	if c := col("Prossimo"); !strings.Contains(c, "✔ Finito, da approvare") || !strings.Contains(c, "go test ./score passes") || !strings.Contains(c, `value="goal_confirm"`) ||
+		strings.Index(c, "score") > strings.Index(c, "snow") {
+		t.Fatalf("to approve, on top of In progress: ticked with a way to check it, how the agent checked, Approve: %s", c)
 	}
 	if c := col("Fatto"); !strings.Contains(c, "menu") || strings.Contains(c, "score") {
 		t.Fatalf("done: %s", c)
@@ -207,5 +208,32 @@ func TestTheBoardIsLockedWhileASessionIsOpen(t *testing.T) {
 	e.a.S.View(func(d *data) { p = *d.Project("game") })
 	if err := e.a.BoardAction("game", "goal_top", 1, e.a.boardOf(&p, 0, false, nil).Rev, "", ""); err == nil || !strings.Contains(err.Error(), "session") {
 		t.Fatalf("an action while the session is open is refused: %v", err)
+	}
+}
+
+func TestAFinishedGoalCanBeApprovedBesideAnOpenSession(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	goals := filepath.Join(e.proj, "agent", "goals.md")
+	_ = os.WriteFile(goals, []byte("- [ ] snow\n- [x] menu\n  Verify: it opens\n  Verified: clicked it\n"), 0o644)
+	saved := tmux
+	defer func() { tmux = saved }()
+	tmux = func(args ...string) (string, error) { return "", nil } // a session is open
+	b := do("GET", "/p/game/terminal", "it", "").Body.String()
+	if !strings.Contains(b, "✔ Finito, da approvare") || !strings.Contains(b, `value="goal_confirm"`) || strings.Contains(b, `value="goal_reopen"`) ||
+		!strings.Contains(b, `name="back" value="/p/game/terminal"`) {
+		t.Fatal("beside the session: the finished goal on top of In progress, with Approve only, back to the Terminal")
+	}
+	var p Project
+	e.a.S.View(func(d *data) { p = *d.Project("game") })
+	rev := e.a.boardOf(&p, 0, true, nil).Rev
+	if err := e.a.BoardAction("game", "goal_top", 0, rev, "", ""); err == nil {
+		t.Fatal("other actions wait for the session")
+	}
+	if err := e.a.BoardAction("game", "goal_confirm", 1, rev, "", ""); err != nil {
+		t.Fatalf("approving is the exception: %v", err)
+	}
+	if c, _ := os.ReadFile(goals); !strings.Contains(string(c), "  Verified: clicked it\n  Confirmed: ") {
+		t.Fatalf("approved:\n%s", c)
 	}
 }

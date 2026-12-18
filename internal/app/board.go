@@ -229,7 +229,9 @@ func (a *App) BoardAction(name, action string, line int, rev, text, verify strin
 		if pp := d.Project(name); pp != nil {
 			p = *pp
 			st := a.State(d, pp)
-			busy = st == "working" || st == "yours" // a run (a chat answer too) or a session in the Terminal
+			// a run (a chat answer too) or a session in the Terminal; approving a finished goal is the exception while a
+			// session is open (Felice, 18 Dec): it only adds a line under a ticked goal
+			busy = st == "working" || st == "yours" && action != "goal_confirm"
 		}
 	})
 	if p.Name == "" {
