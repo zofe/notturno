@@ -210,6 +210,7 @@ var uiIT = map[string]string{
 	"The agents search here the notes, the goals and the conversations of your projects before deciding again what was already decided.": "Gli agenti cercano qui le note, gli obiettivi e le conversazioni dei tuoi progetti, prima di decidere di nuovo cose già decise.",
 	"Goals":                             "Obiettivi",
 	"Your decision":                     "Da decidere tu",
+	"Next":                              "Prossimo",
 	"Dismissed":                         "Scartate",
 	"Restore":                           "Recupera",
 	"All the goals":                     "Tutti gli obiettivi",

@@ -38,7 +38,7 @@ func TestBesideTheTerminalTheColumnAndWhatTheScheduleDoesNext(t *testing.T) {
 	}
 	for _, page := range []string{"/p/game/terminal", "/p/game/chat"} { // goals.md: menu done, snow and sled open
 		b := do("GET", page, "it", "").Body.String()
-		if !strings.Contains(b, "Obiettivi") || !strings.Contains(b, "1/3") || !strings.Contains(b, "<li>snow</li>") || strings.Contains(b, "<li>menu</li>") {
+		if !strings.Contains(b, "Obiettivi") || !strings.Contains(b, "1 fatti su 3") || !strings.Contains(b, `<div>snow</div>`) || strings.Contains(b, "<div>menu</div>") {
 			t.Fatalf("%s: the open goals, and how many are done", page)
 		}
 	}
@@ -155,10 +155,54 @@ func TestAGoalThatWaitsForTheOwnerStandsOut(t *testing.T) {
 	do := e.panelDo(t)
 	var root string
 	e.a.S.View(func(d *data) { root = d.Project("game").Path })
-	_ = os.WriteFile(filepath.Join(root, "agent", "goals.md"), []byte("- [x] menu\n- [ ] snow\n- [ ] `[QUESTION]` Sharing with a team: yes or later?\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(root, "agent", "goals.md"), []byte("- [x] menu\n- [ ] `[QUESTION]` Sharing with a team: yes or later?\n- [ ] snow\n- [ ] sled\n"), 0o644)
 	b := do("GET", "/p/game/chat", "it", "").Body.String()
-	if !strings.Contains(b, `<li class="goalask"><span class="tag">✋ Da decidere tu</span> Sharing with a team: yes or later?</li>`) || strings.Contains(b, "[QUESTION]") ||
-		!strings.Contains(b, "<li>snow</li>") {
+	if !strings.Contains(b, `<li class="goal goalask"><span class="tag">✋ Da decidere tu</span><div>Sharing with a team: yes or later?</div></li>`) || strings.Contains(b, "[QUESTION]") {
 		t.Fatal("the goal that waits for you: marked, without its tag")
+	}
+	if !strings.Contains(b, `<li class="goal goalnext"><span class="tag">Prossimo</span><div>snow</div></li>`) || !strings.Contains(b, `<li class="goal"><div>sled</div></li>`) {
+		t.Fatal("the next goal for the runs is the first that does not wait for you")
+	}
+	if !strings.Contains(b, `<i class="done"></i><i class="ask"></i><i class="next"></i><i class="open"></i>`) {
+		t.Fatal("the map of the goals, in the file's order")
+	}
+}
+
+func TestALongGoalShowsItsTitleAndOpensOnTheRest(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	var root string
+	e.a.S.View(func(d *data) { root = d.Project("game").Path })
+	_ = os.WriteFile(filepath.Join(root, "agent", "goals.md"), []byte("- [ ] Site on example.dev (decided on 17/12: Pages, in `a/b`). One static page: what it is, screenshots.\n"), 0o644)
+	b := do("GET", "/p/game/chat", "en", "").Body.String()
+	if !strings.Contains(b, `<details><summary>Site on example.dev</summary><div class="gtext">Site on example.dev (decided on 17/12: Pages, in <code>a/b</code>). One static page`) {
+		t.Fatal("a long goal: its first sentence without the brackets, and all of it when opened")
+	}
+	for in, want := range map[string]string{
+		"short goal.": "short goal",
+		"Idea (17/12, later): a video, with a script. More.": "Idea: a video, with a script",
+		"Keep `a.b (c)` here. Then":                          "Keep `a.b (c)` here",
+		"Unclosed (bracket. and so on":                       "Unclosed (bracket. and so on",
+	} {
+		if got := goalTitle(in); got != want {
+			t.Errorf("goalTitle(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if got := goalTitle(strings.Repeat("word ", 40)); len([]rune(got)) > goalTitleMax+1 || !strings.HasSuffix(got, "…") {
+		t.Errorf("a long first sentence is cut: %q", got)
+	}
+}
+
+func TestTheSupervisorsChatStartsWithTheProjectAskedAbout(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	if err := e.a.EnsureSupervisor(currentUser()); err != nil { // the panel's user, whose supervisor /supervisor shows
+		t.Fatal(err)
+	}
+	if b := do("GET", "/supervisor?ask=game", "it", "").Body.String(); !strings.Contains(b, `autofocus>Sul progetto game: </textarea>`) {
+		t.Fatal("the supervisor's message box starts with the project")
+	}
+	if b := do("GET", "/supervisor?ask=nope", "it", "").Body.String(); strings.Contains(b, "Sul progetto") {
+		t.Fatal("not for a project that does not exist")
 	}
 }

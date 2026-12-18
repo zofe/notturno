@@ -37,7 +37,7 @@
 {{if gt (len .Entries) 1}}<details class="dismissed"><summary class="small mute">{{t "Earlier entries"}}</summary>{{range $i, $e := .Entries}}{{if gt $i 0}}<div class="report small" style="margin-top:10px">{{md $e.Text}}</div><p class="small mute">{{$e.At.Format "02/01 15:04"}}</p>{{end}}{{end}}</details>{{end}}
 {{if not .Entries}}<p class="small mute">{{t "Once a day, when there are new commits, the supervisor writes here where the project is going: a few lines read from the commits and the runs' reports, not the code. The last entry also goes to the agents."}}</p>{{end}}
 {{if .Failed}}<p class="small problem">{{.Failed}}</p>{{end}}
-{{if .Busy}}<p class="small mute">{{t "The supervisor is writing…"}}</p>{{else}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="diary_now"><input type="hidden" name="project" value="{{$.P.Name}}"><button class="btn">{{t "Write now"}}</button></form>{{end}}</div>{{end}}</div>{{end}}
+{{if .Busy}}<p class="small mute">{{t "The supervisor is writing…"}}</p>{{else}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="diary_now"><input type="hidden" name="project" value="{{$.P.Name}}"><button class="btn">{{t "Write now"}}</button></form>{{end}} <a class="btn" href="/supervisor?ask={{$.P.Name}}">{{t "Ask the supervisor"}}</a></div>{{end}}</div>{{end}}
 
 <div class="card" id="queue" data-live>
 {{if $p.Queue}}<h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>{{tf "p.queue" (len $p.Queue)}}</h2>

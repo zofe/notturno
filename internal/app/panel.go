@@ -582,6 +582,9 @@ func (a *App) Handler() http.Handler {
 				v.P = &x
 				c := chatOf(d, s, 0, 0)
 				c.Costs = costsOf(d, s, a.now())
+				if p := d.Project(r.URL.Query().Get("ask")); p != nil && p.Special == "" {
+					c.Prefill = fmt.Sprintf(tr(reqLang(r), "sup.askabout"), p.Name)
+				}
 				v.ChatP = &c
 				v.Props = proposalsOf(d, Me(r))
 			}

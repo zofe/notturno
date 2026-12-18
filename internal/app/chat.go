@@ -185,6 +185,7 @@ type chatPage struct {
 	After   int       // the newest answered run shown: the page asks for what comes after it
 	Costs   []costRow // what a chat message costs next to a run of the schedule (only on the page, not the turns)
 	Term    *termLive // the Terminal session is open: its exchanges, the newest (termchat.go)
+	Prefill string    // the message box starts with it (a project page's "Ask the supervisor")
 }
 
 // costRow: the runs of one kind in the last 30 days, with what one costs on average.

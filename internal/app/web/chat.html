@@ -18,12 +18,13 @@
 </div>
 <div id="sessnote" data-live>{{if eq $p.State "yours"}}<p class="small mute" style="margin:0">{{if $.TermBusy}}{{t "Claude is working in the Terminal: what you write here waits in its queue."}}{{else}}{{t "Your session in the Terminal is open: what you write here goes there."}}{{end}}</p>{{end}}</div>
 <form id="chatform" class="chatin" method="post" action="/act"><input type="hidden" name="action" value="chat"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="back" value="{{$c.URL}}">
-<label class="sr" for="chattext">{{t "Message"}}</label><textarea id="chattext" name="text" rows="1" required placeholder="{{if eq $p.Special "supervisor"}}{{t "Write to the supervisor…"}}{{else}}{{t "Write a message…"}}{{end}}"></textarea>
+<label class="sr" for="chattext">{{t "Message"}}</label><textarea id="chattext" name="text" rows="1" required placeholder="{{if eq $p.Special "supervisor"}}{{t "Write to the supervisor…"}}{{else}}{{t "Write a message…"}}{{end}}"{{if $c.Prefill}} autofocus{{end}}>{{$c.Prefill}}</textarea>
 <button type="button" id="chatstop" class="btn" hidden aria-label="{{t "Stop the answer"}}" title="{{t "Stop the answer"}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg></button>
 <button id="chatsend" class="btn go" aria-label="{{t "Send"}}" title="{{t "Send"}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
 </div>
 <script>
 (()=>{const box=document.getElementById('chat'),f=document.getElementById('chatform'),ta=f.elements.text,stopb=document.getElementById('chatstop'),sendb=document.getElementById('chatsend');
+if(ta.value){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}
 const near=()=>box.scrollHeight-box.scrollTop-box.clientHeight<120,bottom=()=>{box.scrollTop=box.scrollHeight};
 const frag=async q=>{const r=await fetch(box.dataset.turns+q);if(!r.ok)return null;const t=document.createElement('template');t.innerHTML=await r.text();return t.content};
 let busy=false,loading=false,more=!!box.querySelector('.hasmore');box.querySelectorAll('.hasmore').forEach(x=>x.remove());
@@ -101,6 +102,7 @@ box.querySelectorAll('.docf').forEach(li=>li.hidden=q!==''&&!li.dataset.path.toL
 {{define "doctree"}}{{$p := .P}}<ul class="small doclist">{{range .N.Folders}}<li><details class="dir"{{if .Open}} open{{end}}><summary>{{.Name}} <span class="mute">· {{.Count}}</span></summary>{{template "doctree" (dict "P" $p "N" .)}}</details></li>{{end}}
 {{range .N.Files}}<li class="docf" data-path="{{.Path}}"><a href="/p/{{$p.Name}}/doc?f={{.Path}}" title="{{.Path}}">{{.Name}}</a></li>{{end}}</ul>{{end}}
 
-{{define "goals"}}{{with .Goals}}<div id="goals" style="margin-bottom:22px"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>{{t "Goals"}} <span class="mute small" style="font-weight:400;margin-left:auto">{{.Done}}/{{.Total}}</span></h2>
-{{if .Open}}<ul class="small goallist">{{range .Open}}{{if .Ask}}<li class="goalask"><span class="tag">✋ {{t "Your decision"}}</span> {{.Text}}</li>{{else}}<li>{{.Text}}</li>{{end}}{{end}}</ul>{{else}}<p class="small mute">{{t "All goals done."}}</p>{{end}}
+{{define "goals"}}{{with .Goals}}<div id="goals" style="margin-bottom:22px"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>{{t "Goals"}} <span class="mute small" style="font-weight:400;margin-left:auto">{{tf "p.goalsdone" .Done .Total}}</span></h2>
+<div class="goalmap" role="img" aria-label="{{tf "p.goalsdone" .Done .Total}}">{{range .Map}}<i class="{{.}}"></i>{{end}}</div>
+{{if .Open}}<ul class="small goallist">{{range .Open}}<li class="goal{{if .Ask}} goalask{{else if .Next}} goalnext{{end}}">{{if .Ask}}<span class="tag">✋ {{t "Your decision"}}</span>{{else if .Next}}<span class="tag">{{t "Next"}}</span>{{end}}{{if .Text}}<details><summary>{{.Title}}</summary><div class="gtext">{{.Text}}</div></details>{{else}}<div>{{.Title}}</div>{{end}}</li>{{end}}</ul>{{else}}<p class="small mute">{{t "All goals done."}}</p>{{end}}
 {{if or .More .File}}<p class="small" style="margin:8px 0 0">{{if .More}}<span class="mute">+{{.More}}</span> {{end}}{{if .File}}<a href="/p/{{$.P.Name}}/doc?f={{.File}}">{{t "All the goals"}}</a>{{end}}</p>{{end}}</div>{{end}}{{end}}

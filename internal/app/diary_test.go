@@ -35,8 +35,9 @@ func TestTheSupervisorWritesTheDiaryAndTheAgentsReadIt(t *testing.T) {
 	if err := e.a.EnsureSupervisor("felice"); err != nil { // the project's owner (not the panel's user: on CI it is another)
 		t.Fatal(err)
 	}
-	if b := do("GET", "/p/game", "en", "").Body.String(); !strings.Contains(b, "Once a day, when there are new commits") || !strings.Contains(b, `value="diary_now"`) {
-		t.Fatal("with a supervisor: the empty diary says what it will be, and the button")
+	if b := do("GET", "/p/game", "en", "").Body.String(); !strings.Contains(b, "Once a day, when there are new commits") || !strings.Contains(b, `value="diary_now"`) ||
+		!strings.Contains(b, `href="/supervisor?ask=game"`) {
+		t.Fatal("with a supervisor: the empty diary says what it will be, the button, and a link to ask the supervisor")
 	}
 	wait := func() {
 		for i := 0; i < 500 && e.a.Diarying("game"); i++ {
