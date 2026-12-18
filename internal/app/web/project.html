@@ -3,7 +3,7 @@
 <div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:12px">
  <div><h1 class="ih"><i class="av" style="--h:{{$p.Hue}}" aria-hidden="true">{{short $p.Name}}</i>{{$p.Name}} {{template "badge" $p.State}}</h1>
  <div class="small mute">{{$p.Owner}} · <code>{{$p.Path}}</code>{{if $p.Parent}} · {{tf "fork.of" $p.Parent}}{{end}}</div>
- <div class="small mute" style="margin-top:4px">{{t (print "help." $p.State)}} · {{if $p.Next}}{{t "p.nextat"}} {{when $p.Next}}{{else if not $p.Timers}}<span class="problem">{{t "p.schednone"}}</span>{{end}} · <a class="mute" href="/p/{{$p.Name}}/settings">{{t "p.schedule"}}</a></div></div>
+ <div class="small mute" style="margin-top:4px">{{t (print "help." $p.State)}} · {{if $p.Next}}{{t "p.nextat"}} {{when $p.Next}}{{else if not $p.Timers}}<span class="problem">{{t "p.schednone"}}</span>{{end}} · <a class="mute" href="#sched">{{t "p.schedule"}}</a></div></div>
  <div class="row">
  {{if eq $p.State "working"}}
   <form method="post" action="/act" class="in" onsubmit="return confirm('{{tf "p.stopconfirm" $p.Working.ID}}')"><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="stop" value="1"><button class="btn go">✋ {{t "p.stopopen"}}</button></form>
@@ -17,10 +17,6 @@
  <a class="btn" href="/p/{{$p.Name}}/chat">💬 {{t "Chat"}}</a>
  {{if $p.Paused}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="resume"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">▶ {{t "p.resume"}}</button></form>
  {{else}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="pause"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn">⏸ {{t "p.pause"}}</button></form>{{end}}
- <details id="wake" class="pop"><summary class="btn">⏰ {{t "Wake it"}}</summary><div class="popbox">
-<form method="post" action="/act"><input type="hidden" name="action" value="run"><input type="hidden" name="project" value="{{$p.Name}}">
-<textarea name="text" placeholder="{{t "p.wakeph"}}"></textarea><div class="row" style="margin-top:8px"><button class="btn go">{{t "p.wakego"}}</button>
-<span class="small mute">{{t "p.wakehelp"}}</span></div></form></div></details>
  <a class="btn" href="/p/{{$p.Name}}/settings" title="{{t "p.settings"}}" aria-label="{{t "p.settings"}}">⚙</a>
  </div></div>
 </div>
@@ -83,7 +79,7 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <div class="card" id="diag" data-live><details id="dgd"><summary style="cursor:pointer"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg>{{t "The loop of this project"}}</h2> <span class="small mute">· {{t "who wakes it, what it reads, where the report goes"}}</span></summary>{{diagram $p}}
 <p class="small mute" style="text-align:right;margin:2px 4px 0"><a href="/about">{{t "dg.source"}} →</a></p></details></div>
 </div>
-<aside class="props" id="props" data-live>{{template "goals" .}}{{template "diagbox" .}}{{template "docs" .}}{{template "props" .}}</aside></div>
+<aside class="props" id="props" data-live>{{template "goals" .}}{{template "diagbox" .}}{{template "docs" .}}{{template "props" .}}{{template "sched" .}}</aside></div>
 {{template "foot" .}}
 
 {{define "diagbox"}}{{with .Diag}}{{$p := $.P}}<div id="diagbox"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M6.5 9v4.5h11V15"/></svg>{{t "Diagrams"}}</h2>
@@ -91,3 +87,19 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 {{if not .Since.IsZero}}<p class="small working-note"><span class="spin" aria-hidden="true"></span>{{t "The supervisor is looking at the diagrams…"}} <span class="mute">{{ago .Since}}</span></p>
 {{else}}{{with .Last}}<p class="small {{if .Error}}problem{{else}}mute{{end}}" style="margin:8px 0 0">{{.At.Format "02/01 15:04"}}{{if .Auto}} · {{t "asked by the diary"}}{{end}} · {{if .Error}}{{.Error}}{{else if .Proposed}}{{tf "p.diagramsproposed" .Proposed}} {{t "in Proposals, below"}}{{else}}{{t "nothing new to propose"}}{{end}}{{if .Cost}} · ${{printf "%.3f" .Cost}}{{end}}</p>{{end}}
 <form method="post" action="/act" class="in" style="margin-top:8px"><input type="hidden" name="action" value="diagrams_now"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn mini">{{t "Propose diagrams"}}</button></form>{{end}}</div>{{end}}{{end}}
+
+{{define "sched"}}{{$p := .P}}<div id="sched"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>{{t "p.schedule"}}</h2>
+<form method="post" action="/act" class="row small" style="margin:-4px 0 10px"><input type="hidden" name="action" value="own_schedule"><input type="hidden" name="project" value="{{$p.Name}}">
+{{if $p.OwnSchedule}}<span class="mute" style="flex:1">{{t "Own schedule only: the timers below."}}</span><button class="btn mini">{{if eq $p.Owner $.Me.Name}}{{t "Follow your schedule too"}}{{else}}{{t "Follow the owner's schedule too"}}{{end}}</button>
+{{else}}<input type="hidden" name="on" value="1"><span class="mute" style="flex:1">{{if eq $p.Owner $.Me.Name}}{{t "Follows"}} <a href="/account#schedule">{{t "your schedule"}}</a>{{else}}{{t "Follows the owner's schedule"}}{{end}}{{t ", plus the timers below."}}</span><button class="btn mini">{{t "Own schedule only"}}</button>{{end}}</form>
+{{if $p.Timers}}<table class="small">{{range $p.Timers}}<tr><td>{{if eq .Kind "recap"}}📋{{else if eq .Kind "once"}}↩{{else}}⏰{{end}} <b>{{if eq .Kind "once"}}{{tf "p.once" (when .Next)}}{{else}}{{.Spec}}{{end}}</b>{{if eq .Kind "recap"}}{{if not $p.Chat}} <span class="chip">⚠ {{t "nobody receives it: no Telegram"}}</span>{{end}}{{end}}{{if .Text}}<div class="mute">{{.Text}}</div>{{end}}</td>
+<td>{{if .Enabled}}{{t "p.nextat"}} {{when .Next}}{{else}}<span class="mute">{{t "p.off"}}</span>{{end}}</td>
+<td style="white-space:nowrap">{{if ne .Kind "once"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="timer_toggle"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini">{{if .Enabled}}{{t "p.disable"}}{{else}}{{t "p.enable"}}{{end}}</button></form>{{end}}
+<form method="post" action="/act" class="in"><input type="hidden" name="action" value="timer_del"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="timer" value="{{.ID}}"><button class="btn mini warn">✕</button></form></td></tr>{{end}}</table>
+{{else if not $p.Next}}<p class="problem">{{t "p.schednone"}}</p>{{else}}<p class="small">{{t "p.nextat"}} {{when $p.Next}}</p>{{end}}
+<details id="addtimer"><summary class="btn mini">{{t "p.addtimer"}}</summary>
+<form method="post" action="/act" class="row" style="margin-top:10px"><input type="hidden" name="action" value="timer_add"><input type="hidden" name="project" value="{{$p.Name}}">
+<select name="kind"><option value="wake">⏰ {{t "p.kwake"}}</option>{{if $p.Chat}}<option value="recap">📋 {{t "p.krecap"}}</option>{{end}}</select>
+<input name="spec" placeholder="every 3h 08:00-21:00" required size="20"><input name="text" placeholder="{{t "p.timertext"}}" size="22"><button class="btn go">{{t "p.add"}}</button></form>
+<p class="small mute">{{t "p.specs"}}</p></details>
+</div>{{end}}

@@ -125,13 +125,13 @@ func TestTheProjectPageIsAnOverview(t *testing.T) {
 	}
 	b := do("GET", "/p/game", "it", "").Body.String()
 	for _, want := range []string{`<aside class="props" id="props" data-live>`, `id="goals"`, `id="diagbox"`, `id="docs"`, `class="propbox"`,
-		`value="diagrams_now"`, `href="/p/game/settings"`, `id="wake"`} {
+		`value="diagrams_now"`, `href="/p/game/settings"`, `<div id="sched">`, `value="timer_add"`} {
 		if !strings.Contains(b, want) {
 			t.Fatalf("the project page misses %s", want)
 		}
 	}
-	if strings.Contains(b, `id="sched"`) || strings.Contains(b, `id="settings"`) || strings.Contains(b, `value="open_shell_here"`) {
-		t.Fatal("the schedule, the settings and the shell are not on the overview")
+	if strings.Contains(b, `id="settings"`) || strings.Contains(b, `value="open_shell_here"`) || strings.Contains(b, `id="wake"`) {
+		t.Fatal("the settings, the shell and the wake-up box are not on the overview (a message in the chat wakes it)")
 	}
 	diagramsMu.Lock()
 	diagramsBusy["game"] = time.Now().Add(-20 * time.Second)
@@ -144,7 +144,7 @@ func TestTheProjectPageIsAnOverview(t *testing.T) {
 		t.Fatal("while the supervisor looks, the column says so, since when, and the button waits")
 	}
 	b = do("GET", "/p/game/settings", "it", "").Body.String()
-	if !strings.Contains(b, `id="sched"`) || !strings.Contains(b, `id="settings"`) || !strings.Contains(b, `name="back" value="/p/game/settings"`) {
-		t.Fatal("the schedule and the settings, on their own page, coming back there")
+	if strings.Contains(b, `id="sched"`) || !strings.Contains(b, `id="settings"`) || !strings.Contains(b, `name="back" value="/p/game/settings"`) {
+		t.Fatal("the settings on their own page, coming back there; the schedule stays on the project's")
 	}
 }

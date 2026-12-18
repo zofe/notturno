@@ -668,9 +668,10 @@ all of them, and a dismissed one can come back.
 **The project's page is an overview** (Felice, 18 Dec: what is set once and rarely touched goes elsewhere; no long
 scrolling). On the left the last report (cut, with its details), the Progress with the diary, the queue when there is
 one, and the closed boxes (point of view, memory, how the project goes round); on the right the same column as beside
-the chat: goals, diagrams, documents, proposals to evaluate. The header has Terminal, Chat, Pause, *Wake it* (a small
-box with the optional text) and ⚙; its line says the next time. The schedule and the settings (Telegram, reference
-folders, repository, files) are on their own page, `/p/<project>/settings`. The Shell left the project's page (Felice:
+the chat: goals, diagrams, documents, proposals to evaluate, and the schedule at its end (Felice: it stays on the
+right). The header has Terminal, Chat, Pause and ⚙; its line says the next time. No *Wake up now* (Felice: a message in
+the chat does it). The settings (Telegram, reference folders, repository, files) are on their own page,
+`/p/<project>/settings`. The Shell left the project's page (Felice:
 the chat and the Terminal are enough there); your own terminal stays in My account.
 
 **The project's diagrams** (`diagrams.go`; Felice, 18 Dec: the supervisor finds, builds or has built the diagrams that
