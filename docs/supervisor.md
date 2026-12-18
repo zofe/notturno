@@ -707,7 +707,10 @@ was read. The goals it adds carry a "Deduced date: why" line (🔎, dashed cards
 for the owner; the entry lists what changed, and the next run is told. After a first try (Felice, 18 Dec): the diary also gets the owner's
 newest messages (what was asked, and in which language), and the goals it writes are in that language ("[BOARD] it");
 beside the Terminal and the chat the board has no Done column and a narrower column (32%), and says nothing about the
-lock (it is obvious there); on the project's page the lock is a light line, not a box.
+lock (it is obvious there); on the project's page the lock is a light line, not a box. Then: beside the session, Done back and To check under In progress (three columns),
+and every board's columns scroll past a height. The proposals to evaluate, beside the chat and on the project's page,
+are one line each with a badge of their kind, the risky ones first (security, restart, tests, goals, efficiency, docs,
+technology); why and the step, with the buttons, are on the page of all the proposals.
 
 **Chat and Terminal, one session with two views** (`termchat.go`; Felice, 18 Dec: switching must not close anything).
 While the Terminal session is open, a chat message is pasted in it (`tmux set-buffer`, `paste-buffer -p`, then Enter), as

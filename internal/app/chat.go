@@ -375,6 +375,17 @@ type proposal struct {
 	*Note
 }
 
+// kindRank: the order of the proposals to evaluate, by their kind (Felice, 18 Dec: a badge and a place by category):
+// what is risky or blocks the work first.
+var kindRank = map[string]int{"security": 0, "restart": 1, "tests": 2, "goal": 3, "efficiency": 4, "docs": 5, "technology": 6}
+
+func (p proposal) Rank() int {
+	if r, ok := kindRank[p.Kind]; ok {
+		return r
+	}
+	return len(kindRank)
+}
+
 type proposals struct {
 	Open      []proposal // to evaluate, the newest first
 	Decided   []proposal // added to the goals, the last ones
@@ -403,7 +414,12 @@ func proposalsOf(d *data, me *User, project string, full bool) proposals {
 			}
 		}
 	}
-	slices.SortFunc(out.Open, func(a, b proposal) int { return b.Created.Compare(a.Created) })
+	slices.SortFunc(out.Open, func(a, b proposal) int {
+		if a.Rank() != b.Rank() {
+			return a.Rank() - b.Rank()
+		}
+		return b.Created.Compare(a.Created)
+	})
 	slices.SortFunc(out.Decided, func(a, b proposal) int { return b.Handled.Compare(a.Handled) })
 	slices.SortFunc(out.Dismissed, func(a, b proposal) int { return b.Handled.Compare(a.Handled) })
 	out.Full = full

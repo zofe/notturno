@@ -409,20 +409,3 @@ func (a *App) BoardAction(name, action string, line int, rev, text, verify strin
 
 // Locked: a run or a session in the Terminal works: no action on the board, and it says so.
 func (b *board) Locked() bool { return b.Working != 0 || b.Session }
-
-// The small board beside the Terminal and the chat: to look at, a few cards per column.
-const miniShown = 5
-
-func (b *board) MiniTodo() []boardGoal { return firstN(b.Todo, miniShown) }
-func (b *board) MiniTodoMore() int     { return max(len(b.Todo)-miniShown, 0) }
-func (b *board) MiniCheck() []boardGoal {
-	return firstN(b.Check, miniShown)
-}
-func (b *board) MiniCheckMore() int { return max(len(b.Check)-miniShown, 0) }
-
-func firstN(gs []boardGoal, n int) []boardGoal {
-	if len(gs) > n {
-		return gs[:n]
-	}
-	return gs
-}

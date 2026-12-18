@@ -39,8 +39,8 @@ func TestBesideTheTerminalTheColumnAndWhatTheScheduleDoesNext(t *testing.T) {
 	for _, page := range []string{"/p/game/terminal", "/p/game/chat"} { // goals.md: menu done, snow and sled open
 		b := do("GET", page, "it", "").Body.String()
 		if !strings.Contains(b, `id="miniboard"`) || !strings.Contains(b, "1 fatti su 3") || !strings.Contains(b, `<div class="mcard doing" title="snow"><span class="mt">snow</span></div>`) ||
-			strings.Contains(b, `title="menu"`) || strings.Contains(b, `value="goal_`) {
-			t.Fatalf("%s: the board, to look at: the open goals in their columns (not the done ones), how many are done, no actions", page)
+			!strings.Contains(b, `<div class="mcol mdone"><h3>Fatto <span class="mute">1</span></h3><div class="mcard done" title="menu">`) || strings.Contains(b, `value="goal_`) {
+			t.Fatalf("%s: the board, to look at: the goals in their columns (To check under In progress), how many are done, no actions", page)
 		}
 	}
 
@@ -238,5 +238,30 @@ func TestTheGoalsPageShowsTheGoalsNotAWallOfText(t *testing.T) {
 	}
 	if b := do("GET", "/p/game/doc?f=README.md", "it", "").Body.String(); strings.Contains(b, "goalbar") {
 		t.Fatal("another document is shown as it is")
+	}
+}
+
+func TestTheProposalsToEvaluateAreShortWithTheirKindAndOpenInTheirPage(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	now := time.Now()
+	_ = e.a.S.Do(func(d *data) error {
+		p := d.Project("game")
+		p.ReviewNotes = append(p.ReviewNotes,
+			&Note{ID: d.next(), Kind: "docs", Title: "Write the README", Why: "Nobody knows how to start it.", Step: "Two lines on make run.", Status: "open", Created: now},
+			&Note{ID: d.next(), Kind: "security", Title: "The token is in the log", Why: "Anyone with the log has it.", Step: "Mask it.", Status: "open", Created: now.Add(-time.Hour)})
+		return nil
+	})
+	b := do("GET", "/p/game/chat", "it", "").Body.String()
+	sec, doc := strings.Index(b, `<span class="pkind k-security">Sicurezza</span>`), strings.Index(b, `<span class="pkind k-docs">Documentazione</span>`)
+	if sec < 0 || doc < 0 || sec > doc {
+		t.Fatal("beside the chat: each with its kind, the risky ones first")
+	}
+	if strings.Contains(b, "Mask it.") || strings.Contains(b, `value="note_add"`) || !strings.Contains(b, `href="/p/game/proposals#n`) || !strings.Contains(b, "Leggile e decidi") {
+		t.Fatal("beside the chat: only the title, a link to read them in full and decide there")
+	}
+	b = do("GET", "/p/game/proposals", "it", "").Body.String()
+	if !strings.Contains(b, "Anyone with the log has it.") || !strings.Contains(b, "→ Mask it.") || !strings.Contains(b, `value="note_add"`) || !strings.Contains(b, `name="back" value="/p/game/proposals"`) {
+		t.Fatal("their page: why, the step, and the buttons")
 	}
 }
