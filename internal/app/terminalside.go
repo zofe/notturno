@@ -4,7 +4,12 @@ package app
 // what the schedule does next. While the session is open a plain time of the schedule is skipped (scheduleTime,
 // app.go); an agent's follow-up, or a time with a text of its own, waits in the queue until the session closes.
 
-import "time"
+import (
+	"html/template"
+	"path/filepath"
+	"strings"
+	"time"
+)
 
 // termNext: the next time a timer of the project comes, and what it will do while the person is in the session.
 type termNext struct {
@@ -52,4 +57,53 @@ func projectProposals(d *data, me *User, project string) proposals {
 		}
 	}
 	return out
+}
+
+// goalsBox: the project's goals beside its chat and its terminal: the open ones (the first goalsBeside), and how many
+// are done.
+type goalsBox struct {
+	Done, Total int
+	Open        []template.HTML
+	More        int
+	File        string // the goals file, to open it whole (docs.go), when it is among the documents
+}
+
+const (
+	goalsBeside = 8
+	goalTextMax = 160
+)
+
+func (a *App) goalsOf(p *Project, docs []string) *goalsBox {
+	b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
+	if err != nil {
+		return nil
+	}
+	g := &goalsBox{}
+	if contains(docs, p.GoalsFile) {
+		g.File = p.GoalsFile
+	}
+	for _, l := range strings.Split(string(b), "\n") {
+		m := reGoal.FindStringSubmatch(l)
+		if m == nil {
+			continue
+		}
+		g.Total++
+		if m[1] != " " {
+			g.Done++
+			continue
+		}
+		if len(g.Open) == goalsBeside {
+			g.More++
+			continue
+		}
+		t := strings.TrimSpace(m[2])
+		if r := []rune(t); len(r) > goalTextMax {
+			t = string(r[:goalTextMax]) + "…"
+		}
+		g.Open = append(g.Open, template.HTML(inlineMD(t)))
+	}
+	if g.Total == 0 {
+		return nil
+	}
+	return g
 }

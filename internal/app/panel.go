@@ -144,6 +144,8 @@ type view struct {
 	Props    proposals     // the supervisor page: what the reviews proposed, to evaluate and decided
 	Docs     []string      // a project's chat: its main documents (docs.go)
 	TermNext *termNext     // the terminal's page: what the schedule does next
+	Full     bool          // the page uses all the width (chat, terminal)
+	Goals    *goalsBox     // beside a project's chat and terminal (terminalside.go)
 	Doc      string        // a document's page: its name…
 	DocHTML  template.HTML // …and its text
 	Waiting  []waitItem    // home: what waits for the reader
@@ -565,7 +567,7 @@ func (a *App) Handler() http.Handler {
 		if owner == "" {
 			owner = currentUser()
 		}
-		v := view{Title: tr(reqLang(r), "Supervisor"), Settings: map[string]string{"dir": filepath.Join(homeOf(owner), supervisorDir)}}
+		v := view{Full: true, Title: tr(reqLang(r), "Supervisor"), Settings: map[string]string{"dir": filepath.Join(homeOf(owner), supervisorDir)}}
 		a.S.View(func(d *data) {
 			if s := d.supervisorOf(owner); s != nil {
 				x := a.viewOf(d, s, true)
@@ -628,7 +630,7 @@ func (a *App) Handler() http.Handler {
 			http.Redirect(w, r, "/supervisor", http.StatusSeeOther)
 			return
 		}
-		v := view{P: vp, Title: vp.Name + " · chat"}
+		v := view{P: vp, Title: vp.Name + " · chat", Full: true}
 		var proj Project
 		a.S.View(func(d *data) {
 			if p := d.Project(vp.Name); p != nil {
@@ -641,6 +643,7 @@ func (a *App) Handler() http.Handler {
 		})
 		if proj.Name != "" {
 			v.Docs = a.projectDocs(&proj) // outside the store's lock: it may run a command as the owner
+			v.Goals = a.goalsOf(&proj, v.Docs)
 		}
 		render(w, r, "chat.html", v)
 	}))
@@ -690,7 +693,7 @@ func (a *App) Handler() http.Handler {
 		if vp == nil {
 			return
 		}
-		v := view{P: vp, Title: vp.Name + " · terminal"}
+		v := view{P: vp, Title: vp.Name + " · terminal", Full: true}
 		if vp.Term != "" {
 			v.TermURL = a.termURL(r, vp.Term)
 		}
@@ -707,6 +710,7 @@ func (a *App) Handler() http.Handler {
 		}
 		if proj.Name != "" {
 			v.Docs = a.projectDocs(&proj)
+			v.Goals = a.goalsOf(&proj, v.Docs)
 		}
 		render(w, r, "terminal.html", v)
 	}))

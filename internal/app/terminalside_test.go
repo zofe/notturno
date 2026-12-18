@@ -31,8 +31,14 @@ func TestBesideTheTerminalTheColumnAndWhatTheScheduleDoesNext(t *testing.T) {
 		!strings.Contains(b, `data-at="`+fmt.Sprint(now.Add(5*time.Minute).Unix())+`"`) {
 		t.Fatal("the next time (not the recap), skipped while the session is open")
 	}
-	if !strings.Contains(b, "Documenti") || !strings.Contains(b, "Proposte") || !strings.Contains(b, `class="chatgrid"`) {
-		t.Fatal("the column, as beside the chat")
+	if !strings.Contains(b, "Documenti") || !strings.Contains(b, "Proposte") || !strings.Contains(b, `class="chatgrid"`) || !strings.Contains(b, `<main class="full">`) {
+		t.Fatal("the column, as beside the chat, and all the width")
+	}
+	for _, page := range []string{"/p/game/terminal", "/p/game/chat"} { // goals.md: menu done, snow and sled open
+		b := do("GET", page, "it", "").Body.String()
+		if !strings.Contains(b, "Obiettivi") || !strings.Contains(b, "1/3") || !strings.Contains(b, "<li>snow</li>") || strings.Contains(b, "<li>menu</li>") {
+			t.Fatalf("%s: the open goals, and how many are done", page)
+		}
 	}
 
 	_ = e.a.S.Do(func(d *data) error {
