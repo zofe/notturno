@@ -75,5 +75,5 @@ bottom();const w=+box.dataset.working;if(w){box.querySelector('.turn[data-workin
 
 {{define "copybtn"}}<button type="button" class="copy" title="{{t "Copy"}}" aria-label="{{t "Copy"}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>{{end}}
 
-{{define "docs"}}{{with .Docs}}<details class="set" id="docs" style="margin-bottom:18px"><summary><span class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>{{t "Documents"}}</span> <span class="mute">{{len .}}</span></summary>
-<ul class="small doclist">{{range .}}<li><a href="/p/{{$.P.Name}}/doc?f={{.}}">{{.}}</a></li>{{end}}</ul></details>{{end}}{{end}}
+{{define "docs"}}{{with .Docs}}<div id="docs" style="margin-bottom:22px"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>{{t "Documents"}}</h2>
+<ul class="small doclist">{{range .}}<li><a href="/p/{{$.P.Name}}/doc?f={{.}}">{{.}}</a></li>{{end}}</ul></div>{{end}}{{end}}

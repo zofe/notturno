@@ -670,7 +670,7 @@ func (a *App) Handler() http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		render(w, r, "doc.html", view{P: vp, Title: name + " · " + vp.Name, Doc: name, DocHTML: renderMD(text)})
+		render(w, r, "doc.html", view{P: vp, Title: name + " · " + vp.Name, Doc: name, DocHTML: renderDoc(text)})
 	}))
 	mux.HandleFunc("GET /p/{name}/turns", guard(func(w http.ResponseWriter, r *http.Request) { // a piece of a chat, for its page's script
 		vp := project(w, r)

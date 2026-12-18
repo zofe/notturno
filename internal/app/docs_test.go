@@ -60,3 +60,17 @@ func TestAProjectsDocumentsAreBesideItsChatAndReadInThePanel(t *testing.T) {
 		t.Fatal("once it exists, the run is not told again")
 	}
 }
+
+func TestADocumentIsReadWithItsTablesCodeAndDiagrams(t *testing.T) {
+	h := string(renderDoc("# Title\n\nSome **bold** text\nthat goes on, a [link](http://x.y).\n\n## Parts\n\n| Part | Where |\n|---|:---:|\n| Server | `server.go` |\n\n```go\nfunc main() { a < b }\n```\n\n```mermaid\ngraph LR\n  A-->B\n```\n\n- one\n  more of one\n- [x] two\n\n1. first\n2. second\n\n> a quote\n\n---\n"))
+	for _, want := range []string{
+		"<h2>Title</h2>", "<p>Some <b>bold</b> text that goes on, a link.</p>", `<h3 class="t1">Parts</h3>`,
+		"<th>Part</th><th>Where</th>", "<td><code>server.go</code></td>", "<pre><code>func main() { a &lt; b }</code></pre>",
+		`<pre class="mermaid">graph LR`, "<ul><li>one more of one</li><li>☑ two</li></ul>", "<ol><li>first</li><li>second</li></ol>",
+		"<blockquote>a quote</blockquote>", "<hr>",
+	} {
+		if !strings.Contains(h, want) {
+			t.Fatalf("missing %q in:\n%s", want, h)
+		}
+	}
+}
