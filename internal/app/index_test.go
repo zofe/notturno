@@ -92,10 +92,11 @@ func TestTheSupervisorIndexesItsNotesAndTheProjectsGoals(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	{
-		if b := get("/supervisor?q=measure+tokens", "en"); !strings.Contains(b, "lessons.md") || !strings.Contains(b, "Update the index") || !strings.Contains(b, "files,") {
+		// no search box for the person (Felice, 18 Dec: the supervisor's chat answers better); the index's state stays
+		if b := get("/supervisor", "en"); !strings.Contains(b, "Memory index, for the agents") || !strings.Contains(b, "Update the index") || !strings.Contains(b, "files,") || strings.Contains(b, `name="q"`) {
 			t.Fatal("English page")
 		}
-		if b := get("/supervisor?q=zebra", "it"); !strings.Contains(b, "Non trovo niente") || !strings.Contains(b, "Aggiorna l’indice") {
+		if b := get("/supervisor", "it"); !strings.Contains(b, "Indice della memoria, per gli agenti") || !strings.Contains(b, "Aggiorna l’indice") {
 			t.Fatal("Italian page")
 		}
 	}

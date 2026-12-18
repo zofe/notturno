@@ -16,7 +16,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/zofe/notturno/internal/index"
 	"github.com/zofe/notturno/internal/schedule"
 	"html/template"
 	"io"
@@ -137,7 +136,6 @@ func (a *App) viewReview(p *Project, lang string) viewReview {
 }
 
 type view struct {
-	Hits     []index.Hit   // the supervisor page: the answer of the index to Query
 	Nav      string        // which item of the rail is this page (navOf)
 	Rail     []railProject // the reader's projects, in the rail
 	ChatP    *chatPage     // a chat page: the conversation (chat.go)
@@ -152,7 +150,6 @@ type view struct {
 	Doc      string        // a document's page: its name…
 	DocHTML  template.HTML // …and its text
 	Waiting  []waitItem    // home: what waits for the reader
-	Query    string
 	Idx      indexInfo
 	A        *App
 	Title    string
@@ -591,29 +588,12 @@ func (a *App) Handler() http.Handler {
 		})
 		if v.P != nil {
 			v.Idx = a.indexInfoOf(owner)
-			if v.Query = strings.TrimSpace(r.URL.Query().Get("q")); v.Query != "" {
-				var err error
-				if v.Hits, err = a.SearchNotes(owner, v.Query, 0); err != nil {
-					v.Flash = "⚠️ " + err.Error()
-				}
-			}
 			if v.P.State == "yours" {
 				v.ChatP.Term = a.termLiveOf(v.P.Name)
 				v.TermBusy = v.ChatP.Term != nil && v.ChatP.Term.Busy
 			}
 		}
 		render(w, r, "supervisor.html", v)
-	}))
-	mux.HandleFunc("GET /supervisor/hits", guard(func(w http.ResponseWriter, r *http.Request) { // the results while one writes
-		owner := Me(r).Name
-		if owner == "" {
-			owner = currentUser()
-		}
-		v := view{Query: strings.TrimSpace(r.URL.Query().Get("q"))}
-		if v.Query != "" {
-			v.Hits, _ = a.SearchNotes(owner, v.Query, 8)
-		}
-		render(w, r, "hits", v)
 	}))
 	mux.HandleFunc("GET /p/{name}", guard(func(w http.ResponseWriter, r *http.Request) {
 		vp := project(w, r)

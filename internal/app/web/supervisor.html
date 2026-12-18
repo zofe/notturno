@@ -14,20 +14,12 @@
 <div class="chatgrid">{{template "chatbox" .}}
 <aside class="props" id="props" data-live>
 {{template "props" .}}{{template "costs" .}}
-<div style="margin-top:18px"><details class="set" id="search"{{if .Query}} open{{end}}><summary>{{t "Search the notes"}}</summary>
+<div style="margin-top:18px"><details class="set" id="search"><summary>{{t "Memory index, for the agents"}}</summary>
+<p class="small mute" style="margin:0 0 8px">{{t "The agents search here the notes, the goals and the conversations of your projects before deciding again what was already decided."}}</p>
 <div class="row small mute" style="margin-bottom:8px">{{if .Idx.Stats.At.IsZero}}{{if .Idx.Running}}⏳ {{t "Building the index…"}}{{else}}{{t "The index is not built yet."}}{{end}}{{else}}{{tf "idx.stats" .Idx.Stats.Files .Idx.Stats.Pieces}} · {{ago .Idx.Stats.At}}{{if .Idx.Running}} · ⏳{{end}}{{end}}
 <form method="post" action="/act" class="in"><input type="hidden" name="action" value="supervisor_reindex"><button class="btn mini">{{t "Update the index"}}</button></form></div>
 {{if .Idx.Err}}<p class="small">⚠️ {{.Idx.Err}}</p>{{end}}
-<form method="get" action="/supervisor" class="row" id="searchform"><input name="q" value="{{.Query}}" autocomplete="off" aria-controls="hits" placeholder="{{t "A few words of a question"}}" style="flex:1"><button class="btn go">{{t "Search"}}</button></form>
-<div id="hits" aria-live="polite">{{template "hits" .}}</div>
 <p class="small mute" style="margin-top:10px">{{t "Agents can run:"}} <code>notturno search "a few words"</code></p></details><p class="small mute" style="margin:10px 0 0">{{t "Its folder"}}: <code>{{$p.Path}}</code></p></div>
 </aside></div>
-<script>
-(()=>{const f=document.getElementById('searchform'),q=f.elements.q,out=document.getElementById('hits');let t,n=0;
-q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(async()=>{const v=q.value.trim(),k=++n;if(v.length<2){out.innerHTML='';return}
-const r=await fetch('/supervisor/hits?q='+encodeURIComponent(v));if(r.ok&&k==n)out.innerHTML=await r.text()},250)})})();
-</script>
 {{end}}
 {{template "foot" .}}
-
-{{define "hits"}}{{if .Query}}{{range .Hits}}<div style="border-top:1px solid var(--line);padding:8px 0;margin-top:8px"><div class="small mute">{{.Source}} · {{.Path}}{{if .Heading}} · {{.Heading}}{{end}}</div><div class="small">{{.Snippet}}</div></div>{{else}}<p class="small mute" style="margin-top:8px">{{t "Nothing found."}}</p>{{end}}{{end}}{{end}}

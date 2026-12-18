@@ -614,7 +614,9 @@ per project): the open notes of the reviews of the person's projects, with Add t
 Then (v0.3.55, asked by Felice): every project has its chat (`/p/<project>/chat`, with its own proposals beside); from
 the Terminal, Chat closes the session (after asking) and goes on in the chat; the chat loads 15 exchanges and the older
 ones when scrolled to the top (`/p/<project>/turns?before=`), shows messages waiting in the queue, can stop an answer
-(what it wrote stays) and copy one. The supervisor's notes are searched while one writes.
+(what it wrote stays) and copy one. (The search box of the supervisor's page was removed on 18 Dec, Felice: a search by
+words finds pieces of text, the supervisor's chat answers the same questions better; the index stays, for the agents,
+with its state and *Update the index* in a closed box.)
 
 Then (asked by Felice after v0.3.56): what is said in the Terminal session shows in the chat too. When the session
 closes, Notturno reads the conversation file from where it was when the session opened (no call to Claude,
