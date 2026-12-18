@@ -665,6 +665,20 @@ and the proposals; the proposals show only the ones to evaluate, with a link to 
 (`/p/<project>/proposals`, or `/supervisor/proposals` for all the projects), where the added and the dismissed ones are,
 all of them, and a dismissed one can come back.
 
+**The project's diagrams** (`diagrams.go`; Felice, 18 Dec: the supervisor finds, builds or has built the diagrams that
+give a view of the project, as an architect and a reviewer; decided: the project's agent draws them, asked with a button
+and by the diary, in `docs/diagrams/`). *Propose diagrams*, under the Progress, gives the supervisor (Sonnet, no tools,
+its folder) the list of the files (at most 250), the start of README and CLAUDE.md, the open goals, the diagrams in
+`docs/diagrams/` with the date of their last commit, the last 15 commits and the diary's last entry; it answers with at
+most 3 diagrams in JSON (file, title, what it shows, why, what to ask the owner). Each one is a proposal (kind
+`diagram`) in *To evaluate*, "Diagram: …" or "Update the diagram: …" when the file is there; the same title is not
+proposed again for 60 days. Added to the goals, its line tells the run where to draw it, as a ```mermaid block read from
+the code, and, when the supervisor said so, to ask the owner with `[QUESTION]` what the code does not tell. The diary
+is told which diagrams there are; when the changes touch the structure it ends with `[DIAGRAMS]` (taken out of the
+entry), and a look starts unless one was done in the last 7 days. The files in `docs/diagrams/` are always among the
+documents beside the chat, whatever `.notturno.json` says. Not verified yet with a real Claude: what it proposes and
+what it costs.
+
 **Chat and Terminal, one session with two views** (`termchat.go`; Felice, 18 Dec: switching must not close anything).
 While the Terminal session is open, a chat message is pasted in it (`tmux set-buffer`, `paste-buffer -p`, then Enter), as
 if typed there: no run is started, so it costs what the terminal costs. Tried on Claude Code 2.1 (18 Dec): several lines

@@ -615,6 +615,7 @@ func (a *App) Handler() http.Handler {
 				proj = *p
 				if d.supervisorOf(p.Owner) != nil {
 					v.Diary = diaryBoxOf(p, a.Diarying(p.Name))
+					v.Diary.Diagrams, v.Diary.DiagramsBusy = p.Diagrams, a.Diagramming(p.Name)
 				}
 				v.Settings["setup"] = a.setupPrompt(p)
 				m := a.projectMemory(p)
@@ -1025,7 +1026,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	// who may do what: a project's actions to its owner (and admins); the box's to admins
 	projectActions := map[string]bool{"run": true, "chat": true, "chat_stop": true, "pause": true, "resume": true, "new_conversation": true,
 		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true,
-		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "review": true, "note_add": true, "note_dismiss": true, "note_restore": true, "memory_dismiss": true, "diary_now": true}
+		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "review": true, "note_add": true, "note_dismiss": true, "note_restore": true, "memory_dismiss": true, "diary_now": true, "diagrams_now": true}
 	adminActions := map[string]bool{"update_check": true, "update_now": true, "auto_update": true,
 		"settings_save": true, "add_user": true, "new_invite": true, "toggle_admin": true}
 	if projectActions[action] {
@@ -1182,6 +1183,13 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			fail(err)
 		} else {
 			msg = tr(reqLang(r), "diary.started")
+		}
+	case "diagrams_now":
+		back = "/p/" + name + "#progress"
+		if err := a.StartDiagrams(name, false); err != nil {
+			fail(err)
+		} else {
+			msg = tr(reqLang(r), "diagrams.started")
 		}
 	case "memory_dismiss":
 		if err := a.DismissMemory(name, r.FormValue("key")); err != nil {
