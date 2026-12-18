@@ -7,7 +7,8 @@ panel in one Go binary. Read `README.md` for what it does and `docs/design.md` f
 
 Go 1.26 (needed by `modernc.org/sqlite`, the supervisor's index: pure Go, no cgo) and the standard library. The owner has
 approved, for the supervisor (`docs/supervisor.md`), also the MCP SDK (`github.com/modelcontextprotocol/go-sdk`): add it
-only in the goal that says so, and no other dependency without asking.
+only in the goal that says so, and goldmark (`github.com/yuin/goldmark`, Markdown to HTML: `internal/app/markdown.go`).
+No other dependency without asking.
 
 ```bash
 ~/sdk/go/bin/go build ./...

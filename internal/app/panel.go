@@ -1400,78 +1400,7 @@ func (a *App) AddProject(name, path, repo, owner string, token ...string) error 
 	return nil
 }
 
-// ----------------------------------------------------------------------------- markdown (just enough)
-
-var (
-	reBold = regexp.MustCompile(`\*\*(.+?)\*\*`)
-	reCode = regexp.MustCompile("`([^`]+)`")
-	reNum  = regexp.MustCompile(`^\d+\.\s+(.*)$`)
-	reLink = regexp.MustCompile(`https?://[^\s<)]+`)
-)
-
-// inlineMD: one line, escaped, with `code`, **bold** and links.
-func inlineMD(line string) string {
-	l := template.HTMLEscapeString(line)
-	l = reCode.ReplaceAllString(l, "<code>$1</code>")
-	l = reBold.ReplaceAllString(l, "<b>$1</b>")
-	return reLink.ReplaceAllString(l, `<a href="$0" target="_blank" rel="noopener">$0</a>`)
-}
-
-func renderMD(s string) template.HTML {
-	s = reTag.ReplaceAllString(s, "")
-	if i := strings.Index(s, "```mermaid"); i >= 0 { // a chart: the browser draws it (charts.go)
-		body := s[i+len("```mermaid"):]
-		if j := strings.Index(body, "```"); j >= 0 {
-			return renderMD(s[:i]) + template.HTML(`<pre class="mermaid">`+template.HTMLEscapeString(strings.TrimSpace(body[:j]))+`</pre>`) + renderMD(body[j+3:])
-		}
-	}
-	// blocks first: a line that continues the previous one (indented, or plain text after text) joins it
-	var lines []string
-	for _, raw := range strings.Split(s, "\n") {
-		l := strings.TrimSpace(raw)
-		cont := l != "" && len(lines) > 0 && lines[len(lines)-1] != "" &&
-			!strings.HasPrefix(l, "#") && !strings.HasPrefix(l, "- ") && !strings.HasPrefix(l, "* ") && !reNum.MatchString(l) &&
-			!strings.HasPrefix(lines[len(lines)-1], "#")
-		if cont {
-			lines[len(lines)-1] += " " + l
-			continue
-		}
-		lines = append(lines, l)
-	}
-	var b strings.Builder
-	inList := ""
-	for _, line := range lines {
-		l := inlineMD(line)
-		tag := "ul"
-		if m := reNum.FindStringSubmatch(l); m != nil {
-			l, tag = "- "+m[1], "ol"
-		}
-		isItem := strings.HasPrefix(l, "- ") || strings.HasPrefix(l, "* ")
-		if inList != "" && (!isItem || tag != inList) {
-			b.WriteString("</" + inList + ">")
-			inList = ""
-		}
-		if isItem && inList == "" {
-			b.WriteString("<" + tag + ">")
-			inList = tag
-		}
-		switch {
-		case isItem:
-			b.WriteString("<li>" + l[2:] + "</li>")
-		case strings.HasPrefix(l, "# "):
-			b.WriteString("<h3 class=\"t1\">" + l[2:] + "</h3>")
-		case strings.HasPrefix(l, "#"):
-			b.WriteString("<h4>" + strings.TrimLeft(l, "# ") + "</h4>")
-		case l == "":
-		default:
-			b.WriteString("<p>" + l + "</p>")
-		}
-	}
-	if inList != "" {
-		b.WriteString("</" + inList + ">")
-	}
-	return template.HTML(b.String())
-}
+// ----------------------------------------------------------------------------- reports (Markdown: markdown.go)
 
 func gunzip(b []byte) ([]byte, error) {
 	z, err := gzip.NewReader(bytes.NewReader(b))

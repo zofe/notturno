@@ -64,13 +64,31 @@ func TestAProjectsDocumentsAreBesideItsChatAndReadInThePanel(t *testing.T) {
 func TestADocumentIsReadWithItsTablesCodeAndDiagrams(t *testing.T) {
 	h := string(renderDoc("# Title\n\nSome **bold** text\nthat goes on, a [link](http://x.y).\n\n## Parts\n\n| Part | Where |\n|---|:---:|\n| Server | `server.go` |\n\n```go\nfunc main() { a < b }\n```\n\n```mermaid\ngraph LR\n  A-->B\n```\n\n- one\n  more of one\n- [x] two\n\n1. first\n2. second\n\n> a quote\n\n---\n"))
 	for _, want := range []string{
-		"<h2>Title</h2>", "<p>Some <b>bold</b> text that goes on, a link.</p>", `<h3 class="t1">Parts</h3>`,
-		"<th>Part</th><th>Where</th>", "<td><code>server.go</code></td>", "<pre><code>func main() { a &lt; b }</code></pre>",
-		`<pre class="mermaid">graph LR`, "<ul><li>one more of one</li><li>☑ two</li></ul>", "<ol><li>first</li><li>second</li></ol>",
-		"<blockquote>a quote</blockquote>", "<hr>",
+		"<h2>Title</h2>", "<p>Some <strong>bold</strong> text\nthat goes on, a <a href=\"http://x.y\" target=\"_blank\" rel=\"noopener\">link</a>.</p>",
+		`<h3 class="t1">Parts</h3>`, "<th>Part</th>", "<code>server.go</code></td>", "<pre><code>func main() { a &lt; b }</code></pre>",
+		`<pre class="mermaid">graph LR`, "<li>one\nmore of one</li>", `<input checked="" disabled="" type="checkbox"> two`, "<ol>\n<li>first</li>",
+		"<blockquote>\n<p>a quote</p>\n</blockquote>", "<hr>",
 	} {
 		if !strings.Contains(h, want) {
 			t.Fatalf("missing %q in:\n%s", want, h)
 		}
+	}
+}
+
+func TestHTMLInATextIsShownNeverRun(t *testing.T) {
+	for _, s := range []string{
+		"<script>alert(1)</script>",
+		"text <img src=x onerror=alert(1)> more",
+		"<div onclick=\"x()\">\nblock\n</div>",
+		"[a](javascript:alert(1))",
+	} {
+		for _, h := range []string{string(renderMD(s)), string(renderDoc(s)), inlineMD(s)} {
+			if strings.Contains(h, "<script") || strings.Contains(h, "<img") || strings.Contains(h, "<div") || strings.Contains(h, `href="javascript`) {
+				t.Fatalf("%q gave %s", s, h)
+			}
+		}
+	}
+	if h := string(renderMD("a <b>tag</b> shown")); !strings.Contains(h, "&lt;b&gt;tag&lt;/b&gt;") {
+		t.Fatalf("HTML as text: %s", h)
 	}
 }

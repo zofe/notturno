@@ -11,11 +11,11 @@ import (
 
 func TestAReportCanHoldAChart(t *testing.T) {
 	h := string(renderMD("Here is the shape:\n```mermaid\ngraph LR\n  A[\"<b>web</b>\"] --> B\n```\nThat is all."))
-	if !strings.Contains(h, "<p>Here is the shape:</p><pre class=\"mermaid\">graph LR\n  A[&#34;&lt;b&gt;web&lt;/b&gt;&#34;] --&gt; B</pre><p>That is all.</p>") {
+	if !strings.Contains(h, "<p>Here is the shape:</p>\n<pre class=\"mermaid\">graph LR\n  A[&quot;&lt;b&gt;web&lt;/b&gt;&quot;] --&gt; B</pre>\n<p>That is all.</p>") {
 		t.Fatalf("chart in a report: %s", h)
 	}
-	if h := string(renderMD("```mermaid\nnot closed")); strings.Contains(h, "<pre") {
-		t.Fatalf("an open block stays text: %s", h)
+	if h := string(renderMD("```mermaid\nnot closed")); strings.Contains(h, "mermaid") {
+		t.Fatalf("an open block (an answer cut in the middle) is not drawn: %s", h)
 	}
 }
 

@@ -259,7 +259,7 @@ func TestSilentAndQuestion(t *testing.T) {
 	var report string
 	e.a.S.View(func(d *data) { report = d.LastRun("game").Report })
 	page := string(renderReport(report))
-	if !strings.HasPrefix(page, `<div class="asks"><div class="ask"><span>✋</span><span>Charts: <b>Mermaid</b> or SVG?</span></div>`) ||
+	if !strings.HasPrefix(page, `<div class="asks"><div class="ask"><span>✋</span><span>Charts: <strong>Mermaid</strong> or SVG?</span></div>`) ||
 		strings.Count(page, `class="ask"`) != 2 || strings.Contains(page, "[QUESTION]") || !strings.Contains(page, "<p>I closed three goals.") {
 		t.Fatalf("the panel's report: %s", page)
 	}
