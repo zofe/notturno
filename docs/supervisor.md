@@ -653,8 +653,8 @@ in the runs' prompt after the memory's notes. Not verified yet with a real Claud
 its lines are useful. Beside *Write now*, *Ask the supervisor* opens its chat with "About the project X: " already
 written (Felice, 18 Dec: a link, not a second small chat on the project's page, next to the project's own).
 
-**The goals beside the chat and the Terminal** (Felice, 18 Dec: they were a wall of text). A row of small squares, one
-per goal in the file's order (done, the next one, waiting for the owner, open), then the first 5 open goals, each a
+**The goals beside the chat and the Terminal** (Felice, 18 Dec: they were a wall of text). A bar of the goals done (a map of coloured squares, one per goal, was tried first: Felice found it
+incomprehensible), then the first 5 open goals, each a
 short title (its first sentence without what is in brackets, at most 90 letters) that opens on its whole text. The
 first open goal that is not a `[QUESTION]` is marked *Next*: the one the runs take; a `[QUESTION]` one is *Your
 decision*. The page *All the goals* shows them the same way (`readGoals`): what is not a goal (the

@@ -48,12 +48,12 @@ func projectProposals(d *data, me *User, project string) proposals {
 	return proposalsOf(d, me, project, false)
 }
 
-// goalsBox: the project's goals beside its chat and its terminal (Felice, 18 Dec: not a wall of text): a map of all
-// of them in the file's order, then the open ones (the first goalsBeside), each a short title that opens on its whole
+// goalsBox: the project's goals beside its chat and its terminal (Felice, 18 Dec: not a wall of text; a map of
+// coloured squares did not say anything, a bar of the done ones does): how many are done, then the open ones (the first goalsBeside), each a short title that opens on its whole
 // text, and how many are done.
 type goalsBox struct {
 	Done, Total int
-	Map         []goalMark // one per goal, in the file's order
+	Pct         int // done, in % of all (the bar)
 	Open        []goalItem
 	More        int
 	File        string // the goals file, to open it whole (docs.go), when it is among the documents
@@ -61,22 +61,18 @@ type goalsBox struct {
 
 // goalItem: a goal. Title: its first sentence without what is in brackets; Text: all of it, when it says more.
 // Ask: it waits for the owner's decision (it starts with [QUESTION]: the agents leave it). Next: the first open goal
-// that does not, the one the runs take. Mark: its square in the map.
+// that does not, the one the runs take.
 type goalItem struct {
 	Title, Text     template.HTML
 	Done, Ask, Next bool
-	Mark            string
 }
-
-// goalMark: a goal's square in the map: "done", "next", "ask" or "open", and its title, shown under the pointer.
-type goalMark struct{ Mark, Title string }
 
 // goalsDoc: the whole goals file, as its page shows it (Felice, 18 Dec): what is not a goal (a title, an
 // introduction, a section's heading) as Markdown, and between them the goals, the open ones first, the done ones
 // closed under them.
 type goalsDoc struct {
 	Done, Total int
-	Map         []goalMark
+	Pct         int
 	Sections    []goalSection
 }
 
@@ -134,15 +130,11 @@ func readGoals(text string, max int) *goalsDoc {
 		switch {
 		case it.Done:
 			g.Done++
-			it.Mark = "done"
 		case reGoalAsk.MatchString(t):
-			it.Ask, it.Mark = true, "ask"
+			it.Ask = true
 		case !next:
-			it.Next, it.Mark, next = true, "next", true
-		default:
-			it.Mark = "open"
+			it.Next, next = true, true
 		}
-		g.Map = append(g.Map, goalMark{it.Mark, strings.ReplaceAll(goalTitle(reGoalAsk.ReplaceAllString(t, "")), "`", "")})
 		texts = append(texts, reGoalAsk.ReplaceAllString(t, ""))
 		last = &texts[len(texts)-1]
 		items = append(items, it)
@@ -171,6 +163,9 @@ func readGoals(text string, max int) *goalsDoc {
 			k++
 		}
 	}
+	if g.Total > 0 {
+		g.Pct = g.Done * 100 / g.Total
+	}
 	return g
 }
 
@@ -195,7 +190,7 @@ func (a *App) goalsOf(p *Project, docs []string) *goalsBox {
 	if all.Total == 0 {
 		return nil
 	}
-	g := &goalsBox{Done: all.Done, Total: all.Total, Map: all.Map}
+	g := &goalsBox{Done: all.Done, Total: all.Total, Pct: all.Pct}
 	if contains(docs, p.GoalsFile) {
 		g.File = p.GoalsFile
 	}
