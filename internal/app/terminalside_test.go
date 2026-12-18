@@ -126,3 +126,24 @@ func TestTheTerminalPageOpensItself(t *testing.T) {
 		t.Fatal("not while a run works: opening would stop it, the person chooses")
 	}
 }
+
+func TestTheChatSaysWhenClaudeWorksInTheTerminal(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	saved := tmux
+	defer func() { tmux = saved }()
+	screen := "❯\n  ⏵⏵ auto mode on"
+	tmux = func(args ...string) (string, error) {
+		if args[0] == "capture-pane" {
+			return screen, nil
+		}
+		return "", nil // the session is open
+	}
+	if b := do("GET", "/p/game/chat", "it", "").Body.String(); !strings.Contains(b, "La tua sessione nel Terminale è aperta") || strings.Contains(b, "Claude sta lavorando nel Terminale") {
+		t.Fatal("idle in the terminal: the session is open")
+	}
+	screen = "· Thinking…\n  ⏵⏵ auto mode on · esc to interrupt"
+	if b := do("GET", "/p/game/chat", "it", "").Body.String(); !strings.Contains(b, "Claude sta lavorando nel Terminale") {
+		t.Fatal("at work in the terminal: the chat says so")
+	}
+}

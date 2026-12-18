@@ -146,6 +146,7 @@ type view struct {
 	TermNext *termNext     // the terminal's page: what the schedule does next
 	Full     bool          // the page uses all the width (chat, terminal)
 	Goals    *goalsBox     // beside a project's chat and terminal (terminalside.go)
+	TermBusy bool          // a chat: Claude is at work in the Terminal session (sessionBusy)
 	Doc      string        // a document's page: its name…
 	DocHTML  template.HTML // …and its text
 	Waiting  []waitItem    // home: what waits for the reader
@@ -594,6 +595,7 @@ func (a *App) Handler() http.Handler {
 					v.Flash = "⚠️ " + err.Error()
 				}
 			}
+			v.TermBusy = v.P.State == "yours" && sessionBusy(v.P.Name)
 		}
 		render(w, r, "supervisor.html", v)
 	}))
@@ -653,6 +655,7 @@ func (a *App) Handler() http.Handler {
 			v.Docs = a.projectDocs(&proj) // outside the store's lock: it may run a command as the owner
 			v.Goals = a.goalsOf(&proj, v.Docs)
 		}
+		v.TermBusy = vp.State == "yours" && sessionBusy(vp.Name)
 		render(w, r, "chat.html", v)
 	}))
 	mux.HandleFunc("GET /p/{name}/doc", guard(func(w http.ResponseWriter, r *http.Request) { // a document, read in the panel

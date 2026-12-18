@@ -16,7 +16,7 @@
 {{template "turns" .}}
 {{if not $c.Turns}}{{if not $c.Queued}}<p class="mute empty">{{if eq $p.Special "supervisor"}}{{t "Ask it about your projects: what changed, what is stuck, what to do next."}}{{else}}{{t "Ask about this project: what it did, where it stands, what to do next. It is the same conversation as its runs and its Terminal."}}{{end}}</p>{{end}}{{end}}
 </div>
-{{if eq $p.State "yours"}}<p class="problem small" style="margin:0">{{t "Your session in the Terminal is open: go on there, or close it to use the chat."}}</p>{{end}}
+<div id="sessnote" data-live>{{if eq $p.State "yours"}}<p class="problem small" style="margin:0">{{if $.TermBusy}}<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span> {{t "Claude is working in the Terminal: you will be able to write here when you close the session."}}{{else}}{{t "Your session in the Terminal is open: go on there, or close it to use the chat."}}{{end}}</p>{{end}}</div>
 <form id="chatform" class="chatin" method="post" action="/act"><input type="hidden" name="action" value="chat"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="back" value="{{$c.URL}}">
 <label class="sr" for="chattext">{{t "Message"}}</label><textarea id="chattext" name="text" rows="1" required placeholder="{{if eq $p.Special "supervisor"}}{{t "Write to the supervisor…"}}{{else}}{{t "Write a message…"}}{{end}}"{{if eq $p.State "yours"}} disabled{{end}}></textarea>
 <button type="button" id="chatstop" class="btn" hidden aria-label="{{t "Stop the answer"}}" title="{{t "Stop the answer"}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg></button>
