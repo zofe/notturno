@@ -138,6 +138,9 @@ const t=document.documentElement.dataset.theme||(matchMedia('(prefers-color-sche
 lib.then(()=>mermaid.run({nodes:els}))}})();
 document.querySelectorAll('[data-live]').forEach(el=>el._src=el.innerHTML);
 document.addEventListener('toggle',e=>charts(e.target),true);charts();
+// the column beside the chat and the terminal: on a wide screen its links open in a new tab, so the conversation stays
+// where it is; on a phone (one column) in the same tab, where tabs are awkward
+document.addEventListener('click',e=>{const l=e.target.closest('aside.props a[href]');if(!l||l.getAttribute('href').startsWith('#')||!matchMedia('(min-width:1001px)').matches||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();window.open(l.href,'_blank','noopener')});
 if(location.hash=='#add'){const x=document.getElementById('add');if(x)x.open=true}
 </script></html>{{end}}
 

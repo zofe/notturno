@@ -74,7 +74,7 @@ type goalsBox struct {
 }
 
 const (
-	goalsBeside = 8
+	goalsBeside = 5
 	goalTextMax = 160
 )
 
