@@ -659,7 +659,11 @@ short title (its first sentence without what is in brackets, at most 90 letters)
 first open goal that is not a `[QUESTION]` is marked *Next*: the one the runs take; a `[QUESTION]` one is *Your
 decision*. The page *All the goals* shows them the same way (`readGoals`): what is not a goal (the
 title, an introduction, a section's heading) as Markdown, then the section's open goals, and its done ones closed under
-them; a goal's indented lines are part of its text.
+them; a goal's indented lines are part of its text. In the same column (Felice, 18 Dec) the documents at the top of the repository are in a
+folder of their own, *root*, first, so that many of them do not make a long list; a line divides the goals, the documents
+and the proposals; the proposals show only the ones to evaluate, with a link to *All the proposals*
+(`/p/<project>/proposals`, or `/supervisor/proposals` for all the projects), where the added and the dismissed ones are,
+all of them, and a dismissed one can come back.
 
 **Chat and Terminal, one session with two views** (`termchat.go`; Felice, 18 Dec: switching must not close anything).
 While the Terminal session is open, a chat message is pasted in it (`tmux set-buffer`, `paste-buffer -p`, then Enter), as

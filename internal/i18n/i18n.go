@@ -128,6 +128,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	"p.diarycommits":  {"from %d commits", "da %d commit"},
 	"p.goalsdone":     {"%d of %d done", "%d fatti su %d"},
 	"p.goalsdonelist": {"Done (%d)", "Fatti (%d)"},
+	"p.propsdecided":  {"%d added to the goals, %d dismissed", "%d aggiunte agli obiettivi, %d scartate"},
 	"sup.askabout":    {"About the project %s: ", "Sul progetto %s: "},
 	"p.details":       {"details", "dettagli"},
 	"p.schednone":     {"⚠ No timers: it only works when woken up.", "⚠ Nessun timer: lavora solo quando lo svegli tu. Aggiungine uno perché vada avanti da solo."},

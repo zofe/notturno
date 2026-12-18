@@ -214,6 +214,8 @@ var uiIT = map[string]string{
 	"Dismissed":                         "Scartate",
 	"Restore":                           "Recupera",
 	"All the goals":                     "Tutti gli obiettivi",
+	"All the proposals":                 "Tutte le proposte",
+	"root":                              "root",
 	"Back to the chat":                  "Torna alla chat",
 	"Next time":                         "Prossimo orario",
 	"Agent's follow-up":                 "Promemoria dell'agente",

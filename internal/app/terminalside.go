@@ -45,24 +45,7 @@ func termNextOf(d *data, p *Project) *termNext {
 
 // projectProposals: the proposals of the person's reviews that are about this project.
 func projectProposals(d *data, me *User, project string) proposals {
-	var out proposals
-	all := proposalsOf(d, me)
-	for _, x := range all.Open {
-		if x.Project == project {
-			out.Open = append(out.Open, x)
-		}
-	}
-	for _, x := range all.Decided {
-		if x.Project == project {
-			out.Decided = append(out.Decided, x)
-		}
-	}
-	for _, x := range all.Dismissed {
-		if x.Project == project {
-			out.Dismissed = append(out.Dismissed, x)
-		}
-	}
-	return out
+	return proposalsOf(d, me, project, false)
 }
 
 // goalsBox: the project's goals beside its chat and its terminal (Felice, 18 Dec: not a wall of text): a map of all

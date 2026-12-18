@@ -1,0 +1,7 @@
+{{template "head" .}}{{$p := .P}}
+<div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:14px">
+ <div><h1 class="ih">{{if eq $p.Special "supervisor"}}<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="15.5" r="3.5"/><circle cx="17.5" cy="15.5" r="3.5"/><path d="M10 15.5h4M3.5 14L6 6h3l1 7M20.5 14L18 6h-3l-1 7"/></svg>{{else}}<i class="av" style="--h:{{$p.Hue}}" aria-hidden="true">{{short $p.Name}}</i>{{end}}{{t "All the proposals"}}</h1>
+ <div class="small"><a class="mute" href="{{if eq $p.Special "supervisor"}}/supervisor{{else}}/p/{{$p.Name}}/chat{{end}}">← {{t "Back to the chat"}}</a></div></div>
+</div>
+<div class="card doc propspage">{{template "props" .}}</div>
+{{template "foot" .}}

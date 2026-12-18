@@ -378,15 +378,19 @@ type proposal struct {
 type proposals struct {
 	Open      []proposal // to evaluate, the newest first
 	Decided   []proposal // added to the goals, the last ones
-	Dismissed []proposal // dismissed, the last ones: hidden in a closed box, each can come back (Felice, 18 Dec)
+	Dismissed []proposal // dismissed, the last ones: each can come back (Felice, 18 Dec)
+	// Beside a chat only the open ones show, with a link to the page of all of them (Felice, 18 Dec: the decided ones
+	// did not help there); Full: this is that page.
+	Page string
+	Full bool
 }
 
-// proposalsOf: what the reviews of the person's projects proposed: the open ones, the last 8 added to the goals and
-// the last 20 dismissed.
-func proposalsOf(d *data, me *User) proposals {
+// proposalsOf: what the reviews of the person's projects proposed (of one project, when project is set): the open
+// ones, the ones added to the goals and the dismissed ones; the last 8 and 20 of these, unless full.
+func proposalsOf(d *data, me *User, project string, full bool) proposals {
 	var out proposals
 	for _, p := range d.Projects {
-		if !can(me, p) || p.Special != "" {
+		if !can(me, p) || p.Special != "" || (project != "" && p.Name != project) {
 			continue
 		}
 		for _, n := range p.ReviewNotes {
@@ -402,7 +406,14 @@ func proposalsOf(d *data, me *User) proposals {
 	slices.SortFunc(out.Open, func(a, b proposal) int { return b.Created.Compare(a.Created) })
 	slices.SortFunc(out.Decided, func(a, b proposal) int { return b.Handled.Compare(a.Handled) })
 	slices.SortFunc(out.Dismissed, func(a, b proposal) int { return b.Handled.Compare(a.Handled) })
-	out.Decided = out.Decided[:min(len(out.Decided), 8)]
-	out.Dismissed = out.Dismissed[:min(len(out.Dismissed), 20)]
+	out.Full = full
+	out.Page = "/supervisor/proposals"
+	if project != "" {
+		out.Page = "/p/" + project + "/proposals"
+	}
+	if !full {
+		out.Decided = out.Decided[:min(len(out.Decided), 8)]
+		out.Dismissed = out.Dismissed[:min(len(out.Dismissed), 20)]
+	}
 	return out
 }

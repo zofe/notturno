@@ -105,6 +105,7 @@ type docNode struct {
 	Files      []*docNode
 	Count      int  // documents inside, at any depth
 	Open       bool // a short list shows everything open
+	Root       bool // the folder of the files at the top of the repository
 }
 
 const (
@@ -121,7 +122,7 @@ func docTree(docs []string) *docNode {
 		for _, f := range parts[:len(parts)-1] {
 			var next *docNode
 			for _, c := range n.Folders {
-				if c.Name == f {
+				if c.Name == f && !c.Root {
 					next = c
 				}
 			}
@@ -131,6 +132,13 @@ func docTree(docs []string) *docNode {
 			}
 			n.Count++
 			n = next
+		}
+		if n == root { // the files at the top go in a folder of their own, first (Felice, 18 Dec: they may be many)
+			if len(root.Folders) == 0 || !root.Folders[0].Root {
+				root.Folders = append([]*docNode{{Name: "root", Root: true, Open: len(docs) <= docsOpenUpTo}}, root.Folders...)
+			}
+			n = root.Folders[0]
+			root.Count++
 		}
 		n.Count++
 		n.Files = append(n.Files, &docNode{Name: parts[len(parts)-1], Path: d})

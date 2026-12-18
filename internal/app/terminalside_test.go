@@ -68,13 +68,20 @@ func TestADismissedProposalIsHiddenAndCanComeBack(t *testing.T) {
 	})
 	do("POST", "/act", "en", fmt.Sprintf("action=note_dismiss&project=game&note=%d", id))
 	b := do("GET", "/p/game/chat", "it", "").Body.String()
-	if !strings.Contains(b, `<details class="dismissed"`) || !strings.Contains(b, "Scartate (1)") || strings.Contains(b, `<h3 class="ih" style="margin-top:18px">`) {
-		t.Fatal("a dismissed proposal is hidden in its closed box, not among the decided")
+	if strings.Contains(b, "Cache the sprites") || !strings.Contains(b, `<a href="/p/game/proposals">Tutte le proposte</a> <span class="mute">· 0 aggiunte agli obiettivi, 1 scartate</span>`) {
+		t.Fatal("beside the chat only the proposals to evaluate, and a link to all of them")
+	}
+	b = do("GET", "/p/game/proposals", "it", "").Body.String()
+	if !strings.Contains(b, "Cache the sprites") || !strings.Contains(b, "Scartate") || !strings.Contains(b, `value="note_restore"`) || !strings.Contains(b, `name="back" value="/p/game/proposals"`) {
+		t.Fatal("the page of all the proposals: the dismissed one, which can come back here")
+	}
+	if b := do("GET", "/supervisor/proposals", "it", "").Body.String(); strings.Contains(b, "Cache the sprites") {
+		t.Fatal("no supervisor: no page of its proposals")
 	}
 	do("POST", "/act", "en", fmt.Sprintf("action=note_restore&project=game&note=%d", id))
 	var status string
 	e.a.S.View(func(d *data) { status = d.Project("game").ReviewNotes[0].Status })
-	if b := do("GET", "/p/game/chat", "it", "").Body.String(); status != "open" || strings.Contains(b, "Scartate (") || !strings.Contains(b, "Cache the sprites") {
+	if b := do("GET", "/p/game/chat", "it", "").Body.String(); status != "open" || strings.Contains(b, "Tutte le proposte") || !strings.Contains(b, "Cache the sprites") {
 		t.Fatalf("restored, it is to evaluate again: %s", status)
 	}
 }

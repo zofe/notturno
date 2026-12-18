@@ -587,7 +587,7 @@ func (a *App) Handler() http.Handler {
 					c.Prefill = fmt.Sprintf(tr(reqLang(r), "sup.askabout"), p.Name)
 				}
 				v.ChatP = &c
-				v.Props = proposalsOf(d, Me(r))
+				v.Props = proposalsOf(d, Me(r), "", false)
 			}
 		})
 		if v.P != nil {
@@ -682,6 +682,40 @@ func (a *App) Handler() http.Handler {
 			v.DocHTML = renderDoc(text)
 		}
 		render(w, r, "doc.html", v)
+	}))
+	mux.HandleFunc("GET /p/{name}/proposals", guard(func(w http.ResponseWriter, r *http.Request) { // all the proposals of a project
+		vp := project(w, r)
+		if vp == nil {
+			return
+		}
+		if vp.Special == "supervisor" {
+			http.Redirect(w, r, "/supervisor/proposals", http.StatusSeeOther)
+			return
+		}
+		v := view{P: vp, Title: tr(reqLang(r), "All the proposals") + " · " + vp.Name}
+		a.S.View(func(d *data) { v.Props = proposalsOf(d, Me(r), vp.Name, true) })
+		v.ChatP = &chatPage{Project: vp.Name, URL: v.Props.Page} // where the proposals' buttons come back
+		render(w, r, "proposals.html", v)
+	}))
+	mux.HandleFunc("GET /supervisor/proposals", guard(func(w http.ResponseWriter, r *http.Request) { // …and of all the person's projects
+		owner := Me(r).Name
+		if owner == "" {
+			owner = currentUser()
+		}
+		v := view{Title: tr(reqLang(r), "All the proposals")}
+		a.S.View(func(d *data) {
+			if s := d.supervisorOf(owner); s != nil {
+				x := a.viewOf(d, s, true)
+				v.P = &x
+			}
+			v.Props = proposalsOf(d, Me(r), "", true)
+		})
+		if v.P == nil {
+			http.Redirect(w, r, "/supervisor", http.StatusSeeOther)
+			return
+		}
+		v.ChatP = &chatPage{Project: v.P.Name, URL: v.Props.Page}
+		render(w, r, "proposals.html", v)
 	}))
 	mux.HandleFunc("GET /p/{name}/turns", guard(func(w http.ResponseWriter, r *http.Request) { // a piece of a chat, for its page's script
 		vp := project(w, r)

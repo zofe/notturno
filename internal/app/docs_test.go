@@ -96,10 +96,13 @@ func TestHTMLInATextIsShownNeverRun(t *testing.T) {
 
 func TestTheDocumentsAreATreeOfFolders(t *testing.T) {
 	tr := docTree([]string{"README.md", "docs/design.md", "docs/api/auth.md", "docs/api/users.md", "agent/goals.md"})
-	if len(tr.Files) != 1 || tr.Files[0].Name != "README.md" || len(tr.Folders) != 2 || tr.Count != 5 {
+	if len(tr.Files) != 0 || len(tr.Folders) != 3 || tr.Count != 5 {
 		t.Fatalf("root: %+v", tr)
 	}
-	docs := tr.Folders[0]
+	if top := tr.Folders[0]; !top.Root || top.Name != "root" || len(top.Files) != 1 || top.Files[0].Path != "README.md" || top.Count != 1 {
+		t.Fatalf("the files at the top in a folder of their own, first: %+v", top)
+	}
+	docs := tr.Folders[1]
 	if docs.Name != "docs" || docs.Count != 3 || len(docs.Files) != 1 || docs.Folders[0].Name != "api" || docs.Folders[0].Count != 2 ||
 		docs.Folders[0].Files[1].Path != "docs/api/users.md" || !docs.Open {
 		t.Fatalf("docs: %+v", docs)
@@ -108,7 +111,7 @@ func TestTheDocumentsAreATreeOfFolders(t *testing.T) {
 	for i := 0; i < 20; i++ {
 		many = append(many, fmt.Sprintf("docs/n%02d.md", i))
 	}
-	if docTree(many).Folders[0].Open {
+	if docTree(append(many, "README.md")).Folders[1].Open || docTree(many).Folders[0].Open {
 		t.Fatal("with many documents the folders start closed")
 	}
 
