@@ -1,0 +1,12 @@
+{
+  "_about": "Documents the Notturno panel shows beside the project's chat",
+  "docs": [
+    "README.md",
+    "docs/design.md",
+    "docs/supervisor.md",
+    "agent/goals.md",
+    "CLAUDE.md",
+    "docs/forks.md",
+    "docs/starter.md"
+  ]
+}

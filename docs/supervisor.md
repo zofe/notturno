@@ -623,4 +623,10 @@ subagent's words), marked "in the Terminal". The same reading counts the tokens 
 column "What the answers cost" compares with a chat message (Claude Code writes no cost for a session). Checked on a
 real conversation file: one line per piece of an answer, with the message id and the usage of the whole message.
 
+A project's chat has its **Documents** beside it (`docs.go`), each read in a page of the panel with its Mermaid
+diagrams drawn. The list is `.notturno.json` at the root of the repository (Felice, 18 Dec: a versioned file, so the
+developers see what the panel expects and can change it): `{"_about": "…", "docs": ["README.md", "docs/design.md"]}`,
+only Markdown files inside the project, at most 20. When it is missing, a run is asked once to write it (`prompt.docs`);
+until then the panel shows README.md, the goals file, CLAUDE.md and `docs/*.md`. Only the files of the list can be opened.
+
 Not yet: the tool lines are not kept in the history.

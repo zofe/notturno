@@ -44,4 +44,19 @@ func TestAProjectsDocumentsAreBesideItsChatAndReadInThePanel(t *testing.T) {
 			t.Fatalf("only the documents of the list: %s gave %d", f, r.Code)
 		}
 	}
+
+	// with no .notturno.json, the run is asked to write it; with it, the panel shows what it lists, and the run is not asked
+	if !strings.Contains(buildPrompt(e.a, &p, 1, nil, true), ".notturno.json") {
+		t.Fatal("the run is asked to write .notturno.json")
+	}
+	_ = os.WriteFile(filepath.Join(root, ".notturno.json"), []byte(`{"_about":"…","docs":["docs/design.md","secret.md","../x.md","/etc/passwd.md","docs/notes.txt","missing.md","docs/design.md"]}`), 0o644)
+	if got := strings.Join(e.a.projectDocs(&p), " "); got != "docs/design.md secret.md" {
+		t.Fatalf("the list of .notturno.json, only Markdown files inside the project that exist: %s", got)
+	}
+	if do("GET", "/p/game/doc?f=secret.md", "en", "").Code != 200 || do("GET", "/p/game/doc?f=README.md", "en", "").Code != 404 {
+		t.Fatal("what the list names, and only that")
+	}
+	if strings.Contains(buildPrompt(e.a, &p, 1, nil, true), ".notturno.json") {
+		t.Fatal("once it exists, the run is not told again")
+	}
 }

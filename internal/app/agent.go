@@ -96,6 +96,9 @@ func buildPrompt(a *App, p *Project, run int, events []*Event, resumed bool) str
 			b.WriteString("- " + g + "\n")
 		}
 	}
+	if p.Special == "" && !a.existsAs(p.Owner, filepath.Join(p.Path, manifestFile)) { // once: the agent writes it (docs.go)
+		b.WriteString("\n\n" + a.T("prompt.docs"))
+	}
 	b.WriteString("\n\n" + a.T("prompt.events") + "\n")
 	for _, e := range events {
 		who := e.Source

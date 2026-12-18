@@ -4,6 +4,7 @@ package app
 // every project). Only the files of this list can be opened: a name from the page is checked against it.
 
 import (
+	"encoding/json"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -14,8 +15,43 @@ const (
 	docBytesMax = 1 << 20
 )
 
-// projectDocs: README.md, the goals file, CLAUDE.md, then docs/*.md, as paths in the project, those that exist.
+// manifestFile: in the repository, the documents the panel shows (Felice, 18 Dec): versioned, so the developers see it
+// and can change it; the project's agent writes it when it is missing (buildPrompt) and keeps it up to date.
+//
+//	{"_about": "Documents the Notturno panel shows beside the project's chat", "docs": ["README.md", "docs/design.md"]}
+const manifestFile = ".notturno.json"
+
+// manifestDocs: the documents .notturno.json lists, those that are Markdown files inside the project and exist; ok
+// false when there is no usable list (no file, not JSON, no docs).
+func (a *App) manifestDocs(p *Project) (out []string, ok bool) {
+	b, err := a.readAs(p.Owner, filepath.Join(p.Path, manifestFile))
+	if err != nil {
+		return nil, false
+	}
+	var m struct {
+		Docs []string `json:"docs"`
+	}
+	if json.Unmarshal(b, &m) != nil || len(m.Docs) == 0 {
+		return nil, false
+	}
+	for _, f := range m.Docs {
+		f = filepath.ToSlash(filepath.Clean(strings.TrimSpace(f)))
+		if len(out) == docsMax || !strings.HasSuffix(strings.ToLower(f), ".md") || filepath.IsAbs(f) || f == ".." || strings.HasPrefix(f, "../") || contains(out, f) {
+			continue
+		}
+		if a.existsAs(p.Owner, filepath.Join(p.Path, f)) {
+			out = append(out, f)
+		}
+	}
+	return out, true
+}
+
+// projectDocs: what .notturno.json lists; without it, README.md, the goals file, CLAUDE.md, then docs/*.md, those
+// that exist, as paths in the project.
 func (a *App) projectDocs(p *Project) []string {
+	if out, ok := a.manifestDocs(p); ok {
+		return out
+	}
 	var out []string
 	for _, f := range []string{"README.md", p.GoalsFile, "CLAUDE.md"} {
 		if f != "" && !contains(out, f) && a.existsAs(p.Owner, filepath.Join(p.Path, f)) {
