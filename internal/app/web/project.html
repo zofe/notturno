@@ -79,14 +79,8 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <div class="card" id="diag" data-live><details id="dgd"><summary style="cursor:pointer"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg>{{t "The loop of this project"}}</h2> <span class="small mute">· {{t "who wakes it, what it reads, where the report goes"}}</span></summary>{{diagram $p}}
 <p class="small mute" style="text-align:right;margin:2px 4px 0"><a href="/about">{{t "dg.source"}} →</a></p></details></div>
 </div>
-<aside class="props" id="props" data-live>{{template "goals" .}}{{template "diagbox" .}}{{template "docs" .}}{{template "props" .}}{{template "sched" .}}</aside></div>
+<aside class="props" id="props" data-live>{{template "goals" .}}{{template "docs" .}}{{template "props" .}}{{template "sched" .}}</aside></div>
 {{template "foot" .}}
-
-{{define "diagbox"}}{{with .Diag}}{{$p := $.P}}<div id="diagbox"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M6.5 9v4.5h11V15"/></svg>{{t "Diagrams"}}</h2>
-{{if .Files}}<ul class="small doclist">{{range .Files}}<li><a href="/p/{{$p.Name}}/doc?f={{.}}">{{base .}}</a></li>{{end}}</ul>{{else}}<p class="small mute" style="margin:0">{{t "The supervisor proposes the diagrams that give a view of the project; the project's agent draws them from the code in docs/diagrams/."}}</p>{{end}}
-{{if not .Since.IsZero}}<p class="small working-note"><span class="spin" aria-hidden="true"></span>{{t "The supervisor is looking at the diagrams…"}} <span class="mute">{{ago .Since}}</span></p>
-{{else}}{{with .Last}}<p class="small {{if .Error}}problem{{else}}mute{{end}}" style="margin:8px 0 0">{{.At.Format "02/01 15:04"}}{{if .Auto}} · {{t "asked by the diary"}}{{end}} · {{if .Error}}{{.Error}}{{else if .Proposed}}{{tf "p.diagramsproposed" .Proposed}} {{t "in Proposals, below"}}{{else}}{{t "nothing new to propose"}}{{end}}{{if .Cost}} · ${{printf "%.3f" .Cost}}{{end}}</p>{{end}}
-<form method="post" action="/act" class="in" style="margin-top:8px"><input type="hidden" name="action" value="diagrams_now"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn mini">{{t "Propose diagrams"}}</button></form>{{end}}</div>{{end}}{{end}}
 
 {{define "sched"}}{{$p := .P}}<div id="sched"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>{{t "p.schedule"}}</h2>
 <form method="post" action="/act" class="row small" style="margin:-4px 0 10px"><input type="hidden" name="action" value="own_schedule"><input type="hidden" name="project" value="{{$p.Name}}">

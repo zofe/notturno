@@ -127,8 +127,7 @@ type diaryInput struct {
 	subjects, stat      string
 	closed, added       int
 	reports             []string
-	previous, head, rev string   // the previous entry, the commit read up to, the commit it starts after
-	diagrams            []string // the diagrams in docs/diagrams/ (diagrams.go)
+	previous, head, rev string // the previous entry, the commit read up to, the commit it starts after
 	since               time.Time
 }
 
@@ -174,7 +173,6 @@ func (a *App) diaryInputOf(p *Project, runs []*Run) diaryInput {
 	}
 	now, _ := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
 	in.closed, in.added = goalChanges(before, string(now))
-	in.diagrams = a.diagramsThere(p)
 	for _, r := range runs { // newest first
 		if r.Started.Before(in.since) || strings.TrimSpace(r.Report) == "" || len(in.reports) >= diaryRuns {
 			continue
@@ -197,11 +195,6 @@ func (a *App) diaryPrompt(p *Project, in diaryInput) string {
 	}
 	if in.previous != "" {
 		b.WriteString("\n## Your previous entry\n" + in.previous + "\n")
-	}
-	b.WriteString("\n" + a.T("diary.diagrams") + "\n")
-	fmt.Fprintf(&b, "\n## %s/ (%d)\n", diagramsDir, len(in.diagrams))
-	for _, n := range in.diagrams {
-		b.WriteString("- " + n + "\n")
 	}
 	return b.String()
 }
@@ -257,11 +250,7 @@ func (a *App) StartDiary(name string, manual bool) error {
 		if text := strings.TrimSpace(res.Result); code != 0 || res.IsError || text == "" {
 			e.Error = oneLine(firstLine(res.Result+"\n"+errTail), 300)
 		} else {
-			text, diagrams := strings.CutSuffix(text, "[DIAGRAMS]") // the structure changed: a look at the diagrams
 			e.Text = oneLineKeep(text, 2000)
-			if diagrams {
-				defer a.diagramsAfterDiary(name)
-			}
 		}
 		_ = a.S.Do(func(d *data) error {
 			if lim != nil {

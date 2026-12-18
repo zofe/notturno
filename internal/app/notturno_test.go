@@ -36,11 +36,8 @@ case "$*" in *BOOM*) echo "something broke" >&2; exit 3;; esac
 sid=$(echo "$*" | sed -n 's/.*--\(resume\|session-id\) \([^ ]*\).*/\2/p')
 [ -n "$sid" ] && mkdir -p "$HOME/.claude/projects/p" && echo '{}' >> "$HOME/.claude/projects/p/$sid.jsonl"
 echo '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":'$five',"unifiedWindows":{"five_hour":{"utilization":0.09,"resetsAt":'$five'},"seven_day":{"utilization":0.15,"resetsAt":'$week'}}}}'
-case "$*" in *"supervisor's diary of the project"*BIGCHANGE*--tools*--model\ sonnet*) r='- The game was rebuilt.
-[DIAGRAMS]';;
-*"supervisor's diary of the project"*--tools*--model\ sonnet*) r='- Snow and sled: the game moves.
+case "$*" in *"supervisor's diary of the project"*--tools*--model\ sonnet*) r='- Snow and sled: the game moves.
 For the agents: test the sled.';;
-*"looking at it as its architect and reviewer"*--tools*--model\ sonnet*) r='Here: {"diagrams":[{"file":"parts.md","title":"The parts of the game","shows":"The menu, the snow and the sled, and who calls whom.","why":"To see where a change goes.","ask":"Is the sled a part of its own?"},{"file":"flow.md","title":"From the menu to a run","shows":"What happens from the menu to the end.","why":"It is the main path."},{"file":"../bad name","title":"Bad","shows":"x"}]}';;
 *OLDSECRET*--tools*) r='{"notes":[{"key":"leak/old","kind":"learned","title":"Leaked old","what":"w"}]}';;
 *MEMNONE*--tools*) r='{"notes":[]}';;
 *MEMSECOND*--tools*) r='{"notes":[{"key":"decision/db","kind":"decision","title":"Use Postgres","what":"Switched to Postgres.","why":"SQLite was too slow.","where":"db.go"}]}';;

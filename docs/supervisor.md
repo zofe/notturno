@@ -668,25 +668,15 @@ all of them, and a dismissed one can come back.
 **The project's page is an overview** (Felice, 18 Dec: what is set once and rarely touched goes elsewhere; no long
 scrolling). On the left the last report (cut, with its details), the Progress with the diary, the queue when there is
 one, and the closed boxes (point of view, memory, how the project goes round); on the right the same column as beside
-the chat: goals, diagrams, documents, proposals to evaluate, and the schedule at its end (Felice: it stays on the
+the chat: goals, documents, proposals to evaluate, and the schedule at its end (Felice: it stays on the
 right). The header has Terminal, Chat, Pause and ⚙; its line says the next time. No *Wake up now* (Felice: a message in
 the chat does it). The settings (Telegram, reference folders, repository, files) are on their own page,
 `/p/<project>/settings`. The Shell left the project's page (Felice:
 the chat and the Terminal are enough there); your own terminal stays in My account.
 
-**The project's diagrams** (`diagrams.go`; Felice, 18 Dec: the supervisor finds, builds or has built the diagrams that
-give a view of the project, as an architect and a reviewer; decided: the project's agent draws them, asked with a button
-and by the diary, in `docs/diagrams/`). *Propose diagrams*, in the column of the project's page (with the diagrams there are, and a spinner with the time while the supervisor looks; the column updates by itself), gives the supervisor (Sonnet, no tools,
-its folder) the list of the files (at most 250), the start of README and CLAUDE.md, the open goals, the diagrams in
-`docs/diagrams/` with the date of their last commit, the last 15 commits and the diary's last entry; it answers with at
-most 3 diagrams in JSON (file, title, what it shows, why, what to ask the owner). Each one is a proposal (kind
-`diagram`) in *To evaluate*, "Diagram: …" or "Update the diagram: …" when the file is there; the same title is not
-proposed again for 60 days. Added to the goals, its line tells the run where to draw it, as a ```mermaid block read from
-the code, and, when the supervisor said so, to ask the owner with `[QUESTION]` what the code does not tell. The diary
-is told which diagrams there are; when the changes touch the structure it ends with `[DIAGRAMS]` (taken out of the
-entry), and a look starts unless one was done in the last 7 days. The files in `docs/diagrams/` are always among the
-documents beside the chat, whatever `.notturno.json` says. Not verified yet with a real Claude: what it proposes and
-what it costs.
+**Proposed diagrams, tried and dropped** (18 Dec). For a day the supervisor proposed, with a button and from the diary,
+diagrams for the project's agent to draw in `docs/diagrams/`. Felice: it did not make sense; what he wants is a view that
+helps find goals and remove obstacles. Next, instead: a board of the goals (see the goals file).
 
 **Chat and Terminal, one session with two views** (`termchat.go`; Felice, 18 Dec: switching must not close anything).
 While the Terminal session is open, a chat message is pasted in it (`tmux set-buffer`, `paste-buffer -p`, then Enter), as

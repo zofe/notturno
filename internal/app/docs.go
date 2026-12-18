@@ -49,28 +49,6 @@ func (a *App) manifestDocs(p *Project) (out []string, ok bool) {
 // projectDocs: what .notturno.json lists; without it, README.md, the goals file, CLAUDE.md, then docs/*.md, those
 // that exist, as paths in the project.
 func (a *App) projectDocs(p *Project) []string {
-	return a.withDiagrams(p, a.listedDocs(p))
-}
-
-// withDiagrams: the project's diagrams (diagrams.go) are always among its documents, after the others, whatever the
-// list says: the agent that draws one has nothing else to change.
-func (a *App) withDiagrams(p *Project, docs []string) []string {
-	ls, err := a.runAs(p.Owner, p.Path, nil, "sh", "-c", `for f in `+diagramsDir+`/*.md; do [ -f "$f" ] && echo "$f"; done`)
-	if err != nil {
-		return docs
-	}
-	n := 0
-	for _, f := range strings.Split(ls, "\n") {
-		if f = strings.TrimSpace(f); f != "" && !contains(docs, f) && n < diagramsMax*5 {
-			docs = append(docs, f)
-			n++
-		}
-	}
-	return docs
-}
-
-// listedDocs: the documents of .notturno.json, or the usual ones.
-func (a *App) listedDocs(p *Project) []string {
 	if out, ok := a.manifestDocs(p); ok {
 		return out
 	}
