@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -133,5 +134,50 @@ func TestTheBoardsActionsEditTheGoalsFile(t *testing.T) {
 	}
 	if s := buildPrompt(e.a, &p, 9, nil, false); !strings.Contains(s, "changed agent/goals.md on the panel's board") || !strings.Contains(s, "reopened «menu»: it does not open on the phone") || !strings.Contains(s, `"Verified: …"`) {
 		t.Fatal("the next run is told, and how to tick a goal with a check")
+	}
+}
+
+func TestAChatAnswerDoesNotMakeAGoalLookStuck(t *testing.T) {
+	e := newEnv(t)
+	_ = os.WriteFile(filepath.Join(e.proj, "agent", "goals.md"), []byte("- [ ] snow\n"), 0o644)
+	e.runOnce("go on")
+	heads := func() int { n := 0; e.a.S.View(func(d *data) { n = d.Project("game").GoalHeadRuns }); return n }
+	if heads() != 1 {
+		t.Fatalf("a run counts: %d", heads())
+	}
+	for i := 0; i < 3; i++ {
+		_ = e.a.S.Do(func(d *data) error { d.AddEvent("game", "chat", "", "how is it going?", 0); return nil })
+		e.a.Tick()
+		e.wait(func(d *data) bool { r := d.LastRun("game"); return r != nil && r.Status != "working" })
+		runsEnding.Wait()
+	}
+	if heads() != 1 {
+		t.Fatalf("chat answers are not work on the goals: %d", heads())
+	}
+}
+
+func TestTheBoardShowsWhatTheCommitsDidOutsideTheGoals(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	_ = os.WriteFile(filepath.Join(e.proj, "agent", "goals.md"), []byte("- [ ] snow\n- [x] menu\n"), 0o644)
+	if b := do("GET", "/p/game", "it", "").Body.String(); strings.Contains(b, "Dedotto dai commit") {
+		t.Fatal("no commits: nothing deduced")
+	}
+	git := func(args ...string) {
+		c := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...)
+		c.Dir = e.proj
+		if out, err := c.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	git("init", "-q")
+	git("add", "-A")
+	git("commit", "-q", "-m", "Rework the project page")
+	b := do("GET", "/p/game", "it", "").Body.String()
+	if !strings.Contains(b, "🔎 Dedotto dai commit: 1 nelle ultime 24 ore") || !strings.Contains(b, "<summary>Rework the project page</summary>") {
+		t.Fatal("in progress: what the commits of the last day did, even outside the goals")
+	}
+	if !strings.Contains(b, `<details class="kcol kdone" id="kdone">`) {
+		t.Fatal("the done column folds, closed")
 	}
 }

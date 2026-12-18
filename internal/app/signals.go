@@ -192,8 +192,9 @@ func firstOpenGoal(goals string) string {
 }
 
 // trackGoalHead: after a run, how many runs in a row have found the same goal first in line, and how many goals
-// the run closed (ticked boxes in the goals file, more than after the run before).
-func (a *App) trackGoalHead(p *Project, run int) {
+// the run closed (ticked boxes in the goals file, more than after the run before). A chat answer only updates the count
+// of the goals done.
+func (a *App) trackGoalHead(p *Project, run int, chat bool) {
 	b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
 	if err != nil {
 		return
@@ -211,6 +212,9 @@ func (a *App) trackGoalHead(p *Project, run int) {
 				r.Closed = done - pp.GoalsDone // the goals ticked since the last run ended
 			}
 			pp.GoalsDone, pp.GoalsSeen = done, true
+			if chat { // a chat answer is not work on the goals: it moves no count (a false ⛔ on the board, 18 Dec)
+				return nil
+			}
 			if head != "" && head == pp.GoalHead {
 				pp.GoalHeadRuns++
 			} else {

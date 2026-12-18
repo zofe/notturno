@@ -113,12 +113,14 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <input name="verify" placeholder="{{t "How to check it is done (optional)"}}">
 <div><button class="btn go mini">{{t "Add"}}</button></div></form></details>{{end}}</div>
 <div class="kcol"><h3>{{t "In progress"}}</h3>
-{{range .Doing}}{{template "kcard" (dict "G" . "B" $b "P" $p)}}<p class="small mute" style="margin:4px 2px 0">{{if $b.Working}}{{tf "board.workingon" $b.Working}}{{else}}{{t "the next run takes it"}}{{end}}</p>{{else}}<p class="small mute">{{t "Nothing: the open goals wait for your decision."}}</p>{{end}}</div>
+{{range .Doing}}{{template "kcard" (dict "G" . "B" $b "P" $p)}}<p class="small mute" style="margin:4px 2px 0">{{if $b.Working}}{{tf "board.workingon" $b.Working}}{{else}}{{t "the next run takes it"}}{{end}}</p>{{else}}<p class="small mute">{{t "Nothing: the open goals wait for your decision."}}</p>{{end}}
+{{if .RecentN}}<div class="kcard kdeduced"><span class="kflag">{{tf "board.deduced" .RecentN}}</span><details id="kded"><summary>{{index .Recent 0}}</summary>
+<ul class="small kbody" style="padding-left:16px">{{range .Recent}}<li>{{.}}</li>{{end}}</ul>{{if .RecentMore}}<p class="small mute" style="margin:4px 0 0">{{tf "board.donemore" .RecentMore}}</p>{{end}}</details></div>{{end}}</div>
 <div class="kcol"><h3>{{t "To check"}} <span class="mute">{{len .Check}}</span></h3>
 {{range .Check}}{{template "kcard" (dict "G" . "B" $b "P" $p)}}{{else}}<p class="small mute">{{t "Nothing to check."}}</p>{{end}}</div>
-<div class="kcol"><h3>{{t "Done"}} <span class="mute">{{.DoneCol}}</span></h3>
+<details class="kcol kdone" id="kdone"><summary><h3>{{t "Done"}} <span class="mute">{{.DoneCol}}</span></h3></summary>
 {{range .Done}}{{template "kcard" (dict "G" . "B" $b "P" $p)}}{{end}}
-{{if .DoneMore}}<p class="small mute" style="margin:6px 2px 0">{{tf "board.donemore" .DoneMore}}{{if .File}} <a href="/p/{{$p.Name}}/doc?f={{.File}}">{{t "All the goals"}}</a>{{end}}</p>{{end}}</div>
+{{if .DoneMore}}<p class="small mute" style="margin:6px 2px 0">{{tf "board.donemore" .DoneMore}}{{if .File}} <a href="/p/{{$p.Name}}/doc?f={{.File}}">{{t "All the goals"}}</a>{{end}}</p>{{end}}</details>
 </div></section>{{end}}{{end}}
 
 {{define "kcard"}}{{$g := .G}}{{$b := .B}}{{$p := .P}}<div class="kcard {{$g.Col}}{{if $g.Ask}} kask{{end}}{{if $g.Stuck}} kstuck{{end}}">

@@ -691,7 +691,10 @@ agent, when it ticks it: the runs' prompt asks it), `Confirmed: date`, `Answer d
 or Italian words). Actions, as the owner, refused while a run works and on a file changed since the board was shown:
 add a goal (with its check), move an open one first or one place up or down, answer a ✋ (its tag goes), confirm,
 reopen; the next run is told what changed. A goal's text is changed in the chat or the Terminal. Milestones: not now
-(Felice: unsure). The column beside the page keeps the proposals, the schedule and, last, the documents.
+(Felice: unsure). The column beside the page keeps the proposals, the schedule and, last, the documents. After a first look (Felice, 18 Dec): *Done* folds,
+closed and grey; *In progress* also shows what the commits of the last 24 hours did (🔎 deduced, from git, no tokens),
+since a day of work may be on nothing in the list; and a chat answer no longer moves the count of runs with the same
+goal first in line (it made ⛔ show on a goal nobody was working on).
 
 **Chat and Terminal, one session with two views** (`termchat.go`; Felice, 18 Dec: switching must not close anything).
 While the Terminal session is open, a chat message is pasted in it (`tmux set-buffer`, `paste-buffer -p`, then Enter), as

@@ -375,7 +375,7 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 		return nil
 	})
 	if finalStatus == "done" || finalStatus == "failed" || finalStatus == "stopped" { // a stopped run leaves its notes too
-		a.trackGoalHead(p, runID)
+		a.trackGoalHead(p, runID, chat)
 		var asked []string
 		for _, e := range events {
 			asked = append(asked, e.Body)

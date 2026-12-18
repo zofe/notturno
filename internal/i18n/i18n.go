@@ -274,6 +274,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	"board.workingon":   {"run #%d is on it", "ci sta lavorando il run #%d"},
 	"board.donemore":    {"and %d more", "e altri %d"},
 	"board.stuck":       {"Stuck: first in line for %d runs", "Fermo: primo della fila da %d run"},
+	"board.deduced":     {"🔎 Deduced from the commits: %d in the last 24 hours", "🔎 Dedotto dai commit: %d nelle ultime 24 ore"},
 	"board.busy":        {"A run is working on the project: the board waits until it ends (its edits and yours would cross).", "Un run sta lavorando sul progetto: la lavagna aspetta che finisca (le sue modifiche e le tue si incrocerebbero)."},
 	"board.changed":     {"The goals file changed in the meantime: look at the board again.", "Il file degli obiettivi è cambiato nel frattempo: riguarda la lavagna."},
 	"board.empty":       {"Write something first.", "Scrivi prima qualcosa."},

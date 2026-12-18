@@ -32,6 +32,8 @@ const (
 	stuckRuns   = 3 // runs in a row with the same goal first in line: stuck
 	boardDone   = 5 // done cards shown; the others are in the goals page
 	boardAddMax = 400
+	recentHours = 24
+	recentShown = 4
 )
 
 // boardGoal: a goal of the file, with where it is (Line: its line; End: after its indented lines).
@@ -59,6 +61,11 @@ type board struct {
 	Working                  int    // the run at work: the board waits
 	Rev                      string // the file's version: an action on an older one is refused
 	File                     string // the goals file, when it is among the documents (its page)
+	// Recent: the subjects of the commits of the last recentHours, newest first (at most recentShown), RecentN of them:
+	// what is really moving, planned or not (Felice, 18 Dec: a day of work on the panel was in no goal, and the goal
+	// "in progress" looked stuck). Deduced from git, no tokens.
+	Recent              []string
+	RecentN, RecentMore int
 }
 
 var (
@@ -126,6 +133,17 @@ func (a *App) boardOf(p *Project, working int, docs []string) *board {
 		return nil
 	}
 	bd := &board{Working: working, Rev: revOf(b), Total: len(gs)}
+	if log, err := a.runAs(p.Owner, p.Path, nil, "git", "log", "--no-merges", fmt.Sprintf("--since=%d.hours", recentHours), "--format=%s"); err == nil {
+		for _, s := range strings.Split(strings.TrimSpace(log), "\n") {
+			if s = strings.TrimSpace(s); s != "" {
+				if bd.RecentN++; len(bd.Recent) < recentShown {
+					bd.Recent = append(bd.Recent, s)
+				} else {
+					bd.RecentMore++
+				}
+			}
+		}
+	}
 	if contains(docs, p.GoalsFile) {
 		bd.File = p.GoalsFile
 	}
