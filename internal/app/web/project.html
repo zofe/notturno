@@ -21,6 +21,7 @@
  </div></div>
 </div>
 
+{{template "board" .}}
 <div class="grid projgrid"><div>
 {{if eq (index .Settings "unprepared") "yes"}}<details class="card" id="prep" open>
 <summary style="display:block;cursor:pointer"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L15 9M14 4v3M19 9h-3M17.5 5.5l-2 2"/></svg>{{t "Prepare with Claude"}}</h2></summary>
@@ -79,7 +80,7 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <div class="card" id="diag" data-live><details id="dgd"><summary style="cursor:pointer"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg>{{t "The loop of this project"}}</h2> <span class="small mute">· {{t "who wakes it, what it reads, where the report goes"}}</span></summary>{{diagram $p}}
 <p class="small mute" style="text-align:right;margin:2px 4px 0"><a href="/about">{{t "dg.source"}} →</a></p></details></div>
 </div>
-<aside class="props" id="props" data-live>{{template "goals" .}}{{template "docs" .}}{{template "props" .}}{{template "sched" .}}</aside></div>
+<aside class="props" id="props" data-live>{{template "props" .}}{{template "sched" .}}{{template "docs" .}}</aside></div>
 {{template "foot" .}}
 
 {{define "sched"}}{{$p := .P}}<div id="sched"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>{{t "p.schedule"}}</h2>
@@ -97,3 +98,39 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <input name="spec" placeholder="every 3h 08:00-21:00" required size="20"><input name="text" placeholder="{{t "p.timertext"}}" size="22"><button class="btn go">{{t "p.add"}}</button></form>
 <p class="small mute">{{t "p.specs"}}</p></details>
 </div>{{end}}
+
+{{define "board"}}{{with .Board}}{{$p := $.P}}{{$b := .}}<section class="card board" id="board" data-live>
+<div class="bhead"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>{{t "Board"}}</h2>
+<div class="goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="{{.Total}}" aria-valuenow="{{.DoneN}}" aria-label="{{tf "p.goalsdone" .DoneN .Total}}"><i style="width:{{.Pct}}%"></i></div>
+<span class="small mute">{{tf "p.goalsdone" .DoneN .Total}}</span>{{if .File}} <a class="small" href="/p/{{$p.Name}}/doc?f={{.File}}">{{t "All the goals"}}</a>{{end}}</div>
+{{if .Working}}<p class="small working-note" style="margin:0 0 10px"><span class="spin" aria-hidden="true"></span>{{tf "board.working" .Working}}</p>{{end}}
+<div class="kcols">
+<div class="kcol"><h3>{{t "To do"}} <span class="mute">{{len .Todo}}</span></h3>
+{{range .Todo}}{{template "kcard" (dict "G" . "B" $b "P" $p)}}{{end}}
+{{if not .Working}}<details class="kadd" id="kadd"><summary class="btn mini">+ {{t "Add a goal"}}</summary>
+<form method="post" action="/act" class="stack" style="margin-top:8px"><input type="hidden" name="action" value="goal_add"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="rev" value="{{.Rev}}">
+<textarea name="text" required placeholder="{{t "What to do"}}" style="min-height:56px"></textarea>
+<input name="verify" placeholder="{{t "How to check it is done (optional)"}}">
+<div><button class="btn go mini">{{t "Add"}}</button></div></form></details>{{end}}</div>
+<div class="kcol"><h3>{{t "In progress"}}</h3>
+{{range .Doing}}{{template "kcard" (dict "G" . "B" $b "P" $p)}}<p class="small mute" style="margin:4px 2px 0">{{if $b.Working}}{{tf "board.workingon" $b.Working}}{{else}}{{t "the next run takes it"}}{{end}}</p>{{else}}<p class="small mute">{{t "Nothing: the open goals wait for your decision."}}</p>{{end}}</div>
+<div class="kcol"><h3>{{t "To check"}} <span class="mute">{{len .Check}}</span></h3>
+{{range .Check}}{{template "kcard" (dict "G" . "B" $b "P" $p)}}{{else}}<p class="small mute">{{t "Nothing to check."}}</p>{{end}}</div>
+<div class="kcol"><h3>{{t "Done"}} <span class="mute">{{.DoneCol}}</span></h3>
+{{range .Done}}{{template "kcard" (dict "G" . "B" $b "P" $p)}}{{end}}
+{{if .DoneMore}}<p class="small mute" style="margin:6px 2px 0">{{tf "board.donemore" .DoneMore}}{{if .File}} <a href="/p/{{$p.Name}}/doc?f={{.File}}">{{t "All the goals"}}</a>{{end}}</p>{{end}}</div>
+</div></section>{{end}}{{end}}
+
+{{define "kcard"}}{{$g := .G}}{{$b := .B}}{{$p := .P}}<div class="kcard {{$g.Col}}{{if $g.Ask}} kask{{end}}{{if $g.Stuck}} kstuck{{end}}">
+{{if $g.Ask}}<span class="kflag kask">✋ {{t "Your decision"}}</span>{{end}}{{if $g.Stuck}}<span class="kflag kstuck">⛔ {{tf "board.stuck" $g.Stuck}}</span>{{end}}{{if $g.Answered}}{{if not $g.Done}}<span class="kflag">{{t "answered"}}</span>{{end}}{{end}}
+<details id="k{{$g.Line}}"><summary>{{$g.Title}}{{if $g.Verify}} <span class="kv" title="{{t "It has a way to check it"}}">🔍</span>{{end}}</summary>
+<div class="kbody small">{{with $g.Full}}<div class="gtext">{{.}}</div>{{end}}
+{{with $g.Verify}}<p><b>{{t "Check"}}:</b> {{.}}</p>{{end}}{{with $g.Verified}}<p><b>{{t "Checked by the agent"}}:</b> {{.}}</p>{{end}}{{with $g.Answer}}<p><b>{{t "Your answer"}}:</b> {{.}}</p>{{end}}{{with $g.Reopened}}<p><b>{{t "Reopened"}}:</b> {{.}}</p>{{end}}
+{{if not $b.Working}}
+{{if not $g.Done}}{{if $g.Ask}}<form method="post" action="/act" class="stack"><input type="hidden" name="action" value="goal_answer"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{$g.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}"><textarea name="text" required placeholder="{{t "Your answer: the next run reads it"}}" style="min-height:48px"></textarea><div><button class="btn go mini">{{t "Answer"}}</button></div></form>{{end}}
+<div class="row kact">{{template "kmove" (dict "A" "goal_top" "T" "Move it first: the next run takes it" "L" "⤒ First" "G" $g "B" $b "P" $p)}}{{template "kmove" (dict "A" "goal_up" "T" "One place up" "L" "↑" "G" $g "B" $b "P" $p)}}{{template "kmove" (dict "A" "goal_down" "T" "One place down" "L" "↓" "G" $g "B" $b "P" $p)}}</div>
+{{else}}{{if eq $g.Col "check"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="goal_confirm"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{$g.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}"><button class="btn go mini">✓ {{t "Confirm"}}</button></form>{{end}}
+<form method="post" action="/act" class="row kact" style="margin-top:6px"><input type="hidden" name="action" value="goal_reopen"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{$g.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}"><input name="text" placeholder="{{t "why (optional)"}}" style="flex:1;min-width:0"><button class="btn mini">{{t "Reopen"}}</button></form>{{end}}{{end}}
+</div></details></div>{{end}}
+
+{{define "kmove"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="{{.A}}"><input type="hidden" name="project" value="{{.P.Name}}"><input type="hidden" name="line" value="{{.G.Line}}"><input type="hidden" name="rev" value="{{.B.Rev}}"><button class="btn mini" title="{{t .T}}">{{t .L}}</button></form>{{end}}

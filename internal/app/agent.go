@@ -99,6 +99,15 @@ func buildPrompt(a *App, p *Project, run int, events []*Event, resumed bool) str
 			b.WriteString("- " + g + "\n")
 		}
 	}
+	if len(p.BoardEdits) > 0 { // changed on the board since the last run (board.go)
+		b.WriteString("\n\n" + fmt.Sprintf(a.T("prompt.boardedits"), p.GoalsFile) + "\n")
+		for _, g := range p.BoardEdits {
+			b.WriteString("- " + g + "\n")
+		}
+	}
+	if p.Special == "" {
+		b.WriteString("\n\n" + a.T("prompt.verify"))
+	}
 	if p.Special == "" && !a.existsAs(p.Owner, filepath.Join(p.Path, manifestFile)) { // once: the agent writes it (docs.go)
 		b.WriteString("\n\n" + a.T("prompt.docs"))
 	}
@@ -166,7 +175,7 @@ func (a *App) StartRun(name string) (int, error) {
 		}
 		d.Runs = append(d.Runs, r)
 		runID, p = r.ID, *pp
-		pp.GoalsAdded = nil // told to this run
+		pp.GoalsAdded, pp.BoardEdits = nil, nil // told to this run
 		return nil
 	})
 	if err != nil {

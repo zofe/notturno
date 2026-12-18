@@ -676,7 +676,22 @@ the chat and the Terminal are enough there); your own terminal stays in My accou
 
 **Proposed diagrams, tried and dropped** (18 Dec). For a day the supervisor proposed, with a button and from the diary,
 diagrams for the project's agent to draw in `docs/diagrams/`. Felice: it did not make sense; what he wants is a view that
-helps find goals and remove obstacles. Next, instead: a board of the goals (see the goals file).
+helps find goals and remove obstacles.
+
+**The board** (`board.go`; Felice, 18 Dec: a kanban at the top of every project, with a light management, to extend
+once used). Grounds: long-running agents keep their state in the repository, each task with a pass/fail check
+(Anthropic, "Effective harnesses for long-running agents"); when agents write the code, the people's checking becomes
+the bottleneck (OpenAI, "Harness engineering", Feb 2026); small batches matter more with AI (DORA 2025); people feel
+faster with AI than they are (METR 2025), so the board shows facts, not impressions. Columns: *To do*, *In progress*
+(the first open goal that does not wait for the owner: the one the runs take, one at a time, which is kanban's limit
+on work in progress), *To check* (ticked by the agent with a "Verify:" line, not yet confirmed), *Done*. Marks on the
+cards: ✋ waits for the owner (`[QUESTION]`), ⛔ stuck (first in line for 3 runs, from the count the signals already
+keep). The goals file stays the only truth; under a goal, indented lines: `Verify:` (how to check it), `Verified:` (the
+agent, when it ticks it: the runs' prompt asks it), `Confirmed: date`, `Answer date: …`, `Reopened date: why` (English
+or Italian words). Actions, as the owner, refused while a run works and on a file changed since the board was shown:
+add a goal (with its check), move an open one first or one place up or down, answer a ✋ (its tag goes), confirm,
+reopen; the next run is told what changed. A goal's text is changed in the chat or the Terminal. Milestones: not now
+(Felice: unsure). The column beside the page keeps the proposals, the schedule and, last, the documents.
 
 **Chat and Terminal, one session with two views** (`termchat.go`; Felice, 18 Dec: switching must not close anything).
 While the Terminal session is open, a chat message is pasted in it (`tmux set-buffer`, `paste-buffer -p`, then Enter), as

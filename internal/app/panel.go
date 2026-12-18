@@ -145,6 +145,7 @@ type view struct {
 	TermNext *termNext     // the terminal's page: what the schedule does next
 	Full     bool          // the page uses all the width (chat, terminal)
 	Goals    *goalsBox     // beside a project's chat and terminal (terminalside.go)
+	Board    *board        // …and on its page, the board (board.go)
 	TermBusy bool          // a chat: Claude is at work in the Terminal session (sessionBusy)
 	Progress *progress     // a project's page: how it moves, from git (progress.go)
 	Diary    *diaryBox     // …and the supervisor's diary (diary.go)
@@ -631,7 +632,11 @@ func (a *App) Handler() http.Handler {
 		if proj.Name != "" { // outside the store's lock: git and the files are read as the owner
 			v.Progress = a.progressOf(&proj)
 			v.Docs = a.projectDocs(&proj)
-			v.Goals = a.goalsOf(&proj, v.Docs)
+			working := 0
+			if vp.Working != nil {
+				working = vp.Working.ID
+			}
+			v.Board = a.boardOf(&proj, working, v.Docs)
 		}
 		render(w, r, "project.html", v)
 	}))
@@ -1039,7 +1044,8 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	// who may do what: a project's actions to its owner (and admins); the box's to admins
 	projectActions := map[string]bool{"run": true, "chat": true, "chat_stop": true, "pause": true, "resume": true, "new_conversation": true,
 		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true,
-		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "review": true, "note_add": true, "note_dismiss": true, "note_restore": true, "memory_dismiss": true, "diary_now": true}
+		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "review": true, "note_add": true, "note_dismiss": true, "note_restore": true, "memory_dismiss": true, "diary_now": true,
+		"goal_add": true, "goal_top": true, "goal_up": true, "goal_down": true, "goal_confirm": true, "goal_reopen": true, "goal_answer": true}
 	adminActions := map[string]bool{"update_check": true, "update_now": true, "auto_update": true,
 		"settings_save": true, "add_user": true, "new_invite": true, "toggle_admin": true}
 	if projectActions[action] {
@@ -1185,6 +1191,12 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	case "note_add", "note_dismiss":
 		id, _ := strconv.Atoi(r.FormValue("note"))
 		if err := a.HandleNote(name, id, action == "note_add"); err != nil {
+			fail(err)
+		}
+	case "goal_add", "goal_top", "goal_up", "goal_down", "goal_confirm", "goal_reopen", "goal_answer":
+		back = "/p/" + name + "#board"
+		line, _ := strconv.Atoi(r.FormValue("line"))
+		if err := a.BoardAction(name, action, line, r.FormValue("rev"), r.FormValue("text"), r.FormValue("verify")); err != nil {
 			fail(err)
 		}
 	case "note_restore":

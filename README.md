@@ -70,6 +70,10 @@ What else is there:
   lines at most) and where to read the rest; the supervisor and the agents of your other projects find them in the search. It costs one short question per run, skipped when the run left nothing worth
   keeping or your usage windows are nearly used (`NOTTURNO_AUTO_MEMORY=0` turns it off). How it works and what is
   next: [docs/supervisor.md](docs/supervisor.md).
+- **The board**: at the top of each project's page, its goals as a kanban (To do, In progress, To check, Done), with
+  ✋ on the ones that wait for you and ⛔ on one stuck for 3 runs. A goal may say how to check it (`Verify:` under it);
+  the agent writes how it checked it when it ticks it, and you confirm it on the board. From the board you also add a
+  goal, put one first, answer a question and reopen one: they are edits of the goals file, the next run is told.
 - **The supervisor's diary**: once a day, when a project has new commits, the supervisor writes a few lines on where
   it is going, what was added or fixed and the problems that come back, on the project's page beside its *Progress*;
   the last entry goes in the next runs' prompt. It reads only short things (commit subjects, `git diff --stat`, the

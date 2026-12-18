@@ -15,7 +15,7 @@ func TestTheProjectPageIsAnOverview(t *testing.T) {
 		t.Fatal(err)
 	}
 	b := do("GET", "/p/game", "it", "").Body.String()
-	for _, want := range []string{`<aside class="props" id="props" data-live>`, `id="goals"`, `id="docs"`, `class="propbox"`,
+	for _, want := range []string{`<aside class="props" id="props" data-live>`, `id="board"`, `id="docs"`, `class="propbox"`,
 		`href="/p/game/settings"`, `<div id="sched">`, `value="timer_add"`} {
 		if !strings.Contains(b, want) {
 			t.Fatalf("the project page misses %s", want)
