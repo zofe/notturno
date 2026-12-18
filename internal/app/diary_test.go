@@ -12,6 +12,9 @@ import (
 func TestTheSupervisorWritesTheDiaryAndTheAgentsReadIt(t *testing.T) {
 	e := newEnv(t)
 	e.a.Cfg.AutoMemory = true // the diary follows the same switch (NOTTURNO_AUTO_MEMORY)
+	diaryMu.Lock()
+	diaryLooked = map[string]time.Time{} // another test may have looked at "game" a moment ago
+	diaryMu.Unlock()
 	do := e.panelDo(t)
 	var root string
 	e.a.S.View(func(d *data) { root = d.Project("game").Path })
