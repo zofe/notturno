@@ -633,4 +633,10 @@ The Terminal page has the same column (documents and proposals, `terminalside.go
 the schedule or the agent's next follow-up, with a countdown in its last 10 minutes; while the session is open it says
 what that time will do: a plain time is skipped, a follow-up or a time with its own text waits until the session closes.
 
+The project's page shows its **Progress** instead of the dots of the last runs (Felice, 18 Dec: they told how runs ended,
+not where the project goes), from git alone, no tokens (`progress.go`): in the last 7 days, the goals closed and added
+(the goals file 7 days ago against now; a goal is the same when one text starts the other, so ticking it and adding a
+note at its end is "closed"), the commits, and the subjects of the last 8 as a short changelog. Checked on Notturno: the
+file was new in the week, 16 goals, 10 done, and it says 16 added, 10 closed.
+
 Not yet: the tool lines are not kept in the history.

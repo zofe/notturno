@@ -124,6 +124,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	"p.queue":        {"Waiting (%d)", "In attesa (%d)"},
 	"p.history":      {"Last report", "Ultimo report"},
 	"p.recent":       {"recent runs", "run recenti"},
+	"p.progressdays": {"last %d days", "ultimi %d giorni"},
 	"p.details":      {"details", "dettagli"},
 	"p.schednone":    {"⚠ No timers: it only works when woken up.", "⚠ Nessun timer: lavora solo quando lo svegli tu. Aggiungine uno perché vada avanti da solo."},
 	"p.addtimer":     {"+ Add a timer", "+ Aggiungi un timer"},

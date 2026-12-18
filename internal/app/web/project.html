@@ -27,9 +27,11 @@
 {{with $p.Last}}<div class="small mute">run #{{.ID}} · {{when .Started}}{{if not .Finished.IsZero}} · {{ago .Finished}}{{end}} {{if ne .Status "done"}}{{template "badge" (print "r-" .Status)}}{{end}}
  · <a href="/run/{{.ID}}">{{t "p.details"}}</a></div>
 <div class="report">{{report .Report}}</div>{{else}}<p class="mute small">{{t "p.noruns"}}</p>{{end}}
-{{if $p.Runs}}<div class="row small mute" style="margin-top:14px;gap:5px">{{t "p.recent"}}:
-{{range $p.Runs}}<a href="/run/{{.ID}}" class="dot {{.Status}}" title="#{{.ID}} · {{when .Started}} · {{first .Report}}"></a>{{end}}</div>{{end}}
 </div>
+
+{{with .Progress}}<div class="card" id="progress"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>{{t "Progress"}} <span class="mute small" style="font-weight:400;margin-left:auto">{{tf "p.progressdays" .Days}}</span></h2>
+<div class="row" style="gap:22px;margin:4px 0 12px"><div><b class="pnum">{{.Closed}}</b> <span class="small mute">{{t "goals closed"}}</span></div><div><b class="pnum">{{.Added}}</b> <span class="small mute">{{t "goals added"}}</span></div><div><b class="pnum">{{.Commits}}</b> <span class="small mute">{{t "commits"}}</span></div></div>
+{{if .Changes}}<ul class="small changes">{{range .Changes}}<li><span class="mute">{{.When.Format "02/01"}}</span> {{.Subject}}</li>{{end}}</ul>{{else}}<p class="small mute">{{t "No commits in these days."}}</p>{{end}}</div>{{end}}
 
 <div class="card" id="queue" data-live>
 {{if $p.Queue}}<h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>{{tf "p.queue" (len $p.Queue)}}</h2>

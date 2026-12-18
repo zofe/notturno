@@ -147,6 +147,7 @@ type view struct {
 	Full     bool          // the page uses all the width (chat, terminal)
 	Goals    *goalsBox     // beside a project's chat and terminal (terminalside.go)
 	TermBusy bool          // a chat: Claude is at work in the Terminal session (sessionBusy)
+	Progress *progress     // a project's page: how it moves, from git (progress.go)
 	Doc      string        // a document's page: its name…
 	DocHTML  template.HTML // …and its text
 	Waiting  []waitItem    // home: what waits for the reader
@@ -620,8 +621,10 @@ func (a *App) Handler() http.Handler {
 			return
 		}
 		v := view{P: vp, Title: vp.Name, Settings: map[string]string{}}
+		var proj Project
 		a.S.View(func(d *data) {
 			if p := d.Project(vp.Name); p != nil {
+				proj = *p
 				v.Settings["setup"] = a.setupPrompt(p)
 				m := a.projectMemory(p)
 				if !m.HasGoals || !m.HasRules || len(a.projectPerms(p).Files) == 0 {
@@ -629,6 +632,9 @@ func (a *App) Handler() http.Handler {
 				}
 			}
 		})
+		if proj.Name != "" {
+			v.Progress = a.progressOf(&proj) // outside the store's lock: git runs as the owner
+		}
 		render(w, r, "project.html", v)
 	}))
 	mux.HandleFunc("GET /p/{name}/chat", guard(func(w http.ResponseWriter, r *http.Request) {
