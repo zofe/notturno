@@ -142,6 +142,9 @@ type view struct {
 	Rail     []railProject // the reader's projects, in the rail
 	ChatP    *chatPage     // a chat page: the conversation (chat.go)
 	Props    proposals     // the supervisor page: what the reviews proposed, to evaluate and decided
+	Docs     []string      // a project's chat: its main documents (docs.go)
+	Doc      string        // a document's page: its name…
+	DocHTML  template.HTML // …and its text
 	Waiting  []waitItem    // home: what waits for the reader
 	Query    string
 	Idx      indexInfo
@@ -625,8 +628,10 @@ func (a *App) Handler() http.Handler {
 			return
 		}
 		v := view{P: vp, Title: vp.Name + " · chat"}
+		var proj Project
 		a.S.View(func(d *data) {
 			if p := d.Project(vp.Name); p != nil {
+				proj = *p
 				c := chatOf(d, p, 0, 0)
 				c.Costs = costsOf(d, p, a.now())
 				v.ChatP = &c
@@ -643,7 +648,29 @@ func (a *App) Handler() http.Handler {
 				}
 			}
 		})
+		if proj.Name != "" {
+			v.Docs = a.projectDocs(&proj) // outside the store's lock: it may run a command as the owner
+		}
 		render(w, r, "chat.html", v)
+	}))
+	mux.HandleFunc("GET /p/{name}/doc", guard(func(w http.ResponseWriter, r *http.Request) { // a document, read in the panel
+		vp := project(w, r)
+		if vp == nil {
+			return
+		}
+		var proj Project
+		a.S.View(func(d *data) {
+			if p := d.Project(vp.Name); p != nil {
+				proj = *p
+			}
+		})
+		name := r.URL.Query().Get("f")
+		text, ok := a.projectDoc(&proj, name)
+		if proj.Name == "" || !ok {
+			http.NotFound(w, r)
+			return
+		}
+		render(w, r, "doc.html", view{P: vp, Title: name + " · " + vp.Name, Doc: name, DocHTML: renderMD(text)})
 	}))
 	mux.HandleFunc("GET /p/{name}/turns", guard(func(w http.ResponseWriter, r *http.Request) { // a piece of a chat, for its page's script
 		vp := project(w, r)

@@ -1,0 +1,7 @@
+{{template "head" .}}{{$p := .P}}
+<div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:14px">
+ <div><h1 class="ih"><i class="av" style="--h:{{$p.Hue}}" aria-hidden="true">{{short $p.Name}}</i>{{.Doc}}</h1>
+ <div class="small"><a class="mute" href="/p/{{$p.Name}}/chat">← {{t "Back to the chat"}}</a></div></div>
+</div>
+<div class="card doc"><div class="report">{{.DocHTML}}</div></div>
+{{template "foot" .}}
