@@ -157,6 +157,7 @@ func (a *App) indexInfoOf(owner string) indexInfo {
 func (a *App) Reindex(owner string) {
 	var sup *Project
 	sources := []string{}
+	var projs []Project // their documents, read outside the store's lock (it may run commands as the owner)
 	a.S.View(func(d *data) {
 		if sup = d.supervisorOf(owner); sup == nil {
 			return
@@ -171,11 +172,20 @@ func (a *App) Reindex(owner string) {
 				sources = append(sources, "--add", "memory:"+p.Name+"="+filepath.Join(sup.Path, memDir, p.Name+".md"))
 				sources = append(sources, "--add", "goals:"+p.Name+"="+filepath.Join(p.Path, p.GoalsFile),
 					"--add", "rules:"+p.Name+"="+filepath.Join(p.Path, "CLAUDE.md"))
+				projs = append(projs, *p)
 			}
 		}
 	})
 	if sup == nil {
 		return
+	}
+	for i := range projs { // the documents the panel shows, each a source of its own: "doc:<project>:<path>" (searched from the panel)
+		for _, f := range a.projectDocs(&projs[i]) {
+			if f == projs[i].GoalsFile || f == "CLAUDE.md" { // already sources of their own: goals:, rules:
+				continue
+			}
+			sources = append(sources, "--add", docSource(projs[i].Name, f)+"="+filepath.Join(projs[i].Path, f))
+		}
 	}
 	idxMu.Lock()
 	i := idxState[owner]
@@ -268,3 +278,6 @@ func (a *App) SearchNotes(owner, q string, n int, source ...string) ([]index.Hit
 	var hits []index.Hit
 	return hits, json.Unmarshal(out, &hits)
 }
+
+// docSource: the index's source of a project's document.
+func docSource(project, path string) string { return "doc:" + project + ":" + path }

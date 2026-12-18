@@ -710,7 +710,12 @@ beside the Terminal and the chat the board has no Done column and a narrower col
 lock (it is obvious there); on the project's page the lock is a light line, not a box. Then: beside the session, Done back and To check under In progress (three columns),
 and every board's columns scroll past a height. The proposals to evaluate, beside the chat and on the project's page,
 are one line each with a badge of their kind, the risky ones first (security, restart, tests, goals, efficiency, docs,
-technology); why and the step, with the buttons, are on the page of all the proposals.
+technology); why and the step, with the buttons, are on the page of all the proposals. Finished goals (To check) sit on top of In progress, highlighted,
+with Approve (asked again; allowed also while a session is open: it only adds a line under a ticked goal) and It does
+not work. The documents the panel shows are in the index too (`doc:<project>:<path>`; the goals file and CLAUDE.md
+were already there): the panel's search, always visible, filters the names at once and, from three letters, finds the
+content (`docsearch.go`). And the next run is told which documents changed since the last one, not by it
+(`docschanged.go`: from git, no tokens).
 
 **Chat and Terminal, one session with two views** (`termchat.go`; Felice, 18 Dec: switching must not close anything).
 While the Terminal session is open, a chat message is pasted in it (`tmux set-buffer`, `paste-buffer -p`, then Enter), as

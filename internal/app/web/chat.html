@@ -95,12 +95,9 @@ bottom();const w=+box.dataset.working;if(w){box.querySelector('.turn[data-workin
 {{define "copybtn"}}<button type="button" class="copy" title="{{t "Copy"}}" aria-label="{{t "Copy"}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>{{end}}
 
 {{define "docs"}}{{with .Docs}}<div id="docs" style="margin-bottom:22px"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>{{t "Documents"}}</h2>
-{{if ge (len .) 16}}<input type="search" class="docfilter" placeholder="{{t "Filter…"}}" aria-label="{{t "Filter…"}}">{{end}}
+<input type="search" class="docfilter" data-search="/p/{{$.P.Name}}/docsearch" placeholder="{{t "Search the documents…"}}" aria-label="{{t "Search the documents…"}}"><div class="dochitbox"></div>
 {{template "doctree" (dict "P" $.P "N" (doctree .))}}
-{{if ge (len .) 16}}<script>(()=>{const box=document.getElementById('docs'),f=box.querySelector('.docfilter');
-f.addEventListener('input',()=>{const q=f.value.trim().toLowerCase();
-box.querySelectorAll('.docf').forEach(li=>li.hidden=q!==''&&!li.dataset.path.toLowerCase().includes(q));
-[...box.querySelectorAll('details.dir')].reverse().forEach(d=>{const any=d.querySelector('.docf:not([hidden])');d.parentElement.hidden=q!==''&&!any;if(q)d.open=!!any})})})()</script>{{end}}</div>{{end}}{{end}}
+</div>{{end}}{{end}}
 
 {{define "doctree"}}{{$p := .P}}<ul class="small doclist">{{range .N.Folders}}<li><details class="dir"{{if .Open}} open{{end}}><summary>{{if .Root}}{{t "root"}}{{else}}{{.Name}}{{end}} <span class="mute">· {{.Count}}</span></summary>{{template "doctree" (dict "P" $p "N" .)}}</details></li>{{end}}
 {{range .N.Files}}<li class="docf" data-path="{{.Path}}"><a href="/p/{{$p.Name}}/doc?f={{.Path}}" title="{{.Path}}">{{.Name}}</a></li>{{end}}</ul>{{end}}

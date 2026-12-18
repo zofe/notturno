@@ -684,6 +684,33 @@ func (a *App) Handler() http.Handler {
 		}
 		render(w, r, "chat.html", v)
 	}))
+	mux.HandleFunc("GET /p/{name}/docsearch", guard(func(w http.ResponseWriter, r *http.Request) { // the documents' content (docsearch.go)
+		vp := project(w, r)
+		if vp == nil {
+			return
+		}
+		var proj Project
+		a.S.View(func(d *data) {
+			if p := d.Project(vp.Name); p != nil {
+				proj = *p
+			}
+		})
+		hits := a.SearchDocs(&proj, r.URL.Query().Get("q"))
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		lang := reqLang(r)
+		var b strings.Builder
+		if len(hits) == 0 {
+			b.WriteString(`<p class="small mute">` + template.HTMLEscapeString(tr(lang, "docs.nohits")) + `</p>`)
+		} else {
+			b.WriteString(`<p class="small mute">` + template.HTMLEscapeString(tr(lang, "docs.incontent")) + `</p><ul class="small dochits">`)
+			for _, h := range hits {
+				fmt.Fprintf(&b, `<li><a href="/p/%s/doc?f=%s">%s</a><div class="mute">%s</div></li>`, template.HTMLEscapeString(proj.Name),
+					template.URLQueryEscaper(h.Path), template.HTMLEscapeString(h.Path), h.Snippet)
+			}
+			b.WriteString(`</ul>`)
+		}
+		_, _ = io.WriteString(w, b.String())
+	}))
 	mux.HandleFunc("GET /p/{name}/doc", guard(func(w http.ResponseWriter, r *http.Request) { // a document, read in the panel
 		vp := project(w, r)
 		if vp == nil {
