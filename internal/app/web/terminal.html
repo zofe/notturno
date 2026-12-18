@@ -4,13 +4,13 @@
 <span style="flex:1"></span>
 <div class="seg" role="group" aria-label="{{t "Session"}}"><a href="{{if eq $p.Special "supervisor"}}/supervisor{{else}}/p/{{$p.Name}}/chat{{end}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>{{t "Chat"}}</a><span class="on" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg>{{t "p.terminal"}}</span></div>
 {{if eq $p.State "yours"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="close_session"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="back" value="/p/{{$p.Name}}"><button class="btn">{{t "p.close"}}</button></form>{{end}}</div>
-{{if or .Docs .Props.Open .Props.Decided .Goals}}<div class="chatgrid">{{end}}
+{{if or .Docs .Props.Open .Props.Decided .Goals .Board}}<div class="chatgrid{{if .Board}} wide{{end}}">{{end}}
 {{if .TermURL}}<iframe class="term" src="{{.TermURL}}"></iframe>
 {{else}}{{$auto := and (not .Flash) (ne $p.State "working")}}<div class="card"><p>{{if $auto}}{{t "Opening the terminal…"}}{{else}}{{t "term.closed"}}{{end}}</p>
 <form method="post" action="/act" class="in"{{if $auto}} id="autoopen"{{end}}><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{$p.Name}}">{{if eq $p.State "working"}}<input type="hidden" name="stop" value="1">{{end}}
 <button class="btn go">🖥 {{if eq $p.State "working"}}{{t "p.stopopen"}}{{else}}{{t "p.terminal"}}{{end}}</button></form></div>
 {{if $auto}}<script>document.getElementById('autoopen').requestSubmit()</script>{{end}}{{end}}
-{{if or .Docs .Props.Open .Props.Decided .Goals}}<aside class="props" id="props">{{template "goals" .}}{{template "docs" .}}{{template "props" .}}</aside></div>{{end}}
+{{if or .Docs .Props.Open .Props.Decided .Goals .Board}}<aside class="props" id="props">{{if .Board}}{{template "miniboard" .}}<div class="sidegrid"><div>{{template "props" .}}</div><div>{{template "docs" .}}</div></div>{{else}}{{template "goals" .}}{{template "docs" .}}{{template "props" .}}{{end}}</aside></div>{{end}}
 <script>(()=>{const n=document.getElementById('termnext');if(!n)return;const cd=n.querySelector('.cd'),at=+n.dataset.at*1000;
 const tick=()=>{const s=Math.round((at-Date.now())/1000);if(s>600){cd.textContent='';return}
 cd.textContent=s>0?'· '+n.dataset.in+' '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'· '+n.dataset.now};tick();setInterval(tick,1000)})()</script>

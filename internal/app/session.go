@@ -401,8 +401,9 @@ func (a *App) startTerminal(key string, t *terminal, argv []string) (string, err
 	if t.once {
 		args = append([]string{"--once"}, args...)
 	}
-	// no "leave site?" alert: leaving the page closes nothing, the session stays on the box
-	args = append(append(args, "-t", "fontSize=15", "-t", "disableLeaveAlert=true", "-t", "titleFixed=notturno · "+strings.TrimPrefix(key, "~")), argv...)
+	// no "leave site?" alert: leaving the page closes nothing, the session stays on the box. Font 12 (Felice, 18 Dec: as
+	// in an IDE's terminal, so the board fits beside it)
+	args = append(append(args, "-t", "fontSize=12", "-t", "disableLeaveAlert=true", "-t", "titleFixed=notturno · "+strings.TrimPrefix(key, "~")), argv...)
 	cmd, err := startTTYD(args...)
 	if err != nil {
 		return "", err

@@ -33,13 +33,14 @@ func TestBesideTheTerminalTheColumnAndWhatTheScheduleDoesNext(t *testing.T) {
 		!strings.Contains(b, `data-at="`+fmt.Sprint(now.Add(5*time.Minute).Unix())+`"`) {
 		t.Fatal("the next time (not the recap), skipped while the session is open")
 	}
-	if !strings.Contains(b, "Documenti") || !strings.Contains(b, "Proposte") || !strings.Contains(b, `class="chatgrid"`) || !strings.Contains(b, `<main class="full">`) {
-		t.Fatal("the column, as beside the chat, and all the width")
+	if !strings.Contains(b, "Documenti") || !strings.Contains(b, "Proposte") || !strings.Contains(b, `class="chatgrid wide"`) || !strings.Contains(b, `id="miniboard"`) || !strings.Contains(b, `<main class="full">`) {
+		t.Fatal("the column, as beside the chat, wider for the board, and all the width")
 	}
 	for _, page := range []string{"/p/game/terminal", "/p/game/chat"} { // goals.md: menu done, snow and sled open
 		b := do("GET", page, "it", "").Body.String()
-		if !strings.Contains(b, "Obiettivi") || !strings.Contains(b, "1 fatti su 3") || !strings.Contains(b, `<div>snow</div>`) || strings.Contains(b, "<div>menu</div>") {
-			t.Fatalf("%s: the open goals, and how many are done", page)
+		if !strings.Contains(b, `id="miniboard"`) || !strings.Contains(b, "1 fatti su 3") || !strings.Contains(b, `<div class="mcard doing" title="snow"><span class="mt">snow</span></div>`) ||
+			!strings.Contains(b, `<div class="mcard done" title="menu"><span class="mt">menu</span></div>`) || strings.Contains(b, `value="goal_`) {
+			t.Fatalf("%s: the board, to look at: the goals in their columns, how many are done, no actions", page)
 		}
 	}
 
@@ -164,10 +165,10 @@ func TestAGoalThatWaitsForTheOwnerStandsOut(t *testing.T) {
 	e.a.S.View(func(d *data) { root = d.Project("game").Path })
 	_ = os.WriteFile(filepath.Join(root, "agent", "goals.md"), []byte("- [x] menu\n- [ ] `[QUESTION]` Sharing with a team: yes or later?\n- [ ] snow\n- [ ] sled\n"), 0o644)
 	b := do("GET", "/p/game/chat", "it", "").Body.String()
-	if !strings.Contains(b, `<li class="goal goalask"><span class="tag">✋ Da decidere tu</span><div>Sharing with a team: yes or later?</div></li>`) || strings.Contains(b, "[QUESTION]") {
+	if !strings.Contains(b, `<div class="mcard todo kask" title="Sharing with a team: yes or later?"><span class="mt">✋ Sharing with a team: yes or later?</span></div>`) || strings.Contains(b, "[QUESTION]") {
 		t.Fatal("the goal that waits for you: marked, without its tag")
 	}
-	if !strings.Contains(b, `<li class="goal goalnext"><span class="tag">Prossimo</span><div>snow</div></li>`) || !strings.Contains(b, `<li class="goal"><div>sled</div></li>`) {
+	if !strings.Contains(b, `<h3>Prossimo</h3><div class="mcard doing" title="snow"><span class="mt">snow</span></div>`) || !strings.Contains(b, `<div class="mcard todo" title="sled"><span class="mt">sled</span></div>`) {
 		t.Fatal("the next goal for the runs is the first that does not wait for you")
 	}
 	if !strings.Contains(b, `aria-valuenow="1"`) || !strings.Contains(b, `<i style="width:25%"></i>`) {
@@ -182,8 +183,8 @@ func TestALongGoalShowsItsTitleAndOpensOnTheRest(t *testing.T) {
 	e.a.S.View(func(d *data) { root = d.Project("game").Path })
 	_ = os.WriteFile(filepath.Join(root, "agent", "goals.md"), []byte("- [ ] Site on example.dev (decided on 17/12: Pages, in `a/b`). One static page: what it is, screenshots.\n"), 0o644)
 	b := do("GET", "/p/game/chat", "en", "").Body.String()
-	if !strings.Contains(b, `<details><summary>Site on example.dev</summary><div class="gtext">Site on example.dev (decided on 17/12: Pages, in <code>a/b</code>). One static page`) {
-		t.Fatal("a long goal: its first sentence without the brackets, and all of it when opened")
+	if !strings.Contains(b, `<div class="mcard doing" title="Site on example.dev (decided on 17/12: Pages, in `+"`a/b`"+`). One static page: what it is, screenshots."><span class="mt">Site on example.dev</span></div>`) {
+		t.Fatal("a long goal: its first sentence without the brackets, and all of it when pointed at")
 	}
 	for in, want := range map[string]string{
 		"short goal.": "short goal",

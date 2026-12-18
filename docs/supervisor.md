@@ -697,7 +697,9 @@ since a day of work may be on nothing in the list; and a chat answer no longer m
 goal first in line (it made ⛔ show on a goal nobody was working on). Then (Felice, 18 Dec): nothing can be touched while a run or a
 session in the Terminal works, and a 🔒 line says so; with nothing at work the second column is *Next* (what the next
 run takes), *In progress* only while something works; confirming asks again; a done goal goes back to be checked
-(it gets a "Verify:" line if it had none) or back in progress (unticked, first in line).
+(it gets a "Verify:" line if it had none) or back in progress (unticked, first in line). Beside the Terminal and the chat (Felice, 18 Dec) the same board, small and only to look at (titles, a few
+per column, the full text on pointing), in a wider column (42%), with the proposals and the documents side by side
+under it; the Terminal's font is 12, as in an IDE's terminal.
 
 **Chat and Terminal, one session with two views** (`termchat.go`; Felice, 18 Dec: switching must not close anything).
 While the Terminal session is open, a chat message is pasted in it (`tmux set-buffer`, `paste-buffer -p`, then Enter), as

@@ -670,6 +670,13 @@ func (a *App) Handler() http.Handler {
 		if proj.Name != "" {
 			v.Docs = a.projectDocs(&proj) // outside the store's lock: it may run a command as the owner
 			v.Goals = a.goalsOf(&proj, v.Docs)
+			if proj.Special == "" { // beside the session, the board to look at (Felice, 18 Dec): locked anyway while it is open
+				working := 0
+				if vp.Working != nil {
+					working = vp.Working.ID
+				}
+				v.Board = a.boardOf(&proj, working, vp.State == "yours", v.Docs)
+			}
 		}
 		if vp.State == "yours" && v.ChatP != nil {
 			v.ChatP.Term = a.termLiveOf(vp.Name)
@@ -784,6 +791,13 @@ func (a *App) Handler() http.Handler {
 		if proj.Name != "" {
 			v.Docs = a.projectDocs(&proj)
 			v.Goals = a.goalsOf(&proj, v.Docs)
+			if proj.Special == "" { // beside the session, the board to look at (Felice, 18 Dec): locked anyway while it is open
+				working := 0
+				if vp.Working != nil {
+					working = vp.Working.ID
+				}
+				v.Board = a.boardOf(&proj, working, vp.State == "yours", v.Docs)
+			}
 		}
 		render(w, r, "terminal.html", v)
 	}))
