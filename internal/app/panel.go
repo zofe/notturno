@@ -636,7 +636,7 @@ func (a *App) Handler() http.Handler {
 			if vp.Working != nil {
 				working = vp.Working.ID
 			}
-			v.Board = a.boardOf(&proj, working, v.Docs)
+			v.Board = a.boardOf(&proj, working, vp.State == "yours", v.Docs)
 		}
 		render(w, r, "project.html", v)
 	}))
@@ -1045,7 +1045,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	projectActions := map[string]bool{"run": true, "chat": true, "chat_stop": true, "pause": true, "resume": true, "new_conversation": true,
 		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true,
 		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "review": true, "note_add": true, "note_dismiss": true, "note_restore": true, "memory_dismiss": true, "diary_now": true,
-		"goal_add": true, "goal_top": true, "goal_up": true, "goal_down": true, "goal_confirm": true, "goal_reopen": true, "goal_answer": true}
+		"goal_add": true, "goal_top": true, "goal_up": true, "goal_down": true, "goal_confirm": true, "goal_reopen": true, "goal_tocheck": true, "goal_answer": true}
 	adminActions := map[string]bool{"update_check": true, "update_now": true, "auto_update": true,
 		"settings_save": true, "add_user": true, "new_invite": true, "toggle_admin": true}
 	if projectActions[action] {
@@ -1193,7 +1193,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		if err := a.HandleNote(name, id, action == "note_add"); err != nil {
 			fail(err)
 		}
-	case "goal_add", "goal_top", "goal_up", "goal_down", "goal_confirm", "goal_reopen", "goal_answer":
+	case "goal_add", "goal_top", "goal_up", "goal_down", "goal_confirm", "goal_reopen", "goal_tocheck", "goal_answer":
 		back = "/p/" + name + "#board"
 		line, _ := strconv.Atoi(r.FormValue("line"))
 		if err := a.BoardAction(name, action, line, r.FormValue("rev"), r.FormValue("text"), r.FormValue("verify")); err != nil {

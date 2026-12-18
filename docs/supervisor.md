@@ -694,7 +694,10 @@ reopen; the next run is told what changed. A goal's text is changed in the chat 
 (Felice: unsure). The column beside the page keeps the proposals, the schedule and, last, the documents. After a first look (Felice, 18 Dec): *Done* folds,
 closed and grey; *In progress* also shows what the commits of the last 24 hours did (🔎 deduced, from git, no tokens),
 since a day of work may be on nothing in the list; and a chat answer no longer moves the count of runs with the same
-goal first in line (it made ⛔ show on a goal nobody was working on).
+goal first in line (it made ⛔ show on a goal nobody was working on). Then (Felice, 18 Dec): nothing can be touched while a run or a
+session in the Terminal works, and a 🔒 line says so; with nothing at work the second column is *Next* (what the next
+run takes), *In progress* only while something works; confirming asks again; a done goal goes back to be checked
+(it gets a "Verify:" line if it had none) or back in progress (unticked, first in line).
 
 **Chat and Terminal, one session with two views** (`termchat.go`; Felice, 18 Dec: switching must not close anything).
 While the Terminal session is open, a chat message is pasted in it (`tmux set-buffer`, `paste-buffer -p`, then Enter), as

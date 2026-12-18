@@ -99,21 +99,21 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <p class="small mute">{{t "p.specs"}}</p></details>
 </div>{{end}}
 
-{{define "board"}}{{with .Board}}{{$p := $.P}}{{$b := .}}<section class="card board" id="board" data-live>
+{{define "board"}}{{with .Board}}{{$p := $.P}}{{$b := .}}<section class="card board{{if .Locked}} locked{{end}}" id="board" data-live>
 <div class="bhead"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>{{t "Board"}}</h2>
 <div class="goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="{{.Total}}" aria-valuenow="{{.DoneN}}" aria-label="{{tf "p.goalsdone" .DoneN .Total}}"><i style="width:{{.Pct}}%"></i></div>
 <span class="small mute">{{tf "p.goalsdone" .DoneN .Total}}</span>{{if .File}} <a class="small" href="/p/{{$p.Name}}/doc?f={{.File}}">{{t "All the goals"}}</a>{{end}}</div>
-{{if .Working}}<p class="small working-note" style="margin:0 0 10px"><span class="spin" aria-hidden="true"></span>{{tf "board.working" .Working}}</p>{{end}}
+{{if .Working}}<p class="klock"><span class="spin" aria-hidden="true"></span>{{tf "board.working" .Working}}</p>{{else if .Session}}<p class="klock">{{t "board.session"}} <a href="/p/{{$p.Name}}/terminal">{{t "p.terminal"}}</a></p>{{end}}
 <div class="kcols">
 <div class="kcol"><h3>{{t "To do"}} <span class="mute">{{len .Todo}}</span></h3>
 {{range .Todo}}{{template "kcard" (dict "G" . "B" $b "P" $p)}}{{end}}
-{{if not .Working}}<details class="kadd" id="kadd"><summary class="btn mini">+ {{t "Add a goal"}}</summary>
+{{if not .Locked}}<details class="kadd" id="kadd"><summary class="btn mini">+ {{t "Add a goal"}}</summary>
 <form method="post" action="/act" class="stack" style="margin-top:8px"><input type="hidden" name="action" value="goal_add"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="rev" value="{{.Rev}}">
 <textarea name="text" required placeholder="{{t "What to do"}}" style="min-height:56px"></textarea>
 <input name="verify" placeholder="{{t "How to check it is done (optional)"}}">
 <div><button class="btn go mini">{{t "Add"}}</button></div></form></details>{{end}}</div>
-<div class="kcol"><h3>{{t "In progress"}}</h3>
-{{range .Doing}}{{template "kcard" (dict "G" . "B" $b "P" $p)}}<p class="small mute" style="margin:4px 2px 0">{{if $b.Working}}{{tf "board.workingon" $b.Working}}{{else}}{{t "the next run takes it"}}{{end}}</p>{{else}}<p class="small mute">{{t "Nothing: the open goals wait for your decision."}}</p>{{end}}
+<div class="kcol"><h3>{{if .Locked}}{{t "In progress"}}{{else}}{{t "Next"}}{{end}}</h3>
+{{range .Doing}}{{template "kcard" (dict "G" . "B" $b "P" $p)}}<p class="small mute" style="margin:4px 2px 0">{{if $b.Working}}{{tf "board.workingon" $b.Working}}{{else if $b.Session}}{{t "a session is open in the Terminal"}}{{else}}{{t "the next run takes it"}}{{end}}</p>{{else}}<p class="small mute">{{t "Nothing: the open goals wait for your decision."}}</p>{{end}}
 {{if .RecentN}}<div class="kcard kdeduced"><span class="kflag">{{tf "board.deduced" .RecentN}}</span><details id="kded"><summary>{{index .Recent 0}}</summary>
 <ul class="small kbody" style="padding-left:16px">{{range .Recent}}<li>{{.}}</li>{{end}}</ul>{{if .RecentMore}}<p class="small mute" style="margin:4px 0 0">{{tf "board.donemore" .RecentMore}}</p>{{end}}</details></div>{{end}}</div>
 <div class="kcol"><h3>{{t "To check"}} <span class="mute">{{len .Check}}</span></h3>
@@ -128,11 +128,11 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <details id="k{{$g.Line}}"><summary>{{$g.Title}}{{if $g.Verify}} <span class="kv" title="{{t "It has a way to check it"}}">🔍</span>{{end}}</summary>
 <div class="kbody small">{{with $g.Full}}<div class="gtext">{{.}}</div>{{end}}
 {{with $g.Verify}}<p><b>{{t "Check"}}:</b> {{.}}</p>{{end}}{{with $g.Verified}}<p><b>{{t "Checked by the agent"}}:</b> {{.}}</p>{{end}}{{with $g.Answer}}<p><b>{{t "Your answer"}}:</b> {{.}}</p>{{end}}{{with $g.Reopened}}<p><b>{{t "Reopened"}}:</b> {{.}}</p>{{end}}
-{{if not $b.Working}}
+{{if not $b.Locked}}
 {{if not $g.Done}}{{if $g.Ask}}<form method="post" action="/act" class="stack"><input type="hidden" name="action" value="goal_answer"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{$g.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}"><textarea name="text" required placeholder="{{t "Your answer: the next run reads it"}}" style="min-height:48px"></textarea><div><button class="btn go mini">{{t "Answer"}}</button></div></form>{{end}}
 <div class="row kact">{{template "kmove" (dict "A" "goal_top" "T" "Move it first: the next run takes it" "L" "⤒ First" "G" $g "B" $b "P" $p)}}{{template "kmove" (dict "A" "goal_up" "T" "One place up" "L" "↑" "G" $g "B" $b "P" $p)}}{{template "kmove" (dict "A" "goal_down" "T" "One place down" "L" "↓" "G" $g "B" $b "P" $p)}}</div>
-{{else}}{{if eq $g.Col "check"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="goal_confirm"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{$g.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}"><button class="btn go mini">✓ {{t "Confirm"}}</button></form>{{end}}
-<form method="post" action="/act" class="row kact" style="margin-top:6px"><input type="hidden" name="action" value="goal_reopen"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{$g.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}"><input name="text" placeholder="{{t "why (optional)"}}" style="flex:1;min-width:0"><button class="btn mini">{{t "Reopen"}}</button></form>{{end}}{{end}}
+{{else}}{{if eq $g.Col "check"}}<form method="post" action="/act" class="in" onsubmit="return confirm('{{t "Confirm it is done?"}}')"><input type="hidden" name="action" value="goal_confirm"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{$g.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}"><button class="btn go mini">✓ {{t "Confirm"}}</button></form>{{else}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="goal_tocheck"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{$g.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}"><button class="btn mini">↩ {{t "To check"}}</button></form>{{end}}
+<form method="post" action="/act" class="row kact" style="margin-top:6px"><input type="hidden" name="action" value="goal_reopen"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{$g.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}"><input name="text" placeholder="{{t "why (optional)"}}" style="flex:1;min-width:0"><button class="btn mini">↩ {{if eq $g.Col "check"}}{{t "It does not work: back in progress"}}{{else}}{{t "Back in progress"}}{{end}}</button></form>{{end}}{{end}}
 </div></details></div>{{end}}
 
 {{define "kmove"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="{{.A}}"><input type="hidden" name="project" value="{{.P.Name}}"><input type="hidden" name="line" value="{{.G.Line}}"><input type="hidden" name="rev" value="{{.B.Rev}}"><button class="btn mini" title="{{t .T}}">{{t .L}}</button></form>{{end}}

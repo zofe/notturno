@@ -12,7 +12,9 @@ package app
 // checked" (the agent, when it ticks it), "Confirmed: date" (the owner, on the board), "Answer date: …" (the owner's
 // answer to a [QUESTION] goal, whose tag goes), "Reopened date: why". Their words are English or Italian.
 //
-// Actions: add a goal, move an open one to the top or one place up or down, confirm, reopen, answer. Changing a goal's
+// Actions (Felice, 18 Dec: none while a run or a session in the Terminal works, and it shows): add a goal, move an open
+// one to the top or one place up or down, answer, confirm (asked again), a done one back to be checked or back in
+// progress (reopened, first in line). Changing a goal's
 // text is done in the chat or the Terminal. Milestones: not now (Felice: unsure).
 
 import (
@@ -59,6 +61,7 @@ type board struct {
 	DoneMore, DoneCol        int // done cards not shown; all the done ones (To check apart)
 	Total, DoneN, Pct        int
 	Working                  int    // the run at work: the board waits
+	Session                  bool   // a session is open in the Terminal: the board waits too
 	Rev                      string // the file's version: an action on an older one is refused
 	File                     string // the goals file, when it is among the documents (its page)
 	// Recent: the subjects of the commits of the last recentHours, newest first (at most recentShown), RecentN of them:
@@ -123,7 +126,7 @@ func parseGoals(lines []string) []boardGoal {
 }
 
 // boardOf: the board of the project, from its goals file; nil without one.
-func (a *App) boardOf(p *Project, working int, docs []string) *board {
+func (a *App) boardOf(p *Project, working int, session bool, docs []string) *board {
 	b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
 	if err != nil {
 		return nil
@@ -132,7 +135,7 @@ func (a *App) boardOf(p *Project, working int, docs []string) *board {
 	if len(gs) == 0 {
 		return nil
 	}
-	bd := &board{Working: working, Rev: revOf(b), Total: len(gs)}
+	bd := &board{Working: working, Session: session, Rev: revOf(b), Total: len(gs)}
 	if log, err := a.runAs(p.Owner, p.Path, nil, "git", "log", "--no-merges", fmt.Sprintf("--since=%d.hours", recentHours), "--format=%s"); err == nil {
 		for _, s := range strings.Split(strings.TrimSpace(log), "\n") {
 			if s = strings.TrimSpace(s); s != "" {
@@ -222,7 +225,8 @@ func (a *App) BoardAction(name, action string, line int, rev, text, verify strin
 	a.S.View(func(d *data) {
 		if pp := d.Project(name); pp != nil {
 			p = *pp
-			busy = a.State(d, pp) == "working"
+			st := a.State(d, pp)
+			busy = st == "working" || st == "yours" // a run (a chat answer too) or a session in the Terminal
 		}
 	})
 	if p.Name == "" {
@@ -339,8 +343,42 @@ func (a *App) BoardAction(name, action string, line int, rev, text, verify strin
 			why = " " + text
 		}
 		blk = append(blk, sub("board.reopened", " "+today+":"+why))
-		lines = insert(cut(g), g.Line, blk)
+		// back in progress: first among the open goals, the next run takes it (Felice, 18 Dec)
+		ls := cut(g)
+		at := g.Line
+		for i := range gs {
+			if !gs[i].Done {
+				at = gs[i].Line
+				if at > g.Line {
+					at -= g.End - g.Line
+				}
+				break
+			}
+		}
+		lines = insert(ls, at, blk)
 		told = fmt.Sprintf(a.T("board.toldreopen"), g.Text, text)
+	case "goal_tocheck": // done, back to be checked: without its confirmation, with a check if it had none
+		if !g.Done {
+			return nil
+		}
+		var blk []string
+		for _, l := range lines[g.Line:g.End] {
+			if s := reSub.FindStringSubmatch(strings.TrimSpace(l)); s != nil {
+				if k := strings.ToLower(s[1]); k == "confirmed" || k == "confermato" {
+					continue
+				}
+			}
+			blk = append(blk, l)
+		}
+		if g.Verify == "" {
+			v := text
+			if v == "" {
+				v = a.T("board.recheck")
+			}
+			blk = append(blk, sub("board.verify", " "+v))
+		}
+		lines = append(append(append([]string(nil), lines[:g.Line]...), blk...), lines[g.End:]...)
+		told = fmt.Sprintf(a.T("board.toldtocheck"), g.Text)
 	case "goal_answer":
 		if text == "" {
 			return fmt.Errorf("%s", a.T("board.empty"))
@@ -365,3 +403,6 @@ func (a *App) BoardAction(name, action string, line int, rev, text, verify strin
 		return nil
 	})
 }
+
+// Locked: a run or a session in the Terminal works: no action on the board, and it says so.
+func (b *board) Locked() bool { return b.Working != 0 || b.Session }

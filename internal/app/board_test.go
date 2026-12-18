@@ -46,8 +46,8 @@ func TestTheBoardShowsTheGoalsAsAKanban(t *testing.T) {
 	if c := col("Da fare"); !strings.Contains(c, "✋ Da decidere tu") || !strings.Contains(c, "Sharing: now or later?") || !strings.Contains(c, "sled") || strings.Contains(c, "snow") {
 		t.Fatalf("to do: the goal that waits for you, and the others after the first: %s", c)
 	}
-	if c := col("In corso"); !strings.Contains(c, "<summary>snow 🔍") && !strings.Contains(c, ">snow <span class=\"kv\"") || !strings.Contains(c, "lo prende il prossimo run") {
-		t.Fatalf("in progress: the first open goal that does not wait for you: %s", c)
+	if c := col("Prossimo"); !strings.Contains(c, "<summary>snow 🔍") && !strings.Contains(c, ">snow <span class=\"kv\"") || !strings.Contains(c, "lo prende il prossimo run") {
+		t.Fatalf("next (nothing works now): the first open goal that does not wait for you: %s", c)
 	}
 	if c := col("Da verificare"); !strings.Contains(c, "score") || !strings.Contains(c, "go test ./score passes") || !strings.Contains(c, `value="goal_confirm"`) {
 		t.Fatalf("to check: ticked with a way to check it, and how the agent checked: %s", c)
@@ -75,7 +75,7 @@ func TestTheBoardsActionsEditTheGoalsFile(t *testing.T) {
 	act := func(action, line, text, verify string) string {
 		var p Project
 		e.a.S.View(func(d *data) { p = *d.Project("game") })
-		bd := e.a.boardOf(&p, 0, nil)
+		bd := e.a.boardOf(&p, 0, false, nil)
 		form := url.Values{"action": {action}, "project": {"game"}, "line": {line}, "rev": {bd.Rev}, "text": {text}, "verify": {verify}}
 		return do("POST", "/act", "en", form.Encode()).Header().Get("Location")
 	}
@@ -111,9 +111,18 @@ func TestTheBoardsActionsEditTheGoalsFile(t *testing.T) {
 	if !strings.Contains(read(), "  Verified: clicked it\n  Confirmed: "+time.Now().Format("02/01")+"\n") {
 		t.Fatalf("confirmed:\n%s", read())
 	}
+	act("goal_tocheck", lineOf("menu"), "", "")
+	if !strings.Contains(read(), "- [x] menu\n  Verify: it opens\n  Verified: clicked it\n- [ ]") {
+		t.Fatalf("back to be checked: without the confirmation:\n%s", read())
+	}
 	act("goal_reopen", lineOf("menu"), "it does not open on the phone", "")
-	if !strings.Contains(read(), "- [ ] menu\n  Verify: it opens\n  Reopened "+time.Now().Format("02/01")+": it does not open on the phone\n") {
-		t.Fatalf("reopened: unticked, without the agent's check and the confirmation, with why:\n%s", read())
+	if !strings.Contains(read(), "# Goals\n\n- [ ] menu\n  Verify: it opens\n  Reopened "+time.Now().Format("02/01")+": it does not open on the phone\n- [ ] snow") {
+		t.Fatalf("back in progress: unticked, first, without the agent's check, with why:\n%s", read())
+	}
+	_ = os.WriteFile(goals, []byte(strings.Replace(read(), "- [ ] snow", "- [x] snow", 1)), 0o644)
+	act("goal_tocheck", lineOf("snow"), "", "")
+	if !strings.Contains(read(), "- [x] snow\n  Verify: check it again\n") {
+		t.Fatalf("a done goal without a check, back to be checked, gets one:\n%s", read())
 	}
 	act("goal_add", "", "Add a pause key", "pressing P pauses the game")
 	if !strings.Contains(read(), "- [ ] Add a pause key\n  Verify: pressing P pauses the game\n\nNotes at the end.\n") {
@@ -129,7 +138,7 @@ func TestTheBoardsActionsEditTheGoalsFile(t *testing.T) {
 
 	var p Project
 	e.a.S.View(func(d *data) { p = *d.Project("game") })
-	if len(p.BoardEdits) != 8 || !strings.Contains(strings.Join(p.BoardEdits, "|"), "answered on «Sharing: now or later?»: Later, keep it personal.") {
+	if len(p.BoardEdits) != 10 || !strings.Contains(strings.Join(p.BoardEdits, "|"), "answered on «Sharing: now or later?»: Later, keep it personal.") {
 		t.Fatalf("what changed is kept for the next run: %q", p.BoardEdits)
 	}
 	if s := buildPrompt(e.a, &p, 9, nil, false); !strings.Contains(s, "changed agent/goals.md on the panel's board") || !strings.Contains(s, "reopened «menu»: it does not open on the phone") || !strings.Contains(s, `"Verified: …"`) {
@@ -179,5 +188,24 @@ func TestTheBoardShowsWhatTheCommitsDidOutsideTheGoals(t *testing.T) {
 	}
 	if !strings.Contains(b, `<details class="kcol kdone" id="kdone">`) {
 		t.Fatal("the done column folds, closed")
+	}
+}
+
+func TestTheBoardIsLockedWhileASessionIsOpen(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	_ = os.WriteFile(filepath.Join(e.proj, "agent", "goals.md"), []byte("- [ ] snow\n- [ ] sled\n"), 0o644)
+	saved := tmux
+	defer func() { tmux = saved }()
+	tmux = func(args ...string) (string, error) { return "", nil } // every session is open
+	b := do("GET", "/p/game", "it", "").Body.String()
+	if !strings.Contains(b, "C&#39;è una sessione aperta nel Terminale: la lavagna è bloccata") || strings.Contains(b, `value="goal_top"`) || strings.Contains(b, `value="goal_add"`) ||
+		!strings.Contains(b, "<h3>In corso</h3>") {
+		t.Fatal("while a session is open the board says so, has no actions, and its column is In progress")
+	}
+	var p Project
+	e.a.S.View(func(d *data) { p = *d.Project("game") })
+	if err := e.a.BoardAction("game", "goal_top", 1, e.a.boardOf(&p, 0, false, nil).Rev, "", ""); err == nil || !strings.Contains(err.Error(), "session") {
+		t.Fatalf("an action while the session is open is refused: %v", err)
 	}
 }
