@@ -103,7 +103,12 @@ func sessionOpen(project string) bool {
 // sessionBusy: Claude is at work in the session: its status line offers "esc to interrupt" (seen on Claude Code
 // 2.1, 18 Dec, while it thinks and while a command runs).
 func sessionBusy(project string) bool {
-	return sessionOpen(project) && strings.Contains(sessionScreen(project), "esc to interrupt")
+	if !sessionOpen(project) {
+		return false
+	}
+	// the status line, at the bottom of the screen: higher up, the words may be left in what scrolled away
+	lines := strings.Split(strings.TrimRight(sessionScreen(project), " \n"), "\n")
+	return strings.Contains(strings.Join(lines[max(0, len(lines)-4):], "\n"), "esc to interrupt")
 }
 
 func sessionScreen(project string) string {

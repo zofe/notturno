@@ -7,6 +7,7 @@ package app
 
 import (
 	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -22,6 +23,7 @@ type SessionUse struct {
 	CacheNew  int       `json:"cache_new"`
 	CacheRead int       `json:"cache_read"`
 	turns     []TermTurn
+	pending   []string // written while Claude worked and not given to it yet (the chat shows them "in the queue")
 }
 
 func (s *SessionUse) tokens() int { return s.In + s.Out + s.CacheNew + s.CacheRead }
@@ -54,7 +56,7 @@ func (a *App) measureSession(name string) {
 	if conv == "" {
 		return
 	}
-	out, _ := a.runAs(owner, "", nil, "sh", "-c", conversationFile+`; [ -n "$f" ] && tail -c +"$(($2 + 1))" "$f" | grep -e '"usage"' -e '"type":"user"'`, "sh", conv, strconv.FormatInt(from, 10))
+	out, _ := a.runAs(owner, "", nil, "sh", "-c", conversationFile+`; [ -n "$f" ] && tail -c +"$(($2 + 1))" "$f" | grep `+sessionLines, "sh", conv, strconv.FormatInt(from, 10))
 	u := sessionUse(out)
 	if u.Asked == 0 {
 		return
@@ -96,6 +98,7 @@ func sessionUse(lines string) SessionUse {
 	byID := map[string]usage{}
 	var order []string
 	var turns []TermTurn
+	var pending []string
 	answerOf := "" // the message whose texts make the current answer: a newer message with text replaces them
 	for _, l := range strings.Split(lines, "\n") {
 		var x struct {
@@ -104,13 +107,42 @@ func sessionUse(lines string) SessionUse {
 			Summary   bool      `json:"isCompactSummary"`
 			Sidechain bool      `json:"isSidechain"` // a subagent's: its tokens count, its words are not the answer
 			At        time.Time `json:"timestamp"`
-			Message   struct {
+			Operation string    `json:"operation"` // a "queue-operation": enqueue, then remove (or dequeue)
+			Content   string    `json:"content"`
+			Attach    struct {
+				Type   string `json:"type"`
+				Prompt string `json:"prompt"`
+				Mode   string `json:"commandMode"`
+				Human  bool   `json:"humanTurn"`
+				Origin struct {
+					Kind string `json:"kind"`
+				} `json:"origin"`
+			} `json:"attachment"`
+			Message struct {
 				ID      string          `json:"id"`
 				Usage   *usage          `json:"usage"`
 				Content json.RawMessage `json:"content"`
 			} `json:"message"`
 		}
 		if json.Unmarshal([]byte(l), &x) != nil {
+			continue
+		}
+		if x.Type == "queue-operation" { // written while Claude works: it waits in Claude Code's queue (seen on 2.1, 18 Dec)
+			if x.Operation == "enqueue" {
+				pending = append(pending, x.Content)
+			} else if i := slices.Index(pending, x.Content); i >= 0 {
+				pending = slices.Delete(pending, i, i+1)
+			}
+			continue
+		}
+		if x.Type == "attachment" { // …and given to Claude while it works: not a "user" line, an attachment
+			a := x.Attach
+			if a.Type == "queued_command" && (a.Mode == "" || a.Mode == "prompt") && (a.Human || a.Origin.Kind == "human") && !x.Sidechain {
+				if text := strings.TrimSpace(a.Prompt); text != "" && !strings.HasPrefix(text, "<") {
+					turns = append(turns, TermTurn{Asked: clip(text), At: x.At})
+					answerOf = ""
+				}
+			}
 			continue
 		}
 		if x.Type == "user" { // written by the person: a text (a tool's result is a list instead); not what Claude Code
@@ -155,7 +187,7 @@ func sessionUse(lines string) SessionUse {
 			t.Answer = clip(t.Answer + strings.TrimSpace(b.Text))
 		}
 	}
-	s := SessionUse{Asked: len(turns), turns: turns}
+	s := SessionUse{Asked: len(turns), turns: turns, pending: pending}
 	for _, id := range order {
 		u := byID[id]
 		s.In, s.Out, s.CacheNew, s.CacheRead = s.In+u.In, s.Out+u.Out, s.CacheNew+u.CacheNew, s.CacheRead+u.CacheRead

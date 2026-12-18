@@ -650,4 +650,15 @@ answers in at most 6 lines, maybe ending with "For the agents:"; the last entry,
 in the runs' prompt after the memory's notes. Not verified yet with a real Claude: the cost of an entry, and whether
 its lines are useful.
 
+**Chat and Terminal, one session with two views** (`termchat.go`; Felice, 18 Dec: switching must not close anything).
+While the Terminal session is open, a chat message is pasted in it (`tmux set-buffer`, `paste-buffer -p`, then Enter), as
+if typed there: no run is started, so it costs what the terminal costs. Tried on Claude Code 2.1 (18 Dec): several lines
+arrive as one message, and while Claude works the message waits in its queue and is given to it between two steps. Such
+a message is not a "user" line in the conversation file: a `queue-operation` (enqueue, then remove) and an `attachment`
+of type `queued_command`; the reader takes them too (before, the exchanges of the Terminal in the chat missed them).
+The chat shows the open session's exchanges read from the file every 2.5 seconds (no word-by-word streaming: an answer
+appears when Claude writes it), the messages still in the queue, and three dots while Claude works (the status line's
+"esc to interrupt", in the last lines of the screen). The Terminal's *Chat* button is a link now; *Close the session*
+stays. When the session closes, its exchanges become the chat's own as before.
+
 Not yet: the tool lines are not kept in the history.

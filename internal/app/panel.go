@@ -597,7 +597,10 @@ func (a *App) Handler() http.Handler {
 					v.Flash = "⚠️ " + err.Error()
 				}
 			}
-			v.TermBusy = v.P.State == "yours" && sessionBusy(v.P.Name)
+			if v.P.State == "yours" {
+				v.ChatP.Term = a.termLiveOf(v.P.Name)
+				v.TermBusy = v.ChatP.Term != nil && v.ChatP.Term.Busy
+			}
 		}
 		render(w, r, "supervisor.html", v)
 	}))
@@ -665,7 +668,10 @@ func (a *App) Handler() http.Handler {
 			v.Docs = a.projectDocs(&proj) // outside the store's lock: it may run a command as the owner
 			v.Goals = a.goalsOf(&proj, v.Docs)
 		}
-		v.TermBusy = vp.State == "yours" && sessionBusy(vp.Name)
+		if vp.State == "yours" && v.ChatP != nil {
+			v.ChatP.Term = a.termLiveOf(vp.Name)
+			v.TermBusy = v.ChatP.Term != nil && v.ChatP.Term.Busy
+		}
 		render(w, r, "chat.html", v)
 	}))
 	mux.HandleFunc("GET /p/{name}/doc", guard(func(w http.ResponseWriter, r *http.Request) { // a document, read in the panel
@@ -701,6 +707,9 @@ func (a *App) Handler() http.Handler {
 				v.ChatP = &c
 			}
 		})
+		if before == 0 && vp.State == "yours" && v.ChatP != nil {
+			v.ChatP.Term = a.termLiveOf(vp.Name)
+		}
 		render(w, r, "turns", v)
 	}))
 	mux.HandleFunc("GET /p/{name}/live", guard(func(w http.ResponseWriter, r *http.Request) {
@@ -1084,7 +1093,16 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		a.Wake()
 		msg = tr(reqLang(r), "tg.runqueued")
 	case "chat": // a message from the chat: it goes in the queue like any other, and the run answers it in pieces
-		if body := strings.TrimSpace(r.FormValue("text")); body != "" {
+		if body := strings.TrimSpace(r.FormValue("text")); body != "" && sessionOpen(name) {
+			// the Terminal session is open: the message goes there, as if typed in it (termchat.go)
+			if err := sendToTerminal(name, body); err != nil {
+				if r.Header.Get("X-Chat") != "" {
+					http.Error(w, err.Error(), http.StatusBadGateway)
+					return
+				}
+				fail(err)
+			}
+		} else if body != "" {
 			_ = a.S.Do(func(d *data) error { d.AddEvent(name, "chat", me.Name, body, 0); return nil })
 			a.Wake()
 		}

@@ -12,15 +12,15 @@
 {{if eq $p.State "yours"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="close_session"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="back" value="{{.ChatP.URL}}"><button class="btn">{{t "p.close"}}</button></form>{{end}}{{end}}
 
 {{define "chatbox"}}{{$p := .P}}{{$c := .ChatP}}<div class="chatcol">
-<div class="chat" id="chat" data-turns="/p/{{$p.Name}}/turns" data-live="/p/{{$p.Name}}/live" data-after="{{$c.After}}" data-working="{{$c.Working}}">
+<div class="chat" id="chat" data-turns="/p/{{$p.Name}}/turns" data-live="/p/{{$p.Name}}/live" data-after="{{$c.After}}" data-working="{{$c.Working}}"{{if $c.Term}} data-term="1"{{end}}>
 {{template "turns" .}}
-{{if not $c.Turns}}{{if not $c.Queued}}<p class="mute empty">{{if eq $p.Special "supervisor"}}{{t "Ask it about your projects: what changed, what is stuck, what to do next."}}{{else}}{{t "Ask about this project: what it did, where it stands, what to do next. It is the same conversation as its runs and its Terminal."}}{{end}}</p>{{end}}{{end}}
+{{if not $c.Turns}}{{if not $c.Queued}}{{if not $c.Term}}<p class="mute empty">{{if eq $p.Special "supervisor"}}{{t "Ask it about your projects: what changed, what is stuck, what to do next."}}{{else}}{{t "Ask about this project: what it did, where it stands, what to do next. It is the same conversation as its runs and its Terminal."}}{{end}}</p>{{end}}{{end}}{{end}}
 </div>
-<div id="sessnote" data-live>{{if eq $p.State "yours"}}<p class="problem small" style="margin:0">{{if $.TermBusy}}<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span> {{t "Claude is working in the Terminal: you will be able to write here when you close the session."}}{{else}}{{t "Your session in the Terminal is open: go on there, or close it to use the chat."}}{{end}}</p>{{end}}</div>
+<div id="sessnote" data-live>{{if eq $p.State "yours"}}<p class="small mute" style="margin:0">{{if $.TermBusy}}{{t "Claude is working in the Terminal: what you write here waits in its queue."}}{{else}}{{t "Your session in the Terminal is open: what you write here goes there."}}{{end}}</p>{{end}}</div>
 <form id="chatform" class="chatin" method="post" action="/act"><input type="hidden" name="action" value="chat"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="back" value="{{$c.URL}}">
-<label class="sr" for="chattext">{{t "Message"}}</label><textarea id="chattext" name="text" rows="1" required placeholder="{{if eq $p.Special "supervisor"}}{{t "Write to the supervisor…"}}{{else}}{{t "Write a message…"}}{{end}}"{{if eq $p.State "yours"}} disabled{{end}}></textarea>
+<label class="sr" for="chattext">{{t "Message"}}</label><textarea id="chattext" name="text" rows="1" required placeholder="{{if eq $p.Special "supervisor"}}{{t "Write to the supervisor…"}}{{else}}{{t "Write a message…"}}{{end}}"></textarea>
 <button type="button" id="chatstop" class="btn" hidden aria-label="{{t "Stop the answer"}}" title="{{t "Stop the answer"}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg></button>
-<button id="chatsend" class="btn go" aria-label="{{t "Send"}}" title="{{t "Send"}}"{{if eq $p.State "yours"}} disabled{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+<button id="chatsend" class="btn go" aria-label="{{t "Send"}}" title="{{t "Send"}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
 </div>
 <script>
 (()=>{const box=document.getElementById('chat'),f=document.getElementById('chatform'),ta=f.elements.text,stopb=document.getElementById('chatstop'),sendb=document.getElementById('chatsend');
@@ -31,7 +31,7 @@ const setBusy=b=>{busy=b;stopb.hidden=!b};
 async function older(){if(loading||!more)return;loading=true;const first=box.querySelector('.turn');const c=await frag('?before='+(first?first.dataset.run:0));
 if(c){more=!!c.querySelector('.hasmore');c.querySelectorAll('.hasmore').forEach(x=>x.remove());const h=box.scrollHeight;box.insertBefore(c,box.firstChild);box.scrollTop+=box.scrollHeight-h;charts(box)}loading=false}
 box.addEventListener('scroll',()=>{if(box.scrollTop<150)older()},{passive:true});
-async function refresh(){const c=await frag('?after='+box.dataset.after);if(!c)return;box.querySelectorAll('.live,.queued,.sent').forEach(x=>x.remove());c.querySelectorAll('.hasmore').forEach(x=>x.remove());
+async function refresh(){const c=await frag('?after='+box.dataset.after);if(!c)return;box.querySelectorAll('.live,.queued,.sent,.termlive').forEach(x=>x.remove());c.querySelectorAll('.hasmore').forEach(x=>x.remove());
 c.querySelectorAll('.turn').forEach(t=>{box.querySelector('.turn[data-run="'+t.dataset.run+'"]')?.remove();if(!t.hasAttribute('data-working'))box.dataset.after=Math.max(+box.dataset.after,+t.dataset.run)});box.querySelector('.empty')?.remove();box.append(c);charts(box);bottom()}
 function follow(after){setBusy(true);const ai=document.createElement('div');ai.className='msg ai live';ai.innerHTML='<div class="tools"></div><div class="txt"><span class="typing" aria-label="{{t "writing…"}}"><i></i><i></i><i></i></span></div>';
 box.querySelector('.empty')?.remove();box.append(ai);bottom();const tools=ai.querySelector('.tools'),txt=ai.querySelector('.txt');let text='';
@@ -41,7 +41,8 @@ es.addEventListener('end',async e=>{es.close();const d=JSON.parse(e.data);await 
 if(w){w.removeAttribute('data-working');follow(w.dataset.run-1)}else if(d.run&&box.querySelector('.queued')){follow(box.dataset.after)}else setBusy(false)})}
 f.addEventListener('submit',async e=>{e.preventDefault();const t=ta.value.trim();if(!t)return;const me=document.createElement('div');me.className='msg me sent'+(busy?' queued':'');me.textContent=t;
 if(busy){const q=document.createElement('span');q.className='q';q.textContent='{{t "in the queue"}}';me.append(q)}box.querySelector('.empty')?.remove();box.append(me);bottom();
-const fd=new FormData(f);ta.value='';ta.style.height='';const r=await fetch('/act',{method:'POST',body:new URLSearchParams(fd),headers:{'X-Chat':'1'}});if(r.ok&&!busy)follow(box.dataset.after)});
+const fd=new FormData(f);ta.value='';ta.style.height='';const r=await fetch('/act',{method:'POST',body:new URLSearchParams(fd),headers:{'X-Chat':'1'}});if(!r.ok){const q=document.createElement('span');q.className='q';q.textContent=(await r.text()).trim();me.append(q)}
+if(box.dataset.term)box.dispatchEvent(new Event('termsent'));else if(r.ok&&!busy)follow(box.dataset.after)});
 stopb.addEventListener('click',()=>{const fd=new FormData(f);fd.set('action','chat_stop');fetch('/act',{method:'POST',body:new URLSearchParams(fd),headers:{'X-Chat':'1'}})});
 ta.addEventListener('keydown',e=>{if(e.key!='Enter'||e.isComposing)return;e.preventDefault();
 if(e.altKey||e.shiftKey){ta.setRangeText('\n',ta.selectionStart,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'))}else f.requestSubmit()});
@@ -49,6 +50,13 @@ ta.addEventListener('input',()=>{ta.style.height='';ta.style.height=Math.min(ta.
 box.addEventListener('click',e=>{const b=e.target.closest('.copy');if(!b)return;const txt=b.closest('.msg').querySelector('.report').innerText;
 const ok=()=>{b.classList.add('done');setTimeout(()=>b.classList.remove('done'),1500)};
 if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(ok)}else{const x=document.createElement('textarea');x.value=txt;document.body.append(x);x.select();document.execCommand('copy');x.remove();ok()}});
+// the Terminal session is open: the chat shows its exchanges, read again every few seconds (termchat.go); when it
+// closes, they come back as the chat's own
+if(box.dataset.term){let last=box.querySelector('.termlive')?.innerHTML,tp=0;
+const poll=async()=>{if(document.hidden)return;const c=await frag('?after='+box.dataset.after);if(!c)return;const n=c.querySelector('.termlive');
+if(!n){delete box.dataset.term;clearInterval(tp);await refresh();return}
+if(n.innerHTML!==last){last=n.innerHTML;const stick=near();box.querySelectorAll('.sent').forEach(x=>x.remove());const o=box.querySelector('.termlive');if(o)o.replaceWith(n);else box.append(n);charts(box);if(stick)bottom()}};
+tp=setInterval(poll,2500);box.addEventListener('termsent',()=>{setTimeout(poll,800);setTimeout(poll,2000)})}
 bottom();const w=+box.dataset.working;if(w){box.querySelector('.turn[data-working]')?.removeAttribute('data-working');follow(w-1)}else if(box.querySelector('.queued'))follow(box.dataset.after)})();
 </script>{{end}}
 
@@ -56,7 +64,11 @@ bottom();const w=+box.dataset.working;if(w){box.querySelector('.turn[data-workin
 <div class="msg ai"><div class="report">{{chatreport .Term.Answer}}</div><div class="meta">{{t "in the Terminal"}} · {{when .Term.At}}{{template "copybtn" $}}</div></div></div>
 {{else}}<div class="turn" data-run="{{.Run.ID}}"{{if eq .Run.Status "working"}} data-working{{end}}>{{range .Asked}}<div class="msg me">{{.}}</div>{{end}}
 {{if ne .Run.Status "working"}}<div class="msg ai"><div class="report">{{chatreport .Run.Report}}</div><div class="meta"><a href="/run/{{.Run.ID}}">run #{{.Run.ID}}</a> · {{when .Run.Started}}{{if ne .Run.Status "done"}} · {{template "badge" (print "r-" .Run.Status)}}{{end}}{{template "copybtn" $}}</div></div>{{end}}</div>
-{{end}}{{end}}{{range .Queued}}<div class="msg me queued">{{.}}<span class="q">{{t "in the queue"}}</span></div>{{end}}{{end}}{{end}}
+{{end}}{{end}}{{range .Queued}}<div class="msg me queued">{{.}}<span class="q">{{t "in the queue"}}</span></div>{{end}}
+{{with .Term}}<div class="termlive">{{range $i, $x := .Turns}}<div class="turn"><div class="msg me">{{$x.Asked}}</div>
+{{if $x.Answer}}<div class="msg ai"><div class="report">{{chatreport $x.Answer}}</div><div class="meta">{{t "in the Terminal"}} · {{when $x.At}}{{template "copybtn" $}}</div></div>{{end}}</div>{{end}}
+{{range .Pending}}<div class="msg me queued">{{.}}<span class="q">{{t "in the queue"}}</span></div>{{end}}
+{{if .Busy}}<div class="msg ai"><div class="txt"><span class="typing" aria-label="{{t "writing…"}}"><i></i><i></i><i></i></span></div></div>{{end}}</div>{{end}}{{end}}{{end}}
 
 {{define "props"}}<h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>{{t "Proposals"}}</h2><p class="small mute" style="margin:-8px 0 14px">{{if eq .P.Special "supervisor"}}{{t "from the reviews of your projects"}}{{else}}{{t "from the reviews of this project"}}{{end}}</p>
 <h3 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>{{t "To evaluate"}} <span class="mute">{{len .Props.Open}}</span></h3>
