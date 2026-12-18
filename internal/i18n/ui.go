@@ -211,6 +211,7 @@ var uiIT = map[string]string{
 	"No commits in these days.":         "Nessun commit in questi giorni.",
 	"All goals done.":                   "Tutti gli obiettivi sono fatti.",
 	"Goals":                             "Obiettivi",
+	"Your decision":                     "Da decidere tu",
 	"Dismissed":                         "Scartate",
 	"Restore":                           "Recupera",
 	"All the goals":                     "Tutti gli obiettivi",

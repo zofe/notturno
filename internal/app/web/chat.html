@@ -102,5 +102,5 @@ box.querySelectorAll('.docf').forEach(li=>li.hidden=q!==''&&!li.dataset.path.toL
 {{range .N.Files}}<li class="docf" data-path="{{.Path}}"><a href="/p/{{$p.Name}}/doc?f={{.Path}}" title="{{.Path}}">{{.Name}}</a></li>{{end}}</ul>{{end}}
 
 {{define "goals"}}{{with .Goals}}<div id="goals" style="margin-bottom:22px"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>{{t "Goals"}} <span class="mute small" style="font-weight:400;margin-left:auto">{{.Done}}/{{.Total}}</span></h2>
-{{if .Open}}<ul class="small goallist">{{range .Open}}<li>{{.}}</li>{{end}}</ul>{{else}}<p class="small mute">{{t "All goals done."}}</p>{{end}}
+{{if .Open}}<ul class="small goallist">{{range .Open}}{{if .Ask}}<li class="goalask"><span class="tag">✋ {{t "Your decision"}}</span> {{.Text}}</li>{{else}}<li>{{.Text}}</li>{{end}}{{end}}</ul>{{else}}<p class="small mute">{{t "All goals done."}}</p>{{end}}
 {{if or .More .File}}<p class="small" style="margin:8px 0 0">{{if .More}}<span class="mute">+{{.More}}</span> {{end}}{{if .File}}<a href="/p/{{$.P.Name}}/doc?f={{.File}}">{{t "All the goals"}}</a>{{end}}</p>{{end}}</div>{{end}}{{end}}

@@ -2,6 +2,8 @@ package app
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -145,5 +147,18 @@ func TestTheChatSaysWhenClaudeWorksInTheTerminal(t *testing.T) {
 	screen = "· Thinking…\n  ⏵⏵ auto mode on · esc to interrupt"
 	if b := do("GET", "/p/game/chat", "it", "").Body.String(); !strings.Contains(b, "Claude sta lavorando nel Terminale") {
 		t.Fatal("at work in the terminal: the chat says so")
+	}
+}
+
+func TestAGoalThatWaitsForTheOwnerStandsOut(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	var root string
+	e.a.S.View(func(d *data) { root = d.Project("game").Path })
+	_ = os.WriteFile(filepath.Join(root, "agent", "goals.md"), []byte("- [x] menu\n- [ ] snow\n- [ ] `[QUESTION]` Sharing with a team: yes or later?\n"), 0o644)
+	b := do("GET", "/p/game/chat", "it", "").Body.String()
+	if !strings.Contains(b, `<li class="goalask"><span class="tag">✋ Da decidere tu</span> Sharing with a team: yes or later?</li>`) || strings.Contains(b, "[QUESTION]") ||
+		!strings.Contains(b, "<li>snow</li>") {
+		t.Fatal("the goal that waits for you: marked, without its tag")
 	}
 }

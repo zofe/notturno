@@ -7,6 +7,7 @@ package app
 import (
 	"html/template"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -68,10 +69,18 @@ func projectProposals(d *data, me *User, project string) proposals {
 // are done.
 type goalsBox struct {
 	Done, Total int
-	Open        []template.HTML
+	Open        []goalItem
 	More        int
 	File        string // the goals file, to open it whole (docs.go), when it is among the documents
 }
+
+// goalItem: an open goal; Ask: it waits for the owner's decision (it starts with [QUESTION]: the agents leave it).
+type goalItem struct {
+	Text template.HTML
+	Ask  bool
+}
+
+var reGoalAsk = regexp.MustCompile("^`?\\[(?:QUESTION|DOMANDA)\\]`?\\s*")
 
 const (
 	goalsBeside = 5
@@ -102,10 +111,12 @@ func (a *App) goalsOf(p *Project, docs []string) *goalsBox {
 			continue
 		}
 		t := strings.TrimSpace(m[2])
+		ask := reGoalAsk.MatchString(t)
+		t = reGoalAsk.ReplaceAllString(t, "")
 		if r := []rune(t); len(r) > goalTextMax {
 			t = string(r[:goalTextMax]) + "…"
 		}
-		g.Open = append(g.Open, template.HTML(inlineMD(t)))
+		g.Open = append(g.Open, goalItem{template.HTML(inlineMD(t)), ask})
 	}
 	if g.Total == 0 {
 		return nil
