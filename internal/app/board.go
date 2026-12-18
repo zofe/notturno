@@ -418,8 +418,7 @@ func (b *board) MiniTodoMore() int     { return max(len(b.Todo)-miniShown, 0) }
 func (b *board) MiniCheck() []boardGoal {
 	return firstN(b.Check, miniShown)
 }
-func (b *board) MiniCheckMore() int    { return max(len(b.Check)-miniShown, 0) }
-func (b *board) MiniDone() []boardGoal { return firstN(b.Done, 3) }
+func (b *board) MiniCheckMore() int { return max(len(b.Check)-miniShown, 0) }
 
 func firstN(gs []boardGoal, n int) []boardGoal {
 	if len(gs) > n {

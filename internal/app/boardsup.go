@@ -50,24 +50,33 @@ func diaryGoals(text string) string {
 	return b.String()
 }
 
-// splitBoardOps: the entry's text and its [BOARD] operations.
-func splitBoardOps(s string) (string, []string) {
+// splitBoardOps: the entry's text, the language of the goals' lines ("[BOARD] it": the owner's, from the chats) and
+// the [BOARD] operations.
+func splitBoardOps(s string) (string, string, []string) {
 	i := strings.Index(s, "[BOARD]")
 	if i < 0 {
-		return s, nil
+		return s, "", nil
+	}
+	rest := s[i+len("[BOARD]"):]
+	lang := ""
+	if j := strings.Index(rest, "\n"); j >= 0 {
+		lang, rest = strings.ToLower(strings.TrimSpace(rest[:j])), rest[j:]
+	}
+	if lang != "it" && lang != "en" {
+		lang = ""
 	}
 	var ops []string
-	for _, l := range strings.Split(s[i+len("[BOARD]"):], "\n") {
+	for _, l := range strings.Split(rest, "\n") {
 		if l = strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(l), "-*`")); l != "" && !strings.HasPrefix(l, "```") {
 			ops = append(ops, l)
 		}
 	}
-	return strings.TrimSpace(s[:i]), ops
+	return strings.TrimSpace(s[:i]), lang, ops
 }
 
 // applyBoardOps: the supervisor's operations on the project's goals file, read at rev. It returns what changed, in
 // words, or why nothing did.
-func (a *App) applyBoardOps(name, rev string, ops []string) (done []string, err error) {
+func (a *App) applyBoardOps(name, rev, lang string, ops []string) (done []string, err error) {
 	if len(ops) == 0 {
 		return nil, nil
 	}
@@ -100,7 +109,11 @@ func (a *App) applyBoardOps(name, rev string, ops []string) (done []string, err 
 		blocks[i] = append([]string(nil), lines[g.Line:g.End]...)
 	}
 	today := a.now().Format("02/01")
-	sub := func(key, s string) string { return "  " + a.T(key) + s }
+	if lang == "" {
+		lang = a.lang()
+	}
+	T := func(key string) string { return tr(lang, key) } // the goals' lines in the owner's language (Felice, 18 Dec)
+	sub := func(key, s string) string { return "  " + T(key) + s }
 	ref := func(s string) int { // G3 → 2; -1 if not a goal
 		m := reGoalRef.FindStringSubmatch(strings.TrimSpace(s))
 		if m == nil {
@@ -149,7 +162,7 @@ func (a *App) applyBoardOps(name, rev string, ops []string) (done []string, err 
 				for _, i := range order {
 					ts = append(ts, "«"+cutTitle(gs[i].Text)+"»")
 				}
-				done = append(done, fmt.Sprintf(a.T("board.supordered"), strings.Join(ts, ", ")))
+				done = append(done, fmt.Sprintf(T("board.supordered"), strings.Join(ts, ", ")))
 			}
 		case "VERIFY":
 			i := -1
@@ -161,7 +174,7 @@ func (a *App) applyBoardOps(name, rev string, ops []string) (done []string, err 
 			}
 			gs[i].Verify = arg(1)
 			blocks[i] = append(blocks[i], sub("board.verify", " "+arg(1)))
-			done = append(done, fmt.Sprintf(a.T("board.supverify"), cutTitle(gs[i].Text), arg(1)))
+			done = append(done, fmt.Sprintf(T("board.supverify"), cutTitle(gs[i].Text), arg(1)))
 		case "DONE":
 			i := -1
 			if len(head) > 1 {
@@ -173,22 +186,22 @@ func (a *App) applyBoardOps(name, rev string, ops []string) (done []string, err 
 			gs[i].Done = true
 			blocks[i][0] = reBoxLine.ReplaceAllString(blocks[i][0], "${1}x${3}${4}")
 			if gs[i].Verify == "" {
-				blocks[i] = append(blocks[i], sub("board.verify", " "+a.T("board.supcheck")))
+				blocks[i] = append(blocks[i], sub("board.verify", " "+T("board.supcheck")))
 			}
-			blocks[i] = append(blocks[i], sub("board.verified", " "+a.T("board.bysup")+": "+arg(1)))
-			done = append(done, fmt.Sprintf(a.T("board.supdone"), cutTitle(gs[i].Text), arg(1)))
+			blocks[i] = append(blocks[i], sub("board.verified", " "+T("board.bysup")+": "+arg(1)))
+			done = append(done, fmt.Sprintf(T("board.supdone"), cutTitle(gs[i].Text), arg(1)))
 		case "ADD", "ADDOPEN":
 			title, why := arg(1), arg(2)
 			if title == "" {
 				continue
 			}
 			if strings.EqualFold(head[0], "ADD") {
-				added = append(added, "- [x] "+title, sub("board.dedline", " "+today+": "+why), sub("board.verify", " "+a.T("board.supcheck")),
-					sub("board.verified", " "+a.T("board.bysup")+": "+why))
-				done = append(done, fmt.Sprintf(a.T("board.supadddone"), title))
+				added = append(added, "- [x] "+title, sub("board.dedline", " "+today+": "+why), sub("board.verify", " "+T("board.supcheck")),
+					sub("board.verified", " "+T("board.bysup")+": "+why))
+				done = append(done, fmt.Sprintf(T("board.supadddone"), title))
 			} else {
 				added = append(added, "- [ ] "+title, sub("board.dedline", " "+today+": "+why))
-				done = append(done, fmt.Sprintf(a.T("board.supaddopen"), title))
+				done = append(done, fmt.Sprintf(T("board.supaddopen"), title))
 			}
 		}
 	}
@@ -237,7 +250,7 @@ func (a *App) applyBoardOps(name, rev string, ops []string) (done []string, err 
 	_ = a.S.Do(func(d *data) error {
 		if pp := d.Project(name); pp != nil {
 			for _, s := range done {
-				pp.BoardEdits = append(pp.BoardEdits, a.T("board.bysup")+": "+s)
+				pp.BoardEdits = append(pp.BoardEdits, T("board.bysup")+": "+s)
 			}
 		}
 		return nil

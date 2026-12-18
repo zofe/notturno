@@ -77,7 +77,7 @@ func TestTheSupervisorWritesTheDiaryAndTheAgentsReadIt(t *testing.T) {
 	diaryLooked = map[string]time.Time{}
 	diaryMu.Unlock()
 	var in diaryInput
-	e.a.S.View(func(d *data) { in = e.a.diaryInputOf(d.Project("game"), nil) })
+	e.a.S.View(func(d *data) { in = e.a.diaryInputOf(d.Project("game"), nil, nil) })
 	if in.commits != 1 || !strings.Contains(in.subjects, "Add the sled") || !strings.Contains(in.stat, "sled.txt") || !strings.Contains(e.a.diaryPrompt(&p, in), "## Your previous entry") {
 		t.Fatalf("what the second entry reads: %+v", in)
 	}

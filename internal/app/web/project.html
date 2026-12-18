@@ -103,7 +103,7 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <div class="bhead"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>{{t "Board"}}</h2>
 <div class="goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="{{.Total}}" aria-valuenow="{{.DoneN}}" aria-label="{{tf "p.goalsdone" .DoneN .Total}}"><i style="width:{{.Pct}}%"></i></div>
 <span class="small mute">{{tf "p.goalsdone" .DoneN .Total}}</span>{{if .File}} <a class="small" href="/p/{{$p.Name}}/doc?f={{.File}}">{{t "All the goals"}}</a>{{end}}</div>
-{{if .Working}}<p class="klock"><span class="spin" aria-hidden="true"></span>{{tf "board.working" .Working}}</p>{{else if .Session}}<p class="klock">{{t "board.session"}} <a href="/p/{{$p.Name}}/terminal">{{t "p.terminal"}}</a></p>{{end}}
+{{if .Working}}<p class="klock small mute"><span class="spin" aria-hidden="true"></span>{{tf "board.working" .Working}}</p>{{else if .Session}}<p class="klock small mute">{{t "board.session"}} <a href="/p/{{$p.Name}}/terminal">{{t "p.terminal"}}</a></p>{{end}}
 <div class="kcols">
 <div class="kcol"><h3>{{t "To do"}} <span class="mute">{{len .Todo}}</span></h3>
 {{range .Todo}}{{template "kcard" (dict "G" . "B" $b "P" $p)}}{{end}}
@@ -140,13 +140,11 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 {{define "miniboard"}}{{with .Board}}{{$p := $.P}}<section class="mboard" id="miniboard" data-live>
 <div class="bhead"><h2 class="ih" style="margin:0"><a href="/p/{{$p.Name}}#board">{{t "Board"}}</a></h2>
 <div class="goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="{{.Total}}" aria-valuenow="{{.DoneN}}" aria-label="{{tf "p.goalsdone" .DoneN .Total}}"><i style="width:{{.Pct}}%"></i></div><span class="small mute">{{.DoneN}}/{{.Total}}</span></div>
-{{if .Working}}<p class="mlock">🔒 {{tf "board.workingon" .Working}}</p>{{else if .Session}}<p class="mlock">🔒 {{t "a session is open in the Terminal"}}</p>{{end}}
 <div class="mcols">
 <div class="mcol"><h3>{{t "To do"}} <span class="mute">{{len .Todo}}</span></h3>{{range .MiniTodo}}{{template "mcard" .}}{{end}}{{if .MiniTodoMore}}<p class="mmore">+{{.MiniTodoMore}}</p>{{end}}</div>
 <div class="mcol"><h3>{{if .Locked}}{{t "In progress"}}{{else}}{{t "Next"}}{{end}}</h3>{{range .Doing}}{{template "mcard" .}}{{end}}
 {{if .RecentN}}<div class="mcard mded" title="{{range .Recent}}{{.}}&#10;{{end}}"><span class="mt"><b>🔎 {{.RecentN}} commit</b> {{index .Recent 0}}</span></div>{{end}}</div>
 <div class="mcol"><h3>{{t "To check"}} <span class="mute">{{len .Check}}</span></h3>{{range .MiniCheck}}{{template "mcard" .}}{{end}}{{if .MiniCheckMore}}<p class="mmore">+{{.MiniCheckMore}}</p>{{end}}</div>
-<div class="mcol mdone"><h3>{{t "Done"}} <span class="mute">{{.DoneCol}}</span></h3>{{range .MiniDone}}{{template "mcard" .}}{{end}}</div>
 </div></section>{{end}}{{end}}
 
 {{define "mcard"}}<div class="mcard {{.Col}}{{if .Ask}} kask{{end}}{{if .Stuck}} kstuck{{end}}{{if .Deduced}} kdedg{{end}}" title="{{.Text}}"><span class="mt">{{if .Ask}}✋ {{else if .Stuck}}⛔ {{else if .Deduced}}🔎 {{end}}{{.Title}}</span></div>{{end}}

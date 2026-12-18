@@ -199,7 +199,7 @@ func TestTheBoardIsLockedWhileASessionIsOpen(t *testing.T) {
 	defer func() { tmux = saved }()
 	tmux = func(args ...string) (string, error) { return "", nil } // every session is open
 	b := do("GET", "/p/game", "it", "").Body.String()
-	if !strings.Contains(b, "C&#39;è una sessione aperta nel Terminale: la lavagna è bloccata") || strings.Contains(b, `value="goal_top"`) || strings.Contains(b, `value="goal_add"`) ||
+	if !strings.Contains(b, "C&#39;è una sessione aperta: finché non si chiude la lavagna si può solo guardare") || strings.Contains(b, `value="goal_top"`) || strings.Contains(b, `value="goal_add"`) ||
 		!strings.Contains(b, "<h3>In corso</h3>") {
 		t.Fatal("while a session is open the board says so, has no actions, and its column is In progress")
 	}

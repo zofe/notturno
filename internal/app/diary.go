@@ -28,6 +28,8 @@ const (
 	diaryCommits  = 40
 	diaryInPrompt = 7 * 24 * time.Hour // the last entry goes in the runs' prompt while it is this young
 	diaryModel    = "sonnet"
+	diaryAsks     = 10  // the owner's newest messages given
+	diaryAsk      = 300 // characters of each
 )
 
 // DiaryEntry: one entry of the diary. Error: it failed (it waits a day like the others, and is not shown).
@@ -130,12 +132,13 @@ type diaryInput struct {
 	subjects, stat      string
 	closed, added       int
 	reports             []string
-	previous, head, rev string // the previous entry, the commit read up to, the commit it starts after
-	goals, goalsRev     string // the goals, numbered, and the file's version: the board's operations apply to it
+	previous, head, rev string   // the previous entry, the commit read up to, the commit it starts after
+	goals, goalsRev     string   // the goals, numbered, and the file's version: the board's operations apply to it
+	asks                []string // the owner's messages (chat, panel, Telegram), newest first: what was asked, and in which language
 	since               time.Time
 }
 
-func (a *App) diaryInputOf(p *Project, runs []*Run) diaryInput {
+func (a *App) diaryInputOf(p *Project, runs []*Run, asks []*Event) diaryInput {
 	in := diaryInput{since: a.now().Add(-diaryFirst)}
 	head, err := a.runAs(p.Owner, p.Path, nil, "git", "rev-parse", "HEAD")
 	if err != nil {
@@ -180,6 +183,11 @@ func (a *App) diaryInputOf(p *Project, runs []*Run) diaryInput {
 	if len(now) > 0 {
 		in.goals, in.goalsRev = diaryGoals(string(now)), revOf(now)
 	}
+	for i := len(asks) - 1; i >= 0 && len(in.asks) < diaryAsks; i-- {
+		if e := asks[i]; !e.Created.Before(in.since) && strings.TrimSpace(e.Body) != "" {
+			in.asks = append(in.asks, fmt.Sprintf("%s: %s", e.Created.Format("02/01 15:04"), oneLine(e.Body, diaryAsk)))
+		}
+	}
 	for _, r := range runs { // newest first
 		if r.Started.Before(in.since) || strings.TrimSpace(r.Report) == "" || len(in.reports) >= diaryRuns {
 			continue
@@ -203,6 +211,9 @@ func (a *App) diaryPrompt(p *Project, in diaryInput) string {
 	if in.previous != "" {
 		b.WriteString("\n## Your previous entry\n" + in.previous + "\n")
 	}
+	if len(in.asks) > 0 {
+		b.WriteString("\n## The owner's messages, newest first\n" + strings.Join(in.asks, "\n") + "\n")
+	}
 	if in.goals != "" {
 		fmt.Fprintf(&b, a.T("diary.board"), p.GoalsFile, in.goals)
 	}
@@ -214,12 +225,18 @@ func (a *App) diaryPrompt(p *Project, in diaryInput) string {
 func (a *App) StartDiary(name string, manual bool) error {
 	var p Project
 	var runs []*Run
+	var asks []*Event
 	found := false
 	a.S.View(func(d *data) {
 		if pp := d.Project(name); pp != nil && d.supervisorOf(pp.Owner) != nil {
 			p, found = *pp, true
 			p.Diary = append([]*DiaryEntry(nil), pp.Diary...)
 			runs = d.RunsOf(name, 50)
+			for _, e := range d.Events {
+				if e.Project == name && (e.Source == "chat" || e.Source == "panel" || e.Source == "telegram") {
+					asks = append(asks, e)
+				}
+			}
 		}
 	})
 	if !found {
@@ -237,7 +254,7 @@ func (a *App) StartDiary(name string, manual bool) error {
 		delete(diaryBusy, name)
 		diaryMu.Unlock()
 	}
-	in := a.diaryInputOf(&p, runs)
+	in := a.diaryInputOf(&p, runs, asks)
 	if in.commits == 0 {
 		done()
 		return fmt.Errorf("%s", a.T("diary.nothing"))
@@ -260,9 +277,9 @@ func (a *App) StartDiary(name string, manual bool) error {
 		if text := strings.TrimSpace(res.Result); code != 0 || res.IsError || text == "" {
 			e.Error = oneLine(firstLine(res.Result+"\n"+errTail), 300)
 		} else {
-			text, ops := splitBoardOps(text)
+			text, lang, ops := splitBoardOps(text)
 			e.Text = oneLineKeep(text, 2000)
-			if ch, err := a.applyBoardOps(name, in.goalsRev, ops); err != nil {
+			if ch, err := a.applyBoardOps(name, in.goalsRev, lang, ops); err != nil {
 				e.BoardSkip = err.Error()
 			} else {
 				e.Board = ch

@@ -36,8 +36,8 @@ case "$*" in *BOOM*) echo "something broke" >&2; exit 3;; esac
 sid=$(echo "$*" | sed -n 's/.*--\(resume\|session-id\) \([^ ]*\).*/\2/p')
 [ -n "$sid" ] && mkdir -p "$HOME/.claude/projects/p" && echo '{}' >> "$HOME/.claude/projects/p/$sid.jsonl"
 echo '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":'$five',"unifiedWindows":{"five_hour":{"utilization":0.09,"resetsAt":'$five'},"seven_day":{"utilization":0.15,"resetsAt":'$week'}}}}'
-case "$*" in *"supervisor's diary of the project"*BOARDTEST*--tools*--model\ sonnet*) r='- The menu is done, a score appeared.
-[BOARD]
+case "$*" in *"supervisor's diary of the project"*"The owner's messages"*"make the sled faster"*BOARDTEST*--tools*--model\ sonnet*) r='- The menu is done, a score appeared.
+[BOARD] it
 ORDER G2
 VERIFY G1 | the snow falls in the test
 DONE G3 | commit "Add the menu"

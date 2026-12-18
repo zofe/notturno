@@ -39,8 +39,8 @@ func TestBesideTheTerminalTheColumnAndWhatTheScheduleDoesNext(t *testing.T) {
 	for _, page := range []string{"/p/game/terminal", "/p/game/chat"} { // goals.md: menu done, snow and sled open
 		b := do("GET", page, "it", "").Body.String()
 		if !strings.Contains(b, `id="miniboard"`) || !strings.Contains(b, "1 fatti su 3") || !strings.Contains(b, `<div class="mcard doing" title="snow"><span class="mt">snow</span></div>`) ||
-			!strings.Contains(b, `<div class="mcard done" title="menu"><span class="mt">menu</span></div>`) || strings.Contains(b, `value="goal_`) {
-			t.Fatalf("%s: the board, to look at: the goals in their columns, how many are done, no actions", page)
+			strings.Contains(b, `title="menu"`) || strings.Contains(b, `value="goal_`) {
+			t.Fatalf("%s: the board, to look at: the open goals in their columns (not the done ones), how many are done, no actions", page)
 		}
 	}
 
