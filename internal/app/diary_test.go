@@ -32,8 +32,8 @@ func TestTheSupervisorWritesTheDiaryAndTheAgentsReadIt(t *testing.T) {
 	if b := do("GET", "/p/game", "en", "").Body.String(); strings.Contains(b, "The supervisor's diary") {
 		t.Fatal("no supervisor: no diary")
 	}
-	if c := do("POST", "/act", "en", "action=supervisor_create").Code; c != 303 {
-		t.Fatalf("create the supervisor: %d", c)
+	if err := e.a.EnsureSupervisor("felice"); err != nil { // the project's owner (not the panel's user: on CI it is another)
+		t.Fatal(err)
 	}
 	if b := do("GET", "/p/game", "en", "").Body.String(); !strings.Contains(b, "Once a day, when there are new commits") || !strings.Contains(b, `value="diary_now"`) {
 		t.Fatal("with a supervisor: the empty diary says what it will be, and the button")
