@@ -76,3 +76,33 @@ func TestADismissedProposalIsHiddenAndCanComeBack(t *testing.T) {
 		t.Fatalf("restored, it is to evaluate again: %s", status)
 	}
 }
+
+func TestTheSessionIsNotClosedWhileClaudeWorks(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	saved := tmux
+	defer func() { tmux = saved }()
+	open, screen, killed := true, "· Puzzling… (17s)\n❯\n  ⏵⏵ auto mode on · esc to interrupt", false
+	tmux = func(args ...string) (string, error) {
+		switch args[0] {
+		case "has-session":
+			if !open {
+				return "", fmt.Errorf("no")
+			}
+		case "capture-pane":
+			return screen, nil
+		case "kill-session":
+			killed, open = true, false
+		}
+		return "", nil
+	}
+	r := do("POST", "/act", "it", "action=close_session&project=game&back=/p/game/chat")
+	if killed || !strings.HasPrefix(r.Header().Get("Location"), "/p/game/terminal?msg=") || !strings.Contains(r.Header().Get("Location"), "Esc") {
+		t.Fatalf("while Claude works the session stays, and the terminal says why: %v %s", killed, r.Header().Get("Location"))
+	}
+	screen = "❯\n  ⏵⏵ auto mode on (shift+tab to cycle)"
+	r = do("POST", "/act", "it", "action=close_session&project=game&back=/p/game/chat")
+	if !killed || !strings.HasPrefix(r.Header().Get("Location"), "/p/game/chat") {
+		t.Fatalf("idle, it closes and goes on in the chat: %v %s", killed, r.Header().Get("Location"))
+	}
+}

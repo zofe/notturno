@@ -1338,6 +1338,10 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			fail(err)
 		}
 	case "close_session":
+		if sessionBusy(name) { // closing would kill Claude in the middle of its work (and what it runs: exit 137)
+			back, msg = "/p/"+name+"/terminal", tr(reqLang(r), "session.claudeworks")
+			break
+		}
 		a.CloseSession(name)
 		msg = tr(reqLang(r), "session.closed")
 	}

@@ -100,6 +100,12 @@ func sessionOpen(project string) bool {
 	return err == nil
 }
 
+// sessionBusy: Claude is at work in the session: its status line offers "esc to interrupt" (seen on Claude Code
+// 2.1, 18 Dec, while it thinks and while a command runs).
+func sessionBusy(project string) bool {
+	return sessionOpen(project) && strings.Contains(sessionScreen(project), "esc to interrupt")
+}
+
 func sessionScreen(project string) string {
 	out, _ := tmuxP(project, "capture-pane", "-p", "-t", "="+tmuxName(project)+":", "-S", "-40")
 	return out

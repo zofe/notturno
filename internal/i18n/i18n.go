@@ -241,6 +241,8 @@ var texts = map[string][2]string{ // key: {en, it}
 	"session.notstopped": {"run #%d did not stop: try again in a moment", "la run #%d non si è fermata: riprova tra poco"},
 	"session.opened":     {"Session opened: Claude app → Code, or the terminal.", "Sessione aperta: app Claude → Code, o il terminale."},
 	"session.closed":     {"Session closed: the project goes on.", "Sessione chiusa: il progetto riprende."},
+	"session.claudeworks": {"Claude is working: closing now would stop it in the middle. Wait for it to finish (or press Esc in the terminal to stop it), then close.",
+		"Claude sta lavorando: chiudere adesso lo fermerebbe a metà. Aspetta che finisca (o premi Esc nel terminale per fermarlo), poi chiudi."},
 	"session.idleclosed": {"Session closed after %s with no activity: the project goes on.", "Sessione chiusa dopo %s senza attività: il progetto riprende."},
 	"session.otherterm":  {"a terminal is open on %s: close it first", "c'è un terminale aperto su %s: chiudilo prima"},
 	"session.confirm":    {"⚠️ The first time claude asks for a confirmation: open the terminal once (or `tmux attach -t %s`) and accept.", "⚠️ La prima volta claude chiede una conferma: apri il terminale una volta (o `tmux attach -t %s`) e accetta."},
