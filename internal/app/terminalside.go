@@ -53,7 +53,7 @@ func projectProposals(d *data, me *User, project string) proposals {
 // text, and how many are done.
 type goalsBox struct {
 	Done, Total int
-	Map         []string // one per goal, in the file's order: "done", "next", "ask" or "open"
+	Map         []goalMark // one per goal, in the file's order
 	Open        []goalItem
 	More        int
 	File        string // the goals file, to open it whole (docs.go), when it is among the documents
@@ -68,12 +68,15 @@ type goalItem struct {
 	Mark            string
 }
 
+// goalMark: a goal's square in the map: "done", "next", "ask" or "open", and its title, shown under the pointer.
+type goalMark struct{ Mark, Title string }
+
 // goalsDoc: the whole goals file, as its page shows it (Felice, 18 Dec): what is not a goal (a title, an
 // introduction, a section's heading) as Markdown, and between them the goals, the open ones first, the done ones
 // closed under them.
 type goalsDoc struct {
 	Done, Total int
-	Map         []string
+	Map         []goalMark
 	Sections    []goalSection
 }
 
@@ -139,7 +142,7 @@ func readGoals(text string, max int) *goalsDoc {
 		default:
 			it.Mark = "open"
 		}
-		g.Map = append(g.Map, it.Mark)
+		g.Map = append(g.Map, goalMark{it.Mark, strings.ReplaceAll(goalTitle(reGoalAsk.ReplaceAllString(t, "")), "`", "")})
 		texts = append(texts, reGoalAsk.ReplaceAllString(t, ""))
 		last = &texts[len(texts)-1]
 		items = append(items, it)

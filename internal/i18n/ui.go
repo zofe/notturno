@@ -216,6 +216,8 @@ var uiIT = map[string]string{
 	"nothing new to propose":                     "niente di nuovo da proporre",
 	"The supervisor is looking at the diagrams…": "Il supervisore sta guardando gli schemi…",
 	"Propose diagrams":                           "Proponi schemi",
+	"Wake it":                                    "Sveglialo",
+	"in Proposals, below":                        "in Proposte, qui sotto",
 	"Next":                                       "Prossimo",
 	"Dismissed":                                  "Scartate",
 	"Restore":                                    "Recupera",

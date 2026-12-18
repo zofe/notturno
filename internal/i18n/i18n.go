@@ -136,6 +136,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	"p.wakenow":       {"+ Wake up now", "+ Sveglialo adesso"},
 	"p.once":          {"once, at %s", "una volta, alle %s"},
 	"p.noruns":        {"No runs yet.", "Nessuna run per ora."},
+	"p.settings":      {"Schedule and settings", "Schedulazione e impostazioni"},
 	"p.schedule":      {"Schedule", "Schedulazione"},
 	"p.schedhelp":     {"Wake-ups (⏰) and recaps to Telegram (📋).", "Quando si sveglia da solo (⏰) e quando manda un riepilogo su Telegram (📋)."},
 	"p.nextat":        {"next", "prossimo"},

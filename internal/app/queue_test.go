@@ -58,7 +58,7 @@ func TestWhileYouAreInTheSessionTheScheduleDoesNotPileUp(t *testing.T) {
 func TestARecapNeedsTelegram(t *testing.T) {
 	e := newEnv(t)
 	do := e.panelDo(t)
-	if b := do("GET", "/p/game", "en", "").Body.String(); !strings.Contains(b, `<option value="recap">`) {
+	if b := do("GET", "/p/game/settings", "en", "").Body.String(); !strings.Contains(b, `<option value="recap">`) {
 		t.Fatal("with Telegram, a recap can be added")
 	}
 	_ = e.a.S.Do(func(d *data) error {
@@ -68,7 +68,7 @@ func TestARecapNeedsTelegram(t *testing.T) {
 		d.Timers = append(d.Timers, &Timer{ID: d.next(), Project: "game", Kind: "recap", Spec: "daily 08:30", Enabled: true, Next: time.Now().Add(time.Hour)})
 		return nil
 	})
-	b := do("GET", "/p/game", "it", "").Body.String()
+	b := do("GET", "/p/game/settings", "it", "").Body.String()
 	if strings.Contains(b, `<option value="recap">`) || !strings.Contains(b, "nessuno lo riceve: niente Telegram") {
 		t.Fatal("without Telegram: no recap to add, and the old one says nobody receives it")
 	}

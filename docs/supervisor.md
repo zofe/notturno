@@ -665,9 +665,17 @@ and the proposals; the proposals show only the ones to evaluate, with a link to 
 (`/p/<project>/proposals`, or `/supervisor/proposals` for all the projects), where the added and the dismissed ones are,
 all of them, and a dismissed one can come back.
 
+**The project's page is an overview** (Felice, 18 Dec: what is set once and rarely touched goes elsewhere; no long
+scrolling). On the left the last report (cut, with its details), the Progress with the diary, the queue when there is
+one, and the closed boxes (point of view, memory, how the project goes round); on the right the same column as beside
+the chat: goals, diagrams, documents, proposals to evaluate. The header has Terminal, Chat, Pause, *Wake it* (a small
+box with the optional text) and ⚙; its line says the next time. The schedule and the settings (Telegram, reference
+folders, repository, files) are on their own page, `/p/<project>/settings`. The Shell left the project's page (Felice:
+the chat and the Terminal are enough there); your own terminal stays in My account.
+
 **The project's diagrams** (`diagrams.go`; Felice, 18 Dec: the supervisor finds, builds or has built the diagrams that
 give a view of the project, as an architect and a reviewer; decided: the project's agent draws them, asked with a button
-and by the diary, in `docs/diagrams/`). *Propose diagrams*, under the Progress, gives the supervisor (Sonnet, no tools,
+and by the diary, in `docs/diagrams/`). *Propose diagrams*, in the column of the project's page (with the diagrams there are, and a spinner with the time while the supervisor looks; the column updates by itself), gives the supervisor (Sonnet, no tools,
 its folder) the list of the files (at most 250), the start of README and CLAUDE.md, the open goals, the diagrams in
 `docs/diagrams/` with the date of their last commit, the last 15 commits and the diary's last entry; it answers with at
 most 3 diagrams in JSON (file, title, what it shows, why, what to ask the owner). Each one is a proposal (kind

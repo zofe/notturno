@@ -75,7 +75,7 @@ What else is there:
   the last entry goes in the next runs' prompt. It reads only short things (commit subjects, `git diff --stat`, the
   goals closed and added, the runs' reports), never the code, with no tools and Sonnet; skipped while your usage windows
   are nearly used, and off with `NOTTURNO_AUTO_MEMORY=0`.
-- **The project's diagrams**: under *Progress*, *Propose diagrams* asks the supervisor which diagrams would give a view
+- **The project's diagrams**: in the column of the project's page, *Propose diagrams* asks the supervisor which diagrams would give a view
   of the project (its parts, a flow, the states of something), new ones or the ones in `docs/diagrams/` that the commits
   made old; the diary asks too when it sees the structure change (at most once a week). Each one is a proposal beside
   the chat; added to the goals, the next run draws it from the code as a Mermaid block in `docs/diagrams/`, and it is

@@ -44,13 +44,32 @@ type DiagramsLook struct {
 
 var (
 	diagramsMu   sync.Mutex
-	diagramsBusy = map[string]bool{}
+	diagramsBusy = map[string]time.Time{} // the projects being looked at, since when
 )
 
 func (a *App) Diagramming(project string) bool {
 	diagramsMu.Lock()
 	defer diagramsMu.Unlock()
-	return diagramsBusy[project]
+	return !diagramsBusy[project].IsZero()
+}
+
+// diagBox: the diagrams in the column of the project's page (Felice, 18 Dec: there, not under the Progress): the
+// ones in docs/diagrams/, the supervisor's last look, and whether it is looking now, since when.
+type diagBox struct {
+	Files []string // paths, docs/diagrams/…
+	Last  *DiagramsLook
+	Since time.Time // it is looking now
+}
+
+func (a *App) diagBoxOf(p *Project) *diagBox {
+	b := &diagBox{Last: p.Diagrams}
+	for _, n := range a.diagramsThere(p) {
+		b.Files = append(b.Files, diagramsDir+"/"+n)
+	}
+	diagramsMu.Lock()
+	b.Since = diagramsBusy[p.Name]
+	diagramsMu.Unlock()
+	return b
 }
 
 // diagramIn: one diagram the supervisor proposes. File: its name in docs/diagrams/; an existing one is to update.
@@ -93,9 +112,9 @@ func parseDiagrams(result string) ([]diagramIn, error) {
 	return ds, nil
 }
 
-// diagramsThere: the diagrams in the project's docs/diagrams/, by name.
+// diagramsThere: the diagrams in the project's docs/diagrams/, by name, in the folder (a new one shows before its commit).
 func (a *App) diagramsThere(p *Project) []string {
-	out, err := a.runAs(p.Owner, p.Path, nil, "git", "ls-files", "--", diagramsDir+"/*.md")
+	out, err := a.runAs(p.Owner, p.Path, nil, "sh", "-c", `for f in `+diagramsDir+`/*.md; do [ -f "$f" ] && echo "$f"; done`) // committed or not
 	if err != nil {
 		return nil
 	}
@@ -174,11 +193,11 @@ func (a *App) StartDiagrams(name string, auto bool) error {
 		return fmt.Errorf("%s", a.T("diary.nosup"))
 	}
 	diagramsMu.Lock()
-	if diagramsBusy[name] {
+	if !diagramsBusy[name].IsZero() {
 		diagramsMu.Unlock()
 		return fmt.Errorf("%s", a.T("diagrams.busy"))
 	}
-	diagramsBusy[name] = true
+	diagramsBusy[name] = a.now()
 	diagramsMu.Unlock()
 	if st, err := os.Stat(supPath); err != nil || !st.IsDir() {
 		supPath = p.Path

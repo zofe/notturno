@@ -113,3 +113,38 @@ func TestTheSupervisorProposesDiagramsAndTheAgentDrawsThem(t *testing.T) {
 		t.Fatalf("asked by the diary: %+v", p.Diagrams)
 	}
 }
+
+func TestTheProjectPageIsAnOverview(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	_ = os.MkdirAll(filepath.Join(e.proj, "docs", "diagrams"), 0o755)
+	_ = os.WriteFile(filepath.Join(e.proj, "docs", "diagrams", "parts.md"), []byte("# Parts\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(e.proj, "agent", "goals.md"), []byte("- [ ] snow\n"), 0o644)
+	if err := e.a.EnsureSupervisor("felice"); err != nil {
+		t.Fatal(err)
+	}
+	b := do("GET", "/p/game", "it", "").Body.String()
+	for _, want := range []string{`<aside class="props" id="props" data-live>`, `id="goals"`, `id="diagbox"`, `id="docs"`, `class="propbox"`,
+		`value="diagrams_now"`, `href="/p/game/settings"`, `id="wake"`} {
+		if !strings.Contains(b, want) {
+			t.Fatalf("the project page misses %s", want)
+		}
+	}
+	if strings.Contains(b, `id="sched"`) || strings.Contains(b, `id="settings"`) || strings.Contains(b, `value="open_shell_here"`) {
+		t.Fatal("the schedule, the settings and the shell are not on the overview")
+	}
+	diagramsMu.Lock()
+	diagramsBusy["game"] = time.Now().Add(-20 * time.Second)
+	diagramsMu.Unlock()
+	b = do("GET", "/p/game", "it", "").Body.String()
+	diagramsMu.Lock()
+	delete(diagramsBusy, "game")
+	diagramsMu.Unlock()
+	if !strings.Contains(b, `class="spin"`) || !strings.Contains(b, "Il supervisore sta guardando gli schemi") || strings.Contains(b, `value="diagrams_now"`) {
+		t.Fatal("while the supervisor looks, the column says so, since when, and the button waits")
+	}
+	b = do("GET", "/p/game/settings", "it", "").Body.String()
+	if !strings.Contains(b, `id="sched"`) || !strings.Contains(b, `id="settings"`) || !strings.Contains(b, `name="back" value="/p/game/settings"`) {
+		t.Fatal("the schedule and the settings, on their own page, coming back there")
+	}
+}

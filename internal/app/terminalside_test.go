@@ -170,7 +170,7 @@ func TestAGoalThatWaitsForTheOwnerStandsOut(t *testing.T) {
 	if !strings.Contains(b, `<li class="goal goalnext"><span class="tag">Prossimo</span><div>snow</div></li>`) || !strings.Contains(b, `<li class="goal"><div>sled</div></li>`) {
 		t.Fatal("the next goal for the runs is the first that does not wait for you")
 	}
-	if !strings.Contains(b, `<i class="done"></i><i class="ask"></i><i class="next"></i><i class="open"></i>`) {
+	if !strings.Contains(b, `<i class="done" title="menu"></i><i class="ask" title="Sharing with a team: yes or later?"></i><i class="next" title="snow"></i><i class="open" title="sled"></i>`) {
 		t.Fatal("the map of the goals, in the file's order")
 	}
 }
@@ -223,7 +223,7 @@ func TestTheGoalsPageShowsTheGoalsNotAWallOfText(t *testing.T) {
 	b := do("GET", "/p/game/doc?f=agent/goals.md", "it", "").Body.String()
 	for _, want := range []string{
 		"In order.",
-		`<i class="done"></i><i class="next"></i><i class="ask"></i><i class="done"></i>`,
+		`<i class="done" title="menu"></i><i class="next" title="snow"></i><i class="ask" title="sled?"></i><i class="done" title="old"></i>`,
 		`<details><summary>snow</summary><div class="gtext">snow (falls). Then more. with a second line</div></details>`,
 		"Fatti (1)", `<li class="goal goaldone"><div>menu</div></li>`,
 		"Later</h", `<li class="goal goalask"><span class="tag">✋ Da decidere tu</span><div>sled?</div></li>`,
@@ -232,7 +232,7 @@ func TestTheGoalsPageShowsTheGoalsNotAWallOfText(t *testing.T) {
 			t.Fatalf("the goals page misses %q", want)
 		}
 	}
-	if strings.Index(b, "Later</h") > strings.Index(b, "sled?") || strings.Index(b, "In order.") > strings.Index(b, "snow") {
+	if strings.Index(b, "Later</h") > strings.Index(b, "<div>sled?</div>") || strings.Index(b, "In order.") > strings.Index(b, "<summary>snow") {
 		t.Fatal("the sections in the file's order")
 	}
 	if b := do("GET", "/p/game/doc?f=README.md", "it", "").Body.String(); strings.Contains(b, "goalmap") {

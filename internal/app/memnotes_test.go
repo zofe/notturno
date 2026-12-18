@@ -806,8 +806,8 @@ func TestTheProjectPageKeepsTheSecondaryCardsClosedAndHidesPrepareOnceDone(t *te
 	if !strings.Contains(b, `id="prep"`) {
 		t.Fatal("a project not yet prepared shows Prepare with Claude")
 	}
-	if i, j := strings.Index(b, `id="queue"`), strings.Index(b, `id="pov"`); i < 0 || j < i {
-		t.Fatalf("the point of view comes after the history and the queue (%d %d)", i, j)
+	if i, j := strings.Index(b, `id="report"`), strings.Index(b, `id="pov"`); i < 0 || j < i {
+		t.Fatalf("the point of view comes after the report (%d %d)", i, j)
 	}
 	if !strings.Contains(b, `<details id="povd">`) {
 		t.Fatal("the point of view is closed by default")

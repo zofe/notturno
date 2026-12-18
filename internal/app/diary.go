@@ -284,9 +284,6 @@ type diaryBox struct {
 	Entries []*DiaryEntry
 	Busy    bool
 	Failed  string // the last attempt failed: why
-	// …and, beside it, the supervisor's last look at the diagrams (diagrams.go)
-	Diagrams     *DiagramsLook
-	DiagramsBusy bool
 }
 
 const diaryShown = 5

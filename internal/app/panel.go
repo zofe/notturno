@@ -24,6 +24,7 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -144,6 +145,7 @@ type view struct {
 	TermNext *termNext     // the terminal's page: what the schedule does next
 	Full     bool          // the page uses all the width (chat, terminal)
 	Goals    *goalsBox     // beside a project's chat and terminal (terminalside.go)
+	Diag     *diagBox      // …and on its page, its diagrams (diagrams.go)
 	TermBusy bool          // a chat: Claude is at work in the Terminal session (sessionBusy)
 	Progress *progress     // a project's page: how it moves, from git (progress.go)
 	Diary    *diaryBox     // …and the supervisor's diary (diary.go)
@@ -191,6 +193,7 @@ func (a *App) tmpl() *template.Template {
 		"report":     renderReport,
 		"chatreport": renderChatReport,
 		"doctree":    docTree,
+		"base":       path.Base,
 		"dict": func(kv ...any) map[string]any { // several values for a template that calls itself (the documents' tree)
 			m := map[string]any{}
 			for i := 0; i+1 < len(kv); i += 2 {
@@ -615,19 +618,33 @@ func (a *App) Handler() http.Handler {
 				proj = *p
 				if d.supervisorOf(p.Owner) != nil {
 					v.Diary = diaryBoxOf(p, a.Diarying(p.Name))
-					v.Diary.Diagrams, v.Diary.DiagramsBusy = p.Diagrams, a.Diagramming(p.Name)
 				}
 				v.Settings["setup"] = a.setupPrompt(p)
 				m := a.projectMemory(p)
 				if !m.HasGoals || !m.HasRules || len(a.projectPerms(p).Files) == 0 {
 					v.Settings["unprepared"] = "yes"
 				}
+				// the column, as beside the chat (Felice, 18 Dec: the page is an overview, without scrolling)
+				v.ChatP = &chatPage{Project: p.Name, URL: "/p/" + p.Name} // where the proposals' buttons come back
+				v.Props = projectProposals(d, Me(r), p.Name)
 			}
 		})
-		if proj.Name != "" {
-			v.Progress = a.progressOf(&proj) // outside the store's lock: git runs as the owner
+		if proj.Name != "" { // outside the store's lock: git and the files are read as the owner
+			v.Progress = a.progressOf(&proj)
+			v.Docs = a.projectDocs(&proj)
+			v.Goals = a.goalsOf(&proj, v.Docs)
+			if v.Diary != nil {
+				v.Diag = a.diagBoxOf(&proj)
+			}
 		}
 		render(w, r, "project.html", v)
+	}))
+	mux.HandleFunc("GET /p/{name}/settings", guard(func(w http.ResponseWriter, r *http.Request) { // its schedule and settings
+		vp := project(w, r)
+		if vp == nil {
+			return
+		}
+		render(w, r, "projset.html", view{P: vp, Title: vp.Name + " · " + tr(reqLang(r), "p.settings")})
 	}))
 	mux.HandleFunc("GET /p/{name}/chat", guard(func(w http.ResponseWriter, r *http.Request) {
 		vp := project(w, r)
