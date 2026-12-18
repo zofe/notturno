@@ -657,7 +657,9 @@ written (Felice, 18 Dec: a link, not a second small chat on the project's page, 
 per goal in the file's order (done, the next one, waiting for the owner, open), then the first 5 open goals, each a
 short title (its first sentence without what is in brackets, at most 90 letters) that opens on its whole text. The
 first open goal that is not a `[QUESTION]` is marked *Next*: the one the runs take; a `[QUESTION]` one is *Your
-decision*.
+decision*. The page *All the goals* shows them the same way (`readGoals`): what is not a goal (the
+title, an introduction, a section's heading) as Markdown, then the section's open goals, and its done ones closed under
+them; a goal's indented lines are part of its text.
 
 **Chat and Terminal, one session with two views** (`termchat.go`; Felice, 18 Dec: switching must not close anything).
 While the Terminal session is open, a chat message is pasted in it (`tmux set-buffer`, `paste-buffer -p`, then Enter), as

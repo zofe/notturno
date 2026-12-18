@@ -149,6 +149,7 @@ type view struct {
 	Diary    *diaryBox     // …and the supervisor's diary (diary.go)
 	Doc      string        // a document's page: its name…
 	DocHTML  template.HTML // …and its text
+	GoalsDoc *goalsDoc     // …or, for the goals file, its goals (terminalside.go)
 	Waiting  []waitItem    // home: what waits for the reader
 	Idx      indexInfo
 	A        *App
@@ -674,7 +675,13 @@ func (a *App) Handler() http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		render(w, r, "doc.html", view{P: vp, Title: name + " · " + vp.Name, Doc: name, DocHTML: renderDoc(text)})
+		v := view{P: vp, Title: name + " · " + vp.Name, Doc: name}
+		if g := readGoals(text, 0); name == proj.GoalsFile && g.Total > 0 {
+			v.GoalsDoc = g
+		} else {
+			v.DocHTML = renderDoc(text)
+		}
+		render(w, r, "doc.html", v)
 	}))
 	mux.HandleFunc("GET /p/{name}/turns", guard(func(w http.ResponseWriter, r *http.Request) { // a piece of a chat, for its page's script
 		vp := project(w, r)

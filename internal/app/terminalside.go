@@ -76,12 +76,27 @@ type goalsBox struct {
 	File        string // the goals file, to open it whole (docs.go), when it is among the documents
 }
 
-// goalItem: an open goal. Title: its first sentence without what is in brackets; Text: all of it, when it says more.
+// goalItem: a goal. Title: its first sentence without what is in brackets; Text: all of it, when it says more.
 // Ask: it waits for the owner's decision (it starts with [QUESTION]: the agents leave it). Next: the first open goal
-// that does not, the one the runs take.
+// that does not, the one the runs take. Mark: its square in the map.
 type goalItem struct {
-	Title, Text template.HTML
-	Ask, Next   bool
+	Title, Text     template.HTML
+	Done, Ask, Next bool
+	Mark            string
+}
+
+// goalsDoc: the whole goals file, as its page shows it (Felice, 18 Dec): what is not a goal (a title, an
+// introduction, a section's heading) as Markdown, and between them the goals, the open ones first, the done ones
+// closed under them.
+type goalsDoc struct {
+	Done, Total int
+	Map         []string
+	Sections    []goalSection
+}
+
+type goalSection struct {
+	Intro      template.HTML
+	Open, Done []goalItem
 }
 
 var reGoalAsk = regexp.MustCompile("^`?\\[(?:QUESTION|DOMANDA)\\]`?\\s*")
@@ -92,56 +107,120 @@ const (
 	goalTextMax  = 1200
 )
 
+// readGoals: a goals file's goals and what is between them. The indented lines under a goal are part of its text.
+// max: how much of a goal's whole text is kept (0: all).
+func readGoals(text string, max int) *goalsDoc {
+	g := &goalsDoc{}
+	var md []string
+	cur := -1        // the section the goals go in
+	var last *string // the text of the goal the indented lines go on
+	next := false
+	var texts []string
+	var items []*goalItem
+	flush := func() {
+		if len(md) > 0 {
+			g.Sections = append(g.Sections, goalSection{Intro: renderDoc(strings.Join(md, "\n"))})
+			md = nil
+			cur = len(g.Sections) - 1
+		}
+	}
+	for _, l := range strings.Split(text, "\n") {
+		if last != nil && strings.TrimSpace(l) != "" && (strings.HasPrefix(l, " ") || strings.HasPrefix(l, "\t")) && reGoal.FindStringSubmatch(l) == nil {
+			*last += " " + strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(l), "-*"))
+			continue
+		}
+		m := reGoal.FindStringSubmatch(l)
+		if m == nil {
+			last = nil
+			if strings.TrimSpace(l) != "" || len(md) > 0 {
+				md = append(md, l)
+			}
+			continue
+		}
+		flush()
+		if cur < 0 {
+			g.Sections = append(g.Sections, goalSection{})
+			cur = len(g.Sections) - 1
+		}
+		g.Total++
+		it := &goalItem{Done: m[1] != " "}
+		t := strings.TrimSpace(m[2])
+		switch {
+		case it.Done:
+			g.Done++
+			it.Mark = "done"
+		case reGoalAsk.MatchString(t):
+			it.Ask, it.Mark = true, "ask"
+		case !next:
+			it.Next, it.Mark, next = true, "next", true
+		default:
+			it.Mark = "open"
+		}
+		g.Map = append(g.Map, it.Mark)
+		texts = append(texts, reGoalAsk.ReplaceAllString(t, ""))
+		last = &texts[len(texts)-1]
+		items = append(items, it)
+		if it.Done {
+			g.Sections[cur].Done = append(g.Sections[cur].Done, goalItem{})
+		} else {
+			g.Sections[cur].Open = append(g.Sections[cur].Open, goalItem{})
+		}
+	}
+	flush()
+	// the texts are whole only now (the indented lines): fill the sections' items in the file's order
+	k := 0
+	for s := range g.Sections {
+		sec := &g.Sections[s]
+		o, d := 0, 0
+		for o < len(sec.Open) || d < len(sec.Done) {
+			it := items[k]
+			it.titled(texts[k], max)
+			if it.Done {
+				sec.Done[d] = *it
+				d++
+			} else {
+				sec.Open[o] = *it
+				o++
+			}
+			k++
+		}
+	}
+	return g
+}
+
+// titled: the goal's title, and its whole text when it says more than the title.
+func (it *goalItem) titled(t string, max int) {
+	title := goalTitle(t)
+	it.Title = template.HTML(inlineMD(title))
+	if title != strings.TrimRight(t, ". ") {
+		if r := []rune(t); max > 0 && len(r) > max {
+			t = string(r[:max]) + "…"
+		}
+		it.Text = template.HTML(inlineMD(t))
+	}
+}
+
 func (a *App) goalsOf(p *Project, docs []string) *goalsBox {
 	b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
 	if err != nil {
 		return nil
 	}
-	g := &goalsBox{}
+	all := readGoals(string(b), goalTextMax)
+	if all.Total == 0 {
+		return nil
+	}
+	g := &goalsBox{Done: all.Done, Total: all.Total, Map: all.Map}
 	if contains(docs, p.GoalsFile) {
 		g.File = p.GoalsFile
 	}
-	next := false
-	for _, l := range strings.Split(string(b), "\n") {
-		m := reGoal.FindStringSubmatch(l)
-		if m == nil {
-			continue
-		}
-		g.Total++
-		if m[1] != " " {
-			g.Done++
-			g.Map = append(g.Map, "done")
-			continue
-		}
-		t := strings.TrimSpace(m[2])
-		it := goalItem{Ask: reGoalAsk.MatchString(t)}
-		it.Next = !it.Ask && !next
-		next = next || it.Next
-		switch {
-		case it.Ask:
-			g.Map = append(g.Map, "ask")
-		case it.Next:
-			g.Map = append(g.Map, "next")
-		default:
-			g.Map = append(g.Map, "open")
-		}
-		if len(g.Open) == goalsBeside {
-			g.More++
-			continue
-		}
-		t = reGoalAsk.ReplaceAllString(t, "")
-		title := goalTitle(t)
-		it.Title = template.HTML(inlineMD(title))
-		if title != strings.TrimRight(t, ". ") {
-			if r := []rune(t); len(r) > goalTextMax {
-				t = string(r[:goalTextMax]) + "…"
+	for _, s := range all.Sections {
+		for _, it := range s.Open {
+			if len(g.Open) == goalsBeside {
+				g.More++
+				continue
 			}
-			it.Text = template.HTML(inlineMD(t))
+			g.Open = append(g.Open, it)
 		}
-		g.Open = append(g.Open, it)
-	}
-	if g.Total == 0 {
-		return nil
 	}
 	return g
 }

@@ -206,3 +206,29 @@ func TestTheSupervisorsChatStartsWithTheProjectAskedAbout(t *testing.T) {
 		t.Fatal("not for a project that does not exist")
 	}
 }
+
+func TestTheGoalsPageShowsTheGoalsNotAWallOfText(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	var root string
+	e.a.S.View(func(d *data) { root = d.Project("game").Path })
+	_ = os.WriteFile(filepath.Join(root, "agent", "goals.md"), []byte("# Goals\n\nIn order.\n\n- [x] menu\n- [ ] snow (falls). Then more.\n  with a second line\n\n## Later\n\n- [ ] `[QUESTION]` sled?\n- [x] old\n"), 0o644)
+	b := do("GET", "/p/game/doc?f=agent/goals.md", "it", "").Body.String()
+	for _, want := range []string{
+		"In order.",
+		`<i class="done"></i><i class="next"></i><i class="ask"></i><i class="done"></i>`,
+		`<details><summary>snow</summary><div class="gtext">snow (falls). Then more. with a second line</div></details>`,
+		"Fatti (1)", `<li class="goal goaldone"><div>menu</div></li>`,
+		"Later</h", `<li class="goal goalask"><span class="tag">✋ Da decidere tu</span><div>sled?</div></li>`,
+	} {
+		if !strings.Contains(b, want) {
+			t.Fatalf("the goals page misses %q", want)
+		}
+	}
+	if strings.Index(b, "Later</h") > strings.Index(b, "sled?") || strings.Index(b, "In order.") > strings.Index(b, "snow") {
+		t.Fatal("the sections in the file's order")
+	}
+	if b := do("GET", "/p/game/doc?f=README.md", "it", "").Body.String(); strings.Contains(b, "goalmap") {
+		t.Fatal("another document is shown as it is")
+	}
+}

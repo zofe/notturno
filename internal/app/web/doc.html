@@ -3,5 +3,10 @@
  <div><h1 class="ih"><i class="av" style="--h:{{$p.Hue}}" aria-hidden="true">{{short $p.Name}}</i>{{.Doc}}</h1>
  <div class="small"><a class="mute" href="/p/{{$p.Name}}/chat">← {{t "Back to the chat"}}</a></div></div>
 </div>
-<div class="card doc"><div class="report">{{.DocHTML}}</div></div>
+{{with .GoalsDoc}}<div class="card doc goalsdoc"><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="small mute">{{tf "p.goalsdone" .Done .Total}}</span></div>
+<div class="goalmap" role="img" aria-label="{{tf "p.goalsdone" .Done .Total}}">{{range .Map}}<i class="{{.}}"></i>{{end}}</div>
+{{range .Sections}}{{with .Intro}}<div class="report">{{.}}</div>{{end}}
+{{if .Open}}<ul class="goallist">{{range .Open}}{{template "goal" .}}{{end}}</ul>{{end}}
+{{if .Done}}<details class="goalsdone"><summary class="small mute">{{tf "p.goalsdonelist" (len .Done)}}</summary><ul class="goallist">{{range .Done}}{{template "goal" .}}{{end}}</ul></details>{{end}}{{end}}</div>
+{{else}}<div class="card doc"><div class="report">{{.DocHTML}}</div></div>{{end}}
 {{template "foot" .}}
