@@ -143,6 +143,7 @@ type view struct {
 	ChatP    *chatPage     // a chat page: the conversation (chat.go)
 	Props    proposals     // the supervisor page: what the reviews proposed, to evaluate and decided
 	Docs     []string      // a project's chat: its main documents (docs.go)
+	TermNext *termNext     // the terminal's page: what the schedule does next
 	Doc      string        // a document's page: its name…
 	DocHTML  template.HTML // …and its text
 	Waiting  []waitItem    // home: what waits for the reader
@@ -635,17 +636,7 @@ func (a *App) Handler() http.Handler {
 				c := chatOf(d, p, 0, 0)
 				c.Costs = costsOf(d, p, a.now())
 				v.ChatP = &c
-				all := proposalsOf(d, Me(r))
-				for _, x := range all.Open {
-					if x.Project == p.Name {
-						v.Props.Open = append(v.Props.Open, x)
-					}
-				}
-				for _, x := range all.Decided {
-					if x.Project == p.Name {
-						v.Props.Decided = append(v.Props.Decided, x)
-					}
-				}
+				v.Props = projectProposals(d, Me(r), p.Name)
 			}
 		})
 		if proj.Name != "" {
@@ -702,6 +693,20 @@ func (a *App) Handler() http.Handler {
 		v := view{P: vp, Title: vp.Name + " · terminal"}
 		if vp.Term != "" {
 			v.TermURL = a.termURL(r, vp.Term)
+		}
+		var proj Project
+		if vp.Special == "" { // beside the terminal, as beside the chat: the documents, the proposals, the next time
+			a.S.View(func(d *data) {
+				if p := d.Project(vp.Name); p != nil {
+					proj = *p
+					v.ChatP = &chatPage{Project: p.Name, URL: "/p/" + p.Name + "/terminal"} // where the proposals' buttons come back
+					v.Props = projectProposals(d, Me(r), p.Name)
+					v.TermNext = termNextOf(d, p)
+				}
+			})
+		}
+		if proj.Name != "" {
+			v.Docs = a.projectDocs(&proj)
 		}
 		render(w, r, "terminal.html", v)
 	}))

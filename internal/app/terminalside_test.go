@@ -1,0 +1,50 @@
+package app
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestBesideTheTerminalTheColumnAndWhatTheScheduleDoesNext(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	saved := tmux
+	defer func() { tmux = saved }()
+	tmux = func(args ...string) (string, error) { // the session is open
+		if args[0] == "has-session" {
+			return "", nil
+		}
+		return "", fmt.Errorf("no")
+	}
+	now := time.Now()
+	_ = e.a.S.Do(func(d *data) error {
+		d.Timers = append(d.Timers,
+			&Timer{ID: d.next(), Project: "game", Kind: "wake", Spec: "every 3h", Enabled: true, Next: now.Add(5 * time.Minute)},
+			&Timer{ID: d.next(), Project: "game", Kind: "recap", Spec: "daily 08:00", Enabled: true, Next: now.Add(time.Minute)},
+			&Timer{ID: d.next(), Project: "game", Kind: "wake", Spec: "daily 18:00", Text: "run the tests", Enabled: true, Next: now.Add(2 * time.Hour)})
+		return nil
+	})
+	b := do("GET", "/p/game/terminal", "it", "").Body.String()
+	if !strings.Contains(b, `id="termnext"`) || !strings.Contains(b, "Prossimo orario") || !strings.Contains(b, "si salta se sei ancora qui") ||
+		!strings.Contains(b, `data-at="`+fmt.Sprint(now.Add(5*time.Minute).Unix())+`"`) {
+		t.Fatal("the next time (not the recap), skipped while the session is open")
+	}
+	if !strings.Contains(b, "Documenti") || !strings.Contains(b, "Proposte") || !strings.Contains(b, `class="chatgrid"`) {
+		t.Fatal("the column, as beside the chat")
+	}
+
+	_ = e.a.S.Do(func(d *data) error {
+		d.Timers = append(d.Timers, &Timer{ID: d.next(), Project: "game", Kind: "once", Spec: "1m", Text: "check the CI", Enabled: true, Next: now.Add(time.Minute)})
+		return nil
+	})
+	var n *termNext
+	e.a.S.View(func(d *data) { n = termNextOf(d, d.Project("game")) })
+	if n == nil || !n.Agent || !n.Kept || n.Text != "check the CI" {
+		t.Fatalf("an agent's follow-up comes first, and waits: %+v", n)
+	}
+	if b := do("GET", "/p/game/terminal", "it", "").Body.String(); !strings.Contains(b, "Promemoria dell&#39;agente") || !strings.Contains(b, "aspetta che chiudi la sessione") {
+		t.Fatal("the follow-up, kept")
+	}
+}

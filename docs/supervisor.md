@@ -629,4 +629,8 @@ developers see what the panel expects and can change it): `{"_about": "…", "do
 only Markdown files inside the project, at most 20. When it is missing, a run is asked once to write it (`prompt.docs`);
 until then the panel shows README.md, the goals file, CLAUDE.md and `docs/*.md`. Only the files of the list can be opened.
 
+The Terminal page has the same column (documents and proposals, `terminalside.go`), and at the top the next time of
+the schedule or the agent's next follow-up, with a countdown in its last 10 minutes; while the session is open it says
+what that time will do: a plain time is skipped, a follow-up or a time with its own text waits until the session closes.
+
 Not yet: the tool lines are not kept in the history.
