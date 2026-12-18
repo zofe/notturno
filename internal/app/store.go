@@ -51,6 +51,8 @@ type Project struct {
 	Diary           []*DiaryEntry        `json:"diary,omitempty"`            // the supervisor's diary of the project, the newest last (diary.go)
 	GoalsAdded      []string             `json:"goals_added,omitempty"`      // goals the supervisor proposed and the person accepted in the panel, for the next run (review.go)
 	BoardEdits      []string             `json:"board_edits,omitempty"`      // what the owner changed in the goals file on the board, for the next run (board.go)
+	DocsHead        string               `json:"docs_head,omitempty"`        // the commit the last run ended at (docschanged.go)
+	DocsDirty       []string             `json:"docs_dirty,omitempty"`       // the Markdown files it left uncommitted
 	SessionConv     string               `json:"session_conv,omitempty"`     // the open session: its conversation…
 	SessionFrom     int64                `json:"session_from,omitempty"`     // …and how big its file was when it opened (memnotes.go)
 	SessionStart    int64                `json:"session_start,omitempty"`    // the same, but it does not move: what the session used (sessionuse.go)

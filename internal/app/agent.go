@@ -199,6 +199,9 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 		}
 		prompt = a.T("prompt.chat") + "\n\n" + prompt
 	}
+	if n := a.docsChangedNote(p); n != "" { // documents changed since the last run, not by it (docschanged.go)
+		prompt += "\n\n" + n
+	}
 	argv := runCommand(p, prompt, resume, newID)
 	if chat && isClaude(argv) {
 		argv = append(argv, "--include-partial-messages")
@@ -386,6 +389,7 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 			a.Remember(p, runID, asked, out.String())
 		}()
 	}
+	a.rememberDocs(p)  // where the documents stand: the next run is told what changes before it
 	a.Reindex(p.Owner) // its goals file or the supervisor's notes may have changed
 	a.Wake()
 }
