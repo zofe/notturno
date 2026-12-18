@@ -148,6 +148,7 @@ type view struct {
 	Goals    *goalsBox     // beside a project's chat and terminal (terminalside.go)
 	TermBusy bool          // a chat: Claude is at work in the Terminal session (sessionBusy)
 	Progress *progress     // a project's page: how it moves, from git (progress.go)
+	Diary    *diaryBox     // …and the supervisor's diary (diary.go)
 	Doc      string        // a document's page: its name…
 	DocHTML  template.HTML // …and its text
 	Waiting  []waitItem    // home: what waits for the reader
@@ -625,6 +626,9 @@ func (a *App) Handler() http.Handler {
 		a.S.View(func(d *data) {
 			if p := d.Project(vp.Name); p != nil {
 				proj = *p
+				if d.supervisorOf(p.Owner) != nil {
+					v.Diary = diaryBoxOf(p, a.Diarying(p.Name))
+				}
 				v.Settings["setup"] = a.setupPrompt(p)
 				m := a.projectMemory(p)
 				if !m.HasGoals || !m.HasRules || len(a.projectPerms(p).Files) == 0 {
@@ -988,7 +992,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	// who may do what: a project's actions to its owner (and admins); the box's to admins
 	projectActions := map[string]bool{"run": true, "chat": true, "chat_stop": true, "pause": true, "resume": true, "new_conversation": true,
 		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true,
-		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "review": true, "note_add": true, "note_dismiss": true, "note_restore": true, "memory_dismiss": true}
+		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "review": true, "note_add": true, "note_dismiss": true, "note_restore": true, "memory_dismiss": true, "diary_now": true}
 	adminActions := map[string]bool{"update_check": true, "update_now": true, "auto_update": true,
 		"settings_save": true, "add_user": true, "new_invite": true, "toggle_admin": true}
 	if projectActions[action] {
@@ -1130,6 +1134,13 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	case "note_restore":
 		id, _ := strconv.Atoi(r.FormValue("note"))
 		a.RestoreNote(name, id)
+	case "diary_now":
+		back = "/p/" + name + "#progress"
+		if err := a.StartDiary(name, true); err != nil {
+			fail(err)
+		} else {
+			msg = tr(reqLang(r), "diary.started")
+		}
 	case "memory_dismiss":
 		if err := a.DismissMemory(name, r.FormValue("key")); err != nil {
 			fail(err)

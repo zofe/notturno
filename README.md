@@ -70,6 +70,11 @@ What else is there:
   lines at most) and where to read the rest; the supervisor and the agents of your other projects find them in the search. It costs one short question per run, skipped when the run left nothing worth
   keeping or your usage windows are nearly used (`NOTTURNO_AUTO_MEMORY=0` turns it off). How it works and what is
   next: [docs/supervisor.md](docs/supervisor.md).
+- **The supervisor's diary**: once a day, when a project has new commits, the supervisor writes a few lines on where
+  it is going, what was added or fixed and the problems that come back, on the project's page beside its *Progress*;
+  the last entry goes in the next runs' prompt. It reads only short things (commit subjects, `git diff --stat`, the
+  goals closed and added, the runs' reports), never the code, with no tools and Sonnet; skipped while your usage windows
+  are nearly used, and off with `NOTTURNO_AUTO_MEMORY=0`.
 - **States**, the same words everywhere: *idle*, *working*, *in your hands*, *usage limit*, *paused*.
 
 ## Install

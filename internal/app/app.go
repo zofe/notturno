@@ -217,6 +217,7 @@ func (a *App) Loop(stop <-chan struct{}) {
 	for {
 		a.Tick()
 		a.autoReviews()
+		a.autoDiary()
 		a.autoUpdate(a.now())
 		a.lookForRelease()
 		a.remindTokens(a.now())

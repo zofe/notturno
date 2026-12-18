@@ -639,4 +639,15 @@ not where the project goes), from git alone, no tokens (`progress.go`): in the l
 note at its end is "closed"), the commits, and the subjects of the last 8 as a short changelog. Checked on Notturno: the
 file was new in the week, 16 goals, 10 done, and it says 16 added, 10 closed.
 
+Under it, **the supervisor's diary** (`diary.go`; Felice, 18 Dec: the person follows a development done mostly by
+agents, and an outside view helps both the person and the agents). At most one entry a day, only when there are commits
+since the last entry (it remembers the commit it read up to), only for people with a supervisor, never while the usage
+windows are nearly used, off with `NOTTURNO_AUTO_MEMORY=0`; *Write now* asks for one without waiting the day. Cheap by
+design: Claude gets the commits' subjects, `git diff --stat`, the goals closed and added, the newest 8 runs' reports
+(600 characters each) and its previous entry, about 5 KB for a busy week; no code, no tools, in the supervisor's folder
+(the project's CLAUDE.md is not read), with Sonnet (Felice: not too small a model when the difference is small). It
+answers in at most 6 lines, maybe ending with "For the agents:"; the last entry, while it is younger than 7 days, goes
+in the runs' prompt after the memory's notes. Not verified yet with a real Claude: the cost of an entry, and whether
+its lines are useful.
+
 Not yet: the tool lines are not kept in the history.

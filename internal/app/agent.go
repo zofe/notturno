@@ -90,6 +90,9 @@ func buildPrompt(a *App, p *Project, run int, events []*Event, resumed bool) str
 	if idx := a.memoryIndex(p); idx != "" {
 		b.WriteString("\n\n" + idx)
 	}
+	if s := a.diaryPromptLines(p); s != "" && p.Special == "" { // the supervisor's view of where the project goes (diary.go)
+		b.WriteString("\n\n" + s)
+	}
 	if len(p.GoalsAdded) > 0 { // accepted in the panel since the last run: the goals file has new lines, not yet committed
 		b.WriteString("\n\n" + fmt.Sprintf(a.T("prompt.goalsadded"), p.GoalsFile) + "\n")
 		for _, g := range p.GoalsAdded {
