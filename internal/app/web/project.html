@@ -45,7 +45,7 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <div class="row" style="gap:22px;margin:4px 0 12px"><div><b class="pnum">{{.Closed}}</b> <span class="small mute">{{t "goals closed"}}</span></div><div><b class="pnum">{{.Added}}</b> <span class="small mute">{{t "goals added"}}</span></div><div><b class="pnum">{{.Commits}}</b> <span class="small mute">{{t "commits"}}</span></div></div>
 {{if .Changes}}<ul class="small changes">{{range .Changes}}<li><span class="mute">{{.When.Format "02/01"}}</span> {{.Subject}}</li>{{end}}</ul>{{else}}<p class="small mute">{{t "No commits in these days."}}</p>{{end}}
 {{with $.Diary}}<div class="diary"><h3 class="small">{{t "The supervisor's diary"}}</h3>
-{{range $i, $e := .Entries}}{{if eq $i 0}}<div class="report">{{md $e.Text}}</div><p class="small mute">{{$e.At.Format "02/01 15:04"}} · {{tf "p.diarycommits" $e.Commits}}{{if $e.Cost}} · ${{printf "%.3f" $e.Cost}}{{end}}</p>{{end}}{{end}}
+{{range $i, $e := .Entries}}{{if eq $i 0}}<div class="report">{{md $e.Text}}</div>{{if $e.Board}}<div class="small dboard"><b>🔎 {{t "On the board"}}</b><ul>{{range $e.Board}}<li>{{.}}</li>{{end}}</ul></div>{{else if $e.BoardSkip}}<p class="small mute">{{tf "board.supskip" $e.BoardSkip}}</p>{{end}}<p class="small mute">{{$e.At.Format "02/01 15:04"}} · {{tf "p.diarycommits" $e.Commits}}{{if $e.Cost}} · ${{printf "%.3f" $e.Cost}}{{end}}</p>{{end}}{{end}}
 {{if gt (len .Entries) 1}}<details class="dismissed"><summary class="small mute">{{t "Earlier entries"}}</summary>{{range $i, $e := .Entries}}{{if gt $i 0}}<div class="report small" style="margin-top:10px">{{md $e.Text}}</div><p class="small mute">{{$e.At.Format "02/01 15:04"}}</p>{{end}}{{end}}</details>{{end}}
 {{if not .Entries}}<p class="small mute">{{t "Once a day, when there are new commits, the supervisor writes here where the project is going: a few lines read from the commits and the runs' reports, not the code. The last entry also goes to the agents."}}</p>{{end}}
 {{if .Failed}}<p class="small problem">{{.Failed}}</p>{{end}}
@@ -123,8 +123,8 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 {{if .DoneMore}}<p class="small mute" style="margin:6px 2px 0">{{tf "board.donemore" .DoneMore}}{{if .File}} <a href="/p/{{$p.Name}}/doc?f={{.File}}">{{t "All the goals"}}</a>{{end}}</p>{{end}}</details>
 </div></section>{{end}}{{end}}
 
-{{define "kcard"}}{{$g := .G}}{{$b := .B}}{{$p := .P}}<div class="kcard {{$g.Col}}{{if $g.Ask}} kask{{end}}{{if $g.Stuck}} kstuck{{end}}">
-{{if $g.Ask}}<span class="kflag kask">✋ {{t "Your decision"}}</span>{{end}}{{if $g.Stuck}}<span class="kflag kstuck">⛔ {{tf "board.stuck" $g.Stuck}}</span>{{end}}{{if $g.Answered}}{{if not $g.Done}}<span class="kflag">{{t "answered"}}</span>{{end}}{{end}}
+{{define "kcard"}}{{$g := .G}}{{$b := .B}}{{$p := .P}}<div class="kcard {{$g.Col}}{{if $g.Ask}} kask{{end}}{{if $g.Stuck}} kstuck{{end}}{{if $g.Deduced}} kdedg{{end}}">
+{{if $g.Ask}}<span class="kflag kask">✋ {{t "Your decision"}}</span>{{end}}{{if $g.Stuck}}<span class="kflag kstuck">⛔ {{tf "board.stuck" $g.Stuck}}</span>{{end}}{{if $g.Answered}}{{if not $g.Done}}<span class="kflag">{{t "answered"}}</span>{{end}}{{end}}{{if $g.Deduced}}<span class="kflag kdedf" title="{{$g.Deduced}}">🔎 {{t "Deduced by the supervisor"}}</span>{{end}}
 <details id="k{{$g.Line}}"><summary>{{$g.Title}}{{if $g.Verify}} <span class="kv" title="{{t "It has a way to check it"}}">🔍</span>{{end}}</summary>
 <div class="kbody small">{{with $g.Full}}<div class="gtext">{{.}}</div>{{end}}
 {{with $g.Verify}}<p><b>{{t "Check"}}:</b> {{.}}</p>{{end}}{{with $g.Verified}}<p><b>{{t "Checked by the agent"}}:</b> {{.}}</p>{{end}}{{with $g.Answer}}<p><b>{{t "Your answer"}}:</b> {{.}}</p>{{end}}{{with $g.Reopened}}<p><b>{{t "Reopened"}}:</b> {{.}}</p>{{end}}
@@ -149,4 +149,4 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <div class="mcol mdone"><h3>{{t "Done"}} <span class="mute">{{.DoneCol}}</span></h3>{{range .MiniDone}}{{template "mcard" .}}{{end}}</div>
 </div></section>{{end}}{{end}}
 
-{{define "mcard"}}<div class="mcard {{.Col}}{{if .Ask}} kask{{end}}{{if .Stuck}} kstuck{{end}}" title="{{.Text}}"><span class="mt">{{if .Ask}}✋ {{else if .Stuck}}⛔ {{end}}{{.Title}}</span></div>{{end}}
+{{define "mcard"}}<div class="mcard {{.Col}}{{if .Ask}} kask{{end}}{{if .Stuck}} kstuck{{end}}{{if .Deduced}} kdedg{{end}}" title="{{.Text}}"><span class="mt">{{if .Ask}}✋ {{else if .Stuck}}⛔ {{else if .Deduced}}🔎 {{end}}{{.Title}}</span></div>{{end}}

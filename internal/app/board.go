@@ -50,7 +50,8 @@ type boardGoal struct {
 	Confirmed  string
 	Answer     string
 	Reopened   string
-	Stuck      int // runs it has been first in line, when stuck
+	Deduced    string // added by the supervisor from the commits and the reports, not asked as a goal (boardsup.go)
+	Stuck      int    // runs it has been first in line, when stuck
 	Answered   bool
 	Col        string // todo, doing, check, done
 	first, raw string
@@ -72,7 +73,7 @@ type board struct {
 }
 
 var (
-	reSub     = regexp.MustCompile(`(?i)^[-*]?\s*(verify|verifica|verified|verificato|confirmed|confermato|answer|risposta|reopened|riaperto)\b[^:]{0,20}:\s*(.*)$`)
+	reSub     = regexp.MustCompile(`(?i)^[-*]?\s*(verify|verifica|verified|verificato|confirmed|confermato|answer|risposta|reopened|riaperto|deduced|dedotto)\b[^:]{0,20}:\s*(.*)$`)
 	reBoxLine = regexp.MustCompile(`^(\s*[-*]\s*\[)( |x|X)(\]\s*)(.*)$`)
 )
 
@@ -107,6 +108,8 @@ func parseGoals(lines []string) []boardGoal {
 					g.Answer, g.Answered = s[2], true
 				case "reopened", "riaperto":
 					g.Reopened = s[2]
+				case "deduced", "dedotto":
+					g.Deduced = s[2]
 				}
 				continue
 			}

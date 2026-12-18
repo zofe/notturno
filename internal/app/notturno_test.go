@@ -36,7 +36,16 @@ case "$*" in *BOOM*) echo "something broke" >&2; exit 3;; esac
 sid=$(echo "$*" | sed -n 's/.*--\(resume\|session-id\) \([^ ]*\).*/\2/p')
 [ -n "$sid" ] && mkdir -p "$HOME/.claude/projects/p" && echo '{}' >> "$HOME/.claude/projects/p/$sid.jsonl"
 echo '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":'$five',"unifiedWindows":{"five_hour":{"utilization":0.09,"resetsAt":'$five'},"seven_day":{"utilization":0.15,"resetsAt":'$week'}}}}'
-case "$*" in *"supervisor's diary of the project"*--tools*--model\ sonnet*) r='- Snow and sled: the game moves.
+case "$*" in *"supervisor's diary of the project"*BOARDTEST*--tools*--model\ sonnet*) r='- The menu is done, a score appeared.
+[BOARD]
+ORDER G2
+VERIFY G1 | the snow falls in the test
+DONE G3 | commit "Add the menu"
+ADD | Score on screen | commit "Show the score"
+ADDOPEN | Pause key | asked in run #3
+VERIFY G99 | no such goal
+BOGUS G1';;
+*"supervisor's diary of the project"*--tools*--model\ sonnet*) r='- Snow and sled: the game moves.
 For the agents: test the sled.';;
 *OLDSECRET*--tools*) r='{"notes":[{"key":"leak/old","kind":"learned","title":"Leaked old","what":"w"}]}';;
 *MEMNONE*--tools*) r='{"notes":[]}';;

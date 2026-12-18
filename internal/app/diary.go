@@ -40,6 +40,9 @@ type DiaryEntry struct {
 	Tokens  int       `json:"tokens,omitempty"`
 	Cost    float64   `json:"cost,omitempty"`
 	Manual  bool      `json:"manual,omitempty"`
+	// Board: what the supervisor changed on the board with this entry (boardsup.go); BoardSkip: why it changed nothing
+	Board     []string `json:"board,omitempty"`
+	BoardSkip string   `json:"board_skip,omitempty"`
 }
 
 var (
@@ -128,6 +131,7 @@ type diaryInput struct {
 	closed, added       int
 	reports             []string
 	previous, head, rev string // the previous entry, the commit read up to, the commit it starts after
+	goals, goalsRev     string // the goals, numbered, and the file's version: the board's operations apply to it
 	since               time.Time
 }
 
@@ -173,6 +177,9 @@ func (a *App) diaryInputOf(p *Project, runs []*Run) diaryInput {
 	}
 	now, _ := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
 	in.closed, in.added = goalChanges(before, string(now))
+	if len(now) > 0 {
+		in.goals, in.goalsRev = diaryGoals(string(now)), revOf(now)
+	}
 	for _, r := range runs { // newest first
 		if r.Started.Before(in.since) || strings.TrimSpace(r.Report) == "" || len(in.reports) >= diaryRuns {
 			continue
@@ -195,6 +202,9 @@ func (a *App) diaryPrompt(p *Project, in diaryInput) string {
 	}
 	if in.previous != "" {
 		b.WriteString("\n## Your previous entry\n" + in.previous + "\n")
+	}
+	if in.goals != "" {
+		fmt.Fprintf(&b, a.T("diary.board"), p.GoalsFile, in.goals)
 	}
 	return b.String()
 }
@@ -250,7 +260,13 @@ func (a *App) StartDiary(name string, manual bool) error {
 		if text := strings.TrimSpace(res.Result); code != 0 || res.IsError || text == "" {
 			e.Error = oneLine(firstLine(res.Result+"\n"+errTail), 300)
 		} else {
+			text, ops := splitBoardOps(text)
 			e.Text = oneLineKeep(text, 2000)
+			if ch, err := a.applyBoardOps(name, in.goalsRev, ops); err != nil {
+				e.BoardSkip = err.Error()
+			} else {
+				e.Board = ch
+			}
 		}
 		_ = a.S.Do(func(d *data) error {
 			if lim != nil {

@@ -699,7 +699,12 @@ session in the Terminal works, and a 🔒 line says so; with nothing at work the
 run takes), *In progress* only while something works; confirming asks again; a done goal goes back to be checked
 (it gets a "Verify:" line if it had none) or back in progress (unticked, first in line). Beside the Terminal and the chat (Felice, 18 Dec) the same board, small and only to look at (titles, a few
 per column, the full text on pointing), in a wider column (42%), with the proposals and the documents side by side
-under it; the Terminal's font is 12, as in an IDE's terminal.
+under it; the Terminal's font is 12, as in an IDE's terminal. The supervisor keeps the board in order (Felice, 18 Dec: free to do it, and to deduce
+the work asked and done that is in no goal, shown apart): with the diary's entry (`boardsup.go`), from the same
+material plus the goals numbered, it may answer a `[BOARD]` block (ORDER, VERIFY, DONE, ADD, ADDOPEN, at most 12),
+which Notturno checks and applies to the goals file, not while a run or a session works nor on a file changed since it
+was read. The goals it adds carry a "Deduced date: why" line (🔎, dashed cards); the ones it ticks go to *To check*
+for the owner; the entry lists what changed, and the next run is told.
 
 **Chat and Terminal, one session with two views** (`termchat.go`; Felice, 18 Dec: switching must not close anything).
 While the Terminal session is open, a chat message is pasted in it (`tmux set-buffer`, `paste-buffer -p`, then Enter), as

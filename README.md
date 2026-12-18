@@ -74,6 +74,8 @@ What else is there:
   ✋ on the ones that wait for you and ⛔ on one stuck for 3 runs. A goal may say how to check it (`Verify:` under it);
   the agent writes how it checked it when it ticks it, and you confirm it on the board. From the board you also add a
   goal, put one first, answer a question and reopen one: they are edits of the goals file, the next run is told.
+  With the diary, the supervisor keeps it in order: it puts first what is being done, adds checks, ticks what the
+  commits show done (for you to confirm) and adds, marked 🔎 *deduced*, the work asked and done that no goal held.
 - **The supervisor's diary**: once a day, when a project has new commits, the supervisor writes a few lines on where
   it is going, what was added or fixed and the problems that come back, on the project's page beside its *Progress*;
   the last entry goes in the next runs' prompt. It reads only short things (commit subjects, `git diff --stat`, the

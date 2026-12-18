@@ -236,6 +236,8 @@ var uiIT = map[string]string{
 	"why (optional)":                       "perché (facoltativo)",
 	"answered":                             "risposto",
 	"a session is open in the Terminal":    "c'è una sessione aperta nel Terminale",
+	"Deduced by the supervisor":            "Dedotto dal Supervisore",
+	"On the board":                         "Sulla lavagna",
 	"Confirm it is done?":                  "Confermi che è fatto?",
 	"It does not work: back in progress":   "Non va: rimetti in corso",
 	"Back in progress":                     "Rimetti in corso",
