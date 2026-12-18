@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -28,7 +29,7 @@ func TestAProjectsDocumentsAreBesideItsChatAndReadInThePanel(t *testing.T) {
 		t.Fatalf("README, goals, CLAUDE.md if any, then docs/*.md: %s", got)
 	}
 	b := do("GET", "/p/game/chat", "it", "").Body.String()
-	if !strings.Contains(b, "Documenti") || !strings.Contains(b, `href="/p/game/doc?f=docs%2fdesign.md"`) {
+	if !strings.Contains(b, "Documenti") || !strings.Contains(b, `href="/p/game/doc?f=docs%2fdesign.md" title="docs/design.md">design.md</a>`) {
 		t.Fatal("the documents, beside the chat")
 	}
 	r := do("GET", "/p/game/doc?f=docs/design.md", "it", "")
@@ -90,5 +91,38 @@ func TestHTMLInATextIsShownNeverRun(t *testing.T) {
 	}
 	if h := string(renderMD("a <b>tag</b> shown")); !strings.Contains(h, "&lt;b&gt;tag&lt;/b&gt;") {
 		t.Fatalf("HTML as text: %s", h)
+	}
+}
+
+func TestTheDocumentsAreATreeOfFolders(t *testing.T) {
+	tr := docTree([]string{"README.md", "docs/design.md", "docs/api/auth.md", "docs/api/users.md", "agent/goals.md"})
+	if len(tr.Files) != 1 || tr.Files[0].Name != "README.md" || len(tr.Folders) != 2 || tr.Count != 5 {
+		t.Fatalf("root: %+v", tr)
+	}
+	docs := tr.Folders[0]
+	if docs.Name != "docs" || docs.Count != 3 || len(docs.Files) != 1 || docs.Folders[0].Name != "api" || docs.Folders[0].Count != 2 ||
+		docs.Folders[0].Files[1].Path != "docs/api/users.md" || !docs.Open {
+		t.Fatalf("docs: %+v", docs)
+	}
+	var many []string
+	for i := 0; i < 20; i++ {
+		many = append(many, fmt.Sprintf("docs/n%02d.md", i))
+	}
+	if docTree(many).Folders[0].Open {
+		t.Fatal("with many documents the folders start closed")
+	}
+
+	e := newEnv(t)
+	do := e.panelDo(t)
+	var root string
+	e.a.S.View(func(d *data) { root = d.Project("game").Path })
+	_ = os.MkdirAll(filepath.Join(root, "docs"), 0o755)
+	for _, f := range many {
+		_ = os.WriteFile(filepath.Join(root, f), []byte("# x"), 0o644)
+	}
+	b := do("GET", "/p/game/chat", "it", "").Body.String()
+	if !strings.Contains(b, `<details class="dir"><summary>docs <span class="mute">· 19</span>`) || !strings.Contains(b, `class="docfilter"`) ||
+		!strings.Contains(b, `title="docs/n07.md">n07.md</a>`) {
+		t.Fatal("the tree beside the chat: a closed folder, and the filter with many documents")
 	}
 }

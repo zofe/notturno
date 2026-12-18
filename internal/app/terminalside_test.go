@@ -106,3 +106,23 @@ func TestTheSessionIsNotClosedWhileClaudeWorks(t *testing.T) {
 		t.Fatalf("idle, it closes and goes on in the chat: %v %s", killed, r.Header().Get("Location"))
 	}
 }
+
+func TestTheTerminalPageOpensItself(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	if b := do("GET", "/p/game/terminal", "it", "").Body.String(); !strings.Contains(b, `id="autoopen"`) || !strings.Contains(b, "Apro il terminale") {
+		t.Fatal("a closed terminal opens itself")
+	}
+	if b := do("GET", "/p/game/terminal?msg=boom", "it", "").Body.String(); strings.Contains(b, `id="autoopen"`) {
+		t.Fatal("not after an error: it would try again and again")
+	}
+	_ = e.a.S.Do(func(d *data) error {
+		d.Runs = append(d.Runs, &Run{ID: d.next(), Project: "game", Status: "working"})
+		return nil
+	})
+	b := do("GET", "/p/game/terminal", "it", "").Body.String()
+	_ = e.a.S.Do(func(d *data) error { d.LastRun("game").Status = "done"; return nil })
+	if strings.Contains(b, `id="autoopen"`) {
+		t.Fatal("not while a run works: opening would stop it, the person chooses")
+	}
+}

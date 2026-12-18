@@ -6,9 +6,10 @@
 {{if eq $p.State "yours"}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="close_session"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="back" value="/p/{{$p.Name}}"><button class="btn">{{t "p.close"}}</button></form>{{end}}</div>
 {{if or .Docs .Props.Open .Props.Decided .Goals}}<div class="chatgrid">{{end}}
 {{if .TermURL}}<iframe class="term" src="{{.TermURL}}"></iframe>
-{{else}}<div class="card"><p>{{t "term.closed"}}</p>
-<form method="post" action="/act" class="in"><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{$p.Name}}">{{if eq $p.State "working"}}<input type="hidden" name="stop" value="1">{{end}}
-<button class="btn go">🖥 {{if eq $p.State "working"}}{{t "p.stopopen"}}{{else}}{{t "p.terminal"}}{{end}}</button></form></div>{{end}}
+{{else}}{{$auto := and (not .Flash) (ne $p.State "working")}}<div class="card"><p>{{if $auto}}{{t "Opening the terminal…"}}{{else}}{{t "term.closed"}}{{end}}</p>
+<form method="post" action="/act" class="in"{{if $auto}} id="autoopen"{{end}}><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{$p.Name}}">{{if eq $p.State "working"}}<input type="hidden" name="stop" value="1">{{end}}
+<button class="btn go">🖥 {{if eq $p.State "working"}}{{t "p.stopopen"}}{{else}}{{t "p.terminal"}}{{end}}</button></form></div>
+{{if $auto}}<script>document.getElementById('autoopen').requestSubmit()</script>{{end}}{{end}}
 {{if or .Docs .Props.Open .Props.Decided .Goals}}<aside class="props" id="props">{{template "goals" .}}{{template "docs" .}}{{template "props" .}}</aside></div>{{end}}
 <script>(()=>{const n=document.getElementById('termnext');if(!n)return;const cd=n.querySelector('.cd'),at=+n.dataset.at*1000;
 const tick=()=>{const s=Math.round((at-Date.now())/1000);if(s>600){cd.textContent='';return}

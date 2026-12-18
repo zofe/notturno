@@ -97,3 +97,43 @@ func (a *App) projectDoc(p *Project, name string) (string, bool) {
 	}
 	return string(b), true
 }
+
+// docNode: a folder of the documents' tree beside the chat, or a document (Path set).
+type docNode struct {
+	Name, Path string
+	Folders    []*docNode
+	Files      []*docNode
+	Count      int  // documents inside, at any depth
+	Open       bool // a short list shows everything open
+}
+
+const (
+	docsOpenUpTo   = 6  // up to this many documents, the folders start open
+	docsFilterFrom = 16 // from this many, a box filters them while one writes
+)
+
+// docTree: the documents as folders and files, folders first, in the order of the list.
+func docTree(docs []string) *docNode {
+	root := &docNode{Open: true}
+	for _, d := range docs {
+		n := root
+		parts := strings.Split(d, "/")
+		for _, f := range parts[:len(parts)-1] {
+			var next *docNode
+			for _, c := range n.Folders {
+				if c.Name == f {
+					next = c
+				}
+			}
+			if next == nil {
+				next = &docNode{Name: f, Open: len(docs) <= docsOpenUpTo}
+				n.Folders = append(n.Folders, next)
+			}
+			n.Count++
+			n = next
+		}
+		n.Count++
+		n.Files = append(n.Files, &docNode{Name: parts[len(parts)-1], Path: d})
+	}
+	return root
+}

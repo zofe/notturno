@@ -196,6 +196,8 @@ var uiIT = map[string]string{
 	"in the queue":                      "in coda",
 	"in the Terminal":                   "nel Terminale",
 	"Documents":                         "Documenti",
+	"Opening the terminal…":             "Apro il terminale…",
+	"Filter…":                           "Filtra…",
 	"All goals done.":                   "Tutti gli obiettivi sono fatti.",
 	"Goals":                             "Obiettivi",
 	"Dismissed":                         "Scartate",

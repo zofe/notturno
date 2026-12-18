@@ -189,9 +189,17 @@ func (a *App) tmpl() *template.Template {
 		"md":         renderMD,
 		"report":     renderReport,
 		"chatreport": renderChatReport,
-		"mermaidjs":  func() string { return mermaidJS },
-		"aboutmd":    aboutHTML,
-		"q":          func(s string) string { return strings.ReplaceAll(s, " ", "%20") },
+		"doctree":    docTree,
+		"dict": func(kv ...any) map[string]any { // several values for a template that calls itself (the documents' tree)
+			m := map[string]any{}
+			for i := 0; i+1 < len(kv); i += 2 {
+				m[fmt.Sprint(kv[i])] = kv[i+1]
+			}
+			return m
+		},
+		"mermaidjs": func() string { return mermaidJS },
+		"aboutmd":   aboutHTML,
+		"q":         func(s string) string { return strings.ReplaceAll(s, " ", "%20") },
 		"short": func(s string) string {
 			if len(s) > 8 {
 				return s[:8]
