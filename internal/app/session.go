@@ -211,11 +211,17 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 	if remote {
 		argv = append(argv, "--remote-control", p.Name)
 	}
-	targs := []string{"new-session", "-d", "-s", tmuxName(name), "-x", "160", "-y", "45", "-c", p.Path}
-	for _, e := range append(repoEnv(&p), menv...) { // the repository's token, also for you in the session; the memory's
-		targs = append(targs, "-e", e)
+	// the repository's token (also for what you run in the session) and the memory's: from a file of the owner (mode
+	// 600), read and removed as the session starts. On tmux's command line (-e, until 0.3.63) anyone on the box could
+	// read them with ps.
+	if env := append(repoEnv(&p), menv...); len(env) > 0 {
+		rel := filepath.Join(mcpTokenDir, "session-"+tmuxName(name)+".env")
+		if out, err := a.writeAs(p.Owner, rel, envFile(env)); err != nil {
+			return "", fmt.Errorf("cannot write the session's tokens: %v %s", err, out)
+		}
+		argv = append([]string{"sh", "-c", `. "$1" && rm -f "$1" && shift && exec "$@"`, "sh", filepath.Join(homeOf(p.Owner), rel)}, argv...)
 	}
-	targs = append(targs, shellJoin(argv))
+	targs := []string{"new-session", "-d", "-s", tmuxName(name), "-x", "160", "-y", "45", "-c", p.Path, shellJoin(argv)}
 	from := a.conversationSize(p.Owner, p.Conversation) // what the conversation holds before this session adds to it
 	var err error
 	if pre := asProjectOwner(name); pre != nil {
@@ -514,4 +520,17 @@ func (a *App) conversationExists(owner, id string) bool {
 	}
 	_, err := a.runAs(owner, "", nil, "sh", "-c", `ls "$HOME"/.claude/projects/*/"$1".jsonl >/dev/null 2>&1`, "sh", id)
 	return err == nil
+}
+
+// envFile: variables (NAME=value) as lines a shell reads with ".": each value quoted, so it is taken as it is.
+func envFile(env []string) string {
+	var b strings.Builder
+	for _, e := range env {
+		k, v, ok := strings.Cut(e, "=")
+		if !ok || k == "" {
+			continue
+		}
+		b.WriteString("export " + k + "='" + strings.ReplaceAll(v, "'", `'\''`) + "'\n")
+	}
+	return b.String()
 }
