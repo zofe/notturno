@@ -15,7 +15,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 )
 
@@ -227,8 +226,7 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 		a.keepConversations(p.Owner)
 	}
 	cmd := a.commandAs(ctx, p.Owner, p.Path, env, argv...) // as the project's owner
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}  // stop takes its children too
-	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
+	inGroup(cmd)                                           // stop takes its children too
 	cmd.WaitDelay = 20 * time.Second
 	var out, errb strings.Builder
 	cmd.Stdout, cmd.Stderr = &out, &errb
@@ -408,7 +406,7 @@ func StopRun(id int) bool {
 	if cmd == nil || cmd.Process == nil {
 		return false
 	}
-	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
+	_ = stopGroup(cmd)
 	return true
 }
 

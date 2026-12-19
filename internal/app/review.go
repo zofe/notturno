@@ -13,7 +13,6 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 )
 
@@ -234,8 +233,7 @@ func (a *App) askClaude(p *Project, dir string, argv []string) (claudeOut, *Limi
 		env = append(env, "CLAUDE_CODE_OAUTH_TOKEN="+tok)
 	}
 	cmd := a.commandAs(ctx, p.Owner, dir, env, argv...)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
+	inGroup(cmd) // stop takes its children too
 	cmd.WaitDelay = 20 * time.Second
 	var out, errb strings.Builder
 	cmd.Stdout, cmd.Stderr = &out, &errb

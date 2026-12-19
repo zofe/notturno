@@ -16,7 +16,12 @@ No other dependency without asking.
 ~/sdk/go/bin/go test ./...
 ```
 
-Always use `~/sdk/go/bin/go` (`go` is not in the PATH).
+On the box always use `~/sdk/go/bin/go` (`go` is not in the PATH there); on another machine, any Go 1.26 `go`.
+
+The code builds on Linux, macOS and Windows: what only Linux (or Unix) has stays in files with a build tag
+(`restart_linux.go`, `proc_unix.go`) beside a plain version for the others (`*_other.go`). The service itself runs
+only on Linux. Outside Linux some tests of `internal/app` fail (tmux, Unix sockets, paths): run them on the box or in a
+Linux container (`docker run --rm -v "$PWD":/src -w /src golang:1.26 go test ./...`, with tmux installed).
 
 To see a panel page in a real browser (interactive sessions on this box): `. ~/tools/browser/env.sh`, then Python with
 Playwright (headless Chromium; its libraries are extracted under `~/tools/browser/root`, nothing is installed in the
