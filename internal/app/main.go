@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"github.com/zofe/notturno/internal/backlog"
 	"github.com/zofe/notturno/internal/index"
+	"io/fs"
 	"net/http"
 	"os"
 	"os/exec"
@@ -77,7 +78,8 @@ func Main(v string) {
 		}
 	case "board":
 		wd, _ := os.Getwd()
-		if err := backlog.CmdBoard(os.Args[2:], wd, os.Stdout); err != nil {
+		web, _ := fs.Sub(webFS, "web") // the panel's font and icon
+		if err := backlog.CmdBoard(os.Args[2:], wd, os.Stdout, web); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}

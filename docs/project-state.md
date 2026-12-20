@@ -238,8 +238,16 @@ repository, "The format"). Read agent/goals.md (or the goals file named in .nott
    action needs the page's token (no other site can post to it); an action on goals changed since the page was
    made is refused. Texts in `internal/i18n` (English and Italian, from the browser). **Verified**: on a copy of
    this repository's goals (imported) on the Mac, with curl (a box ticked, an old page refused, another host and a
-   request without the token refused: 403) and in the browser; `internal/backlog/board_test.go`. Its look is
-   Notturno's, not Backlog.md's own web page (open decision).
+   request without the token refused: 403) and in the browser; `internal/backlog/board_test.go`.
+   **Second version, same day** (Felice: "quite ugly" next to Backlog.md's page; he chose a page of our own over
+   theirs): the panel's colours, IBM Plex (served from the panel's embedded files) and its light and dark themes, with
+   a switch; the progress bar of the goals done; cards as the panel's (✋, ✔ to approve, 🔎), a click opens the card in
+   a dialog (description, criteria, plan, notes, buttons); cards are dragged to another column or place
+   (`Backlog.Place`, the last column still refused with unchecked boxes).
+   **Verified with Backlog.md 2.0 itself** (npm, in a temporary folder, Node 20): its CLI and its web page read the
+   files Notturno writes (To Do and In Progress listed, a goal with its criteria, 1 of 2 checked). Its first command
+   wrote a short section in `AGENTS.md` between two markers (`<!-- BACKLOG.MD GUIDELINES START/END -->`) pointing
+   agents to its instructions: Notturno could do the same with `goal init` and `import` (to decide).
 5. Decisions in the repository: the memory notes of kind decision and rejected written into `backlog/decisions/`.
 6. The plan before the code; "Waiting for you" for all projects; no "done" without its check.
 7. One goal, one conversation, tried on one project and measured (failed runs, ⛔, the owner's corrections) before

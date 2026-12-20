@@ -53,16 +53,16 @@ func TestTheLocalKanbanShowsAndChangesBacklog(t *testing.T) {
 	goal(t, repo, "add", "Music")
 	goal(t, repo, "label", "2", "+question")
 	goal(t, repo, "add", "Save")
-	c := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431")}
+	c := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431", nil)}
 
 	page := c.get("/", "it-IT,it;q=0.9")
-	for _, want := range []string{"<h2>Da fare · 3</h2>", "<h2>In corso · 0</h2>", "<h2>Da verificare · 0</h2>", "<h2>Fatto · 0</h2>",
-		"Kanban locale", "✋ Music", "<span class=\"badge\">0/2</span>", "it opens"} {
+	for _, want := range []string{`<h2>Da fare <span class="mute">3</span></h2>`, `<h2>In corso <span class="mute">0</span></h2>`, `<h2>Da verificare <span class="mute">0</span></h2>`, `<h2>Fatto <span class="mute">0</span></h2>`,
+		"Kanban locale", "✋ Da decidere tu", "Music", "<span>0/2</span>", "it opens", "0 fatti su 3"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("page lacks %q", want)
 		}
 	}
-	if !strings.Contains(c.get("/?lang=en", ""), "<h2>To do · 3</h2>") {
+	if !strings.Contains(c.get("/?lang=en", ""), `<h2>To do <span class="mute">3</span></h2>`) {
 		t.Error("English")
 	}
 
@@ -94,6 +94,22 @@ func TestTheLocalKanbanShowsAndChangesBacklog(t *testing.T) {
 	if b, _ := Load(repo); b.Tasks[0].Get("id") != "TASK-3" {
 		t.Fatalf("move: %s first", b.Tasks[0].Get("id"))
 	}
+	// a drag: Credits into In Progress, then Save before it there
+	act("action", "place", "id", "TASK-4", "status", "In Progress", "before", "")
+	act("action", "place", "id", "TASK-3", "status", "in progress", "before", "TASK-4")
+	if b, _ := Load(repo); strings.Join(func() (ids []string) {
+		for _, r := range b.column("In Progress", nil) {
+			ids = append(ids, r.Get("id"))
+		}
+		return
+	}(), " ") != "TASK-3 TASK-4" {
+		t.Fatal("place: Save before Credits in In Progress")
+	}
+	if to := act("action", "place", "id", "TASK-4", "status", "Done", "before", ""); !strings.Contains(to, "msg=") || status("TASK-4") != "In Progress" {
+		t.Fatalf("a drag to Done with open boxes is refused: %s", to)
+	}
+	act("action", "place", "id", "TASK-3", "status", "To Do", "before", "")
+	act("action", "place", "id", "TASK-4", "status", "To Do", "before", "")
 	act("action", "answer", "id", "TASK-2", "text", "one folder per level")
 	if b, _ := Load(repo); func() bool {
 		r, _ := b.Find("2")
@@ -119,7 +135,7 @@ func TestTheLocalKanbanShowsAndChangesBacklog(t *testing.T) {
 		t.Fatalf("reopen: %s", menu.Marshal())
 	}
 	page = c.get("/", "")
-	if !strings.Contains(page, "<h2>In progress · 1</h2>") || !strings.Contains(page, "one folder per level") {
+	if !strings.Contains(page, `<h2>In progress <span class="mute">1</span></h2>`) || !strings.Contains(page, "one folder per level") {
 		t.Error("the page shows the changes")
 	}
 

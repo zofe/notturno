@@ -368,43 +368,64 @@ func (b *Backlog) Find(id string) (*Record, error) {
 	return nil, fmt.Errorf("no goal %s", id)
 }
 
-// SetStatus moves a goal to a column. The last column (Done) needs every box checked, unless force.
-func (b *Backlog) SetStatus(r *Record, status string, force bool, out io.Writer) error {
-	canon := ""
-	for _, s := range b.Config.Statuses {
-		if strings.EqualFold(s, status) {
-			canon = s
+// status: the configured status named s (any case), or "".
+func (b *Backlog) status(s string) string {
+	for _, x := range b.Config.Statuses {
+		if strings.EqualFold(x, s) {
+			return x
 		}
 	}
+	return ""
+}
+
+// mayGo: whether a goal may go to the status canon. The last column (Done) needs every box checked, unless force.
+func (b *Backlog) mayGo(r *Record, canon string, force bool) error {
+	if canon != b.Config.Statuses[len(b.Config.Statuses)-1] || force {
+		return nil
+	}
+	var open []string
+	for _, name := range []string{"Acceptance Criteria", "Definition of Done"} {
+		if done, total := counted(r.Checks(name)); done < total {
+			open = append(open, fmt.Sprintf("%d of %d in %s", total-done, total, name))
+		}
+	}
+	if len(open) > 0 {
+		return fmt.Errorf("%s has boxes not checked (%s): check them, or --force", r.Get("id"), strings.Join(open, ", "))
+	}
+	return nil
+}
+
+// SetStatus moves a goal to a column. The last column (Done) needs every box checked, unless force.
+func (b *Backlog) SetStatus(r *Record, status string, force bool, out io.Writer) error {
+	canon := b.status(status)
 	if canon == "" {
 		return fmt.Errorf("no status %q: %s", status, strings.Join(b.Config.Statuses, ", "))
 	}
-	if canon == b.Config.Statuses[len(b.Config.Statuses)-1] && !force {
-		var open []string
-		for _, name := range []string{"Acceptance Criteria", "Definition of Done"} {
-			if done, total := counted(r.Checks(name)); done < total {
-				open = append(open, fmt.Sprintf("%d of %d in %s", total-done, total, name))
-			}
-		}
-		if len(open) > 0 {
-			return fmt.Errorf("%s has boxes not checked (%s): check them, or --force", r.Get("id"), strings.Join(open, ", "))
-		}
+	if err := b.mayGo(r, canon, force); err != nil {
+		return err
 	}
 	r.Set("status", canon)
 	return touch(r, out, r.Get("id")+": "+canon)
 }
 
-// Move puts a goal first, one up or one down in its column, by its "ordinal". Only the goals whose ordinal must
-// change to keep the order are written (those without one, before the goal, get one).
-func (b *Backlog) Move(r *Record, where string, out io.Writer) error {
+// column: the goals of a status in board order, without except.
+func (b *Backlog) column(status string, except *Record) []*Record {
 	var col []*Record
-	pos := -1
 	for _, t := range b.Tasks {
-		if strings.EqualFold(t.Get("status"), r.Get("status")) {
-			if t == r {
-				pos = len(col)
-			}
+		if t != except && strings.EqualFold(t.Get("status"), status) {
 			col = append(col, t)
+		}
+	}
+	return col
+}
+
+// Move puts a goal first, one up or one down in its column.
+func (b *Backlog) Move(r *Record, where string, out io.Writer) error {
+	all := b.column(r.Get("status"), nil)
+	pos := -1
+	for i, t := range all {
+		if t == r {
+			pos = i
 		}
 	}
 	to := pos
@@ -418,13 +439,47 @@ func (b *Backlog) Move(r *Record, where string, out io.Writer) error {
 	default:
 		return fmt.Errorf("move: first, up or down, not %q", where)
 	}
-	if to < 0 || to >= len(col) || to == pos {
+	if to < 0 || to >= len(all) || to == pos {
 		fmt.Fprintf(out, "%s: already there\n", r.Get("id"))
 		return nil
 	}
-	col = append(col[:pos], col[pos+1:]...)
-	col = append(col[:to], append([]*Record{r}, col[to:]...)...)
+	if err := placeAt(b.column(r.Get("status"), r), r, to); err != nil {
+		return err
+	}
+	place := "first"
+	if to > 0 {
+		place = "#" + strconv.Itoa(to+1)
+	}
+	fmt.Fprintf(out, "%s: %s in %s\n", r.Get("id"), place, r.Get("status"))
+	return nil
+}
 
+// Place puts a goal in the column status, before the goal beforeID ("": at its end), as a drag on the kanban does.
+// The last column needs every box checked, unless force.
+func (b *Backlog) Place(r *Record, status, beforeID string, force bool) error {
+	canon := b.status(status)
+	if canon == "" {
+		return fmt.Errorf("no status %q: %s", status, strings.Join(b.Config.Statuses, ", "))
+	}
+	if !strings.EqualFold(r.Get("status"), canon) {
+		if err := b.mayGo(r, canon, force); err != nil {
+			return err
+		}
+	}
+	col := b.column(canon, r)
+	to := len(col)
+	for i, t := range col {
+		if beforeID != "" && strings.EqualFold(t.Get("id"), beforeID) {
+			to = i
+		}
+	}
+	r.Set("status", canon)
+	return placeAt(col, r, to)
+}
+
+// placeAt writes r at the index to of col (a column without r), by its "ordinal". Only the goals whose ordinal must
+// change to keep the order are written (those without one, before it, get one).
+func placeAt(col []*Record, r *Record, to int) error {
 	ord := func(t *Record) (float64, bool) {
 		v, err := strconv.ParseFloat(t.Get("ordinal"), 64)
 		return v, err == nil
@@ -446,18 +501,10 @@ func (b *Backlog) Move(r *Record, where string, out io.Writer) error {
 		}
 	}
 	v := last + 1000
-	if to+1 < len(col) {
-		if next, ok := ord(col[to+1]); ok && next > last {
+	if to < len(col) {
+		if next, ok := ord(col[to]); ok && next > last {
 			v = (last + next) / 2
 		}
 	}
-	if err := set(r, v); err != nil {
-		return err
-	}
-	place := "first"
-	if to > 0 {
-		place = "#" + strconv.Itoa(to+1)
-	}
-	fmt.Fprintf(out, "%s: %s in %s\n", r.Get("id"), place, r.Get("status"))
-	return nil
+	return set(r, v)
 }
