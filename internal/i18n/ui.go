@@ -301,6 +301,7 @@ var uiIT = map[string]string{
 	"Preview":                              "Anteprima",
 	"Cancel":                               "Annulla",
 	"The next run commits it.":             "Lo mette nel commit il prossimo run.",
+	"Open in the editor":                   "Apri nell'editor",
 	"Local kanban":                         "Kanban locale",
 	"This repository's backlog/ folder, read and written here: nothing leaves this computer.": "La cartella backlog/ di questo repository, letta e scritta qui: niente esce da questo computer.",
 	"Changed in the meantime: look again.":                                                    "Cambiato nel frattempo: riguarda.",

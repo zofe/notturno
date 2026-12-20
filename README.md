@@ -84,7 +84,8 @@ What else is there:
   When a project has `backlog/`, its kanban, its runs and `/goals` use it instead of the goals file (the supervisor's
   part comes next).
   `notturno board`, in a repository, opens its `backlog/` as a kanban in the browser, on this computer only, with no
-  service: the same buttons as the panel's kanban.
+  service: the same buttons as the panel's kanban, and the repository's documents (read, written, or opened in your
+  editor: `NOTTURNO_EDITOR`, for example `phpstorm`).
   `notturno prepare`, in a repository, makes `backlog/` if it is missing and prints the text to paste into your agent
   (Claude Code, OpenCode…) to write the rules (`AGENTS.md`) and the goals with you: the same text as the panel's
   *Prepare with Claude*.

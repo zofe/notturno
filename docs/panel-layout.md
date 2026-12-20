@@ -155,7 +155,13 @@ each with its button, as on the project's pages.
    `docedit.go`). Refused while a run or a session works, on a document changed since it was opened (the text stays in
    the page), on a file not of the list; the goals file is written from its kanban, not here. The next run is told which
    documents changed in the panel, to commit them (`DocEdits`, `prompt.docedits`). Tested in `docedit_test.go`; tried in
-   the test panel on a clone of this repository. Next: the same in `notturno board`, with *Open in the editor*.
+   the test panel on a clone of this repository.
+   **Locally (20 Dec)**: `notturno board` has *Goals | Documents* (`boarddocs.go`): the same list (`LocalDocs`, the
+   panel's rules), a document with its index and its Mermaid diagrams (the panel's copy of Mermaid), *Edit* and *New
+   document* (Write | Preview, the version checked), and *Open in the editor*: `NOTTURNO_EDITOR` (for example
+   `phpstorm`), else the system's application for the file. Behind the panel the page has no documents (the panel's
+   own pages). Markdown is rendered by `internal/mdhtml`, shared by the panel and the local page. Tested in
+   `boarddocs_test.go`; looked at on a clone of this repository.
 5. "All goals" across projects (List | Board | Flow with a project filter).
 
 ## The workspace for Notturno (from the trial)

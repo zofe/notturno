@@ -161,10 +161,23 @@ func (s *boardServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	} else if strings.HasPrefix(strings.ToLower(r.Header.Get("Accept-Language")), "it") {
 		lang = "it"
 	}
+	if s.docs(w, r, lang) { // the documents (boarddocs.go)
+		return
+	}
 	switch {
 	case r.Method == http.MethodGet && r.URL.Path == "/":
 		q := r.URL.Query()
 		s.page(w, lang, q.Get("theme"), q.Get("msg"), q.Get("v"), q.Get("m"), q.Get("ready") != "")
+	case r.Method == http.MethodGet && r.URL.Path == "/static/mermaid.js": // the panel's copy, kept gzipped
+		data, err := fs.ReadFile(s.assets, "mermaid-13.0.0.min.js.gz")
+		if s.assets == nil || err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/javascript")
+		w.Header().Set("Content-Encoding", "gzip")
+		w.Header().Set("Cache-Control", "max-age=86400")
+		_, _ = w.Write(data)
 	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/static/"):
 		f := strings.TrimPrefix(r.URL.Path, "/static/")
 		data, err := fs.ReadFile(s.assets, f)
