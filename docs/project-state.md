@@ -151,6 +151,14 @@ repository, "The format"). Read agent/goals.md (or the goals file named in .nott
 ## Steps, each useful alone
 
 1. The format (this section, then a short spec) and its reader and writer in Go, with tests; nothing uses them yet.
+   **Done (20 Dec)**: `internal/backlog` (the spec is its package comment), standard library only. It reads
+   `backlog/config.yml`, `tasks/`, `completed/` and `decisions/`, the fields and the sections (with or without Backlog.md
+   2.x's markers, such as `<!-- AC:BEGIN -->`), the checkboxes; it writes a field, a section or the checkboxes and leaves
+   the rest as it was; it makes a new goal as Backlog.md writes one. **Verified**: all 1,128 Markdown files of
+   Backlog.md's own `backlog/` folder (cloned on 20 Dec) read and written back unchanged, byte for byte; 1,036 tasks with
+   id, title and status, 5,139 acceptance criteria; the next id it proposes (`back-1095`) follows the highest there.
+   Not done: files with Windows line ends are written back with Unix ones; the order of goals by `ordinal` (lower
+   first) is a hypothesis, Backlog.md's code not read.
 2. `notturno goal …` commands on `backlog/`.
 3. The board and the runs read `backlog/` when it exists, else `agent/goals.md` as today. Then the projects are
    converted with the prompt.
