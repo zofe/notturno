@@ -78,6 +78,15 @@ main{padding:16px 24px 40px}
 .tile.doing{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.tile.wait{opacity:.85}
 .tile .kid .dot{width:7px;height:7px;border-radius:50%;background:var(--dim)}.tile.ready .dot{background:var(--yours)}.tile.doing .dot{background:var(--acc)}
 .tile .ktitle{font-size:13.5px}
+.flow{position:relative;display:flex;gap:40px;align-items:flex-start;margin-bottom:22px;overflow-x:auto;padding-bottom:6px}
+.flow .step{display:flex;flex-direction:column;gap:12px;width:230px;flex:none;position:relative;z-index:1}
+.flow .step h2{font-size:12.5px;font-weight:600;color:var(--mute);margin:0;display:flex;gap:8px;align-items:center}
+.links{position:absolute;left:0;top:0;pointer-events:none;z-index:0;overflow:visible}
+.links path{fill:none;stroke:var(--acc);stroke-width:1.6;opacity:.55}.links circle{fill:var(--acc);opacity:.8}
+.links .hot path,.links path.hot{opacity:1;stroke-width:2.2}
+.tile.next{box-shadow:0 0 0 2px var(--yours) inset}
+.nextbar{position:sticky;bottom:0;margin:10px -24px -40px;padding:10px 24px;border-top:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;gap:2px;font-size:13px}
+.nextbar b{color:var(--ink);font-weight:600}.nextbar span{color:var(--mute);font-size:12.5px}
 /* dialogs */
 dialog{border:1px solid var(--line2);border-radius:14px;background:var(--card);color:var(--fg2);padding:0;width:min(640px,94vw);max-height:88vh;box-shadow:var(--shadow)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
@@ -126,9 +135,15 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 </details>{{end}}
 {{else}}
 <div class="legend"><span><span class="dot" style="background:var(--yours)"></span>{{.NReady}} {{t .Lang "ready"}}</span><span><span class="dot" style="background:var(--acc)"></span>{{.NDoing}} {{t .Lang "in progress"}}</span><span><span class="dot" style="background:var(--dim)"></span>{{.NWaiting}} {{t .Lang "waiting"}}</span></div>
-{{range .Waves}}<section class="wave"><h2>{{.Name}} <span class="pill">{{len .Cards}}</span></h2><div class="tiles">
-{{range .Cards}}<div class="tile{{if eq .Kind "doing"}} doing{{else if .Ready}} ready{{else}} wait{{end}}" data-id="{{.ID}}" data-text="{{.ID}} {{.Title}} {{.Description}}" tabindex="0" role="button"><div class="kid"><span class="dot"></span><span>{{.ID}}</span><span class="sp"></span>{{template "ring" .}}</div><div class="ktitle">{{.Title}}</div>{{if or .Waiting .MilestoneTitle}}<div class="chips">{{with .MilestoneTitle}}<span class="chip ms">◎ {{.}}</span>{{end}}{{if .Waiting}}<span class="chip wait">⏳ {{range $i, $x := .Waiting}}{{if $i}}, {{end}}{{$x}}{{end}}</span>{{end}}</div>{{end}}</div>{{end}}
-</div></section>{{else}}<p class="empty">{{t .Lang "Nothing here"}}</p>{{end}}
+{{if .Waves}}<div class="flow" id="flow"><svg class="links" id="links" aria-hidden="true"></svg>
+{{range .Waves}}<section class="step"><h2>{{.Name}} <span class="pill">{{len .Cards}}</span></h2>
+{{range .Cards}}<div class="tile{{if eq .Kind "doing"}} doing{{else if .Ready}} ready{{else}} wait{{end}}{{if and $.Next (eq .ID $.Next.ID)}} next{{end}}" data-id="{{.ID}}" data-deps="{{join .Waiting}}" data-unlocks="{{join .Unlocks}}" data-title="{{.Title}}" data-text="{{.ID}} {{.Title}} {{.Description}}" tabindex="0" role="button"><div class="kid">{{icon .Kind}}<span>{{.ID}}</span><span class="sp"></span>{{template "ring" .}}</div><div class="ktitle">{{.Title}}</div>{{with .MilestoneTitle}}<div class="chips"><span class="chip ms">◎ {{.}}</span></div>{{end}}</div>{{end}}
+</section>{{end}}</div>{{end}}
+{{if .Independent}}<section class="wave"><h2>{{t .Lang "Independent"}} <span class="pill">{{len .Independent}}</span></h2><div class="tiles">
+{{range .Independent}}<div class="tile{{if eq .Kind "doing"}} doing{{else if .Ready}} ready{{end}}{{if and $.Next (eq .ID $.Next.ID)}} next{{end}}" data-id="{{.ID}}" data-title="{{.Title}}" data-text="{{.ID}} {{.Title}} {{.Description}}" tabindex="0" role="button"><div class="kid">{{icon .Kind}}<span>{{.ID}}</span><span class="sp"></span>{{template "ring" .}}</div><div class="ktitle">{{.Title}}</div>{{with .MilestoneTitle}}<div class="chips"><span class="chip ms">◎ {{.}}</span></div>{{end}}</div>{{end}}
+</div></section>{{end}}
+{{if not (or .Waves .Independent)}}<p class="empty">{{t .Lang "Nothing here"}}</p>{{end}}
+{{with .Next}}<div class="nextbar" id="nextbar"><b>{{.ID}} · {{.Title}}</b><span>{{t $.Lang "The next run takes it"}}{{if .Unlocks}} · {{t $.Lang "Unlocks"}} {{join .Unlocks}}{{end}}</span></div>{{end}}
 {{end}}
 </main>
 
@@ -208,6 +223,7 @@ document.addEventListener("submit", e => {
 document.getElementById("search").addEventListener("input", e => {
   const q = e.target.value.trim().toLowerCase();
   document.querySelectorAll("[data-text]").forEach(c => { c.style.display = !q || c.dataset.text.toLowerCase().includes(q) ? "" : "none"; });
+  links();
 });
 // drag a card: where it lands in a column, before the card under the pointer (or at the end)
 const dropLine = document.createElement("div"); dropLine.className = "drop";
@@ -236,6 +252,40 @@ document.querySelectorAll(".kcol").forEach(col => {
     const f = document.getElementById("place");
     f.elements["id"].value = id; f.elements["status"].value = col.dataset.status; f.elements["before"].value = b ? b.dataset.id : "";
     f.requestSubmit();
+  });
+});
+// the flow's lines: from a goal to the goals that wait for it, with a dot at each end; drawn again when the page moves
+function links() {
+  const flow = document.getElementById("flow"), svg = document.getElementById("links");
+  if (!flow || !svg) return;
+  const box = flow.getBoundingClientRect(), ns = "http://www.w3.org/2000/svg";
+  svg.setAttribute("width", flow.scrollWidth); svg.setAttribute("height", flow.scrollHeight);
+  svg.replaceChildren();
+  flow.querySelectorAll(".tile[data-deps]").forEach(t => {
+    for (const d of t.dataset.deps.split(" ").filter(Boolean)) {
+      const s = flow.querySelector('.tile[data-id="' + CSS.escape(d) + '"]');
+      if (!s || s.style.display === "none" || t.style.display === "none") continue;
+      const a = s.getBoundingClientRect(), b = t.getBoundingClientRect();
+      const x1 = a.right - box.left + flow.scrollLeft, y1 = a.top + a.height / 2 - box.top;
+      const x2 = b.left - box.left + flow.scrollLeft, y2 = b.top + b.height / 2 - box.top, mx = (x1 + x2) / 2;
+      const g = document.createElementNS(ns, "g"); g.dataset.from = d; g.dataset.to = t.dataset.id;
+      const p = document.createElementNS(ns, "path"); p.setAttribute("d", "M" + x1 + " " + y1 + " C" + mx + " " + y1 + " " + mx + " " + y2 + " " + x2 + " " + y2); g.appendChild(p);
+      for (const [x, y] of [[x1, y1], [x2, y2]]) { const c = document.createElementNS(ns, "circle"); c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", 2.6); g.appendChild(c); }
+      svg.appendChild(g);
+    }
+  });
+}
+links(); addEventListener("resize", links); document.fonts && document.fonts.ready.then(links);
+const bar = document.getElementById("nextbar"), barHTML = bar && bar.innerHTML;
+document.querySelectorAll(".tile").forEach(t => {
+  t.addEventListener("mouseenter", () => {
+    document.querySelectorAll('#links g[data-from="' + t.dataset.id + '"],#links g[data-to="' + t.dataset.id + '"]').forEach(g => g.classList.add("hot"));
+    if (bar) bar.innerHTML = "<b></b><span></span>", bar.firstChild.textContent = t.dataset.id + " · " + t.dataset.title,
+      bar.lastChild.textContent = (t.dataset.unlocks ? {{t .Lang "Unlocks"}} + " " + t.dataset.unlocks : "") + (t.dataset.deps ? (t.dataset.unlocks ? " · " : "") + {{t .Lang "Waits for"}} + " " + t.dataset.deps : "");
+  });
+  t.addEventListener("mouseleave", () => {
+    document.querySelectorAll("#links g.hot").forEach(g => g.classList.remove("hot"));
+    if (bar) bar.innerHTML = barHTML;
   });
 });
 // the files change under the page (an agent at work): reload, unless a dialog is open or something is being written

@@ -35,6 +35,13 @@ func TestDependenciesMakeWavesAndReadyGoals(t *testing.T) {
 	if got := goal(t, repo, "show", "3"); !strings.Contains(got, "dependencies:\n  - TASK-1\n") {
 		t.Errorf("removed: %s", got)
 	}
+	b0, _ := Load(repo)
+	if n := b0.Next(); n == nil || n.Get("id") != "TASK-2" {
+		t.Errorf("the next run takes Menu, now ready: %v", n)
+	}
+	if u := b0.Unlocks(func() *Record { r, _ := b0.Find("3"); return r }()); len(u) != 1 || u[0].Get("id") != "TASK-4" {
+		t.Errorf("Save unlocks Online: %v", u)
+	}
 	// a loop goes in a last wave instead of hiding the goals
 	goal(t, repo, "dep", "2", "+4")
 	goal(t, repo, "dep", "4", "+2")
@@ -50,10 +57,16 @@ func TestDependenciesMakeWavesAndReadyGoals(t *testing.T) {
 		t.Errorf("every open goal is in a wave: %v", all)
 	}
 
+	goal(t, repo, "add", "Logo") // tied to nothing: independent
 	// The page: the three views and the actions of the flow.
 	c := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431", nil)}
-	if p := c.get("/?v=flow", "it"); !strings.Contains(p, "<h2>Ora <span class=\"pill\">") || !strings.Contains(p, "pronti") || !strings.Contains(p, "⏳ TASK-") {
-		t.Errorf("flow view:\n%s", p[strings.Index(p, "<main>"):][:600])
+	p := c.get("/?v=flow", "it")
+	main := p[strings.Index(p, "<main>"):strings.Index(p, "</main>")]
+	for _, want := range []string{`<div class="flow" id="flow">`, "<h2>Ora <span class=\"pill\">", "<h2>Tra 1 passaggio", `data-deps="TASK-3 TASK-2"`,
+		"<h2>Indipendenti", "Lo prende il prossimo run", "pronti"} {
+		if !strings.Contains(main, want) {
+			t.Errorf("flow view lacks %q:\n%s", want, main)
+		}
 	}
 	if p := c.get("/?v=list&ready=1", "it"); !strings.Contains(p, `class="lrow"`) || !strings.Contains(p, "Save") || strings.Contains(p, `>Menu</span>`) {
 		t.Error("list view, only the ready ones")
@@ -68,7 +81,7 @@ func TestDependenciesMakeWavesAndReadyGoals(t *testing.T) {
 	if r, _ := b.Find("3"); len(r.List("dependencies")) != 0 {
 		t.Error("dep removed from the page")
 	}
-	if r, _ := b.Find("5"); r.Get("status") != "In Progress" || r.Section("Description") != "Names scroll." {
+	if r, _ := b.Find("6"); r.Get("status") != "In Progress" || r.Section("Description") != "Names scroll." {
 		t.Errorf("added from a column's +: %s", r.Marshal())
 	}
 }

@@ -282,8 +282,11 @@ the **Ready** filter; the milestone selector (▶ the current one, ✓ the done 
 at once; **+ New goal** (a dialog: title, description, check, milestone). Board: an icon for each status (○ to do,
 ◐ in progress, ◔ to check, ● done), the count in a pill, a + on each column; cards with the id, a ring of the criteria
 (1/2), labels and milestone as pills, the day of the last change. List: the goals grouped by status, folding. Flow:
-the open goals in waves, **Now** (ready) then **Then 1, 2…** (each waits for the one before), with ready, in progress
-and waiting counted.
+the open goals tied by dependencies in columns of steps, **Now** (ready), **In 1 step**, **In 2 steps**…, joined by
+lines from a goal to those that wait for it (pointing a goal lights its lines); the goals tied to nothing apart, as
+**Independent**; ready, in progress and waiting counted; at the bottom the goal **the next run takes** (`Backlog.Next`,
+the same order as the panel's: In Progress, else the current milestone's first ready goal without a question) and what
+it unlocks. (Felice, after comparing it with Backlog.md's Flow view, which joins the goals by lines.)
 
 Dependencies as Backlog.md writes them (`dependencies`, ids): `goal dep ID +OTHER|-OTHER`, `goal flow`, `goal list
 --ready`; an open goal is ready when every goal it depends on is closed; a loop of dependencies goes in a last wave.

@@ -140,3 +140,51 @@ func goalFlow(b *Backlog, out io.Writer) {
 		}
 	}
 }
+
+// Unlocks: the open goals that wait for r.
+func (b *Backlog) Unlocks(r *Record) []*Record {
+	var out []*Record
+	for _, t := range b.Tasks {
+		for _, d := range b.Waiting(t) {
+			if d == r {
+				out = append(out, t)
+			}
+		}
+	}
+	return out
+}
+
+// Next: the goal the next run takes, as Notturno orders them (the panel's goalsrc.go): the first In Progress, else the
+// first ready goal that does not wait for the owner (the label question), the current milestone's before the others.
+func (b *Backlog) Next() *Record {
+	for _, r := range b.Tasks {
+		if strings.EqualFold(r.Get("status"), "In Progress") {
+			return r
+		}
+	}
+	asks := func(r *Record) bool {
+		for _, l := range r.List("labels") {
+			if strings.EqualFold(l, "question") {
+				return true
+			}
+		}
+		return false
+	}
+	var cur *Record
+	if c := b.Current(); c != nil {
+		cur = b.FindMilestone(c.ID)
+	}
+	var first *Record
+	for _, r := range b.Tasks {
+		if !b.Ready(r) || asks(r) || closedStatus(r.Get("status"), b.Config.Statuses) {
+			continue
+		}
+		if cur == nil || b.MilestoneOf(r) == cur {
+			return r
+		}
+		if first == nil {
+			first = r
+		}
+	}
+	return first
+}

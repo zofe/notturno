@@ -18,7 +18,7 @@ import (
 type boardCard struct {
 	ID, Title, Description, Plan, Notes, Status, Kind string
 	Milestone, MilestoneTitle, When                   string
-	Labels, Deps, Waiting                             []string
+	Labels, Deps, Waiting, Unlocks                    []string
 	Ask, Deduced, Ready                               bool
 	Criteria, DoD                                     []Check
 	Done, Total                                       int
@@ -97,6 +97,9 @@ func (s *boardServer) card(b *Backlog, r *Record, lang string) boardCard {
 	for _, d := range b.Waiting(r) {
 		c.Waiting = append(c.Waiting, d.Get("id"))
 	}
+	for _, d := range b.Unlocks(r) {
+		c.Unlocks = append(c.Unlocks, d.Get("id"))
+	}
 	return c
 }
 
@@ -141,21 +144,37 @@ func (s *boardServer) page(w http.ResponseWriter, lang, msg, view, filter string
 		}
 		cols = append(cols, c)
 	}
+	// the flow, as Backlog.md's: the goals tied by dependencies in columns of steps (now, in 1 step…), joined by lines
+	// in the page; the others apart, as independent
 	var waves []boardWave
+	var independent []boardCard
 	for i, wv := range b.Waves() {
 		name := i18n.T(lang, "Now")
-		if i > 0 {
-			name = fmt.Sprintf("%s %d", i18n.T(lang, "Then"), i)
+		if i == 1 {
+			name = i18n.T(lang, "In 1 step")
+		} else if i > 1 {
+			name = fmt.Sprintf(i18n.T(lang, "In %d steps"), i)
 		}
 		wave := boardWave{Name: name}
 		for _, r := range wv {
-			if keep(r) {
-				wave.Cards = append(wave.Cards, s.card(b, r, lang))
+			if !keep(r) {
+				continue
 			}
+			c := s.card(b, r, lang)
+			if len(c.Waiting) == 0 && len(c.Unlocks) == 0 {
+				independent = append(independent, c)
+				continue
+			}
+			wave.Cards = append(wave.Cards, c)
 		}
 		if len(wave.Cards) > 0 {
 			waves = append(waves, wave)
 		}
+	}
+	var next *boardCard
+	if r := b.Next(); r != nil {
+		c := s.card(b, r, lang)
+		next = &c
 	}
 	var ids []string
 	for _, r := range b.Tasks {
@@ -189,6 +208,7 @@ func (s *boardServer) page(w http.ResponseWriter, lang, msg, view, filter string
 	_ = boardPage.Execute(w, map[string]any{
 		"Name": name, "Repo": s.repo, "Prefix": strings.ToUpper(b.Config.TaskPrefix), "Cols": cols, "Waves": waves,
 		"Rev": revOfBacklog(b), "Token": s.token, "Lang": lang, "Msg": msg, "View": view, "ReadyOnly": ready,
+		"Independent": independent, "Next": next,
 		"Statuses": b.Config.Statuses, "Closed": closed, "Total": total, "Pct": pct, "Fonts": s.assets != nil,
 		"NReady": nReady, "NDoing": nDoing, "NWaiting": nWaiting, "IDs": ids,
 		"Milestones": b.MilestoneList(), "Current": current(b), "Shown": shownID(shown),
@@ -228,6 +248,7 @@ var boardFuncs = template.FuncMap{
 		}
 		return fmt.Sprintf("%.1f 31.4", 31.4*float64(a)/float64(b))
 	},
+	"join": func(s []string) string { return strings.Join(s, " ") },
 	"has": func(s []string, x string) bool {
 		for _, y := range s {
 			if strings.EqualFold(x, y) {
