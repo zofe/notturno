@@ -249,8 +249,16 @@ func (a *App) langFuncs(l string) template.FuncMap {
 		"pov":        func(v viewProject) string { return a.povLine(v, l) },
 		"lastruns":   func(v viewProject) []string { return lastRuns(v, 8) },
 		"short":      shortName,
-		"review":     func(v viewProject) viewReview { return a.viewReview(v.Project, l) },
-		"memory":     func(v viewProject) viewMemory { return a.viewMemory(v.Project, l) },
+		"docdir": func(f string) string {
+			d := path.Dir(f)
+			if d == "." {
+				return ""
+			}
+			return d
+		},
+		"docname": docName,
+		"review":  func(v viewProject) viewReview { return a.viewReview(v.Project, l) },
+		"memory":  func(v viewProject) viewMemory { return a.viewMemory(v.Project, l) },
 		"signals": func(v viewProject) []string {
 			var out []string
 			for _, s := range a.Signals(v.Project, v.Hist) {
@@ -736,6 +744,17 @@ func (a *App) Handler() http.Handler {
 			b.WriteString(`</ul>`)
 		}
 		_, _ = io.WriteString(w, b.String())
+	}))
+	mux.HandleFunc("GET /p/{name}/docs", guard(func(w http.ResponseWriter, r *http.Request) { // the project's documents
+		vp := project(w, r)
+		if vp == nil {
+			return
+		}
+		var proj Project
+		a.S.View(func(d *data) { proj = *d.Project(vp.Name) })
+		v := view{P: vp, Title: tr(reqLang(r), "Documents") + " · " + vp.Name}
+		v.Docs = a.projectDocs(&proj)
+		render(w, r, "docs.html", v)
 	}))
 	mux.HandleFunc("GET /p/{name}/doc", guard(func(w http.ResponseWriter, r *http.Request) { // a document, read in the panel
 		vp := project(w, r)

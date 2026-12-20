@@ -143,6 +143,13 @@ each with its button, as on the project's pages.
    one bordered box with a line between them, as Backlog.md's overview. Looked at in the test panel; `rail_test.go`,
    `goalsrc_test.go`. The today's timeline and *Add a project* stay at the bottom.
 4. The project's pages split (Overview, Documents · Decisions, Memory, Schedule · Settings).
+   **Documents, first part (20 Dec)**: the list is found by itself (Felice): the Markdown files at the top of the
+   repository (README and AGENTS first), the goals file of a project not on `backlog/`, `docs/` with its folders and
+   `backlog/docs/`; `.notturno.json` became optional, to add files elsewhere (`docs`) or leave some out (`hide`), and the
+   runs are no longer asked to write it. A page *Documents* (in the sidebar) lists them by folder with a search, as
+   Backlog.md's Docs; a document's page has its index *On this page* (its headings have ids). New documents go in
+   `docs/`; `backlog/docs/` is only read. Next: editing and *New document* in the browser (the box has no editor), and
+   the same in `notturno board` with *Open in the editor*.
 5. "All goals" across projects (List | Board | Flow with a project filter).
 
 ## The workspace for Notturno (from the trial)

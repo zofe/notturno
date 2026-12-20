@@ -1,84 +1,109 @@
 package app
 
-// The project's documents beside its chat: its main Markdown files, read in the panel (Felice, 17 Dec: the same for
-// every project). Only the files of this list can be opened: a name from the page is checked against it.
+// The project's documents: its Markdown files, read in the panel (Felice, 17 Dec; found by themselves since 20 Dec: the
+// top of the repository, docs/, backlog/docs/). Only the files of this list can be opened: a name from the page is
+// checked against it.
 
 import (
 	"encoding/json"
+	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 )
 
 const (
-	docsMax     = 20
+	docsMax     = 200
 	docBytesMax = 1 << 20
 )
 
-// manifestFile: in the repository, the documents the panel shows (Felice, 18 Dec): versioned, so the developers see it
-// and can change it; the project's agent writes it when it is missing (buildPrompt) and keeps it up to date.
+// manifestFile: in the repository, changes to the documents the panel shows (optional since 20 Dec, when the list
+// became automatic): "docs" adds files elsewhere, "hide" leaves some out.
 //
-//	{"_about": "Documents the Notturno panel shows beside the project's chat", "docs": ["README.md", "docs/design.md"]}
+//	{"_about": "Documents the Notturno panel shows", "docs": ["notes/plan.md"], "hide": ["docs/old.md"]}
 const manifestFile = ".notturno.json"
 
-// manifestDocs: the documents .notturno.json lists, those that are Markdown files inside the project and exist; ok
-// false when there is no usable list (no file, not JSON, no docs).
-func (a *App) manifestDocs(p *Project) (out []string, ok bool) {
+// manifest: what .notturno.json adds and hides, the Markdown files inside the project only.
+func (a *App) manifest(p *Project) (add, hide []string) {
 	b, err := a.readAs(p.Owner, filepath.Join(p.Path, manifestFile))
 	if err != nil {
-		return nil, false
+		return nil, nil
 	}
 	var m struct {
 		Docs []string `json:"docs"`
+		Hide []string `json:"hide"`
 	}
-	if json.Unmarshal(b, &m) != nil || len(m.Docs) == 0 {
-		return nil, false
+	if json.Unmarshal(b, &m) != nil {
+		return nil, nil
 	}
-	for _, f := range m.Docs {
-		f = filepath.ToSlash(filepath.Clean(strings.TrimSpace(f)))
-		if len(out) == docsMax || !strings.HasSuffix(strings.ToLower(f), ".md") || filepath.IsAbs(f) || f == ".." || strings.HasPrefix(f, "../") || contains(out, f) {
-			continue
-		}
-		if a.existsAs(p.Owner, filepath.Join(p.Path, f)) {
-			out = append(out, f)
-		}
-	}
-	return out, true
-}
-
-// projectDocs: what .notturno.json lists; without it, README.md, the goals file, CLAUDE.md, then docs/*.md, those
-// that exist, as paths in the project.
-func (a *App) projectDocs(p *Project) []string {
-	if out, ok := a.manifestDocs(p); ok {
-		return out
-	}
-	var out []string
-	for _, f := range []string{"README.md", p.GoalsFile, "CLAUDE.md"} {
-		if f != "" && !contains(out, f) && a.existsAs(p.Owner, filepath.Join(p.Path, f)) {
-			out = append(out, f)
-		}
-	}
-	var more []string
-	if !a.multiUser() || p.Owner == currentUser() {
-		m, _ := filepath.Glob(filepath.Join(p.Path, "docs", "*.md"))
-		for _, f := range m {
-			more = append(more, "docs/"+filepath.Base(f))
-		}
-	} else if ls, err := a.runAs(p.Owner, p.Path, nil, "sh", "-c", `for f in docs/*.md; do [ -f "$f" ] && echo "$f"; done`); err == nil {
-		for _, f := range strings.Split(ls, "\n") {
-			if f = strings.TrimSpace(f); f != "" {
-				more = append(more, f)
+	clean := func(fs []string) (out []string) {
+		for _, f := range fs {
+			if f = cleanDocPath(f); f != "" && !contains(out, f) {
+				out = append(out, f)
 			}
 		}
+		return out
 	}
-	sort.Strings(more)
-	for _, f := range more {
-		if len(out) == docsMax {
-			break
+	return clean(m.Docs), clean(m.Hide)
+}
+
+// cleanDocPath: a Markdown file's path inside the project, or "" (absolute, outside, not Markdown).
+func cleanDocPath(f string) string {
+	f = filepath.ToSlash(filepath.Clean(strings.TrimSpace(f)))
+	if !strings.HasSuffix(strings.ToLower(f), ".md") || filepath.IsAbs(f) || f == ".." || strings.HasPrefix(f, "../") || strings.HasPrefix(f, "/") {
+		return ""
+	}
+	return f
+}
+
+// projectDocs: the project's documents, found by themselves (Felice, 20 Dec): the Markdown files at the top of the
+// repository (README, AGENTS…), the goals file (a project not on backlog/ yet), then docs/ (with its folders) and
+// backlog/docs/, then what .notturno.json adds; those it hides left out.
+func (a *App) projectDocs(p *Project) []string {
+	add, hide := a.manifest(p)
+	ls, _ := a.runAs(p.Owner, p.Path, nil, "sh", "-c",
+		`for f in *.md; do [ -f "$f" ] && echo "$f"; done; for d in docs backlog/docs; do [ -d "$d" ] && find "$d" -maxdepth 4 -type f -name '*.md' -not -path '*/.*'; done`)
+	var top, more []string
+	for _, f := range strings.Split(ls, "\n") {
+		if f = cleanDocPath(f); f == "" || contains(hide, f) {
+			continue
 		}
-		if !contains(out, f) {
+		if strings.Contains(f, "/") {
+			more = append(more, f)
+		} else {
+			top = append(top, f)
+		}
+	}
+	rank := func(f string) int { // README and the agents' rules first
+		switch strings.ToUpper(f) {
+		case "README.MD":
+			return 0
+		case "AGENTS.MD":
+			return 1
+		case "CLAUDE.MD":
+			return 2
+		}
+		return 3
+	}
+	sort.SliceStable(top, func(i, j int) bool {
+		if rank(top[i]) != rank(top[j]) {
+			return rank(top[i]) < rank(top[j])
+		}
+		return top[i] < top[j]
+	})
+	sort.Strings(more)
+	if g := cleanDocPath(p.GoalsFile); g != "" && !contains(top, g) && !contains(hide, g) && a.existsAs(p.Owner, filepath.Join(p.Path, g)) {
+		top = append(top, g)
+	}
+	out := append(top, more...)
+	for _, f := range add {
+		if !contains(out, f) && !contains(hide, f) && a.existsAs(p.Owner, filepath.Join(p.Path, f)) {
 			out = append(out, f)
 		}
+	}
+	if len(out) > docsMax {
+		out = out[:docsMax]
 	}
 	return out
 }
@@ -144,4 +169,14 @@ func docTree(docs []string) *docNode {
 		n.Files = append(n.Files, &docNode{Name: parts[len(parts)-1], Path: d})
 	}
 	return root
+}
+
+var reBacklogDoc = regexp.MustCompile(`^doc-\d+ - `)
+
+// docName: a document's name to show: its file name without ".md", without Backlog.md's "doc-3 - ", dashes as spaces
+// ("docs/panel-layout.md" → "panel layout"; "README.md" → "README").
+func docName(f string) string {
+	n := strings.TrimSuffix(path.Base(f), path.Ext(f))
+	n = reBacklogDoc.ReplaceAllString(n, "")
+	return strings.NewReplacer("-", " ", "_", " ").Replace(n)
 }

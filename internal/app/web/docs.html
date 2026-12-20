@@ -1,0 +1,14 @@
+{{template "head" .}}{{$p := .P}}
+<div class="dhd"><h1>{{t "Documents"}} <span class="cnt">{{len .Docs}}</span></h1>
+<input class="dsearch" type="search" id="dfind" placeholder="{{t "Search documents"}}" aria-label="{{t "Search documents"}}"></div>
+<section class="card dlist">
+{{$dir := "-"}}{{range .Docs}}{{$d := docdir .}}{{if ne $d $dir}}{{$dir = $d}}<div class="dgrp">{{if $d}}{{$d}}/{{else}}{{t "Top of the repository"}}{{end}}</div>{{end}}
+<a class="drow" href="/p/{{$p.Name}}/doc?f={{.}}" data-text="{{.}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg><span class="dt">{{docname .}}</span><span class="dp">{{.}}</span></a>
+{{else}}<p class="mute">{{t "No documents yet."}}</p>{{end}}
+</section>
+<script>
+document.getElementById('dfind').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();
+document.querySelectorAll('.drow').forEach(r=>r.style.display=!q||r.dataset.text.toLowerCase().includes(q)?'':'none');
+document.querySelectorAll('.dgrp').forEach(g=>{let n=g.nextElementSibling,any=false;while(n&&!n.classList.contains('dgrp')){if(n.style.display!=='none')any=true;n=n.nextElementSibling}g.style.display=any?'':'none'})});
+</script>
+{{template "foot" .}}

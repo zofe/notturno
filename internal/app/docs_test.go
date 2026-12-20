@@ -25,48 +25,52 @@ func TestAProjectsDocumentsAreBesideItsChatAndReadInThePanel(t *testing.T) {
 	}
 	var p Project
 	e.a.S.View(func(d *data) { p = *d.Project("game") })
-	if got := strings.Join(e.a.projectDocs(&p), " "); got != "README.md agent/goals.md docs/a-first.md docs/design.md" {
-		t.Fatalf("README, goals, CLAUDE.md if any, then docs/*.md: %s", got)
+	if got := strings.Join(e.a.projectDocs(&p), " "); got != "README.md secret.md agent/goals.md docs/a-first.md docs/design.md" {
+		t.Fatalf("found by themselves: the top (README first), the goals file, then docs/: %s", got)
 	}
 	b := do("GET", "/p/game/chat", "it", "").Body.String()
 	if !strings.Contains(b, "Documenti") || !strings.Contains(b, `href="/p/game/doc?f=docs%2fdesign.md" title="docs/design.md">design.md</a>`) {
 		t.Fatal("the documents, beside the chat")
 	}
 	r := do("GET", "/p/game/doc?f=docs/design.md", "it", "")
-	if r.Code != 200 || !strings.Contains(r.Body.String(), `<pre class="mermaid">`) || !strings.Contains(r.Body.String(), "Torna alla chat") {
+	if r.Code != 200 || !strings.Contains(r.Body.String(), `<pre class="mermaid">`) || !strings.Contains(r.Body.String(), `<a class="mute" href="/p/game/docs">← Documenti</a>`) {
 		t.Fatalf("a document read in the panel, with its diagram: %d", r.Code)
 	}
 	if !strings.Contains(do("GET", "/p/game/doc?f=README.md", "en", "").Body.String(), "<b>sled</b>") &&
 		!strings.Contains(do("GET", "/p/game/doc?f=README.md", "en", "").Body.String(), "<strong>sled</strong>") {
 		t.Fatal("Markdown")
 	}
-	for _, f := range []string{"secret.md", "../game/README.md", "/etc/passwd", "docs/notes.txt"} {
+	for _, f := range []string{"missing.md", "../game/README.md", "/etc/passwd", "docs/notes.txt"} {
 		if r := do("GET", "/p/game/doc?f="+f, "en", ""); r.Code != 404 {
 			t.Fatalf("only the documents of the list: %s gave %d", f, r.Code)
 		}
 	}
 
-	// with no .notturno.json, the run is asked to write it; with it, the panel shows what it lists, and the run is not asked
-	if !strings.Contains(buildPrompt(e.a, &p, 1, nil, true), ".notturno.json") {
-		t.Fatal("the run is asked to write .notturno.json")
+	// .notturno.json, optional: adds files elsewhere, hides some
+	_ = os.MkdirAll(filepath.Join(root, "notes"), 0o755)
+	_ = os.WriteFile(filepath.Join(root, "notes", "plan.md"), []byte("# Plan"), 0o644)
+	_ = os.WriteFile(filepath.Join(root, ".notturno.json"), []byte(`{"_about":"…","docs":["notes/plan.md","../x.md","/etc/passwd.md","missing.md"],"hide":["secret.md"]}`), 0o644)
+	if got := strings.Join(e.a.projectDocs(&p), " "); got != "README.md agent/goals.md docs/a-first.md docs/design.md notes/plan.md" {
+		t.Fatalf(".notturno.json adds and hides, only Markdown files inside the project that exist: %s", got)
 	}
-	_ = os.WriteFile(filepath.Join(root, ".notturno.json"), []byte(`{"_about":"…","docs":["docs/design.md","secret.md","../x.md","/etc/passwd.md","docs/notes.txt","missing.md","docs/design.md"]}`), 0o644)
-	if got := strings.Join(e.a.projectDocs(&p), " "); got != "docs/design.md secret.md" {
-		t.Fatalf("the list of .notturno.json, only Markdown files inside the project that exist: %s", got)
+	if do("GET", "/p/game/doc?f=notes/plan.md", "en", "").Code != 200 || do("GET", "/p/game/doc?f=secret.md", "en", "").Code != 404 {
+		t.Fatal("what is added opens, what is hidden does not")
 	}
-	if do("GET", "/p/game/doc?f=secret.md", "en", "").Code != 200 || do("GET", "/p/game/doc?f=README.md", "en", "").Code != 404 {
-		t.Fatal("what the list names, and only that")
+	if strings.Contains(buildPrompt(e.a, &p, 1, nil, false), ".notturno.json") {
+		t.Fatal("the runs are not asked to write .notturno.json any more (the list is automatic)")
 	}
-	if strings.Contains(buildPrompt(e.a, &p, 1, nil, true), ".notturno.json") {
-		t.Fatal("once it exists, the run is not told again")
+	l := do("GET", "/p/game/docs", "it", "").Body.String()
+	if !strings.Contains(l, `<div class="dgrp">Radice del repository</div>`) || !strings.Contains(l, `<div class="dgrp">docs/</div>`) ||
+		!strings.Contains(l, `href="/p/game/doc?f=docs%2fa-first.md" data-text="docs/a-first.md"`) || !strings.Contains(l, `<span class="dt">a first</span>`) {
+		t.Fatal("the page of the documents, by folder")
 	}
 }
 
 func TestADocumentIsReadWithItsTablesCodeAndDiagrams(t *testing.T) {
 	h := string(renderDoc("# Title\n\nSome **bold** text\nthat goes on, a [link](http://x.y).\n\n## Parts\n\n| Part | Where |\n|---|:---:|\n| Server | `server.go` |\n\n```go\nfunc main() { a < b }\n```\n\n```mermaid\ngraph LR\n  A-->B\n```\n\n- one\n  more of one\n- [x] two\n\n1. first\n2. second\n\n> a quote\n\n---\n"))
 	for _, want := range []string{
-		"<h2>Title</h2>", "<p>Some <strong>bold</strong> text\nthat goes on, a <a href=\"http://x.y\" target=\"_blank\" rel=\"noopener\">link</a>.</p>",
-		`<h3 class="t1">Parts</h3>`, "<th>Part</th>", "<code>server.go</code></td>", "<pre><code>func main() { a &lt; b }</code></pre>",
+		`<h2 id="title">Title</h2>`, "<p>Some <strong>bold</strong> text\nthat goes on, a <a href=\"http://x.y\" target=\"_blank\" rel=\"noopener\">link</a>.</p>",
+		`<h3 id="parts" class="t1">Parts</h3>`, "<th>Part</th>", "<code>server.go</code></td>", "<pre><code>func main() { a &lt; b }</code></pre>",
 		`<pre class="mermaid">graph LR`, "<li>one\nmore of one</li>", `<input checked="" disabled="" type="checkbox"> two`, "<ol>\n<li>first</li>",
 		"<blockquote>\n<p>a quote</p>\n</blockquote>", "<hr>",
 	} {
@@ -124,7 +128,7 @@ func TestTheDocumentsAreATreeOfFolders(t *testing.T) {
 		_ = os.WriteFile(filepath.Join(root, f), []byte("# x"), 0o644)
 	}
 	b := do("GET", "/p/game/chat", "it", "").Body.String()
-	if !strings.Contains(b, `<details class="dir"><summary>docs <span class="mute">· 19</span>`) || !strings.Contains(b, `class="docfilter"`) ||
+	if !strings.Contains(b, `<details class="dir"><summary>docs <span class="mute">· 20</span>`) || !strings.Contains(b, `class="docfilter"`) ||
 		!strings.Contains(b, `title="docs/n07.md">n07.md</a>`) {
 		t.Fatal("the tree beside the chat: a closed folder, and the filter with many documents")
 	}

@@ -21,14 +21,18 @@ import (
 )
 
 var (
-	mdCard = newMarkdown([]int{0, 3, 4, 4, 4, 4, 4}) // a report, a chat answer, the guide: # is a card's title
-	mdDoc  = newMarkdown([]int{0, 2, 3, 4, 4, 4, 4}) // a document's page
+	mdCard = newMarkdown([]int{0, 3, 4, 4, 4, 4, 4}, false) // a report, a chat answer, the guide: # is a card's title
+	mdDoc  = newMarkdown([]int{0, 2, 3, 4, 4, 4, 4}, true)  // a document's page: its headings have ids (its index)
 )
 
-func newMarkdown(levels []int) goldmark.Markdown {
+func newMarkdown(levels []int, ids bool) goldmark.Markdown {
+	opts := []parser.Option{parser.WithASTTransformers(util.Prioritized(panelTransformer{levels}, 100))}
+	if ids {
+		opts = append(opts, parser.WithAutoHeadingID())
+	}
 	return goldmark.New(
 		goldmark.WithExtensions(extension.GFM),
-		goldmark.WithParserOptions(parser.WithASTTransformers(util.Prioritized(panelTransformer{levels}, 100))),
+		goldmark.WithParserOptions(opts...),
 		goldmark.WithRendererOptions(renderer.WithNodeRenderers(util.Prioritized(panelRenderer{}, 100))),
 	)
 }

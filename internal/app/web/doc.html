@@ -1,12 +1,14 @@
 {{template "head" .}}{{$p := .P}}
-<div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:14px">
- <div><h1 class="ih"><i class="av" style="--h:{{$p.Hue}}" aria-hidden="true">{{short $p.Name}}</i>{{.Doc}}</h1>
- <div class="small"><a class="mute" href="/p/{{$p.Name}}/chat">← {{t "Back to the chat"}}</a></div></div>
-</div>
+<div class="dhd"><div><div class="small"><a class="mute" href="/p/{{$p.Name}}/docs">← {{t "Documents"}}</a></div><h1>{{docname .Doc}}</h1><div class="dp">{{.Doc}}</div></div></div>
 {{with .GoalsDoc}}<div class="card doc goalsdoc"><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="small mute">{{tf "p.goalsdone" .Done .Total}}</span></div>
 <div class="goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="{{.Total}}" aria-valuenow="{{.Done}}" aria-label="{{tf "p.goalsdone" .Done .Total}}"><i style="width:{{.Pct}}%"></i></div>
 {{range .Sections}}{{with .Intro}}<div class="report">{{.}}</div>{{end}}
 {{if .Open}}<ul class="goallist">{{range .Open}}{{template "goal" .}}{{end}}</ul>{{end}}
 {{if .Done}}<details class="goalsdone"><summary class="small mute">{{tf "p.goalsdonelist" (len .Done)}}</summary><ul class="goallist">{{range .Done}}{{template "goal" .}}{{end}}</ul></details>{{end}}{{end}}</div>
-{{else}}<div class="card doc"><div class="report">{{.DocHTML}}</div></div>{{end}}
+{{else}}<div class="dread"><div class="card doc"><div class="report" id="dtext">{{.DocHTML}}</div></div>
+<aside class="dtoc" id="dtoc" hidden><div class="gslabel">{{t "On this page"}}</div><nav></nav></aside></div>
+<script>
+{const hs=[...document.querySelectorAll('#dtext h2[id],#dtext h3[id]')],toc=document.getElementById('dtoc');
+if(hs.length>1){const nav=toc.querySelector('nav');hs.forEach(h=>{const a=document.createElement('a');a.href='#'+h.id;a.textContent=h.textContent;if(h.tagName==='H3')a.className='sub';nav.appendChild(a)});toc.hidden=false}}
+</script>{{end}}
 {{template "foot" .}}
