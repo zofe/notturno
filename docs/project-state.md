@@ -37,6 +37,10 @@ the code), postponed milestones and experiments that never close (each goal with
 2. **Backlog.md's folders**, at the root of the repository, not under a Notturno folder: Notturno helps, it is not the
    protagonist.
 3. **The few projects on Notturno today are converted with a prompt** (below), not with a converter in the code.
+4. **Language and privacy**: Notturno's own backlog is written in English (its users are international); each project
+   uses its own language. Notes marked private stay out of the repository (on the box, in the supervisor's folder, or
+   in a private repository of the person); the technical decisions go in the repository. The documents already
+   published (`docs/*.md`) stay as they are.
 
 ## What Notturno has today (verified in the code)
 
@@ -158,9 +162,10 @@ repository, "The format"). Read agent/goals.md (or the goals file named in .nott
 
 ## Open decisions for Felice
 
-4. **One goal, one conversation**: try it on the two Godot projects of the online Notturno? It needs new code and a
+1. **One goal, one conversation**: try it on the two Godot projects of the online Notturno? It needs new code and a
    release installed there, after steps 1–3.
-5. **What goes in a public repository**: the language of Notturno's own files, and which notes stay private.
+2. **How a note is marked private** (a front-matter field such as saga's `sensitivity: confidential`, or a folder
+   ignored by git) and where private notes go.
 
 ## Not verified
 
