@@ -200,8 +200,15 @@ repository, "The format"). Read agent/goals.md (or the goals file named in .nott
       `notturno goal …` (by the binary's path: a run's PATH may not have it): In Progress when it starts, a plan
       before a big change, a box checked for each criterion verified with a note on how, then To Check when it has
       boxes (the owner approves), else Done. The run gets `--allowedTools Bash(<path> goal:*),Bash(notturno goal:*)`,
-      merged with the memory server's tools in one flag. **Hypothesis**: Claude Code matches a rule with a full path
-      as it matches `Bash(npm run test:*)`; not tried with the real Claude Code. Tested in `goalsrc_test.go`.
+      merged with the memory server's tools in one flag. Tested in `goalsrc_test.go`.
+      **Verified with the real Claude Code** (2.1.322, Haiku, on the Mac, 20 Dec, `claude -p` with
+      `--permission-mode acceptEdits` as a run): with no rule `notturno goal list` is refused ("requires approval");
+      with the full-path rule it runs; with only `Bash(notturno goal:*)` the full-path command is refused (a rule
+      matches the command as written). Given the prompt's instructions, the agent took a goal to To Check with its box
+      checked and a note on how it verified; at first it chained the commands (`N=…; $N goal … && $N goal …`), which
+      the rule refuses, and then ran them one by one: the prompt now asks for one command at a time with the full path,
+      and in the next try nothing was refused (9 turns, half a cent). One try in between gave no JSON answer, cause not
+      known (not kept).
    3. The kanban's buttons on `backlog/` (add, move, answer, approve, reopen) with the same commands.
    4. The counts over time (Progress, diary, stuck, cost per goal) from `backlog/`.
    5. The supervisor (keeping the kanban in order, *Add to goals*, the search index) on `backlog/`.
