@@ -286,6 +286,8 @@ var uiIT = map[string]string{
 	"No timer":                             "Nessun timer",
 	"Owner":                                "Proprietario",
 	"Open the goals":                       "Apri gli obiettivi",
+	"to approve":                           "da approvare",
+	"question":                             "domanda",
 	"Local kanban":                         "Kanban locale",
 	"This repository's backlog/ folder, read and written here: nothing leaves this computer.": "La cartella backlog/ di questo repository, letta e scritta qui: niente esce da questo computer.",
 	"Changed in the meantime: look again.":                                                    "Cambiato nel frattempo: riguarda.",

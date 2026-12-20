@@ -49,14 +49,22 @@ func TestAProjectWithBacklogShowsItsGoalsOnTheKanban(t *testing.T) {
 		t.Fatal("no short box of the goals")
 	}
 	box := b[i : i+strings.Index(b[i:], "</section>")]
-	for _, want := range []string{"2 fatti su 5", "○ Prossimo", "Bigger map", "lo prende il prossimo run", "✋ Ti aspettano 2",
-		"Finito, da approvare", "Save the game", `value="goal_confirm"`, "Da decidere tu", "Music", `value="goal_answer"`,
+	for _, want := range []string{`<span class="gsn">2/5</span>`, `Ti aspettano <b>2</b>`,
+		// to approve, and the question (its field opens on Answer)
+		`href="/p/game/goals?id=TASK-2">Save the game</a><span class="gk">da approvare</span>`, `value="goal_confirm"`,
+		`<span class="gt">Music</span><span class="gk">domanda</span>`, `value="goal_answer"`,
+		// In Progress, and next with the one the next run takes
+		`<div class="gslabel">In corso</div>`, `href="/p/game/goals?id=TASK-5">Bigger map</a>`,
+		`<div class="gslabel">Prossimo</div>`, `href="/p/game/goals?id=TASK-4">Leaderboard</a></div>`,
 		`href="/p/game/goals"`, "Apri gli obiettivi"} {
 		if !strings.Contains(box, want) {
 			t.Errorf("the box lacks %q:\n%s", want, box)
 		}
 	}
-	if strings.Contains(box, "Leaderboard") || strings.Contains(b, `value="goal_add"`) || strings.Contains(b, ">sled") || strings.Contains(b, ">snow") {
+	if strings.Contains(box, "✋") || strings.Contains(box, "▶ run") {
+		t.Error("no hands in the box (Felice, 20 Dec); the run takes the goal in progress, not the next")
+	}
+	if strings.Contains(b, `value="goal_add"`) || strings.Contains(b, ">sled") || strings.Contains(b, ">snow") {
 		t.Error("only what is next and what waits; not the kanban, not the old goals file")
 	}
 

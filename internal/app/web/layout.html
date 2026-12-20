@@ -129,12 +129,27 @@ iframe.term{width:100%;height:calc(100vh - 190px);border:0;border-radius:14px;ba
 .pchip svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 a.pchip:hover{color:var(--ink);border-color:var(--line2)}
 .pchip.warn{color:var(--prob);border-color:rgba(242,153,74,.35);background:rgba(242,153,74,.06)}
-/* a project's short box of its goals, on its page, when they are in backlog/ (the Goals page has the rest) */
-.gsum .bhead{flex-wrap:wrap}.gsrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px 28px;margin:8px 0 12px}
-.gsrow h3{margin:0 0 6px;font-weight:600}.gsline{margin:0;color:var(--ink);font-weight:500}
-.gswait{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--line)}
-.gswait>span{min-width:0}.gswait .kflag{display:block}.gswait form.row{flex:1 1 100%;flex-wrap:nowrap}.gswait form.row input{flex:1;min-width:0}
-@media(max-width:700px){.gsrow{grid-template-columns:1fr}}
+/* a project's short box of its goals, on its page, when they are in backlog/ (rows as Backlog.md's overview; the
+   Goals page has the rest) */
+.gshead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}.gshead h2{margin:0}
+.gshead .goalbar{flex:1;min-width:120px;margin:0}.gsn{font:12px ui-monospace,Menlo,monospace;color:var(--mute)}
+.gsms{font-size:12.5px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 9px}.gsms b{font-weight:500;color:var(--fg2)}
+.gsopen{font-size:13px;margin-left:auto}
+.gslabel{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:16px 0 6px}
+.gslabel b{color:var(--or)}
+.gslist,.gscols>div{display:flex;flex-direction:column}
+.gscols{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;border-top:1px solid var(--line);margin-top:14px}
+.gsr{display:flex;align-items:center;gap:10px;padding:6px 0;min-height:34px}
+.gsr .gid{font:11.5px ui-monospace,Menlo,monospace;color:var(--mute);text-decoration:none;flex:none;width:64px}
+.gsr .gt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);text-decoration:none}.gsr a.gt:hover{text-decoration:underline}
+.gsr .gk{font-size:12px;color:var(--dim);white-space:nowrap}
+details.gsq{display:block;padding:0}details.gsq>summary{display:flex;align-items:center;gap:10px;padding:6px 0;min-height:34px;list-style:none;cursor:pointer}
+details.gsq>summary::-webkit-details-marker{display:none}details.gsq[open]>summary .btn{display:none}
+.gsans{padding:0 0 8px 89px;flex-wrap:nowrap}.gsans input{flex:1;min-width:0}
+.gi{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}.gi .f{fill:currentColor;stroke:none}
+.gi.todo{color:var(--mute)}.gi.doing{color:var(--acc)}.gi.check{color:var(--or)}.gi.ask{color:var(--or)}
+.gsnone{color:var(--dim);margin:6px 0}.gsmore{font:12px ui-monospace,Menlo,monospace;color:var(--mute);padding:2px 0}
+@media(max-width:700px){.gscols{grid-template-columns:1fr}.gsans{padding-left:0}.gsr .gid{width:56px}}
 /* a project's Goals page: the board page of notturno board in a frame, all the height (goalspage.go) */
 .goalsframe{display:block;width:100%;height:calc(100vh - 48px);border:0;border-radius:12px;background:var(--bg)}
 @media(max-width:900px){.goalsframe{height:calc(100vh - 110px)}}

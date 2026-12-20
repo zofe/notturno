@@ -769,6 +769,9 @@ func (a *App) Handler() http.Handler {
 		if th := reqTheme(r); th != "" {
 			v.GoalsSrc += "&theme=" + th
 		}
+		if id := r.URL.Query().Get("id"); id != "" { // a goal named on the project's page: its card opens
+			v.GoalsSrc += "#" + url.PathEscape(id)
+		}
 		render(w, r, "goals.html", v)
 	}))
 	mux.HandleFunc("/p/{name}/goals/ui/", guard(func(w http.ResponseWriter, r *http.Request) { // the board page, through the panel

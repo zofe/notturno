@@ -127,8 +127,11 @@ each with its button, as on the project's pages.
    Also done the same day: the sidebar's projects with their initials and colour (Felice); a project's head with short
    facts and icons, its buttons apart; no stalled signal without any date (it said "nothing for 106751 days").
    **And (20 Dec, Felice)**: on a project with `backlog/`, its page (Overview, the name kept) has a short box of the
-   goals instead of the whole kanban: the share done and the current milestone, the next goal (or the one in
-   progress), what waits for the owner (goals to approve with Approve, questions with Answer) and *Open the goals*.
+   goals instead of the whole kanban, in rows as Backlog.md's overview (second version, Felice: "too many hands, too
+   much"): the share done, the current milestone, *Open the goals*; WAITING FOR YOU (a row per goal to approve, with
+   Approve, and per question, whose field opens on Answer), shown only when something waits; IN PROGRESS and NEXT side
+   by side (three rows each, "+N"; "▶ run" on the one the next run takes). A row is a status icon, the id, the
+   title, a grey word; its id opens it on the Goals page (`/p/<project>/goals?id=TASK-7`). No hands in the box.
    The kanban is in one place, the Goals page. Projects on `agent/goals.md` keep their kanban.
 3. Home as the workspace overview, and "Waiting for you".
 4. The project's pages split (Overview, Documents · Decisions, Memory, Schedule · Settings).

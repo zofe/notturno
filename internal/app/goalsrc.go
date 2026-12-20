@@ -81,6 +81,24 @@ func (a *App) backlogGoals(p *Project) (string, []string, error) {
 	return text, ids, nil
 }
 
+// backlogStatuses: each goal's status in the project's backlog/, by id.
+func (a *App) backlogStatuses(p *Project) map[string]string {
+	out := map[string]string{}
+	if _, _, err := a.backlogGoals(p); err != nil {
+		return out
+	}
+	goalsCacheMu.Lock()
+	raw := goalsCache[goalsKey(p)].raw
+	goalsCacheMu.Unlock()
+	var l struct{ Goals []struct{ ID, Status string } }
+	if json.Unmarshal(raw, &l) == nil {
+		for _, g := range l.Goals {
+			out[g.ID] = g.Status
+		}
+	}
+	return out
+}
+
 // backlogMilestone: the current milestone of the project's backlog/ (the first not done), with its goals closed and
 // all of them; ok false without one.
 func (a *App) backlogMilestone(p *Project) (title string, closed, total int, ok bool) {

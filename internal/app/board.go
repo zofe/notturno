@@ -36,10 +36,12 @@ const (
 	boardAddMax = 400
 	recentHours = 24
 	recentShown = 4
+	boxRows     = 3 // rows of in progress and next in a project's short box of its goals
 )
 
 // boardGoal: a goal of the file, with where it is (Line: its line; End: after its indented lines).
 type boardGoal struct {
+	ID         string // in backlog/: its id (TASK-12)
 	Line, End  int
 	Done, Ask  bool
 	Text       string // after the box, without the [QUESTION] tag
@@ -67,9 +69,13 @@ type board struct {
 	// with backlog/: the current milestone (the project's page shows a short box, the Goals page the rest)
 	Milestone         string
 	MsClosed, MsTotal int
-	Waits             int    // the goals to approve and the questions: what waits for the owner
-	Rev               string // the file's version: an action on an older one is refused
-	File              string // the goals file, when it is among the documents (its page)
+	Waits             int // the goals to approve and the questions: what waits for the owner
+	// with backlog/, the short box's rows: the goals In Progress, then the open ones next (at most boxRows, NextMore
+	// more), the first being the one the next run takes
+	InProg, NextUp []boardGoal
+	NextMore       int
+	Rev            string // the file's version: an action on an older one is refused
+	File           string // the goals file, when it is among the documents (its page)
 	// Recent: the subjects of the commits of the last recentHours, newest first (at most recentShown), RecentN of them:
 	// what is really moving, planned or not (Felice, 18 Dec: a day of work on the panel was in no goal, and the goal
 	// "in progress" looked stuck). Deduced from git, no tokens.
@@ -147,6 +153,11 @@ func (a *App) boardOf(p *Project, working int, session bool, docs []string) *boa
 	bd := &board{Working: working, Session: session, Backlog: fromBacklog, Rev: revOf(b), Total: len(gs)}
 	if fromBacklog {
 		bd.Milestone, bd.MsClosed, bd.MsTotal, _ = a.backlogMilestone(p)
+		if _, ids, err := a.backlogGoals(p); err == nil && len(ids) == len(gs) {
+			for i := range gs {
+				gs[i].ID = ids[i]
+			}
+		}
 	}
 	if log, err := a.runAs(p.Owner, p.Path, nil, "git", "log", "--no-merges", fmt.Sprintf("--since=%d.hours", recentHours), "--format=%s"); err == nil {
 		for _, s := range strings.Split(strings.TrimSpace(log), "\n") {
@@ -189,6 +200,20 @@ func (a *App) boardOf(p *Project, working int, session bool, docs []string) *boa
 		}
 	}
 	bd.Pct = bd.DoneN * 100 / bd.Total
+	if fromBacklog { // the short box: in progress, and what comes next
+		st := a.backlogStatuses(p)
+		for _, g := range append(append([]boardGoal(nil), bd.Doing...), bd.Todo...) {
+			switch {
+			case strings.EqualFold(st[g.ID], "In Progress"):
+				bd.InProg = append(bd.InProg, g)
+			case g.Ask:
+			case len(bd.NextUp) < boxRows:
+				bd.NextUp = append(bd.NextUp, g)
+			default:
+				bd.NextMore++
+			}
+		}
+	}
 	bd.Waits = len(bd.Check)
 	for _, g := range bd.Todo {
 		if g.Ask {
