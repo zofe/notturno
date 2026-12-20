@@ -182,7 +182,15 @@ func (r *Record) setLines(key string, lines []string) {
 		f.lines = lines
 		return
 	}
-	r.fields = append(r.fields, field{key: key, lines: lines})
+	at := len(r.fields)
+	if key == "updated_date" { // where Backlog.md writes it
+		for i, f := range r.fields {
+			if f.key == "created_date" {
+				at = i + 1
+			}
+		}
+	}
+	r.fields = append(r.fields[:at], append([]field{{key: key, lines: lines}}, r.fields[at:]...)...)
 }
 
 func (r *Record) field(key string) *field {

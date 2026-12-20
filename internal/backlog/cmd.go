@@ -1,0 +1,425 @@
+package backlog
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// now: the clock of the commands (tests set it).
+var now = time.Now
+
+// GoalUsage: the commands of `notturno goal`, for people and agents.
+const GoalUsage = `notturno goal: the goals in the repository's backlog/ folder (Backlog.md's format)
+
+  notturno goal init [--name NAME]                    create backlog/config.yml
+  notturno goal list [--status STATUS] [--json]       the goals in board order
+  notturno goal show ID [--json]
+  notturno goal add TITLE [--desc TEXT] [--ac TEXT]... [--json]
+  notturno goal status ID STATUS [--force]            the last status needs every box checked, or --force
+  notturno goal move ID first|up|down                 within its column
+  notturno goal check ID N [--undo] [--dod]           box N of Acceptance Criteria (--dod: Definition of Done)
+  notturno goal plan ID TEXT                          write the Implementation Plan
+  notturno goal note ID TEXT                          add a paragraph to the Implementation Notes
+
+  --repo DIR   the repository (default: this folder or the nearest one above with backlog/)`
+
+type goalArgs struct {
+	pos                          []string
+	repo, status, name, desc     string
+	ac                           []string
+	json, force, undo, dod, help bool
+}
+
+func parseGoalArgs(args []string) (goalArgs, error) {
+	var g goalArgs
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		val := func() (string, error) {
+			if i+1 >= len(args) {
+				return "", fmt.Errorf("%s needs a value", a)
+			}
+			i++
+			return args[i], nil
+		}
+		var err error
+		switch a {
+		case "--repo":
+			g.repo, err = val()
+		case "--status":
+			g.status, err = val()
+		case "--name":
+			g.name, err = val()
+		case "--desc":
+			g.desc, err = val()
+		case "--ac":
+			var v string
+			v, err = val()
+			g.ac = append(g.ac, v)
+		case "--json":
+			g.json = true
+		case "--force":
+			g.force = true
+		case "--undo":
+			g.undo = true
+		case "--dod":
+			g.dod = true
+		case "-h", "--help", "help":
+			g.help = true
+		default:
+			if strings.HasPrefix(a, "--") {
+				return g, fmt.Errorf("unknown option %s", a)
+			}
+			g.pos = append(g.pos, a)
+		}
+		if err != nil {
+			return g, err
+		}
+	}
+	return g, nil
+}
+
+// findRepo: dir, or the nearest folder above it with backlog/config.yml.
+func findRepo(dir string) (string, error) {
+	for d := dir; ; {
+		if Exists(d) {
+			return d, nil
+		}
+		up := filepath.Dir(d)
+		if up == d {
+			return "", fmt.Errorf("no backlog/config.yml in %s or above (notturno goal init creates it)", dir)
+		}
+		d = up
+	}
+}
+
+// CmdGoal runs `notturno goal …` in the folder cwd.
+func CmdGoal(args []string, cwd string, out io.Writer) error {
+	g, err := parseGoalArgs(args)
+	if err != nil {
+		return err
+	}
+	if g.help || len(g.pos) == 0 {
+		fmt.Fprintln(out, GoalUsage)
+		return nil
+	}
+	cmd, rest := g.pos[0], g.pos[1:]
+	if g.repo != "" {
+		cwd = g.repo
+	}
+	if cmd == "init" {
+		return goalInit(cwd, g.name, out)
+	}
+	repo, err := findRepo(cwd)
+	if err != nil {
+		return err
+	}
+	b, err := Load(repo)
+	if err != nil {
+		return err
+	}
+	need := func(n int, what string) error {
+		if len(rest) < n {
+			return fmt.Errorf("usage: notturno goal %s %s", cmd, what)
+		}
+		return nil
+	}
+	switch cmd {
+	case "list":
+		return goalList(b, g, out)
+	case "add":
+		if err := need(1, "TITLE [--desc TEXT] [--ac TEXT]..."); err != nil {
+			return err
+		}
+		r := b.NewTask(strings.Join(rest, " "), g.desc, g.ac, stamp())
+		if err := r.Write(); err != nil {
+			return err
+		}
+		if g.json {
+			return json.NewEncoder(out).Encode(goalJSON(r, repo, true))
+		}
+		fmt.Fprintf(out, "%s added: %s\n", r.Get("id"), rel(repo, r.Path))
+		return nil
+	}
+	if err := need(1, "ID ..."); err != nil {
+		return err
+	}
+	r, err := b.Find(rest[0])
+	if err != nil {
+		return err
+	}
+	rest = rest[1:]
+	switch cmd {
+	case "show":
+		if g.json {
+			return json.NewEncoder(out).Encode(goalJSON(r, repo, true))
+		}
+		_, err := out.Write(r.Marshal())
+		return err
+	case "status":
+		if err := need(1, "STATUS [--force]"); err != nil {
+			return err
+		}
+		return b.SetStatus(r, strings.Join(rest, " "), g.force, out)
+	case "move":
+		if err := need(1, "first|up|down"); err != nil {
+			return err
+		}
+		return b.Move(r, rest[0], out)
+	case "check":
+		if err := need(1, "N [--undo] [--dod]"); err != nil {
+			return err
+		}
+		name := "Acceptance Criteria"
+		if g.dod {
+			name = "Definition of Done"
+		}
+		n, err := strconv.Atoi(rest[0])
+		cs := r.Checks(name)
+		if err != nil || n < 1 || n > len(cs) {
+			return fmt.Errorf("%s has %d boxes in %s", r.Get("id"), len(cs), name)
+		}
+		cs[n-1].Done = !g.undo
+		r.SetChecks(name, cs)
+		return touch(r, out, fmt.Sprintf("%s: %s #%d %s", r.Get("id"), name, n, map[bool]string{true: "checked", false: "unchecked"}[!g.undo]))
+	case "plan":
+		if err := need(1, "TEXT"); err != nil {
+			return err
+		}
+		r.SetSection("Implementation Plan", strings.Join(rest, " "))
+		return touch(r, out, r.Get("id")+": plan written")
+	case "note":
+		if err := need(1, "TEXT"); err != nil {
+			return err
+		}
+		text := strings.Join(rest, " ")
+		if old := r.Section("Implementation Notes"); old != "" {
+			text = old + "\n\n" + text
+		}
+		r.SetSection("Implementation Notes", text)
+		return touch(r, out, r.Get("id")+": note added")
+	}
+	return fmt.Errorf("unknown command %q\n\n%s", cmd, GoalUsage)
+}
+
+func goalInit(dir, name string, out io.Writer) error {
+	if Exists(dir) {
+		return fmt.Errorf("%s already exists", filepath.Join(dir, Folder, "config.yml"))
+	}
+	if name == "" {
+		name = filepath.Base(dir)
+	}
+	c := &Record{Path: filepath.Join(dir, Folder, "config.yml")}
+	c.Set("project_name", name)
+	c.fields = append(c.fields, field{key: "statuses", lines: []string{`statuses: ["To Do", "In Progress", "To Check", "Done"]`}})
+	c.fields = append(c.fields, field{key: "definition_of_done", lines: []string{"definition_of_done: []"}})
+	c.Set("task_prefix", "task")
+	var lines []string
+	for _, f := range c.fields {
+		lines = append(lines, f.lines...)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, Folder, "tasks"), 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(c.Path, []byte(strings.Join(lines, "\n")+"\n"), 0o644); err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "created %s\n", rel(dir, c.Path))
+	return nil
+}
+
+func goalList(b *Backlog, g goalArgs, out io.Writer) error {
+	var items []map[string]any
+	for _, r := range b.Tasks {
+		if g.status != "" && !strings.EqualFold(r.Get("status"), g.status) {
+			continue
+		}
+		items = append(items, goalJSON(r, filepath.Dir(b.Dir), false))
+		if !g.json {
+			done, total := counted(r.Checks("Acceptance Criteria"))
+			fmt.Fprintf(out, "%-10s %-12s %d/%d  %s\n", r.Get("id"), r.Get("status"), done, total, r.Get("title"))
+		}
+	}
+	if g.json {
+		if items == nil {
+			items = []map[string]any{}
+		}
+		return json.NewEncoder(out).Encode(map[string]any{"statuses": b.Config.Statuses, "goals": items})
+	}
+	if len(items) == 0 {
+		fmt.Fprintln(out, "no goals")
+	}
+	return nil
+}
+
+func counted(cs []Check) (done, total int) {
+	for _, c := range cs {
+		if c.Done {
+			done++
+		}
+	}
+	return done, len(cs)
+}
+
+// goalJSON: what --json says of a goal; full adds its sections.
+func goalJSON(r *Record, repo string, full bool) map[string]any {
+	done, total := counted(r.Checks("Acceptance Criteria"))
+	m := map[string]any{"id": r.Get("id"), "title": r.Get("title"), "status": r.Get("status"),
+		"labels": nonNil(r.List("labels")), "criteria": map[string]int{"done": done, "total": total}, "path": rel(repo, r.Path)}
+	if full {
+		m["description"] = r.Section("Description")
+		m["acceptance_criteria"] = nonNilChecks(r.Checks("Acceptance Criteria"))
+		m["definition_of_done"] = nonNilChecks(r.Checks("Definition of Done"))
+		m["plan"] = r.Section("Implementation Plan")
+		m["notes"] = r.Section("Implementation Notes")
+		m["dependencies"] = nonNil(r.List("dependencies"))
+	}
+	return m
+}
+
+func nonNil(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
+}
+
+func nonNilChecks(cs []Check) []map[string]any {
+	out := []map[string]any{}
+	for _, c := range cs {
+		out = append(out, map[string]any{"done": c.Done, "text": c.Text})
+	}
+	return out
+}
+
+func rel(repo, p string) string {
+	if r, err := filepath.Rel(repo, p); err == nil {
+		return filepath.ToSlash(r)
+	}
+	return p
+}
+
+// stamp: the time Backlog.md 2.x writes in created_date and updated_date.
+func stamp() string { return now().UTC().Format("2006-01-02T15:04:05Z") }
+
+// touch: write a changed goal, with its updated_date, and say so.
+func touch(r *Record, out io.Writer, msg string) error {
+	r.Set("updated_date", stamp())
+	if err := r.Write(); err != nil {
+		return err
+	}
+	fmt.Fprintln(out, msg)
+	return nil
+}
+
+// Find: a goal by its id ("TASK-12", "task-12" or just "12").
+func (b *Backlog) Find(id string) (*Record, error) {
+	if _, err := strconv.Atoi(id); err == nil {
+		id = b.Config.TaskPrefix + "-" + id
+	}
+	for _, r := range b.Tasks {
+		if strings.EqualFold(r.Get("id"), id) {
+			return r, nil
+		}
+	}
+	return nil, fmt.Errorf("no goal %s", id)
+}
+
+// SetStatus moves a goal to a column. The last column (Done) needs every box checked, unless force.
+func (b *Backlog) SetStatus(r *Record, status string, force bool, out io.Writer) error {
+	canon := ""
+	for _, s := range b.Config.Statuses {
+		if strings.EqualFold(s, status) {
+			canon = s
+		}
+	}
+	if canon == "" {
+		return fmt.Errorf("no status %q: %s", status, strings.Join(b.Config.Statuses, ", "))
+	}
+	if canon == b.Config.Statuses[len(b.Config.Statuses)-1] && !force {
+		var open []string
+		for _, name := range []string{"Acceptance Criteria", "Definition of Done"} {
+			if done, total := counted(r.Checks(name)); done < total {
+				open = append(open, fmt.Sprintf("%d of %d in %s", total-done, total, name))
+			}
+		}
+		if len(open) > 0 {
+			return fmt.Errorf("%s has boxes not checked (%s): check them, or --force", r.Get("id"), strings.Join(open, ", "))
+		}
+	}
+	r.Set("status", canon)
+	return touch(r, out, r.Get("id")+": "+canon)
+}
+
+// Move puts a goal first, one up or one down in its column, by its "ordinal". Only the goals whose ordinal must
+// change to keep the order are written (those without one, before the goal, get one).
+func (b *Backlog) Move(r *Record, where string, out io.Writer) error {
+	var col []*Record
+	pos := -1
+	for _, t := range b.Tasks {
+		if strings.EqualFold(t.Get("status"), r.Get("status")) {
+			if t == r {
+				pos = len(col)
+			}
+			col = append(col, t)
+		}
+	}
+	to := pos
+	switch where {
+	case "first":
+		to = 0
+	case "up":
+		to = pos - 1
+	case "down":
+		to = pos + 1
+	default:
+		return fmt.Errorf("move: first, up or down, not %q", where)
+	}
+	if to < 0 || to >= len(col) || to == pos {
+		fmt.Fprintf(out, "%s: already there\n", r.Get("id"))
+		return nil
+	}
+	col = append(col[:pos], col[pos+1:]...)
+	col = append(col[:to], append([]*Record{r}, col[to:]...)...)
+
+	ord := func(t *Record) (float64, bool) {
+		v, err := strconv.ParseFloat(t.Get("ordinal"), 64)
+		return v, err == nil
+	}
+	set := func(t *Record, v float64) error {
+		t.Set("ordinal", strconv.FormatFloat(v, 'f', -1, 64))
+		t.Set("updated_date", stamp())
+		return t.Write()
+	}
+	last := 0.0
+	for _, t := range col[:to] { // the goals before it keep their order with an ordinal each
+		if v, ok := ord(t); ok && v > last {
+			last = v
+			continue
+		}
+		last += 1000
+		if err := set(t, last); err != nil {
+			return err
+		}
+	}
+	v := last + 1000
+	if to+1 < len(col) {
+		if next, ok := ord(col[to+1]); ok && next > last {
+			v = (last + next) / 2
+		}
+	}
+	if err := set(r, v); err != nil {
+		return err
+	}
+	place := "first"
+	if to > 0 {
+		place = "#" + strconv.Itoa(to+1)
+	}
+	fmt.Fprintf(out, "%s: %s in %s\n", r.Get("id"), place, r.Get("status"))
+	return nil
+}

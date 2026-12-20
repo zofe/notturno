@@ -159,7 +159,12 @@ repository, "The format"). Read agent/goals.md (or the goals file named in .nott
    id, title and status, 5,139 acceptance criteria; the next id it proposes (`back-1095`) follows the highest there.
    Not done: files with Windows line ends are written back with Unix ones; the order of goals by `ordinal` (lower
    first) is a hypothesis, Backlog.md's code not read.
-2. `notturno goal …` commands on `backlog/`.
+2. `notturno goal …` commands on `backlog/`. **Done (20 Dec)**: `init`, `list`, `show`, `add`, `status`, `move`, `check`,
+   `plan`, `note`, with `--json` where an agent reads the answer (`notturno goal help` lists them). They work in the
+   repository's folder or any folder inside it, with no service. The last status (Done) is refused while a box of
+   *Acceptance Criteria* or *Definition of Done* is unchecked, unless `--force` (as Backlog.md does). `move` changes a
+   goal's `ordinal` and writes only the goals whose order needs one. Tested in `internal/backlog/cmd_test.go` and by
+   hand with the built binary on the Mac.
 3. The board and the runs read `backlog/` when it exists, else `agent/goals.md` as today. Then the projects are
    converted with the prompt.
 4. `notturno board`, the local mode.

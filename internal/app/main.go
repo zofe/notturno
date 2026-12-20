@@ -13,6 +13,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"github.com/zofe/notturno/internal/backlog"
 	"github.com/zofe/notturno/internal/index"
 	"net/http"
 	"os"
@@ -71,6 +72,12 @@ func Main(v string) {
 		}
 	case "search":
 		if err := index.CmdSearch(os.Args[2:], os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	case "goal":
+		wd, _ := os.Getwd()
+		if err := backlog.CmdGoal(os.Args[2:], wd, os.Stdout); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
@@ -138,7 +145,7 @@ func Main(v string) {
 	case "version":
 		fmt.Println("notturno", version)
 	default:
-		fmt.Println("notturno", version, "— always-on runner for your coding agents\n\n  sudo notturno install   set up the box (service, people, sudo rule) · without sudo: just you\n  notturno serve    start the control plane (panel, scheduler, Telegram)\n  notturno update   install the latest release (notturno rollback goes back)\n  notturno status   one line per project\n  notturno search   look in the supervisor’s notes, goals and rules: notturno search \"a question\"\n  notturno version")
+		fmt.Println("notturno", version, "— always-on runner for your coding agents\n\n  sudo notturno install   set up the box (service, people, sudo rule) · without sudo: just you\n  notturno serve    start the control plane (panel, scheduler, Telegram)\n  notturno update   install the latest release (notturno rollback goes back)\n  notturno status   one line per project\n  notturno search   look in the supervisor’s notes, goals and rules: notturno search \"a question\"\n  notturno goal     the goals in the repository’s backlog/ folder: notturno goal help\n  notturno version")
 	}
 }
 
