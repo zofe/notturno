@@ -12,13 +12,13 @@ func TestEveryPageHasTheSidebarWithTheProjects(t *testing.T) {
 	for _, want := range []string{`<nav class="side"`, `<a href="/p/game" class="si sproj open" title="game · `, `<b class="st idle">`,
 		`>Supervisore</span>`, `>Guida</span>`, `>Home</span>`, `/static/plex-sans.woff2`, `placeholder="Cerca o vai a…"`,
 		// the open project's own pages, the one shown marked
-		`<div class="ssub"><a href="/p/game" class="on" aria-current="page">Panoramica</a><a href="/p/game/goals">Obiettivi</a>`,
-		`<a href="/p/game/chat">Chat</a>`, `<a href="/p/game/terminal">Terminale</a>`, `<a href="/p/game/proposals">Proposte</a></div>`} {
+		`<div class="ssub"><a href="/p/game" class="on" aria-current="page"><svg viewBox="0 0 16 16" aria-hidden="true">`, `<span>Panoramica</span></a><a href="/p/game/goals"><svg`, `<span>Obiettivi</span></a>`,
+		`<a href="/p/game/chat"><svg`, `<span>Chat</span>`, `<span>Terminale</span>`, `<span>Proposte</span></a></div>`} {
 		if !strings.Contains(b, want) {
 			t.Fatalf("the page lacks %q", want)
 		}
 	}
-	if b := do("GET", "/p/game/chat", "en", "").Body.String(); !strings.Contains(b, `<a href="/p/game/chat" class="on" aria-current="page">Chat</a>`) {
+	if b := do("GET", "/p/game/chat", "en", "").Body.String(); !strings.Contains(b, `<a href="/p/game/chat" class="on" aria-current="page"><svg`) {
 		t.Fatal("on the chat, the chat is marked")
 	}
 	if b := do("GET", "/supervisor", "en", "").Body.String(); !strings.Contains(b, `<a href="/supervisor" class="si on" aria-current="page">`) ||
