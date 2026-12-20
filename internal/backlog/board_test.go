@@ -106,7 +106,11 @@ func TestTheLocalKanbanShowsAndChangesBacklog(t *testing.T) {
 		t.Fatal("place: Save before Credits in In Progress")
 	}
 	// a drag to Done is Approve (Felice, 20 Dec): noted, whatever its boxes; a drag back from it is Reopen
-	notes := func(id string) string { b, _ := Load(repo); r, _ := b.Find(id); return r.Section("Implementation Notes") }
+	notes := func(id string) string {
+		b, _ := Load(repo)
+		r, _ := b.Find(id)
+		return r.Section("Implementation Notes")
+	}
 	if to := act("action", "place", "id", "TASK-4", "status", "Done", "before", ""); strings.Contains(to, "msg=") || status("TASK-4") != "Done" || !strings.Contains(notes("4"), "Confirmed") {
 		t.Fatalf("a drag to Done approves: %s %q", to, notes("4"))
 	}
