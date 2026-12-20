@@ -128,3 +128,39 @@ func TestBacklogGoalsAreWrittenAsAGoalsFile(t *testing.T) {
 		t.Fatal("a broken answer is an error")
 	}
 }
+
+func TestARunOfABacklogProjectIsToldWhereTheGoalsAreAndMayUseTheCommand(t *testing.T) {
+	e := newEnv(t)
+	var p Project
+	e.a.S.View(func(d *data) { p = *d.Project("game") })
+	if s := buildPrompt(e.a, &p, 1, nil, false); strings.Contains(s, "backlog/") || !strings.Contains(s, "agent/goals.md") || !strings.Contains(s, `"Verify: …"`) {
+		t.Fatal("without backlog/ the prompt is as before")
+	}
+	r := e.runOnce("the menu")
+	if strings.Contains(r.Report, "goal:*") {
+		t.Fatalf("without backlog/ no permission is added: %s", r.Report)
+	}
+
+	backlogOf(t, e.proj, []string{"init"}, []string{"add", "Menu"})
+	for _, resumed := range []bool{false, true} {
+		s := buildPrompt(e.a, &p, 2, nil, resumed)
+		if !strings.Contains(s, "The goals are in backlog/") || !strings.Contains(s, notturnoExe()+` goal list"`) || strings.Contains(s, "Read agent/goals.md") ||
+			strings.Contains(s, `"Verify: …"`) || !strings.Contains(s, `status ID "To Check"`) {
+			t.Fatalf("resumed %v: the prompt says where the goals are, every run:\n%s", resumed, s)
+		}
+	}
+	r = e.runOnce("the menu again")
+	if !strings.Contains(r.Report, "--allowedTools Bash("+notturnoExe()+" goal:*),Bash(notturno goal:*)") {
+		t.Fatalf("the run may use notturno goal: %s", r.Report)
+	}
+}
+
+func TestAllowedToolsAreMergedIntoOneFlag(t *testing.T) {
+	got := allowTools([]string{"claude", "-p", "x", "--allowedTools", "mcp__memory__search"}, "Bash(n goal:*)")
+	if strings.Join(got, " ") != "claude -p x --allowedTools mcp__memory__search,Bash(n goal:*)" {
+		t.Fatalf("merged: %v", got)
+	}
+	if got := allowTools([]string{"claude", "-p"}, "A", "B"); strings.Join(got, " ") != "claude -p --allowedTools A,B" {
+		t.Fatalf("added: %v", got)
+	}
+}

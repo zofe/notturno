@@ -17,6 +17,7 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -163,3 +164,33 @@ func backlogGoalsText(out []byte) (string, error) {
 }
 
 func flatLine(s string) string { return strings.Join(strings.Fields(s), " ") }
+
+// notturnoExe: this program's path, as a run's prompt and permissions name it (a run's PATH may not have it).
+func notturnoExe() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return "notturno"
+	}
+	return strings.TrimSuffix(exe, " (deleted)") // the binary was replaced by an update
+}
+
+// allowTools: claude's --allowedTools with more tools, merged into the one already there (the memory's, mcp.go).
+func allowTools(argv []string, tools ...string) []string {
+	for i := 0; i+1 < len(argv); i++ {
+		if argv[i] == "--allowedTools" {
+			out := append([]string(nil), argv...)
+			out[i+1] += "," + strings.Join(tools, ",")
+			return out
+		}
+	}
+	return append(append([]string(nil), argv...), "--allowedTools", strings.Join(tools, ","))
+}
+
+func containsArg(argv []string, name string) bool {
+	for _, a := range argv {
+		if filepath.Base(a) == name {
+			return true
+		}
+	}
+	return false
+}

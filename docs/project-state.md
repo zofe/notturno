@@ -194,7 +194,14 @@ repository, "The format"). Read agent/goals.md (or the goals file named in .nott
       them unchanged. Writing is refused with a message (the kanban shows it and hides its buttons, Approve too); the
       supervisor's order of the kanban and *Add to goals* are refused the same way; the diary skips the goals' counts.
       Tested in `internal/app/goalsrc_test.go`.
-   2. The runs: the prompt says where the goals are and to use `notturno goal …`.
+   2. **The runs. Done (20 Dec)**: for a project with `backlog/`, every run's prompt (`prompt.backlog`; a resumed
+      conversation too, since it may have begun with the goals file) says the goals are in `backlog/`, which to take
+      (the first In Progress, else the first To Do without the label `question`) and how to work with
+      `notturno goal …` (by the binary's path: a run's PATH may not have it): In Progress when it starts, a plan
+      before a big change, a box checked for each criterion verified with a note on how, then To Check when it has
+      boxes (the owner approves), else Done. The run gets `--allowedTools Bash(<path> goal:*),Bash(notturno goal:*)`,
+      merged with the memory server's tools in one flag. **Hypothesis**: Claude Code matches a rule with a full path
+      as it matches `Bash(npm run test:*)`; not tried with the real Claude Code. Tested in `goalsrc_test.go`.
    3. The kanban's buttons on `backlog/` (add, move, answer, approve, reopen) with the same commands.
    4. The counts over time (Progress, diary, stuck, cost per goal) from `backlog/`.
    5. The supervisor (keeping the kanban in order, *Add to goals*, the search index) on `backlog/`.

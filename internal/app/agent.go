@@ -78,10 +78,17 @@ func refArgs(p *Project) []string {
 
 func buildPrompt(a *App, p *Project, run int, events []*Event, resumed bool) string {
 	var b strings.Builder
-	if resumed {
+	fromBacklog := p.Special == "" && a.hasBacklog(p)
+	switch {
+	case resumed:
 		fmt.Fprintf(&b, a.T("prompt.resumed"), run)
-	} else {
+	case fromBacklog:
+		fmt.Fprintf(&b, a.T("prompt.newbacklog"), p.Name, run)
+	default:
 		fmt.Fprintf(&b, a.T("prompt.new"), p.Name, run, p.GoalsFile)
+	}
+	if fromBacklog { // every run: a conversation that began with the goals file is told where they are now
+		b.WriteString("\n\n" + fmt.Sprintf(a.T("prompt.backlog"), notturnoExe()))
 	}
 	if p.Pulled != "" {
 		b.WriteString("\n\n" + p.Pulled)
@@ -104,7 +111,7 @@ func buildPrompt(a *App, p *Project, run int, events []*Event, resumed bool) str
 			b.WriteString("- " + g + "\n")
 		}
 	}
-	if p.Special == "" {
+	if p.Special == "" && !fromBacklog {
 		b.WriteString("\n\n" + a.T("prompt.verify"))
 	}
 	if p.Special == "" && !a.existsAs(p.Owner, filepath.Join(p.Path, manifestFile)) { // once: the agent writes it (docs.go)
@@ -221,6 +228,9 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	}
 	if tok := a.claudeTokenOf(p.Owner); tok != "" { // the owner's (Settings), else the box's
 		env = append(env, "CLAUDE_CODE_OAUTH_TOKEN="+tok)
+	}
+	if containsArg(argv, "claude") && p.Special == "" && a.hasBacklog(p) { // backlog/: the run may use notturno goal (goalsrc.go)
+		argv = allowTools(argv, "Bash("+notturnoExe()+" goal:*)", "Bash(notturno goal:*)")
 	}
 	if isClaude(argv) {
 		a.keepConversations(p.Owner)
