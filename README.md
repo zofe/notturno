@@ -85,6 +85,9 @@ What else is there:
   part comes next).
   `notturno board`, in a repository, opens its `backlog/` as a kanban in the browser, on this computer only, with no
   service: the same buttons as the panel's kanban.
+  `notturno prepare`, in a repository, makes `backlog/` if it is missing and prints the text to paste into your agent
+  (Claude Code, OpenCode…) to write the rules (`AGENTS.md`) and the goals with you: the same text as the panel's
+  *Prepare with Claude*.
 - **The supervisor's diary**: once a day, when a project has new commits, the supervisor writes a few lines on where
   it is going, what was added or fixed and the problems that come back, on the project's page beside its *Progress*;
   the last entry goes in the next runs' prompt. It reads only short things (commit subjects, `git diff --stat`, the

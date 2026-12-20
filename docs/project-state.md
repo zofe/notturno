@@ -41,6 +41,10 @@ the code), postponed milestones and experiments that never close (each goal with
    owner to remove. The prompt below stays for goals files written in an unusual way.
 5. **The board is called Kanban** in the panel and the prompts, in every language (done 20 Dec).
 6. **New projects get `backlog/`**: *Prepare with Claude* and the adaptation of a project create it (step 3).
+   **Done (20 Dec)**: one text, `backlog.PreparePrompt`, for the panel's *Prepare with Claude* and the local `notturno
+   prepare` (which makes `backlog/` and the agents' section first): rules in `AGENTS.md` (a `CLAUDE.md` imports it),
+   goals with `notturno goal` (import of a goals file after a dry run, milestones, dependencies); on Notturno also the
+   permissions of the runs and how a run reports; locally "push only when I say". Tested in `prepare_test.go`.
 4. **Language and privacy**: Notturno's own backlog is written in English (its users are international); each project
    uses its own language. Notes marked private stay out of the repository (on the box, in the supervisor's folder, or
    in a private repository of the person); the technical decisions go in the repository. The documents already
