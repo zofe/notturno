@@ -32,7 +32,7 @@ func TestTheGoalsPageIsTheBoardPageBehindThePanel(t *testing.T) {
 
 	page := do("GET", "/p/game/goals", "it", "").Body.String()
 	if !strings.Contains(page, `<iframe class="goalsframe" src="/p/game/goals/ui/?lang=it"`) ||
-		!strings.Contains(page, `<a href="/p/game/goals" class="on" aria-current="page">Obiettivi</a>`) {
+		!strings.Contains(page, `<a href="/p/game/goals" class="on" aria-current="page"><svg`) {
 		t.Fatal("the panel's page holds the board page, and the sidebar marks Goals")
 	}
 	ui := do("GET", "/p/game/goals/ui/?lang=it", "it", "")
