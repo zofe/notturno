@@ -87,7 +87,9 @@ func (a *App) signalsOf(p *Project, runs []*Run, now time.Time) []Signal {
 	if p.Created.After(lastLife) {
 		lastLife = p.Created
 	}
-	if days := int(now.Sub(lastLife).Hours() / 24); days >= stalledDays {
+	// with no date known (no session, no commit, no creation date) there is nothing to count from: no signal, not
+	// "nothing for 106751 days" (seen 20 Dec on projects added without a date)
+	if days := int(now.Sub(lastLife).Hours() / 24); !lastLife.IsZero() && days >= stalledDays {
 		out = append(out, Signal{Kind: "stalled", N: days})
 	}
 	if p.GoalHead != "" && p.GoalHeadRuns >= headRunsDiscourage {

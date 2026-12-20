@@ -1020,6 +1020,9 @@ func TestSignals(t *testing.T) {
 			commitStats = func(*App, *Project) (time.Time, int, int, bool) { return time.Time{}, 0, 0, false }
 		}, nil, ""},
 		{"paused on purpose: nothing", Project{Created: old, Paused: true}, func() { history(30*day, 0, 0) }, nil, ""},
+		{"no date known at all: not stalled (it was \"nothing for 106751 days\")", Project{}, func() {
+			commitStats = func(*App, *Project) (time.Time, int, int, bool) { return time.Time{}, 0, 0, false }
+		}, nil, ""},
 		{"the same goal first for 6 runs", Project{Created: old, GoalHead: "snow", GoalHeadRuns: 6}, func() { history(day, 3, 1) }, nil, "discouraging"},
 		{"5 runs is not yet", Project{Created: old, GoalHead: "snow", GoalHeadRuns: 5}, func() { history(day, 3, 1) }, nil, ""},
 		{"three failed in a row", Project{Created: old}, func() { history(day, 3, 1) }, []*Run{fail(), fail(), fail(), {Status: "done"}}, "failing"},

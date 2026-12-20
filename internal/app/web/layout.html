@@ -119,6 +119,16 @@ details.uc{border:1px solid var(--line);border-radius:10px;padding:0 14px;margin
 iframe.term{width:100%;height:calc(100vh - 190px);border:0;border-radius:14px;background:#000}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
 
+/* a project's head: its name and state, short facts with icons, its buttons apart (Felice, 20 Dec: less talk, and
+   no box touching the buttons) */
+.phead{display:flex;justify-content:space-between;align-items:flex-start;gap:14px 24px;flex-wrap:wrap;margin-bottom:16px}
+.phead h1{margin:0}.pbtns{gap:8px}
+.pchips{display:flex;gap:6px 8px;flex-wrap:wrap;margin-top:8px}
+.pchip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;line-height:1.5;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 10px 1px 8px;text-decoration:none;max-width:100%}
+.pchip code{background:none;padding:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pchip svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+a.pchip:hover{color:var(--ink);border-color:var(--line2)}
+.pchip.warn{color:var(--prob);border-color:rgba(242,153,74,.35);background:rgba(242,153,74,.06)}
 /* the sidebar (docs/panel-layout.md): the pages, the projects and the open project's pages; a drawer on a phone */
 .frame{display:flex;align-items:flex-start;min-height:100vh}
 .main{flex:1;min-width:0}

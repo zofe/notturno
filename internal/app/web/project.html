@@ -1,10 +1,15 @@
 {{template "head" .}}{{$p := .P}}
 <div id="top" data-live>
-<div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:12px">
- <div><h1 class="ih"><i class="av" style="--h:{{$p.Hue}}" aria-hidden="true">{{short $p.Name}}</i>{{$p.Name}} {{template "badge" $p.State}}</h1>
- <div class="small mute">{{$p.Owner}} · <code>{{$p.Path}}</code>{{if $p.Parent}} · {{tf "fork.of" $p.Parent}}{{end}}</div>
- <div class="small mute" style="margin-top:4px">{{t (print "help." $p.State)}} · {{if $p.Next}}{{t "p.nextat"}} {{when $p.Next}}{{else if not $p.Timers}}<span class="problem">{{t "p.schednone"}}</span>{{end}} · <a class="mute" href="#sched">{{t "p.schedule"}}</a></div></div>
- <div class="row">
+<div class="phead">
+ <div><h1 class="ih"><i class="av" style="--h:{{$p.Hue}}" aria-hidden="true">{{short $p.Name}}</i>{{$p.Name}} <span title="{{t (print "help." $p.State)}}">{{template "badge" $p.State}}</span></h1>
+ <div class="pchips">
+  {{with $p.Owner}}<span class="pchip" title="{{t "Owner"}}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>{{.}}</span>{{end}}
+  <span class="pchip" title="{{$p.Path}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><code>{{$p.Path}}</code></span>
+  {{if $p.Parent}}<span class="pchip">{{tf "fork.of" $p.Parent}}</span>{{end}}
+  {{if $p.Next}}<a class="pchip" href="#sched" title="{{t "p.schedule"}}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>{{when $p.Next}}</a>
+  {{else if not $p.Timers}}<a class="pchip warn" href="#sched" title="{{t "p.schednone"}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>{{t "No timer"}}</a>{{end}}
+ </div></div>
+ <div class="row pbtns">
  {{if eq $p.State "working"}}
   <form method="post" action="/act" class="in" onsubmit="return confirm('{{tf "p.stopconfirm" $p.Working.ID}}')"><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="stop" value="1"><button class="btn go">✋ {{t "p.stopopen"}}</button></form>
  {{else if eq $p.State "yours"}}
