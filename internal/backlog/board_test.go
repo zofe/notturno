@@ -56,13 +56,13 @@ func TestTheLocalKanbanShowsAndChangesBacklog(t *testing.T) {
 	c := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431", nil)}
 
 	page := c.get("/", "it-IT,it;q=0.9")
-	for _, want := range []string{`<h2>Da fare <span class="mute">3</span></h2>`, `<h2>In corso <span class="mute">0</span></h2>`, `<h2>Da verificare <span class="mute">0</span></h2>`, `<h2>Fatto <span class="mute">0</span></h2>`,
-		"Kanban locale", "✋ Da decidere tu", "Music", "<span>0/2</span>", "it opens", "0 fatti su 3"} {
+	for _, want := range []string{`<span>Da fare</span><span class="pill">3</span>`, `<span>In corso</span><span class="pill">0</span>`, `<span>Da verificare</span><span class="pill">0</span>`, `<span>Fatto</span><span class="pill">0</span>`,
+		"Kanban locale", "✋ question", "Music", `title="0/2"`, "it opens", "0 fatti su 3", ">Bacheca</a>", ">Elenco</a>", ">Flusso</a>"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("page lacks %q", want)
 		}
 	}
-	if !strings.Contains(c.get("/?lang=en", ""), `<h2>To do <span class="mute">3</span></h2>`) {
+	if !strings.Contains(c.get("/?lang=en", ""), `<span>To do</span><span class="pill">3</span>`) {
 		t.Error("English")
 	}
 
@@ -135,7 +135,7 @@ func TestTheLocalKanbanShowsAndChangesBacklog(t *testing.T) {
 		t.Fatalf("reopen: %s", menu.Marshal())
 	}
 	page = c.get("/", "")
-	if !strings.Contains(page, `<h2>In progress <span class="mute">1</span></h2>`) || !strings.Contains(page, "one folder per level") {
+	if !strings.Contains(page, `<span>In progress</span><span class="pill">1</span>`) || !strings.Contains(page, "one folder per level") {
 		t.Error("the page shows the changes")
 	}
 

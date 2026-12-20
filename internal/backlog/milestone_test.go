@@ -66,18 +66,18 @@ func TestMilestonesGroupTheGoalsAndTheCurrentOneComesFirst(t *testing.T) {
 	// The local kanban: the milestones on top, a filter, a goal put in one.
 	c := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431", nil)}
 	page := c.get("/", "it")
-	for _, want := range []string{"Alpha release", "✓ ", "▶ Beta: online", "corrente", `<span class="mtag">Beta: online</span>`} {
+	for _, want := range []string{"✓ Alpha release · 1/1", "▶ Beta: online · 0/1", `<span class="chip ms">◎ Beta: online</span>`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("page lacks %q", want)
 		}
 	}
-	if p := c.get("/?m=m-1", ""); !strings.Contains(p, ">Site</div>") || strings.Contains(p, ">Logo</div>") {
+	if p := c.get("/?m=m-1", ""); !strings.Contains(p, `<div class="ktitle">Site</div>`) || strings.Contains(p, `<div class="ktitle">Logo</div>`) {
 		t.Error("the filter shows the milestone's goals")
 	}
 	if code, _ := c.post(url.Values{"action": {"milestone"}, "id": {"TASK-3"}, "milestone": {"m-1"}}); code != 303 {
 		t.Fatal(code)
 	}
-	if code, _ := c.post(url.Values{"action": {"add"}, "text": {"Credits"}, "m": {"m-1"}}); code != 303 {
+	if code, _ := c.post(url.Values{"action": {"add"}, "text": {"Credits"}, "milestone": {"m-1"}}); code != 303 {
 		t.Fatal(code)
 	}
 	if code, _ := c.post(url.Values{"action": {"addmilestone"}, "text": {"Launch"}, "desc": {"On the store."}}); code != 303 {

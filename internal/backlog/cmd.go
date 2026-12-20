@@ -19,7 +19,9 @@ const GoalUsage = `notturno goal: the goals in the repository's backlog/ folder 
 
   notturno goal init [--name NAME]                    create backlog/config.yml
   notturno goal import [FILE] [--dry-run]             backlog/ from a goals file (default agent/goals.md)
-  notturno goal list [--status STATUS] [--milestone M] [--json] [--full]  the goals in board order
+  notturno goal list [--status S] [--milestone M] [--ready] [--json] [--full]  the goals in board order
+  notturno goal flow                                  the open goals in waves: ready now, then what waits for them
+  notturno goal dep ID +OTHER|-OTHER ...              the goal depends on OTHER (waits until it is closed)
   notturno goal milestones [--json]                   the milestones in order, ▶ the current one (its goals first)
   notturno goal milestone add NAME [--desc TEXT]      a new milestone: what it means to reach it
   notturno goal milestone ID NAME|-                   put a goal in a milestone (by id or name), or out of it
@@ -42,7 +44,7 @@ type goalArgs struct {
 	milestone                    string
 	ac                           []string
 	json, force, undo, dod, help bool
-	dry, full                    bool
+	dry, full, ready             bool
 }
 
 func parseGoalArgs(args []string) (goalArgs, error) {
@@ -84,6 +86,8 @@ func parseGoalArgs(args []string) (goalArgs, error) {
 			g.dry = true
 		case "--full":
 			g.full = true
+		case "--ready":
+			g.ready = true
 		case "-h", "--help", "help":
 			g.help = true
 		default:
@@ -158,6 +162,9 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 		return goalChanges(repo, rest, g.json, out)
 	case "milestones", "milestone":
 		return goalMilestones(b, rest, g, out)
+	case "flow":
+		goalFlow(b, out)
+		return nil
 	case "add":
 		if err := need(1, "TITLE [--desc TEXT] [--ac TEXT]..."); err != nil {
 			return err
@@ -220,6 +227,11 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 		cs[n-1].Done = !g.undo
 		r.SetChecks(name, cs)
 		return touch(r, out, fmt.Sprintf("%s: %s #%d %s", r.Get("id"), name, n, map[bool]string{true: "checked", false: "unchecked"}[!g.undo]))
+	case "dep":
+		if err := need(1, "+ID|-ID ..."); err != nil {
+			return err
+		}
+		return goalDep(b, r, rest, out)
 	case "label":
 		if err := need(1, "+NAME|-NAME ..."); err != nil {
 			return err
@@ -289,6 +301,9 @@ func goalInit(dir, name string, out io.Writer) error {
 func goalList(b *Backlog, g goalArgs, out io.Writer) error {
 	var items []map[string]any
 	for _, r := range b.Tasks {
+		if g.ready && !b.Ready(r) {
+			continue
+		}
 		if g.status != "" && !strings.EqualFold(r.Get("status"), g.status) {
 			continue
 		}
@@ -297,7 +312,9 @@ func goalList(b *Backlog, g goalArgs, out io.Writer) error {
 				continue
 			}
 		}
-		items = append(items, goalJSON(r, filepath.Dir(b.Dir), g.full))
+		item := goalJSON(r, filepath.Dir(b.Dir), g.full)
+		item["ready"] = b.Ready(r)
+		items = append(items, item)
 		if !g.json {
 			done, total := counted(r.Checks("Acceptance Criteria"))
 			fmt.Fprintf(out, "%-10s %-12s %d/%d  %s\n", r.Get("id"), r.Get("status"), done, total, r.Get("title"))
@@ -337,14 +354,13 @@ func goalJSON(r *Record, repo string, full bool) map[string]any {
 	done, total := counted(r.Checks("Acceptance Criteria"))
 	m := map[string]any{"id": r.Get("id"), "title": r.Get("title"), "status": r.Get("status"),
 		"labels": nonNil(r.List("labels")), "criteria": map[string]int{"done": done, "total": total}, "path": rel(repo, r.Path),
-		"milestone": r.Get("milestone")}
+		"milestone": r.Get("milestone"), "dependencies": nonNil(r.List("dependencies"))}
 	if full {
 		m["description"] = r.Section("Description")
 		m["acceptance_criteria"] = nonNilChecks(r.Checks("Acceptance Criteria"))
 		m["definition_of_done"] = nonNilChecks(r.Checks("Definition of Done"))
 		m["plan"] = r.Section("Implementation Plan")
 		m["notes"] = r.Section("Implementation Notes")
-		m["dependencies"] = nonNil(r.List("dependencies"))
 	}
 	return m
 }

@@ -1,0 +1,258 @@
+package backlog
+
+import "html/template"
+
+var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{define "keys"}}<input type="hidden" name="token" value="{{.Token}}"><input type="hidden" name="rev" value="{{.Rev}}">{{end}}
+{{define "ring"}}{{if .Total}}<span class="ring" title="{{.Done}}/{{.Total}}"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--line2)" stroke-width="2"/><circle cx="7" cy="7" r="5" fill="none" stroke="var(--yours)" stroke-width="2" stroke-dasharray="{{ring .Done .Total}}" transform="rotate(-90 7 7)"/></svg>{{.Done}}/{{.Total}}</span>{{end}}{{end}}
+{{define "chips"}}{{if .Ask}}<span class="chip ask">✋ question</span>{{end}}{{if .Deduced}}<span class="chip ded">🔎 deduced</span>{{end}}{{range .Labels}}<span class="chip">{{.}}</span>{{end}}{{with .MilestoneTitle}}<span class="chip ms">◎ {{.}}</span>{{end}}{{if .Waiting}}<span class="chip wait">⏳ {{range $i, $x := .Waiting}}{{if $i}}, {{end}}{{$x}}{{end}}</span>{{end}}{{end}}
+<!doctype html>
+<html lang="{{.Lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{.Name}} · {{t .Lang "Goals"}}</title>
+{{if .Fonts}}<link rel="icon" href="/static/icon-64.png">{{end}}
+<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+{{if .Fonts}}@font-face{font-family:"IBM Plex Sans";src:url(/static/plex-sans.woff2) format("woff2");font-weight:100 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans";src:url(/static/plex-sans-ext.woff2) format("woff2");font-weight:100 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20C0,U+2113,U+A720-A7FF}{{end}}
+:root{color-scheme:dark;--nt:#7f8cf6;--nt2:#38d6ec;--bg:#08090a;--card:#0f1011;--card2:#191a1b;--hover:#28282c;--ink:#f7f8f8;--fg2:#d0d6e0;--mute:#8a8f98;--dim:#62666d;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.13);--go:#5e6ad2;--go-ink:#fff;--field:#08090a;--acc:#828fff;--yours:#4cb782;--warn:#eb5757;--or:#f2c94c;--shadow:0 12px 40px rgba(0,0,0,.5);--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light;--nt:#5865e0;--nt2:#0e9fbf;--bg:#f6f7f8;--card:#ffffff;--card2:#eef0f2;--hover:#e6e8ec;--ink:#101216;--fg2:#30343b;--mute:#69707c;--dim:#9aa1ab;--line:rgba(0,0,0,.08);--line2:rgba(0,0,0,.15);--field:#ffffff;--acc:#5e6ad2;--yours:#23935f;--warn:#d0393a;--or:#b07a10;--shadow:0 12px 40px rgba(0,0,0,.15)}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--nt:#5865e0;--nt2:#0e9fbf;--bg:#f6f7f8;--card:#ffffff;--card2:#eef0f2;--hover:#e6e8ec;--ink:#101216;--fg2:#30343b;--mute:#69707c;--dim:#9aa1ab;--line:rgba(0,0,0,.08);--line2:rgba(0,0,0,.15);--field:#ffffff;--acc:#5e6ad2;--yours:#23935f;--warn:#d0393a;--or:#b07a10;--shadow:0 12px 40px rgba(0,0,0,.15)}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--fg2);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.top{padding:14px 24px 0;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+.crumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg2)}.crumb img{width:18px;height:18px;border-radius:4px}
+.pfx{font-family:var(--mono);font-size:11px;border:1px solid var(--line2);border-radius:5px;padding:0 5px;color:var(--mute)}
+.crumb .path{color:var(--dim);font-size:12px;margin-left:4px}.crumb .sp{flex:1}
+.h1row{display:flex;align-items:baseline;gap:10px;margin:8px 0 10px}
+h1{margin:0;font-size:22px;font-weight:600;color:var(--ink)}h1 .cnt{font-size:14px;font-weight:500;color:var(--mute);margin-left:4px}
+.prog{margin-left:auto;display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--mute)}
+.prog .bar{width:110px;height:5px;border-radius:3px;background:var(--line2);overflow:hidden}.prog .bar i{display:block;height:100%;background:var(--yours)}.prog b{color:var(--ink);font-weight:600}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:12px}
+.seg{display:inline-flex;background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:2px}
+.seg a{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:7px;font-size:13px;color:var(--mute)}
+.seg a.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.25)}.seg svg{width:14px;height:14px}
+.tog{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;font-size:13px;color:var(--mute);border:1px solid transparent}
+.tog:hover{background:var(--card2)}.tog.on{color:var(--ink);border-color:var(--line2);background:var(--card2)}
+.sp{flex:1}
+select,input,textarea{font:inherit;font-size:13px;color:var(--ink);padding:6px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--field)}
+input::placeholder,textarea::placeholder{color:var(--dim)}textarea{width:100%;min-height:60px}
+.search{width:220px}
+.btn{border:1px solid var(--line2);background:var(--card2);color:var(--ink);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--hover)}.btn.go{background:var(--go);border-color:var(--go);color:var(--go-ink)}.btn.mini{padding:2px 9px;font-size:12px;border-radius:7px}
+.icon{background:transparent;border:1px solid var(--line2);color:var(--mute);border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:14px}
+main{padding:16px 24px 40px}
+.msg{border:1px solid var(--or);background:rgba(242,201,76,.08);color:var(--ink);border-radius:10px;padding:10px 14px;margin:0 0 14px}
+.si{width:15px;height:15px;flex:none}.si.todo{color:var(--mute)}.si.doing{color:var(--acc)}.si.check{color:var(--or)}.si.done{color:var(--yours)}
+.pill{font-family:var(--mono);font-size:11px;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--mute)}
+/* board */
+.kcols{display:grid;grid-template-columns:repeat({{len .Cols}},minmax(240px,1fr));gap:14px;align-items:start}
+.kcol{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:120px;max-height:calc(100vh - 220px);overflow-y:auto;outline:2px dashed transparent;outline-offset:-3px}
+.kcol.over{outline-color:var(--acc)}
+.khead{display:flex;align-items:center;gap:7px;padding:2px 4px 4px;font-weight:600;color:var(--ink);font-size:13.5px}.khead .sp{flex:1}
+.plus{background:none;border:none;color:var(--mute);font-size:17px;line-height:1;cursor:pointer;padding:0 4px;border-radius:6px}.plus:hover{color:var(--ink);background:var(--hover)}
+.kcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink);cursor:pointer;user-select:none}
+.kcard:hover{border-color:var(--line2)}.kcard.dragging{opacity:.4}.kcard.ask{border-left:3px solid var(--or)}.kcard.ded{border-style:dashed}
+.kid{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11.5px;color:var(--mute)}.kid .sp{flex:1}
+.ktitle{margin:4px 0 2px;font-size:14px;line-height:1.35}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.chip{font-size:11px;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--fg2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.ask{color:var(--or)}.chip.ded{color:var(--nt2)}.chip.ms{color:var(--nt)}.chip.wait{color:var(--mute)}
+.kfoot{border-top:1px solid var(--line);margin-top:8px;padding-top:6px;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.ring{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:11px;color:var(--mute)}.ring svg{width:13px;height:13px}
+.kadd{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;padding:4px 6px;border-radius:8px;cursor:pointer;background:none;border:none;font:inherit}.kadd:hover{color:var(--ink);background:var(--hover)}
+.empty{font-size:12.5px;color:var(--dim);text-align:center;padding:8px}
+.drop{height:3px;border-radius:2px;background:var(--acc)}
+/* list */
+.lgroup{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:12px;overflow:hidden}
+.lgroup>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 14px;background:var(--card2);font-weight:600;color:var(--ink);font-size:13.5px}
+.lgroup>summary::-webkit-details-marker{display:none}.lgroup>summary .chev{color:var(--dim);transition:transform .15s}.lgroup[open]>summary .chev{transform:rotate(90deg)}
+.lrow{display:grid;grid-template-columns:86px 20px minmax(0,1fr) auto auto 56px;gap:10px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);cursor:pointer;color:var(--ink)}
+.lrow:hover{background:var(--card2)}.lrow .id{font-family:var(--mono);font-size:11.5px;color:var(--mute)}.lrow .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow .chips{margin:0;flex-wrap:nowrap}.lrow .d{font-family:var(--mono);font-size:11px;color:var(--dim);text-align:right}
+/* flow */
+.legend{display:flex;gap:14px;align-items:center;margin:0 0 14px;font-size:12.5px;color:var(--mute)}.legend .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.wave{margin-bottom:18px}.wave h2{font-size:12.5px;font-weight:600;color:var(--mute);margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--card);cursor:pointer;color:var(--ink)}
+.tile.ready{background:color-mix(in srgb,var(--yours) 8%,var(--card));border-color:color-mix(in srgb,var(--yours) 35%,var(--line))}
+.tile.doing{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.tile.wait{opacity:.85}
+.tile .kid .dot{width:7px;height:7px;border-radius:50%;background:var(--dim)}.tile.ready .dot{background:var(--yours)}.tile.doing .dot{background:var(--acc)}
+.tile .ktitle{font-size:13.5px}
+/* dialogs */
+dialog{border:1px solid var(--line2);border-radius:14px;background:var(--card);color:var(--fg2);padding:0;width:min(640px,94vw);max-height:88vh;box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dh{position:sticky;top:0;background:var(--card);padding:16px 20px 10px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;z-index:1}
+.dh h3{margin:2px 0 0;font-size:17px;color:var(--ink);font-weight:600}
+.db{padding:12px 20px 20px;display:flex;flex-direction:column;gap:10px}
+.db h4{margin:8px 0 2px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:600}
+.pre{white-space:pre-wrap;color:var(--fg2)}
+.chk{display:flex;gap:8px;align-items:flex-start;margin:2px 0}.chk button{background:none;border:none;color:var(--ink);font-size:16px;line-height:1.2;cursor:pointer;padding:0}
+.chk.on span{color:var(--mute);text-decoration:line-through}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}form{margin:0}
+.form{display:flex;flex-direction:column;gap:10px;padding:14px 20px 20px}.form label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+@media (max-width:820px){.kcols{grid-template-columns:1fr}.kcol{max-height:none}.top{padding:12px 16px 0}main{padding:12px 16px 30px}.search{width:100%}.lrow{grid-template-columns:70px 18px minmax(0,1fr) 46px}.lrow .chips,.lrow .ring{display:none}}
+</style></head><body>
+<div class="top">
+<div class="crumb">{{if .Fonts}}<img src="/static/icon-64.png" alt="">{{end}}<span>{{.Name}}</span><span class="pfx">{{.Prefix}}</span><span class="path">{{t .Lang "Local kanban"}} · {{.Repo}}</span><span class="sp"></span><button class="icon" id="theme" title="{{t .Lang "Theme"}}" aria-label="{{t .Lang "Theme"}}">◐</button></div>
+<div class="h1row"><h1>{{t .Lang "Goals"}}<span class="cnt">{{.Total}}</span></h1>
+<div class="prog"><span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{.Total}}" aria-valuenow="{{.Closed}}"><i style="width:{{.Pct}}%"></i></span><b>{{.Pct}}%</b>{{tf .Lang "p.goalsdone" .Closed .Total}}</div></div>
+<div class="tools">
+<nav class="seg" aria-label="{{t .Lang "Goals"}}">
+<a href="{{.LinkList}}" class="{{if eq .View "list"}}on{{end}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 4h8M5 8h8M5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01"/></svg>{{t .Lang "List"}}</a>
+<a href="{{.LinkBoard}}" class="{{if eq .View "board"}}on{{end}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2.5" width="3.5" height="11" rx="1"/><rect x="6.5" y="2.5" width="3.5" height="7" rx="1"/><rect x="11" y="2.5" width="3.5" height="9" rx="1"/></svg>{{t .Lang "Board"}}</a>
+<a href="{{.LinkFlow}}" class="{{if eq .View "flow"}}on{{end}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="3.5" cy="8" r="1.8"/><circle cx="12.5" cy="3.5" r="1.8"/><circle cx="12.5" cy="12.5" r="1.8"/><path d="M5.3 7.2l5.4-2.9M5.3 8.8l5.4 2.9"/></svg>{{t .Lang "Flow"}}</a>
+</nav>
+<a class="tog{{if .ReadyOnly}} on{{end}}" href="{{.LinkReady}}">✓ {{t .Lang "Ready"}}</a>
+<form method="get" action="/" class="row"><input type="hidden" name="lang" value="{{.Lang}}">{{if ne .View "board"}}<input type="hidden" name="v" value="{{.View}}">{{end}}{{if .ReadyOnly}}<input type="hidden" name="ready" value="1">{{end}}
+<select name="m" onchange="this.form.submit()" aria-label="{{t .Lang "Milestone"}}"><option value="">◎ {{t .Lang "Milestone"}}: {{t .Lang "All"}}</option>{{range .Milestones}}<option value="{{.ID}}"{{if eq .ID $.Shown}} selected{{end}}>{{if eq .ID $.Current}}▶ {{else if .Done}}✓ {{end}}{{.Title}} · {{.Closed}}/{{.Total}}</option>{{end}}</select></form>
+<button class="tog" type="button" data-open="newms">+ {{t .Lang "Milestone"}}</button>
+<span class="sp"></span>
+<input class="search" id="search" type="search" placeholder="{{t .Lang "Search goals"}}" aria-label="{{t .Lang "Search goals"}}">
+<button class="btn go" type="button" data-open="newgoal">+ {{t .Lang "New goal"}}</button>
+</div></div>
+<main>
+{{if .Msg}}<p class="msg">{{.Msg}}</p>{{end}}
+{{if eq .View "board"}}<div class="kcols">
+{{range $c := .Cols}}<section class="kcol" data-status="{{$c.Status}}"><div class="khead">{{icon $c.Kind}}<span>{{$c.Name}}</span><span class="pill">{{len $c.Cards}}</span><span class="sp"></span><button class="plus" type="button" data-open="newgoal" data-status="{{$c.Status}}" aria-label="{{t $.Lang "New goal"}}">+</button></div>
+{{range $c.Cards}}<div class="kcard{{if .Ask}} ask{{end}}{{if .Deduced}} ded{{end}}" draggable="true" data-id="{{.ID}}" data-text="{{.ID}} {{.Title}} {{.Description}}" tabindex="0" role="button">
+<div class="kid"><span>{{.ID}}</span><span class="sp"></span>{{template "ring" .}}</div><div class="ktitle">{{.Title}}</div>
+<div class="chips">{{template "chips" .}}</div>{{with .When}}<div class="kfoot">{{.}}</div>{{end}}</div>
+{{else}}<p class="empty">{{t $.Lang "Nothing here"}}</p>{{end}}
+<button class="kadd" type="button" data-open="newgoal" data-status="{{$c.Status}}">+ {{t $.Lang "Add a goal"}}</button>
+</section>{{end}}</div>
+{{else if eq .View "list"}}
+{{range $c := .Cols}}<details class="lgroup" open><summary><span class="chev">›</span>{{icon $c.Kind}}<span>{{$c.Name}}</span><span class="pill">{{len $c.Cards}}</span></summary>
+{{range $c.Cards}}<div class="lrow" data-id="{{.ID}}" data-text="{{.ID}} {{.Title}} {{.Description}}" tabindex="0" role="button"><span class="id">{{.ID}}</span>{{icon $c.Kind}}<span class="tt">{{if .Ask}}✋ {{end}}{{.Title}}</span><span class="chips">{{range .Labels}}<span class="chip">{{.}}</span>{{end}}{{with .MilestoneTitle}}<span class="chip ms">◎ {{.}}</span>{{end}}{{if .Waiting}}<span class="chip wait">⏳</span>{{end}}</span>{{template "ring" .}}<span class="d">{{.When}}</span></div>{{end}}
+</details>{{end}}
+{{else}}
+<div class="legend"><span><span class="dot" style="background:var(--yours)"></span>{{.NReady}} {{t .Lang "ready"}}</span><span><span class="dot" style="background:var(--acc)"></span>{{.NDoing}} {{t .Lang "in progress"}}</span><span><span class="dot" style="background:var(--dim)"></span>{{.NWaiting}} {{t .Lang "waiting"}}</span></div>
+{{range .Waves}}<section class="wave"><h2>{{.Name}} <span class="pill">{{len .Cards}}</span></h2><div class="tiles">
+{{range .Cards}}<div class="tile{{if eq .Kind "doing"}} doing{{else if .Ready}} ready{{else}} wait{{end}}" data-id="{{.ID}}" data-text="{{.ID}} {{.Title}} {{.Description}}" tabindex="0" role="button"><div class="kid"><span class="dot"></span><span>{{.ID}}</span><span class="sp"></span>{{template "ring" .}}</div><div class="ktitle">{{.Title}}</div>{{if or .Waiting .MilestoneTitle}}<div class="chips">{{with .MilestoneTitle}}<span class="chip ms">◎ {{.}}</span>{{end}}{{if .Waiting}}<span class="chip wait">⏳ {{range $i, $x := .Waiting}}{{if $i}}, {{end}}{{$x}}{{end}}</span>{{end}}</div>{{end}}</div>{{end}}
+</div></section>{{else}}<p class="empty">{{t .Lang "Nothing here"}}</p>{{end}}
+{{end}}
+</main>
+
+{{/* the cards' details: one template each, opened in the dialog */}}
+{{range $c := .Cols}}{{range $c.Cards}}<template id="t-{{.ID}}"><div class="dh"><div style="flex:1"><div class="kid">{{icon $c.Kind}}<span>{{.ID}}</span><span>· {{$c.Name}}</span></div><h3>{{.Title}}</h3><div class="chips">{{template "chips" .}}</div></div><button class="icon" data-close aria-label="close">✕</button></div>
+<div class="db">
+{{if .Ask}}<p class="chip ask" style="align-self:flex-start">✋ {{t $.Lang "Your decision"}}</p>{{end}}
+{{with .Description}}<div class="pre">{{.}}</div>{{end}}
+{{if .Criteria}}<h4>{{t $.Lang "Acceptance criteria"}}</h4>{{$id := .ID}}{{range $i, $k := .Criteria}}<form method="post" action="/act" class="chk{{if $k.Done}} on{{end}}">{{template "keys" $}}<input type="hidden" name="action" value="check"><input type="hidden" name="id" value="{{$id}}"><input type="hidden" name="n" value="{{inc $i}}"><button aria-label="{{$k.Text}}">{{if $k.Done}}☑{{else}}☐{{end}}</button><span>{{$k.Text}}</span></form>{{end}}{{end}}
+{{if .DoD}}<h4>{{t $.Lang "Definition of Done"}}</h4>{{$id := .ID}}{{range $i, $k := .DoD}}<form method="post" action="/act" class="chk{{if $k.Done}} on{{end}}">{{template "keys" $}}<input type="hidden" name="action" value="check"><input type="hidden" name="dod" value="1"><input type="hidden" name="id" value="{{$id}}"><input type="hidden" name="n" value="{{inc $i}}"><button aria-label="{{$k.Text}}">{{if $k.Done}}☑{{else}}☐{{end}}</button><span>{{$k.Text}}</span></form>{{end}}{{end}}
+{{with .Plan}}<h4>{{t $.Lang "Plan"}}</h4><div class="pre">{{.}}</div>{{end}}
+{{with .Notes}}<h4>{{t $.Lang "Notes"}}</h4><div class="pre">{{.}}</div>{{end}}
+{{if .Ask}}<form method="post" action="/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="answer"><input type="hidden" name="id" value="{{.ID}}"><textarea name="text" required placeholder="{{t $.Lang "Your answer: the next run reads it"}}"></textarea><button class="btn go">{{t $.Lang "Answer"}}</button></form>{{end}}
+<h4>{{t $.Lang "Depends on"}}</h4>{{$card := .}}
+<div class="row">{{range .Deps}}<form method="post" action="/act">{{template "keys" $}}<input type="hidden" name="action" value="dep"><input type="hidden" name="id" value="{{$card.ID}}"><input type="hidden" name="dep" value="-{{.}}"><button class="btn mini" title="✕">{{if has $card.Waiting .}}⏳ {{else}}✓ {{end}}{{.}} ✕</button></form>{{end}}
+<form method="post" action="/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="dep"><input type="hidden" name="id" value="{{.ID}}"><select name="dep" required><option value="">+ …</option>{{range $.IDs}}{{if and (ne . $card.ID) (not (has $card.Deps .))}}<option value="+{{.}}">{{.}}</option>{{end}}{{end}}</select><button class="btn mini">{{t $.Lang "Add"}}</button></form></div>
+<h4>{{t $.Lang "Milestone"}} · {{t $.Lang "Move"}}</h4>
+<div class="row">
+{{if $.Milestones}}<form method="post" action="/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="milestone"><input type="hidden" name="id" value="{{.ID}}"><select name="milestone" onchange="this.form.submit()"><option value="-">{{t $.Lang "No milestone"}}</option>{{range $.Milestones}}<option value="{{.ID}}"{{if eq .ID $card.Milestone}} selected{{end}}>{{.Title}}</option>{{end}}</select></form>{{end}}
+<form method="post" action="/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="status"><input type="hidden" name="id" value="{{.ID}}"><select name="status" onchange="this.form.submit()">{{range $.Statuses}}<option{{if eq . $c.Status}} selected{{end}}>{{.}}</option>{{end}}</select></form>
+{{if or (eq $c.Kind "todo") (eq $c.Kind "doing")}}{{range $m := (list "first" "up" "down")}}<form method="post" action="/act">{{template "keys" $}}<input type="hidden" name="action" value="move"><input type="hidden" name="id" value="{{$card.ID}}"><input type="hidden" name="to" value="{{$m}}"><button class="btn mini">{{if eq $m "first"}}{{t $.Lang "⤒ First"}}{{else if eq $m "up"}}↑{{else}}↓{{end}}</button></form>{{end}}{{end}}
+</div>
+<div class="row" style="margin-top:6px">
+{{if eq $c.Kind "check"}}<form method="post" action="/act">{{template "keys" $}}<input type="hidden" name="action" value="approve"><input type="hidden" name="id" value="{{.ID}}"><button class="btn go">✓ {{t $.Lang "Approve"}}</button></form>{{end}}
+{{if eq $c.Kind "done"}}<form method="post" action="/act">{{template "keys" $}}<input type="hidden" name="action" value="status"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="status" value="To Check"><button class="btn">↩ {{t $.Lang "Back to check"}}</button></form>{{end}}
+{{if or (eq $c.Kind "check") (eq $c.Kind "done")}}<form method="post" action="/act" class="row" style="flex:1">{{template "keys" $}}<input type="hidden" name="action" value="reopen"><input type="hidden" name="id" value="{{.ID}}"><input name="text" placeholder="{{t $.Lang "why (optional)"}}" style="flex:1"><button class="btn">↩ {{if eq $c.Kind "check"}}{{t $.Lang "It does not work"}}{{else}}{{t $.Lang "Back in progress"}}{{end}}</button></form>{{end}}
+</div>{{with .When}}<p class="kfoot" style="border:0;margin:0">{{.}}</p>{{end}}
+</div></template>{{end}}{{end}}
+
+<template id="t-newgoal"><div class="dh"><h3 style="flex:1">{{t .Lang "New goal"}}</h3><button class="icon" data-close aria-label="close">✕</button></div>
+<form method="post" action="/act" class="form">{{template "keys" .}}<input type="hidden" name="action" value="add"><input type="hidden" name="status" value="">
+<label>{{t .Lang "Title"}}<input name="text" required autofocus></label>
+<label>{{t .Lang "Description (optional)"}}<textarea name="desc"></textarea></label>
+<label>{{t .Lang "How to check it is done (optional)"}}<input name="verify"></label>
+{{if .Milestones}}<label>{{t .Lang "Milestone"}}<select name="milestone"><option value="">{{t .Lang "No milestone"}}</option>{{range .Milestones}}<option value="{{.ID}}"{{if eq .ID $.Shown}} selected{{end}}>{{.Title}}</option>{{end}}</select></label>{{end}}
+<div class="row"><button class="btn go">{{t .Lang "Add"}}</button></div></form></template>
+<template id="t-newms"><div class="dh"><h3 style="flex:1">{{t .Lang "Add a milestone"}}</h3><button class="icon" data-close aria-label="close">✕</button></div>
+<form method="post" action="/act" class="form">{{template "keys" .}}<input type="hidden" name="action" value="addmilestone">
+<label>{{t .Lang "Milestone"}}<input name="text" required autofocus></label>
+<label>{{t .Lang "What it means to reach it (optional)"}}<textarea name="desc"></textarea></label>
+<div class="row"><button class="btn go">{{t .Lang "Add"}}</button></div></form></template>
+
+<dialog id="detail"></dialog>
+<form method="post" action="/act" id="place" hidden>{{template "keys" .}}<input type="hidden" name="action" value="place"><input type="hidden" name="id"><input type="hidden" name="status"><input type="hidden" name="before"></form>
+<script>
+const rev = {{.Rev}};
+const dlg = document.getElementById("detail");
+function show(id, hash) {
+  const t = document.getElementById("t-" + id);
+  if (!t) return;
+  dlg.replaceChildren(t.content.cloneNode(true));
+  dlg.showModal();
+  if (hash) history.replaceState(null, "", location.pathname + location.search + "#" + id);
+  return dlg;
+}
+dlg.addEventListener("click", e => { if (e.target === dlg || e.target.closest("[data-close]")) dlg.close(); });
+dlg.addEventListener("close", () => history.replaceState(null, "", location.pathname + location.search));
+document.querySelectorAll("[data-id]").forEach(c => {
+  c.addEventListener("click", () => show(c.dataset.id, true));
+  c.addEventListener("keydown", e => { if (e.key === "Enter") show(c.dataset.id, true); });
+});
+document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", e => {
+  e.stopPropagation();
+  const d = show(b.dataset.open, false);
+  if (d && b.dataset.status) d.querySelector("input[name=status]").value = b.dataset.status;
+}));
+// every action goes back to the same view and filters
+const here = new URLSearchParams(location.search);
+document.addEventListener("submit", e => {
+  const f = e.target;
+  if (f.method !== "post") return;
+  for (const k of ["v", "m", "ready"]) if (here.get(k) && !f.elements[k]) {
+    const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = here.get(k); f.appendChild(i);
+  }
+}, true);
+// the search filters what is shown, at once
+document.getElementById("search").addEventListener("input", e => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll("[data-text]").forEach(c => { c.style.display = !q || c.dataset.text.toLowerCase().includes(q) ? "" : "none"; });
+});
+// drag a card: where it lands in a column, before the card under the pointer (or at the end)
+const dropLine = document.createElement("div"); dropLine.className = "drop";
+function before(col, y) {
+  for (const c of col.querySelectorAll(".kcard:not(.dragging)")) {
+    const r = c.getBoundingClientRect();
+    if (y < r.top + r.height / 2) return c;
+  }
+  return null;
+}
+document.querySelectorAll(".kcard").forEach(c => {
+  c.addEventListener("dragstart", e => { c.classList.add("dragging"); e.dataTransfer.setData("text/plain", c.dataset.id); e.dataTransfer.effectAllowed = "move"; });
+  c.addEventListener("dragend", () => { c.classList.remove("dragging"); dropLine.remove(); });
+});
+document.querySelectorAll(".kcol").forEach(col => {
+  col.addEventListener("dragover", e => {
+    e.preventDefault(); col.classList.add("over");
+    const b = before(col, e.clientY), add = col.querySelector(".kadd");
+    b ? col.insertBefore(dropLine, b) : col.insertBefore(dropLine, add);
+  });
+  col.addEventListener("dragleave", e => { if (!col.contains(e.relatedTarget)) { col.classList.remove("over"); dropLine.remove(); } });
+  col.addEventListener("drop", e => {
+    e.preventDefault(); col.classList.remove("over");
+    const id = e.dataTransfer.getData("text/plain"), b = before(col, e.clientY);
+    dropLine.remove();
+    const f = document.getElementById("place");
+    f.elements["id"].value = id; f.elements["status"].value = col.dataset.status; f.elements["before"].value = b ? b.dataset.id : "";
+    f.requestSubmit();
+  });
+});
+// the files change under the page (an agent at work): reload, unless a dialog is open or something is being written
+setInterval(async () => {
+  try {
+    const r = await (await fetch("/rev")).text();
+    const busy = dlg.open || document.querySelector(".dragging") || document.getElementById("search").value || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+    if (r !== rev && !busy) location.reload();
+  } catch (e) {}
+}, 3000);
+if (location.hash) show(decodeURIComponent(location.hash.slice(1)), false);
+document.getElementById("theme").addEventListener("click", () => {
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const cur = document.documentElement.dataset.theme || (dark ? "dark" : "light");
+  const next = cur === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("theme", next); } catch (e) {}
+});
+</script>
+</body></html>`))

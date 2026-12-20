@@ -274,6 +274,22 @@ finish it before the others "even when another looks more interesting" (against 
 local kanban: the milestones on top with their bars, a click shows only their goals, a goal is put in one from its
 card. Not here: renaming, archiving, lanes; the panel's kanban shows the order but not the milestones yet.
 
+## Dependencies, the flow and the kanban's three views (built 20 Dec)
+
+After a look at Backlog.md's own web page (Felice: ours was "quite ugly"; keep Notturno's font): the local kanban
+has its layout, in Notturno's colours and IBM Plex. On top: "Goals N" and the share done; **List | Board | Flow**;
+the **Ready** filter; the milestone selector (▶ the current one, ✓ the done ones, their counts); a search that filters
+at once; **+ New goal** (a dialog: title, description, check, milestone). Board: an icon for each status (○ to do,
+◐ in progress, ◔ to check, ● done), the count in a pill, a + on each column; cards with the id, a ring of the criteria
+(1/2), labels and milestone as pills, the day of the last change. List: the goals grouped by status, folding. Flow:
+the open goals in waves, **Now** (ready) then **Then 1, 2…** (each waits for the one before), with ready, in progress
+and waiting counted.
+
+Dependencies as Backlog.md writes them (`dependencies`, ids): `goal dep ID +OTHER|-OTHER`, `goal flow`, `goal list
+--ready`; an open goal is ready when every goal it depends on is closed; a loop of dependencies goes in a last wave.
+The runs: inside a milestone the ready goals come before those that wait, and the prompt says so. Tested in
+`internal/backlog/flow_test.go`; looked at in the browser on a copy of this repository's goals.
+
 ## To clarify (step 3, part 2: the runs)
 
 1. **A real run started by Notturno**, with the service on: only `claude -p` by hand was tried (on the Mac); the box

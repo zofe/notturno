@@ -89,6 +89,7 @@ func goalsChanged(p *Project) {
 
 type backlogGoal struct {
 	ID, Title, Status, Description, Notes, Milestone string
+	Ready                                            bool // nothing to wait for (its dependencies are closed)
 	Labels                                           []string
 	Criteria                                         []struct {
 		Done bool
@@ -112,6 +113,7 @@ func backlogGoalsText(out []byte) (string, []string, error) {
 	for i, m := range l.Milestones {
 		rank[strings.ToLower(m.ID)] = i
 	}
+	// and, inside a milestone, the ready ones before those that wait for another goal (Backlog.md's dependencies)
 	sort.SliceStable(l.Goals, func(i, j int) bool {
 		ri, ok := rank[strings.ToLower(l.Goals[i].Milestone)]
 		if !ok {
@@ -121,7 +123,10 @@ func backlogGoalsText(out []byte) (string, []string, error) {
 		if !ok {
 			rj = len(rank)
 		}
-		return ri < rj
+		if ri != rj {
+			return ri < rj
+		}
+		return l.Goals[i].Ready && !l.Goals[j].Ready
 	})
 	var ids []string
 	last := ""
