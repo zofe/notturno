@@ -76,6 +76,11 @@ What else is there:
   goal, put one first, answer a question and reopen one: they are edits of the goals file, the next run is told.
   With the diary, the supervisor keeps it in order: it puts first what is being done, adds checks, ticks what the
   commits show done (for you to confirm) and adds, marked 🔎 *deduced*, the work asked and done that no goal held.
+- **Goals in the repository, in Backlog.md's format** (being built: [docs/project-state.md](docs/project-state.md)):
+  `notturno goal …` (`init`, `list`, `add`, `move`, `check`, `status`, `plan`, `note`; `--json` for agents; `notturno goal
+  help`) works on a repository's `backlog/` folder, from any machine and with no service: one goal per file, as
+  [Backlog.md](https://github.com/MrLesk/Backlog.md) writes them. A goal is not closed while its boxes are unchecked.
+  The panel and the runs do not read this folder yet: they still use the goals file.
 - **The supervisor's diary**: once a day, when a project has new commits, the supervisor writes a few lines on where
   it is going, what was added or fixed and the problems that come back, on the project's page beside its *Progress*;
   the last entry goes in the next runs' prompt. It reads only short things (commit subjects, `git diff --stat`, the
