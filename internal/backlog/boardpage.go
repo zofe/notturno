@@ -29,6 +29,14 @@ type boardColumn struct {
 	Cards              []boardCard
 }
 
+// msGroup: a milestone in the Milestones view (ID "" for the goals with none), its open goals and how many are closed.
+type msGroup struct {
+	ID, Title, Desc           string
+	Closed, Total, Pct, DoneN int
+	Done, Current             bool
+	Open                      []boardCard
+}
+
 type boardWave struct {
 	Name  string
 	Cards []boardCard
@@ -112,7 +120,7 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	if view != "list" && view != "flow" {
+	if view != "list" && view != "flow" && view != "milestones" {
 		view = "board"
 	}
 	shown := b.FindMilestone(filter) // nil: all the goals
@@ -174,6 +182,45 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 			waves = append(waves, wave)
 		}
 	}
+	// the milestones, in the order the work follows; the done ones after the others; the goals with none last
+	var groups, doneGroups []msGroup
+	cur := current(b)
+	for _, m := range b.MilestoneList() {
+		g := msGroup{ID: m.ID, Title: m.Title, Desc: m.Description, Closed: m.Closed, Total: m.Total, Done: m.Done, Current: m.ID == cur}
+		if g.Desc == "Milestone: "+m.Title { // Backlog.md's default description says nothing
+			g.Desc = ""
+		}
+		if m.Total > 0 {
+			g.Pct = m.Closed * 100 / m.Total
+		}
+		if mr := b.FindMilestone(m.ID); mr != nil {
+			for _, r := range b.Tasks {
+				if b.MilestoneOf(r) == mr {
+					if closedStatus(r.Get("status"), b.Config.Statuses) {
+						g.DoneN++
+					} else {
+						g.Open = append(g.Open, s.card(b, r, lang))
+					}
+				}
+			}
+		}
+		if g.Done {
+			doneGroups = append(doneGroups, g)
+		} else {
+			groups = append(groups, g)
+		}
+	}
+	none := msGroup{}
+	for _, r := range b.Tasks {
+		if b.MilestoneOf(r) == nil {
+			none.Total++
+			if closedStatus(r.Get("status"), b.Config.Statuses) {
+				none.DoneN++
+			} else {
+				none.Open = append(none.Open, s.card(b, r, lang))
+			}
+		}
+	}
 	var next *boardCard
 	if r := b.Next(); r != nil {
 		c := s.card(b, r, lang)
@@ -216,8 +263,9 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 		"Name": name, "Repo": s.repo, "Prefix": strings.ToUpper(b.Config.TaskPrefix), "Cols": cols, "Waves": waves,
 		"Base": s.Base, "Theme": theme, "Frame": s.Frame,
 		"Rev": revOfBacklog(b), "Token": s.token, "Lang": lang, "Msg": msg, "View": view, "ReadyOnly": ready,
-		"Independent": independent, "Next": next,
-		"Statuses": b.Config.Statuses, "Closed": closed, "Total": total, "Pct": pct, "Fonts": s.assets != nil,
+		"Independent": independent, "Next": next, "Groups": groups, "DoneGroups": doneGroups, "None": none,
+		"LinkMilestones": link("milestones", "", false),
+		"Statuses":       b.Config.Statuses, "Closed": closed, "Total": total, "Pct": pct, "Fonts": s.assets != nil,
 		"NReady": nReady, "NDoing": nDoing, "NWaiting": nWaiting, "IDs": ids,
 		"Milestones": b.MilestoneList(), "Current": current(b), "Shown": shownID(shown),
 		"LinkList": link("list", shownID(shown), ready), "LinkBoard": link("board", shownID(shown), ready),

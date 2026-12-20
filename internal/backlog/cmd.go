@@ -25,6 +25,7 @@ const GoalUsage = `notturno goal: the goals in the repository's backlog/ folder 
   notturno goal milestones [--json]                   the milestones in order, ▶ the current one (its goals first)
   notturno goal milestone add NAME [--desc TEXT]      a new milestone: what it means to reach it
   notturno goal milestone ID NAME|-                   put a goal in a milestone (by id or name), or out of it
+  notturno goal milestone move M first|up|down        the milestones' order: the work follows it
   notturno goal show ID [--json]
   notturno goal changes [COMMIT] [--json]             goals closed and added since a commit (none: all)
   notturno goal add TITLE [--desc TEXT] [--ac TEXT]... [--milestone M] [--json]
@@ -533,14 +534,19 @@ func (b *Backlog) Place(r *Record, status, beforeID string, force bool) error {
 
 // placeAt writes r at the index to of col (a column without r), by its "ordinal". Only the goals whose ordinal must
 // change to keep the order are written (those without one, before it, get one).
-func placeAt(col []*Record, r *Record, to int) error {
+func placeAt(col []*Record, r *Record, to int) error { return placeAtDated(col, r, to, true) }
+
+// placeAtDated: placeAt, with or without updated_date (a milestone's file has none: Backlog.md writes it so).
+func placeAtDated(col []*Record, r *Record, to int, dated bool) error {
 	ord := func(t *Record) (float64, bool) {
 		v, err := strconv.ParseFloat(t.Get("ordinal"), 64)
 		return v, err == nil
 	}
 	set := func(t *Record, v float64) error {
 		t.SetNumber("ordinal", v)
-		t.Set("updated_date", stamp())
+		if dated {
+			t.Set("updated_date", stamp())
+		}
 		return t.Write()
 	}
 	last := 0.0

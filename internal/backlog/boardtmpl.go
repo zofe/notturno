@@ -4,6 +4,7 @@ import "html/template"
 
 var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{define "keys"}}<input type="hidden" name="token" value="{{.Token}}"><input type="hidden" name="rev" value="{{.Rev}}">{{end}}
 {{define "ring"}}{{if .Total}}<span class="ring" title="{{.Done}}/{{.Total}}"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--line2)" stroke-width="2"/><circle cx="7" cy="7" r="5" fill="none" stroke="var(--yours)" stroke-width="2" stroke-dasharray="{{ring .Done .Total}}" transform="rotate(-90 7 7)"/></svg>{{.Done}}/{{.Total}}</span>{{end}}{{end}}
+{{define "msrow"}}<div class="lrow" draggable="true" data-id="{{.ID}}" data-text="{{.ID}} {{.Title}} {{.Description}}" tabindex="0" role="button"><span class="id">{{.ID}}</span>{{icon .Kind}}<span class="tt">{{if .Ask}}✋ {{end}}{{.Title}}</span><span class="chips">{{if .Waiting}}<span class="chip wait">⏳ {{join .Waiting}}</span>{{end}}</span></div>{{end}}
 {{define "chips"}}{{if .Ask}}<span class="chip ask">✋ question</span>{{end}}{{if .Deduced}}<span class="chip ded">🔎 deduced</span>{{end}}{{range .Labels}}<span class="chip">{{.}}</span>{{end}}{{with .MilestoneTitle}}<span class="chip ms">◎ {{.}}</span>{{end}}{{if .Waiting}}<span class="chip wait">⏳ {{range $i, $x := .Waiting}}{{if $i}}, {{end}}{{$x}}{{end}}</span>{{end}}{{end}}
 <!doctype html>
 <html lang="{{.Lang}}"{{with .Theme}} data-theme="{{.}}"{{end}}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -20,10 +21,11 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 <a href="{{.LinkList}}" class="{{if eq .View "list"}}on{{end}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 4h8M5 8h8M5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01"/></svg>{{t .Lang "List"}}</a>
 <a href="{{.LinkBoard}}" class="{{if eq .View "board"}}on{{end}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2.5" width="3.5" height="11" rx="1"/><rect x="6.5" y="2.5" width="3.5" height="7" rx="1"/><rect x="11" y="2.5" width="3.5" height="9" rx="1"/></svg>{{t .Lang "Board"}}</a>
 <a href="{{.LinkFlow}}" class="{{if eq .View "flow"}}on{{end}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="3.5" cy="8" r="1.8"/><circle cx="12.5" cy="3.5" r="1.8"/><circle cx="12.5" cy="12.5" r="1.8"/><path d="M5.3 7.2l5.4-2.9M5.3 8.8l5.4 2.9"/></svg>{{t .Lang "Flow"}}</a>
+<a href="{{.LinkMilestones}}" class="{{if eq .View "milestones"}}on{{end}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2"/></svg>{{t .Lang "Milestones"}}</a>
 </nav>
 <a class="tog{{if .ReadyOnly}} on{{end}}" href="{{.LinkReady}}">✓ {{t .Lang "Ready"}}</a>
-<form method="get" action="{{.Base}}/" class="row"><input type="hidden" name="lang" value="{{.Lang}}">{{if ne .View "board"}}<input type="hidden" name="v" value="{{.View}}">{{end}}{{if .ReadyOnly}}<input type="hidden" name="ready" value="1">{{end}}
-<select name="m" onchange="this.form.submit()" aria-label="{{t .Lang "Milestone"}}"><option value="">◎ {{t .Lang "Milestone"}}: {{t .Lang "All"}}</option>{{range .Milestones}}<option value="{{.ID}}"{{if eq .ID $.Shown}} selected{{end}}>{{if eq .ID $.Current}}▶ {{else if .Done}}✓ {{end}}{{.Title}} · {{.Closed}}/{{.Total}}</option>{{end}}</select></form>
+{{if ne .View "milestones"}}<form method="get" action="{{.Base}}/" class="row"><input type="hidden" name="lang" value="{{.Lang}}">{{if ne .View "board"}}<input type="hidden" name="v" value="{{.View}}">{{end}}{{if .ReadyOnly}}<input type="hidden" name="ready" value="1">{{end}}
+<select name="m" onchange="this.form.submit()" aria-label="{{t .Lang "Milestone"}}"><option value="">◎ {{t .Lang "Milestone"}}: {{t .Lang "All"}}</option>{{range .Milestones}}<option value="{{.ID}}"{{if eq .ID $.Shown}} selected{{end}}>{{if eq .ID $.Current}}▶ {{else if .Done}}✓ {{end}}{{.Title}} · {{.Closed}}/{{.Total}}</option>{{end}}</select></form>{{end}}
 <button class="tog" type="button" data-open="newms">+ {{t .Lang "Milestone"}}</button>
 <span class="sp"></span>
 <input class="search" id="search" type="search" placeholder="{{t .Lang "Search goals"}}" aria-label="{{t .Lang "Search goals"}}">
@@ -43,6 +45,17 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 {{range $c := .Cols}}<details class="lgroup" open><summary><span class="chev">›</span>{{icon $c.Kind}}<span>{{$c.Name}}</span><span class="pill">{{len $c.Cards}}</span></summary>
 {{range $c.Cards}}<div class="lrow" data-id="{{.ID}}" data-text="{{.ID}} {{.Title}} {{.Description}}" tabindex="0" role="button"><span class="id">{{.ID}}</span>{{icon $c.Kind}}<span class="tt">{{if .Ask}}✋ {{end}}{{.Title}}</span><span class="chips">{{range .Labels}}<span class="chip">{{.}}</span>{{end}}{{with .MilestoneTitle}}<span class="chip ms">◎ {{.}}</span>{{end}}{{if .Waiting}}<span class="chip wait">⏳</span>{{end}}</span>{{template "ring" .}}<span class="d">{{.When}}</span></div>{{end}}
 </details>{{end}}
+{{else if eq .View "milestones"}}
+{{range $i, $g := .Groups}}<details class="lgroup msg" open data-ms="{{$g.ID}}"><summary><span class="chev">›</span>{{if $g.Current}}<span class="cur" title="{{t $.Lang "The runs work on this one"}}">▶</span>{{end}}<span>{{$g.Title}}</span><span class="pill">{{len $g.Open}}</span>{{with $g.Desc}}<span class="msdesc">{{.}}</span>{{end}}<span class="sp"></span>
+<span class="msbar"><i style="width:{{$g.Pct}}%"></i></span><span class="mscnt">{{$g.Closed}}/{{$g.Total}}</span>
+{{range $m := (list "up" "down")}}<form method="post" action="{{$.Base}}/act" onclick="event.stopPropagation()">{{template "keys" $}}<input type="hidden" name="action" value="msmove"><input type="hidden" name="ms" value="{{$g.ID}}"><input type="hidden" name="to" value="{{$m}}"><button class="btn mini" aria-label="{{$m}}"{{if and (eq $m "up") (eq $i 0)}} disabled{{end}}>{{if eq $m "up"}}↑{{else}}↓{{end}}</button></form>{{end}}
+<a class="mslink" href="{{$.Base}}/?lang={{$.Lang}}&amp;m={{$g.ID}}">{{t $.Lang "Board"}}</a><a class="mslink" href="{{$.Base}}/?lang={{$.Lang}}&amp;v=flow&amp;m={{$g.ID}}">{{t $.Lang "Flow"}}</a></summary>
+{{range $g.Open}}{{template "msrow" .}}{{else}}<p class="empty">{{t $.Lang "Nothing here"}}</p>{{end}}{{if $g.DoneN}}<p class="msdone">✓ {{$g.DoneN}} {{t $.Lang "done"}}</p>{{end}}</details>{{end}}
+{{if or .None.Open (not .Groups)}}<details class="lgroup msg" open data-ms="-"><summary><span class="chev">›</span><span>{{t .Lang "No milestone"}}</span><span class="pill">{{len .None.Open}}</span></summary>
+{{range .None.Open}}{{template "msrow" .}}{{else}}<p class="empty">{{t $.Lang "Nothing here"}}</p>{{end}}</details>{{end}}
+{{range .DoneGroups}}<details class="lgroup msg msclosed" data-ms="{{.ID}}"><summary><span class="chev">›</span>✓ <span>{{.Title}}</span><span class="sp"></span><span class="msbar"><i style="width:100%"></i></span><span class="mscnt">{{.Closed}}/{{.Total}}</span></summary>
+{{range .Open}}{{template "msrow" .}}{{end}}<p class="msdone">✓ {{.DoneN}} {{t $.Lang "done"}}</p></details>{{end}}
+<form id="msform" method="post" action="{{.Base}}/act" hidden>{{template "keys" .}}<input type="hidden" name="action" value="milestone"><input type="hidden" name="drag" value="1"><input name="id"><input name="milestone"></form>
 {{else}}
 <div class="legend"><span><span class="dot" style="background:var(--yours)"></span>{{.NReady}} {{t .Lang "ready"}}</span><span><span class="dot" style="background:var(--acc)"></span>{{.NDoing}} {{t .Lang "in progress"}}</span><span><span class="dot" style="background:var(--dim)"></span>{{.NWaiting}} {{t .Lang "waiting"}}</span></div>
 {{if .Waves}}<div class="flow" id="flow"><svg class="links" id="links" aria-hidden="true"></svg>
@@ -164,6 +177,22 @@ document.querySelectorAll(".kcol").forEach(col => {
     f.requestSubmit();
   });
 });
+// the Milestones view: drag a goal onto another milestone's group
+document.querySelectorAll(".msg .lrow").forEach(r => {
+  r.addEventListener("dragstart", e => { r.classList.add("dragging"); e.dataTransfer.setData("text/plain", r.dataset.id); e.dataTransfer.effectAllowed = "move"; });
+  r.addEventListener("dragend", () => r.classList.remove("dragging"));
+});
+document.querySelectorAll(".msg").forEach(g => {
+  g.addEventListener("dragover", e => { e.preventDefault(); g.classList.add("over"); });
+  g.addEventListener("dragleave", e => { if (!g.contains(e.relatedTarget)) g.classList.remove("over"); });
+  g.addEventListener("drop", e => {
+    e.preventDefault(); g.classList.remove("over");
+    const id = e.dataTransfer.getData("text/plain"), from = document.querySelector('.lrow[data-id="' + id + '"]');
+    if (!id || (from && from.closest(".msg") === g)) return;
+    const f = document.getElementById("msform");
+    f.elements["id"].value = id; f.elements["milestone"].value = g.dataset.ms; f.requestSubmit();
+  });
+});
 // the flow's lines: from a goal to the goals that wait for it, with a dot at each end; drawn again when the page moves
 function links() {
   const flow = document.getElementById("flow"), svg = document.getElementById("links");
@@ -270,6 +299,11 @@ main{padding:16px 24px 40px}
 .kadd{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;padding:4px 6px;border-radius:8px;cursor:pointer;background:none;border:none;font:inherit}.kadd:hover{color:var(--ink);background:var(--hover)}
 .empty{font-size:12.5px;color:var(--dim);text-align:center;padding:8px}
 .drop{height:3px;border-radius:2px;background:var(--acc)}
+.msg.over{outline:2px solid var(--acc);outline-offset:-2px}.msg .lrow{cursor:grab}.msg .lrow.dragging{opacity:.4}
+.msg summary{flex-wrap:wrap}.msg form{display:inline}.cur{color:var(--acc)}.msdesc{color:var(--mute);font-weight:400;font-size:13px;margin-left:6px}
+.msbar{width:90px;height:5px;border-radius:3px;background:var(--line);overflow:hidden;display:inline-block}.msbar i{display:block;height:100%;background:var(--yours)}
+.mscnt{font:12px var(--mono);color:var(--mute);margin-right:6px}.mslink{font-size:12px;color:var(--mute);margin-left:8px}.mslink:hover{color:var(--ink)}
+.msdone{color:var(--dim);font-size:12px;padding:6px 18px;margin:0}.msclosed summary{opacity:.7}
 /* list */
 .lgroup{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:12px;overflow:hidden}
 .lgroup>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 14px;background:var(--card2);font-weight:600;color:var(--ink);font-size:13.5px}

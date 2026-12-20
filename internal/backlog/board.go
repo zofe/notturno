@@ -213,7 +213,7 @@ func (s *boardServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if msg != "" {
 			to += "&msg=" + urlEscape(msg)
 		}
-		if id := r.FormValue("id"); id != "" && msg == "" && r.FormValue("action") != "place" {
+		if id := r.FormValue("id"); id != "" && msg == "" && r.FormValue("action") != "place" && r.FormValue("drag") == "" {
 			to += "#" + id // its card opens again
 		}
 		http.Redirect(w, r, to, http.StatusSeeOther)
@@ -262,6 +262,13 @@ func (s *boardServer) act(r *http.Request, lang string) error {
 			t.Set("status", st)
 		}
 		return t.Write()
+	}
+	if r.FormValue("action") == "msmove" { // the milestones' order (the Milestones view)
+		m := b.FindMilestone(r.FormValue("ms"))
+		if m == nil {
+			return fmt.Errorf("%s", i18n.T(lang, "Changed in the meantime: look again."))
+		}
+		return b.MoveMilestone(m, r.FormValue("to"))
 	}
 	if r.FormValue("action") == "addmilestone" {
 		if text == "" {

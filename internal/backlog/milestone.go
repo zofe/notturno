@@ -126,6 +126,43 @@ func (r *Record) dropField(key string) {
 	}
 }
 
+// MoveMilestone puts a milestone first, one up or one down: the order the work follows (Felice, 20 Dec: the owner's
+// main lever on what comes first). Backlog.md keeps the field "ordinal" in the milestone's file (verified with its CLI)
+// but lists its milestones by their number.
+func (b *Backlog) MoveMilestone(m *Record, where string) error {
+	pos := -1
+	for i, x := range b.Milestones {
+		if x == m {
+			pos = i
+		}
+	}
+	to := pos
+	switch where {
+	case "first":
+		to = 0
+	case "up":
+		to = pos - 1
+	case "down":
+		to = pos + 1
+	default:
+		return fmt.Errorf("move: first, up or down, not %q", where)
+	}
+	if pos < 0 || to < 0 || to >= len(b.Milestones) || to == pos {
+		return nil
+	}
+	var col []*Record
+	for _, x := range b.Milestones {
+		if x != m {
+			col = append(col, x)
+		}
+	}
+	if err := placeAtDated(col, m, to, false); err != nil {
+		return err
+	}
+	b.Milestones = append(col[:to:to], append([]*Record{m}, col[to:]...)...)
+	return nil
+}
+
 // goalMilestones: `notturno goal milestones` and `notturno goal milestone …`.
 func goalMilestones(b *Backlog, rest []string, g goalArgs, out io.Writer) error {
 	if len(rest) == 0 || rest[0] == "list" {
@@ -154,6 +191,19 @@ func goalMilestones(b *Backlog, rest []string, g goalArgs, out io.Writer) error 
 			fmt.Fprintf(out, "%s %-5s %d/%d  %s\n", mark, m.ID, m.Closed, m.Total, m.Title)
 		}
 		return nil
+	}
+	if rest[0] == "move" {
+		if len(rest) < 3 {
+			return fmt.Errorf("usage: notturno goal milestone move ID first|up|down")
+		}
+		m := b.FindMilestone(rest[1])
+		if m == nil {
+			return fmt.Errorf("no milestone %q (notturno goal milestones lists them)", rest[1])
+		}
+		if err := b.MoveMilestone(m, rest[2]); err != nil {
+			return err
+		}
+		return goalMilestones(b, nil, g, out)
 	}
 	if rest[0] == "add" {
 		if len(rest) < 2 {

@@ -278,6 +278,14 @@ finish it before the others "even when another looks more interesting" (against 
 local kanban: the milestones on top with their bars, a click shows only their goals, a goal is put in one from its
 card. Not here: renaming, archiving, lanes; the panel's kanban shows the order but not the milestones yet.
 
+**The Milestones view (20 Dec)**, a fourth tab beside List, Board and Flow, as Backlog.md's *Milestones* page: a group
+per milestone in the order the work follows (▶ the current one, its description, a bar of closed goals, links to its
+Board and Flow), then the goals with no milestone, then the done milestones, folded. **↑ ↓ change the milestones'
+order**: the runs follow it, so it is the owner's lever on what comes first (`goal milestone move M first|up|down`
+does the same). The order is an `ordinal` in the milestone's file, as for the goals; **verified with Backlog.md 2.0's
+CLI** that it keeps the field (its own lists stay by number). A goal dragged onto another group goes in that
+milestone. Tested in `msview_test.go`.
+
 ## Dependencies, the flow and the kanban's three views (built 20 Dec)
 
 After a look at Backlog.md's own web page (Felice: ours was "quite ugly"; keep Notturno's font): the local kanban
