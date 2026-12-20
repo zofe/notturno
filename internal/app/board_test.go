@@ -142,7 +142,7 @@ func TestTheBoardsActionsEditTheGoalsFile(t *testing.T) {
 	if len(p.BoardEdits) != 10 || !strings.Contains(strings.Join(p.BoardEdits, "|"), "answered on «Sharing: now or later?»: Later, keep it personal.") {
 		t.Fatalf("what changed is kept for the next run: %q", p.BoardEdits)
 	}
-	if s := buildPrompt(e.a, &p, 9, nil, false); !strings.Contains(s, "changed agent/goals.md on the panel's board") || !strings.Contains(s, "reopened «menu»: it does not open on the phone") || !strings.Contains(s, `"Verified: …"`) {
+	if s := buildPrompt(e.a, &p, 9, nil, false); !strings.Contains(s, "changed agent/goals.md on the panel's kanban") || !strings.Contains(s, "reopened «menu»: it does not open on the phone") || !strings.Contains(s, `"Verified: …"`) {
 		t.Fatal("the next run is told, and how to tick a goal with a check")
 	}
 }
@@ -200,7 +200,7 @@ func TestTheBoardIsLockedWhileASessionIsOpen(t *testing.T) {
 	defer func() { tmux = saved }()
 	tmux = func(args ...string) (string, error) { return "", nil } // every session is open
 	b := do("GET", "/p/game", "it", "").Body.String()
-	if !strings.Contains(b, "C&#39;è una sessione aperta: finché non si chiude la lavagna si può solo guardare") || strings.Contains(b, `value="goal_top"`) || strings.Contains(b, `value="goal_add"`) ||
+	if !strings.Contains(b, "C&#39;è una sessione aperta: finché non si chiude il kanban si può solo guardare") || strings.Contains(b, `value="goal_top"`) || strings.Contains(b, `value="goal_add"`) ||
 		!strings.Contains(b, "<h3>In corso</h3>") {
 		t.Fatal("while a session is open the board says so, has no actions, and its column is In progress")
 	}
