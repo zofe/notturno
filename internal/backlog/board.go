@@ -18,6 +18,7 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"os"
 	"os/exec"
 	"runtime"
 	"strconv"
@@ -33,6 +34,8 @@ const boardPort = 6431 // Backlog.md's own page uses 6420
 // (its font and icon, served under /static/; nil: the system's font).
 func CmdBoard(args []string, cwd string, out io.Writer, assets fs.FS) error {
 	port, open := boardPort, true
+	var o BoardOptions
+	o.Key = os.Getenv("NOTTURNO_BOARD_KEY") // from the environment: never on a command line
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--port":
@@ -46,6 +49,13 @@ func CmdBoard(args []string, cwd string, out io.Writer, assets fs.FS) error {
 			}
 		case "--no-open":
 			open = false
+		case "--frame":
+			o.Frame = true
+		case "--base":
+			if i+1 < len(args) {
+				i++
+				o.Base = strings.TrimRight(args[i], "/")
+			}
 		case "--repo":
 			if i+1 < len(args) {
 				i++
@@ -73,7 +83,7 @@ func CmdBoard(args []string, cwd string, out io.Writer, assets fs.FS) error {
 	if open {
 		openBrowser(url)
 	}
-	return http.Serve(ln, NewBoardServer(repo, ln.Addr().String(), assets))
+	return http.Serve(ln, NewBoardServerWith(repo, ln.Addr().String(), assets, o))
 }
 
 func openBrowser(url string) {
@@ -93,6 +103,16 @@ type boardServer struct {
 	repo, host, token string
 	now               func() time.Time
 	assets            fs.FS
+	BoardOptions
+}
+
+// BoardOptions: how the page runs behind Notturno's panel (the panel starts it as the project's owner and shows it in
+// its own page, panel.go): its links under Base, inside the panel's frame, and every request carrying Key in the header
+// X-Notturno-Key (the panel's proxy adds it; another person of the box, who could reach 127.0.0.1, has not got it).
+type BoardOptions struct {
+	Base  string // "/p/<project>/goals/ui": the path the panel serves it at
+	Frame bool
+	Key   string
 }
 
 // boardStatic: the panel's files the page uses.
@@ -100,15 +120,33 @@ var boardStatic = map[string]string{"plex-sans.woff2": "font/woff2", "plex-sans-
 
 // NewBoardServer: the local kanban's handler for the repository repo, answering only on host ("127.0.0.1:6431").
 func NewBoardServer(repo, host string, assets fs.FS) http.Handler {
+	return NewBoardServerWith(repo, host, assets, BoardOptions{})
+}
+
+// NewBoardServerWith: the same, with the options of a page behind the panel.
+func NewBoardServerWith(repo, host string, assets fs.FS, o BoardOptions) http.Handler {
 	b := make([]byte, 16)
 	_, _ = rand.Read(b)
-	return &boardServer{repo: repo, host: host, token: hex.EncodeToString(b), now: func() time.Time { return now() }, assets: assets}
+	return &boardServer{repo: repo, host: host, token: hex.EncodeToString(b), now: func() time.Time { return now() }, assets: assets, BoardOptions: o}
 }
 
 func (s *boardServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if h := r.Host; h != s.host && !strings.HasPrefix(h, "localhost:") && !strings.HasPrefix(h, "127.0.0.1:") {
+	if s.Key != "" { // behind the panel: its key, whatever the host it names
+		if r.Header.Get("X-Notturno-Key") != s.Key {
+			http.Error(w, "not from the panel", http.StatusForbidden)
+			return
+		}
+	} else if h := r.Host; h != s.host && !strings.HasPrefix(h, "localhost:") && !strings.HasPrefix(h, "127.0.0.1:") {
 		http.Error(w, "not this host", http.StatusForbidden)
 		return
+	}
+	if s.Base != "" { // the panel forwards its whole path
+		if p := strings.TrimPrefix(r.URL.Path, s.Base); p != r.URL.Path {
+			if p == "" {
+				p = "/"
+			}
+			r.URL.Path = p
+		}
 	}
 	lang := "en"
 	if q := r.URL.Query().Get("lang"); q != "" {
@@ -119,7 +157,7 @@ func (s *boardServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.Method == http.MethodGet && r.URL.Path == "/":
 		q := r.URL.Query()
-		s.page(w, lang, q.Get("msg"), q.Get("v"), q.Get("m"), q.Get("ready") != "")
+		s.page(w, lang, q.Get("theme"), q.Get("msg"), q.Get("v"), q.Get("m"), q.Get("ready") != "")
 	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/static/"):
 		f := strings.TrimPrefix(r.URL.Path, "/static/")
 		data, err := fs.ReadFile(s.assets, f)
@@ -146,7 +184,7 @@ func (s *boardServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if err := s.act(r, lang); err != nil {
 			msg = err.Error()
 		}
-		to := "/?lang=" + lang
+		to := s.Base + "/?lang=" + lang
 		for _, k := range []string{"v", "m", "ready"} { // the view and the filters the page had (the page's script adds them)
 			if x := r.FormValue(k); x != "" {
 				to += "&" + k + "=" + urlEscape(x)

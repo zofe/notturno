@@ -103,7 +103,10 @@ func (s *boardServer) card(b *Backlog, r *Record, lang string) boardCard {
 	return c
 }
 
-func (s *boardServer) page(w http.ResponseWriter, lang, msg, view, filter string, ready bool) {
+func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter string, ready bool) {
+	if theme != "light" && theme != "dark" {
+		theme = ""
+	}
 	b, err := Load(s.repo)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -201,12 +204,17 @@ func (s *boardServer) page(w http.ResponseWriter, lang, msg, view, filter string
 		if rd {
 			q.Set("ready", "1")
 		}
-		return "/?" + q.Encode()
+		return s.Base + "/?" + q.Encode()
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("X-Frame-Options", "DENY")
+	if s.Frame { // inside the panel's page (its proxy, the same origin)
+		w.Header().Set("X-Frame-Options", "SAMEORIGIN")
+	} else {
+		w.Header().Set("X-Frame-Options", "DENY")
+	}
 	_ = boardPage.Execute(w, map[string]any{
 		"Name": name, "Repo": s.repo, "Prefix": strings.ToUpper(b.Config.TaskPrefix), "Cols": cols, "Waves": waves,
+		"Base": s.Base, "Theme": theme,
 		"Rev": revOfBacklog(b), "Token": s.token, "Lang": lang, "Msg": msg, "View": view, "ReadyOnly": ready,
 		"Independent": independent, "Next": next,
 		"Statuses": b.Config.Statuses, "Closed": closed, "Total": total, "Pct": pct, "Fonts": s.assets != nil,

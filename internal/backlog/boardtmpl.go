@@ -6,13 +6,13 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 {{define "ring"}}{{if .Total}}<span class="ring" title="{{.Done}}/{{.Total}}"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--line2)" stroke-width="2"/><circle cx="7" cy="7" r="5" fill="none" stroke="var(--yours)" stroke-width="2" stroke-dasharray="{{ring .Done .Total}}" transform="rotate(-90 7 7)"/></svg>{{.Done}}/{{.Total}}</span>{{end}}{{end}}
 {{define "chips"}}{{if .Ask}}<span class="chip ask">✋ question</span>{{end}}{{if .Deduced}}<span class="chip ded">🔎 deduced</span>{{end}}{{range .Labels}}<span class="chip">{{.}}</span>{{end}}{{with .MilestoneTitle}}<span class="chip ms">◎ {{.}}</span>{{end}}{{if .Waiting}}<span class="chip wait">⏳ {{range $i, $x := .Waiting}}{{if $i}}, {{end}}{{$x}}{{end}}</span>{{end}}{{end}}
 <!doctype html>
-<html lang="{{.Lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="{{.Lang}}"{{with .Theme}} data-theme="{{.}}"{{end}}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Name}} · {{t .Lang "Goals"}}</title>
-{{if .Fonts}}<link rel="icon" href="/static/icon-64.png">{{end}}
-<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+{{if .Fonts}}<link rel="icon" href="{{.Base}}/static/icon-64.png">{{end}}
+{{if not .Theme}}<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>{{end}}
 <style>
-{{if .Fonts}}@font-face{font-family:"IBM Plex Sans";src:url(/static/plex-sans.woff2) format("woff2");font-weight:100 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"IBM Plex Sans";src:url(/static/plex-sans-ext.woff2) format("woff2");font-weight:100 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20C0,U+2113,U+A720-A7FF}{{end}}
+{{if .Fonts}}@font-face{font-family:"IBM Plex Sans";src:url({{.Base}}/static/plex-sans.woff2) format("woff2");font-weight:100 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans";src:url({{.Base}}/static/plex-sans-ext.woff2) format("woff2");font-weight:100 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20C0,U+2113,U+A720-A7FF}{{end}}
 :root{color-scheme:dark;--nt:#7f8cf6;--nt2:#38d6ec;--bg:#08090a;--card:#0f1011;--card2:#191a1b;--hover:#28282c;--ink:#f7f8f8;--fg2:#d0d6e0;--mute:#8a8f98;--dim:#62666d;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.13);--go:#5e6ad2;--go-ink:#fff;--field:#08090a;--acc:#828fff;--yours:#4cb782;--warn:#eb5757;--or:#f2c94c;--shadow:0 12px 40px rgba(0,0,0,.5);--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 :root[data-theme=light]{color-scheme:light;--nt:#5865e0;--nt2:#0e9fbf;--bg:#f6f7f8;--card:#ffffff;--card2:#eef0f2;--hover:#e6e8ec;--ink:#101216;--fg2:#30343b;--mute:#69707c;--dim:#9aa1ab;--line:rgba(0,0,0,.08);--line2:rgba(0,0,0,.15);--field:#ffffff;--acc:#5e6ad2;--yours:#23935f;--warn:#d0393a;--or:#b07a10;--shadow:0 12px 40px rgba(0,0,0,.15)}
 @media (prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--nt:#5865e0;--nt2:#0e9fbf;--bg:#f6f7f8;--card:#ffffff;--card2:#eef0f2;--hover:#e6e8ec;--ink:#101216;--fg2:#30343b;--mute:#69707c;--dim:#9aa1ab;--line:rgba(0,0,0,.08);--line2:rgba(0,0,0,.15);--field:#ffffff;--acc:#5e6ad2;--yours:#23935f;--warn:#d0393a;--or:#b07a10;--shadow:0 12px 40px rgba(0,0,0,.15)}}
@@ -102,7 +102,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 @media (max-width:820px){.kcols{grid-template-columns:1fr}.kcol{max-height:none}.top{padding:12px 16px 0}main{padding:12px 16px 30px}.search{width:100%}.lrow{grid-template-columns:70px 18px minmax(0,1fr) 46px}.lrow .chips,.lrow .ring{display:none}}
 </style></head><body>
 <div class="top">
-<div class="crumb">{{if .Fonts}}<img src="/static/icon-64.png" alt="">{{end}}<span>{{.Name}}</span><span class="pfx">{{.Prefix}}</span><span class="path">{{t .Lang "Local kanban"}} · {{.Repo}}</span><span class="sp"></span><button class="icon" id="theme" title="{{t .Lang "Theme"}}" aria-label="{{t .Lang "Theme"}}">◐</button></div>
+<div class="crumb">{{if .Fonts}}<img src="{{.Base}}/static/icon-64.png" alt="">{{end}}<span>{{.Name}}</span><span class="pfx">{{.Prefix}}</span><span class="path">{{t .Lang "Local kanban"}} · {{.Repo}}</span><span class="sp"></span><button class="icon" id="theme" title="{{t .Lang "Theme"}}" aria-label="{{t .Lang "Theme"}}">◐</button></div>
 <div class="h1row"><h1>{{t .Lang "Goals"}}<span class="cnt">{{.Total}}</span></h1>
 <div class="prog"><span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{.Total}}" aria-valuenow="{{.Closed}}"><i style="width:{{.Pct}}%"></i></span><b>{{.Pct}}%</b>{{tf .Lang "p.goalsdone" .Closed .Total}}</div></div>
 <div class="tools">
@@ -112,7 +112,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <a href="{{.LinkFlow}}" class="{{if eq .View "flow"}}on{{end}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="3.5" cy="8" r="1.8"/><circle cx="12.5" cy="3.5" r="1.8"/><circle cx="12.5" cy="12.5" r="1.8"/><path d="M5.3 7.2l5.4-2.9M5.3 8.8l5.4 2.9"/></svg>{{t .Lang "Flow"}}</a>
 </nav>
 <a class="tog{{if .ReadyOnly}} on{{end}}" href="{{.LinkReady}}">✓ {{t .Lang "Ready"}}</a>
-<form method="get" action="/" class="row"><input type="hidden" name="lang" value="{{.Lang}}">{{if ne .View "board"}}<input type="hidden" name="v" value="{{.View}}">{{end}}{{if .ReadyOnly}}<input type="hidden" name="ready" value="1">{{end}}
+<form method="get" action="{{.Base}}/" class="row"><input type="hidden" name="lang" value="{{.Lang}}">{{if ne .View "board"}}<input type="hidden" name="v" value="{{.View}}">{{end}}{{if .ReadyOnly}}<input type="hidden" name="ready" value="1">{{end}}
 <select name="m" onchange="this.form.submit()" aria-label="{{t .Lang "Milestone"}}"><option value="">◎ {{t .Lang "Milestone"}}: {{t .Lang "All"}}</option>{{range .Milestones}}<option value="{{.ID}}"{{if eq .ID $.Shown}} selected{{end}}>{{if eq .ID $.Current}}▶ {{else if .Done}}✓ {{end}}{{.Title}} · {{.Closed}}/{{.Total}}</option>{{end}}</select></form>
 <button class="tog" type="button" data-open="newms">+ {{t .Lang "Milestone"}}</button>
 <span class="sp"></span>
@@ -152,42 +152,42 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <div class="db">
 {{if .Ask}}<p class="chip ask" style="align-self:flex-start">✋ {{t $.Lang "Your decision"}}</p>{{end}}
 {{with .Description}}<div class="pre">{{.}}</div>{{end}}
-{{if .Criteria}}<h4>{{t $.Lang "Acceptance criteria"}}</h4>{{$id := .ID}}{{range $i, $k := .Criteria}}<form method="post" action="/act" class="chk{{if $k.Done}} on{{end}}">{{template "keys" $}}<input type="hidden" name="action" value="check"><input type="hidden" name="id" value="{{$id}}"><input type="hidden" name="n" value="{{inc $i}}"><button aria-label="{{$k.Text}}">{{if $k.Done}}☑{{else}}☐{{end}}</button><span>{{$k.Text}}</span></form>{{end}}{{end}}
-{{if .DoD}}<h4>{{t $.Lang "Definition of Done"}}</h4>{{$id := .ID}}{{range $i, $k := .DoD}}<form method="post" action="/act" class="chk{{if $k.Done}} on{{end}}">{{template "keys" $}}<input type="hidden" name="action" value="check"><input type="hidden" name="dod" value="1"><input type="hidden" name="id" value="{{$id}}"><input type="hidden" name="n" value="{{inc $i}}"><button aria-label="{{$k.Text}}">{{if $k.Done}}☑{{else}}☐{{end}}</button><span>{{$k.Text}}</span></form>{{end}}{{end}}
+{{if .Criteria}}<h4>{{t $.Lang "Acceptance criteria"}}</h4>{{$id := .ID}}{{range $i, $k := .Criteria}}<form method="post" action="{{$.Base}}/act" class="chk{{if $k.Done}} on{{end}}">{{template "keys" $}}<input type="hidden" name="action" value="check"><input type="hidden" name="id" value="{{$id}}"><input type="hidden" name="n" value="{{inc $i}}"><button aria-label="{{$k.Text}}">{{if $k.Done}}☑{{else}}☐{{end}}</button><span>{{$k.Text}}</span></form>{{end}}{{end}}
+{{if .DoD}}<h4>{{t $.Lang "Definition of Done"}}</h4>{{$id := .ID}}{{range $i, $k := .DoD}}<form method="post" action="{{$.Base}}/act" class="chk{{if $k.Done}} on{{end}}">{{template "keys" $}}<input type="hidden" name="action" value="check"><input type="hidden" name="dod" value="1"><input type="hidden" name="id" value="{{$id}}"><input type="hidden" name="n" value="{{inc $i}}"><button aria-label="{{$k.Text}}">{{if $k.Done}}☑{{else}}☐{{end}}</button><span>{{$k.Text}}</span></form>{{end}}{{end}}
 {{with .Plan}}<h4>{{t $.Lang "Plan"}}</h4><div class="pre">{{.}}</div>{{end}}
 {{with .Notes}}<h4>{{t $.Lang "Notes"}}</h4><div class="pre">{{.}}</div>{{end}}
-{{if .Ask}}<form method="post" action="/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="answer"><input type="hidden" name="id" value="{{.ID}}"><textarea name="text" required placeholder="{{t $.Lang "Your answer: the next run reads it"}}"></textarea><button class="btn go">{{t $.Lang "Answer"}}</button></form>{{end}}
+{{if .Ask}}<form method="post" action="{{$.Base}}/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="answer"><input type="hidden" name="id" value="{{.ID}}"><textarea name="text" required placeholder="{{t $.Lang "Your answer: the next run reads it"}}"></textarea><button class="btn go">{{t $.Lang "Answer"}}</button></form>{{end}}
 <h4>{{t $.Lang "Depends on"}}</h4>{{$card := .}}
-<div class="row">{{range .Deps}}<form method="post" action="/act">{{template "keys" $}}<input type="hidden" name="action" value="dep"><input type="hidden" name="id" value="{{$card.ID}}"><input type="hidden" name="dep" value="-{{.}}"><button class="btn mini" title="✕">{{if has $card.Waiting .}}⏳ {{else}}✓ {{end}}{{.}} ✕</button></form>{{end}}
-<form method="post" action="/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="dep"><input type="hidden" name="id" value="{{.ID}}"><select name="dep" required><option value="">+ …</option>{{range $.IDs}}{{if and (ne . $card.ID) (not (has $card.Deps .))}}<option value="+{{.}}">{{.}}</option>{{end}}{{end}}</select><button class="btn mini">{{t $.Lang "Add"}}</button></form></div>
+<div class="row">{{range .Deps}}<form method="post" action="{{$.Base}}/act">{{template "keys" $}}<input type="hidden" name="action" value="dep"><input type="hidden" name="id" value="{{$card.ID}}"><input type="hidden" name="dep" value="-{{.}}"><button class="btn mini" title="✕">{{if has $card.Waiting .}}⏳ {{else}}✓ {{end}}{{.}} ✕</button></form>{{end}}
+<form method="post" action="{{$.Base}}/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="dep"><input type="hidden" name="id" value="{{.ID}}"><select name="dep" required><option value="">+ …</option>{{range $.IDs}}{{if and (ne . $card.ID) (not (has $card.Deps .))}}<option value="+{{.}}">{{.}}</option>{{end}}{{end}}</select><button class="btn mini">{{t $.Lang "Add"}}</button></form></div>
 <h4>{{t $.Lang "Milestone"}} · {{t $.Lang "Move"}}</h4>
 <div class="row">
-{{if $.Milestones}}<form method="post" action="/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="milestone"><input type="hidden" name="id" value="{{.ID}}"><select name="milestone" onchange="this.form.submit()"><option value="-">{{t $.Lang "No milestone"}}</option>{{range $.Milestones}}<option value="{{.ID}}"{{if eq .ID $card.Milestone}} selected{{end}}>{{.Title}}</option>{{end}}</select></form>{{end}}
-<form method="post" action="/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="status"><input type="hidden" name="id" value="{{.ID}}"><select name="status" onchange="this.form.submit()">{{range $.Statuses}}<option{{if eq . $c.Status}} selected{{end}}>{{.}}</option>{{end}}</select></form>
-{{if or (eq $c.Kind "todo") (eq $c.Kind "doing")}}{{range $m := (list "first" "up" "down")}}<form method="post" action="/act">{{template "keys" $}}<input type="hidden" name="action" value="move"><input type="hidden" name="id" value="{{$card.ID}}"><input type="hidden" name="to" value="{{$m}}"><button class="btn mini">{{if eq $m "first"}}{{t $.Lang "⤒ First"}}{{else if eq $m "up"}}↑{{else}}↓{{end}}</button></form>{{end}}{{end}}
+{{if $.Milestones}}<form method="post" action="{{$.Base}}/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="milestone"><input type="hidden" name="id" value="{{.ID}}"><select name="milestone" onchange="this.form.submit()"><option value="-">{{t $.Lang "No milestone"}}</option>{{range $.Milestones}}<option value="{{.ID}}"{{if eq .ID $card.Milestone}} selected{{end}}>{{.Title}}</option>{{end}}</select></form>{{end}}
+<form method="post" action="{{$.Base}}/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="status"><input type="hidden" name="id" value="{{.ID}}"><select name="status" onchange="this.form.submit()">{{range $.Statuses}}<option{{if eq . $c.Status}} selected{{end}}>{{.}}</option>{{end}}</select></form>
+{{if or (eq $c.Kind "todo") (eq $c.Kind "doing")}}{{range $m := (list "first" "up" "down")}}<form method="post" action="{{$.Base}}/act">{{template "keys" $}}<input type="hidden" name="action" value="move"><input type="hidden" name="id" value="{{$card.ID}}"><input type="hidden" name="to" value="{{$m}}"><button class="btn mini">{{if eq $m "first"}}{{t $.Lang "⤒ First"}}{{else if eq $m "up"}}↑{{else}}↓{{end}}</button></form>{{end}}{{end}}
 </div>
 <div class="row" style="margin-top:6px">
-{{if eq $c.Kind "check"}}<form method="post" action="/act">{{template "keys" $}}<input type="hidden" name="action" value="approve"><input type="hidden" name="id" value="{{.ID}}"><button class="btn go">✓ {{t $.Lang "Approve"}}</button></form>{{end}}
-{{if eq $c.Kind "done"}}<form method="post" action="/act">{{template "keys" $}}<input type="hidden" name="action" value="status"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="status" value="To Check"><button class="btn">↩ {{t $.Lang "Back to check"}}</button></form>{{end}}
-{{if or (eq $c.Kind "check") (eq $c.Kind "done")}}<form method="post" action="/act" class="row" style="flex:1">{{template "keys" $}}<input type="hidden" name="action" value="reopen"><input type="hidden" name="id" value="{{.ID}}"><input name="text" placeholder="{{t $.Lang "why (optional)"}}" style="flex:1"><button class="btn">↩ {{if eq $c.Kind "check"}}{{t $.Lang "It does not work"}}{{else}}{{t $.Lang "Back in progress"}}{{end}}</button></form>{{end}}
+{{if eq $c.Kind "check"}}<form method="post" action="{{$.Base}}/act">{{template "keys" $}}<input type="hidden" name="action" value="approve"><input type="hidden" name="id" value="{{.ID}}"><button class="btn go">✓ {{t $.Lang "Approve"}}</button></form>{{end}}
+{{if eq $c.Kind "done"}}<form method="post" action="{{$.Base}}/act">{{template "keys" $}}<input type="hidden" name="action" value="status"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="status" value="To Check"><button class="btn">↩ {{t $.Lang "Back to check"}}</button></form>{{end}}
+{{if or (eq $c.Kind "check") (eq $c.Kind "done")}}<form method="post" action="{{$.Base}}/act" class="row" style="flex:1">{{template "keys" $}}<input type="hidden" name="action" value="reopen"><input type="hidden" name="id" value="{{.ID}}"><input name="text" placeholder="{{t $.Lang "why (optional)"}}" style="flex:1"><button class="btn">↩ {{if eq $c.Kind "check"}}{{t $.Lang "It does not work"}}{{else}}{{t $.Lang "Back in progress"}}{{end}}</button></form>{{end}}
 </div>{{with .When}}<p class="kfoot" style="border:0;margin:0">{{.}}</p>{{end}}
 </div></template>{{end}}{{end}}
 
 <template id="t-newgoal"><div class="dh"><h3 style="flex:1">{{t .Lang "New goal"}}</h3><button class="icon" data-close aria-label="close">✕</button></div>
-<form method="post" action="/act" class="form">{{template "keys" .}}<input type="hidden" name="action" value="add"><input type="hidden" name="status" value="">
+<form method="post" action="{{$.Base}}/act" class="form">{{template "keys" .}}<input type="hidden" name="action" value="add"><input type="hidden" name="status" value="">
 <label>{{t .Lang "Title"}}<input name="text" required autofocus></label>
 <label>{{t .Lang "Description (optional)"}}<textarea name="desc"></textarea></label>
 <label>{{t .Lang "How to check it is done (optional)"}}<input name="verify"></label>
 {{if .Milestones}}<label>{{t .Lang "Milestone"}}<select name="milestone"><option value="">{{t .Lang "No milestone"}}</option>{{range .Milestones}}<option value="{{.ID}}"{{if eq .ID $.Shown}} selected{{end}}>{{.Title}}</option>{{end}}</select></label>{{end}}
 <div class="row"><button class="btn go">{{t .Lang "Add"}}</button></div></form></template>
 <template id="t-newms"><div class="dh"><h3 style="flex:1">{{t .Lang "Add a milestone"}}</h3><button class="icon" data-close aria-label="close">✕</button></div>
-<form method="post" action="/act" class="form">{{template "keys" .}}<input type="hidden" name="action" value="addmilestone">
+<form method="post" action="{{$.Base}}/act" class="form">{{template "keys" .}}<input type="hidden" name="action" value="addmilestone">
 <label>{{t .Lang "Milestone"}}<input name="text" required autofocus></label>
 <label>{{t .Lang "What it means to reach it (optional)"}}<textarea name="desc"></textarea></label>
 <div class="row"><button class="btn go">{{t .Lang "Add"}}</button></div></form></template>
 
 <dialog id="detail"></dialog>
-<form method="post" action="/act" id="place" hidden>{{template "keys" .}}<input type="hidden" name="action" value="place"><input type="hidden" name="id"><input type="hidden" name="status"><input type="hidden" name="before"></form>
+<form method="post" action="{{$.Base}}/act" id="place" hidden>{{template "keys" .}}<input type="hidden" name="action" value="place"><input type="hidden" name="id"><input type="hidden" name="status"><input type="hidden" name="before"></form>
 <script>
 const rev = {{.Rev}};
 const dlg = document.getElementById("detail");
@@ -291,7 +291,7 @@ document.querySelectorAll(".tile").forEach(t => {
 // the files change under the page (an agent at work): reload, unless a dialog is open or something is being written
 setInterval(async () => {
   try {
-    const r = await (await fetch("/rev")).text();
+    const r = await (await fetch({{.Base}} + "/rev")).text();
     const busy = dlg.open || document.querySelector(".dragging") || document.getElementById("search").value || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
     if (r !== rev && !busy) location.reload();
   } catch (e) {}
