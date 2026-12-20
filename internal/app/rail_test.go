@@ -64,19 +64,20 @@ func TestTheRailKnowsWhereYouAre(t *testing.T) {
 func TestTheHomeShowsWhatWaitsForYou(t *testing.T) {
 	e := newEnv(t)
 	do := e.panelDo(t)
-	if b := do("GET", "/", "it", "").Body.String(); strings.Contains(b, `id="waiting"`) || strings.Contains(b, `<em class="hot">`) || !strings.Contains(b, `<a class="prow" href="/p/game">`) {
+	if b := do("GET", "/", "it", "").Body.String(); strings.Contains(b, `id="waiting"`) || strings.Contains(b, `<em class="hot">`) || !strings.Contains(b, `<section class="card hproj">`) ||
+		!strings.Contains(b, `<a class="hpn" href="/p/game">`) {
 		t.Fatal("nothing waits: no box, and the project has its row")
 	}
 	e.runOnce("ASKS me")
 	b := do("GET", "/", "it", "").Body.String()
-	for _, want := range []string{"Ti aspettano", `<a class="ask" href="/p/game"><b>game</b><span>2 domande per te: Charts: Mermaid or SVG?</span>`,
-		`<i class="rd done" title="fatta">`, "Collegamenti"} {
+	for _, want := range []string{"Ti aspettano", `id="waiting"`, `<a class="gsr" href="/p/game">`,
+		`<b>game</b> <span class="mute">2 domande per te: Charts: Mermaid or SVG?</span>`} {
 		if !strings.Contains(b, want) {
 			t.Fatalf("the home lacks %q", want)
 		}
 	}
 	e.runOnce("ASK me")
-	if b := do("GET", "/", "en", "").Body.String(); !strings.Contains(b, "<span>a question for you: Red or blue?</span>") {
+	if b := do("GET", "/", "en", "").Body.String(); !strings.Contains(b, `<span class="mute">a question for you: Red or blue?</span>`) {
 		t.Fatal("a question in the old form")
 	}
 }

@@ -133,7 +133,15 @@ each with its button, as on the project's pages.
    by side (three rows each, "+N"; "▶ run" on the one the next run takes). A row is a status icon, the id, the
    title, a grey word; its id opens it on the Goals page (`/p/<project>/goals?id=TASK-7`). No hands in the box.
    The kanban is in one place, the Goals page. Projects on `agent/goals.md` keep their kanban.
-3. Home as the workspace overview, and "Waiting for you".
+3. Home as the workspace overview, and "Waiting for you". **Done (20 Dec)**: the title and its line, the usage limits
+   in short, the connections only when one is missing (a warning chip); WAITING FOR YOU, a row per thing on every project
+   (goals to approve with Approve, questions whose field opens on Answer, reports with questions, paused projects), the
+   project's initials on each; PROJECTS, a card each: initials, name, state, next time or warnings, the counts (in
+   progress, to check, to do, done) and a bar, then IN PROGRESS and NEXT side by side (for a project on a goals file
+   too, from its kanban). The sidebar's count of *Waiting for you* counts the goals too (`goalWaits`). On the project's
+   page the short box is two equal halves (Felice): WAITING FOR YOU, and IN PROGRESS with NEXT under it; the halves in
+   one bordered box with a line between them, as Backlog.md's overview. Looked at in the test panel; `rail_test.go`,
+   `goalsrc_test.go`. The today's timeline and *Add a project* stay at the bottom.
 4. The project's pages split (Overview, Documents · Decisions, Memory, Schedule · Settings).
 5. "All goals" across projects (List | Board | Flow with a project filter).
 

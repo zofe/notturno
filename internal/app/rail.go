@@ -80,6 +80,22 @@ func (a *App) waitCount(d *data, me *User) int {
 	return n
 }
 
+// goalWaits: on a project, the goals that wait for its owner: ticked and to approve, and questions (no git, no
+// board: what the sidebar can count on every page).
+func (a *App) goalWaits(p *Project) int {
+	text, _, err := a.goalsSource(p)
+	if err != nil {
+		return 0
+	}
+	n := 0
+	for _, g := range parseGoals(strings.Split(text, "\n")) {
+		if g.Done && g.Verify != "" && g.Confirmed == "" || !g.Done && g.Ask {
+			n++
+		}
+	}
+	return n
+}
+
 // railOf: the projects the person can open, as the rail shows them (the supervisor has its own item).
 func (a *App) railOf(d *data, me *User) []railProject {
 	var out []railProject
@@ -110,6 +126,7 @@ func shortName(name string) string {
 type waitItem struct {
 	Project string
 	Text    string
+	Hue     int // its project's colour
 }
 
 // waitingFor: what waits for the person, project by project, for the top of the home.
@@ -118,18 +135,18 @@ func waitingFor(ps []viewProject, lang string) []waitItem {
 	for _, p := range ps {
 		if p.Last != nil && p.Working == nil {
 			if asks, _ := splitAsks(reTag.ReplaceAllString(p.Last.Report, "")); len(asks) == 1 {
-				out = append(out, waitItem{p.Name, fmt.Sprintf(tr(lang, "home.wait.ask"), plainMD(asks[0]))})
+				out = append(out, waitItem{Hue: p.Hue, Project: p.Name, Text: fmt.Sprintf(tr(lang, "home.wait.ask"), plainMD(asks[0]))})
 			} else if len(asks) > 1 {
-				out = append(out, waitItem{p.Name, fmt.Sprintf(tr(lang, "home.wait.asks"), len(asks), plainMD(asks[0]))})
+				out = append(out, waitItem{Hue: p.Hue, Project: p.Name, Text: fmt.Sprintf(tr(lang, "home.wait.asks"), len(asks), plainMD(asks[0]))})
 			} else if isQuestion(p.Last.Report) {
-				out = append(out, waitItem{p.Name, fmt.Sprintf(tr(lang, "home.wait.ask"), firstLine(reTag.ReplaceAllString(p.Last.Report, "")))})
+				out = append(out, waitItem{Hue: p.Hue, Project: p.Name, Text: fmt.Sprintf(tr(lang, "home.wait.ask"), firstLine(reTag.ReplaceAllString(p.Last.Report, "")))})
 			}
 		}
 		switch {
 		case p.State == "yours" && len(p.Queue) > 0:
-			out = append(out, waitItem{p.Name, fmt.Sprintf(tr(lang, "home.wait.session"), len(p.Queue))})
+			out = append(out, waitItem{Hue: p.Hue, Project: p.Name, Text: fmt.Sprintf(tr(lang, "home.wait.session"), len(p.Queue))})
 		case p.State == "paused":
-			out = append(out, waitItem{p.Name, tr(lang, "home.wait.paused")})
+			out = append(out, waitItem{Hue: p.Hue, Project: p.Name, Text: tr(lang, "home.wait.paused")})
 		}
 	}
 	return out

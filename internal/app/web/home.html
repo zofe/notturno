@@ -1,9 +1,27 @@
 {{template "head" .}}
 <div id="home" data-live>
-<div class="hhead"><div><h1 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>{{t "nav.projects"}}</h1>{{if .Projects}}<p class="mute" style="margin:0">{{index .Box "headline"}} {{index .Box "sub"}}</p>{{end}}</div></div>
-{{if .Projects}}<div class="hgrid"><div>
-{{with .Waiting}}<section class="asks wait" id="waiting"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.6-2.2L3 15a1.5 1.5 0 0 1 2.3-2L8 15.5"/></svg>{{t "Waiting for you"}}</h2>{{range .}}<a class="ask" href="/p/{{.Project}}"><b>{{.Project}}</b><span>{{.Text}}</span></a>{{end}}</section>{{end}}
-<section class="card plist">{{with .Big}}{{template "prow" .}}{{end}}{{range .Small}}{{template "prow" .}}{{end}}</section>
+<div class="hhd"><div><h1>{{t "Home"}}</h1>{{if .Projects}}<p class="mute" style="margin:2px 0 0">{{index .Box "headline"}} {{index .Box "sub"}}</p>{{end}}</div>
+<div class="hside">{{with .Lim}}<span class="hlim" title="{{t "Your Claude subscription's usage, from the last run"}}">{{t "5h"}} <i class="{{level .Five .FiveReset}}"><b style="width:{{pct .Five .FiveReset}}%"></b></i> {{pct .Five .FiveReset}}%</span><span class="hlim">{{t "week"}} <i class="{{level .Week .WeekReset}}"><b style="width:{{pct .Week .WeekReset}}%"></b></i> {{pct .Week .WeekReset}}%</span>{{end}}
+{{if ne (index .Box "claude") "yes"}}<a class="pchip warn" href="/account">⚠ {{t "Connect Claude"}}</a>{{end}}{{if not .HasTg}}{{if .Me.Admin}}<a class="pchip warn" href="/admin/telegram">⚠ {{t "Set up the Telegram bot"}}</a>{{end}}{{else if not (index .Settings "tgme")}}<a class="pchip warn" href="/account#telegram">⚠ Telegram: {{t "connect yours"}}</a>{{end}}</div></div>
+{{if .Projects}}
+{{if index .Counts2 "waits"}}<div class="gslabel">{{t "Waiting for you"}} <b>{{index .Counts2 "waits"}}</b></div>
+<section class="card hlist" id="waiting">
+{{range $p := .Projects}}{{with .Goals}}{{$b := .}}{{range .Check}}<div class="gsr"><i class="av" style="--h:{{$p.Hue}}" title="{{$p.Name}}">{{short $p.Name}}</i><svg class="gi check" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 8V3.6a4.4 4.4 0 1 1-4.4 4.4z" class="f"/></svg><a class="gid" href="{{if .ID}}/p/{{$p.Name}}/goals?id={{.ID}}{{else}}/p/{{$p.Name}}{{end}}">{{.ID}}</a><a class="gt" href="{{if .ID}}/p/{{$p.Name}}/goals?id={{.ID}}{{else}}/p/{{$p.Name}}{{end}}">{{.Title}}</a><span class="gk">{{t "to approve"}}</span>{{if not $b.Working}}<form method="post" action="/act" class="in" onsubmit="return confirm('{{t "Approve it: it goes to Done?"}}')"><input type="hidden" name="action" value="goal_confirm"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}"><button class="btn mini">{{t "Approve"}}</button></form>{{end}}</div>{{end}}
+{{range .Todo}}{{if .Ask}}<details class="gsr gsq"><summary><i class="av" style="--h:{{$p.Hue}}" title="{{$p.Name}}">{{short $p.Name}}</i><svg class="gi ask" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M6.3 6.3a1.8 1.8 0 1 1 2.4 1.7c-.5.2-.7.6-.7 1.1M8 11.3h.01"/></svg><span class="gid">{{.ID}}</span><span class="gt">{{.Title}}</span><span class="gk">{{t "question"}}</span>{{if not $b.Locked}}<span class="btn mini">{{t "Answer"}}</span>{{end}}</summary>{{if not $b.Locked}}<form method="post" action="/act" class="row gsans"><input type="hidden" name="action" value="goal_answer"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}"><input name="text" required placeholder="{{t "Your answer: the next run reads it"}}"><button class="btn go mini">{{t "Answer"}}</button></form>{{end}}</details>{{end}}{{end}}{{end}}{{end}}
+{{range .Waiting}}<a class="gsr" href="/p/{{.Project}}"><i class="av" style="--h:{{.Hue}}">{{short .Project}}</i><span class="gt"><b>{{.Project}}</b> <span class="mute">{{.Text}}</span></span></a>{{end}}
+</section>{{end}}
+<div class="gslabel">{{t "nav.projects"}} <b class="mute">{{len .Projects}}</b></div>
+{{range .Projects}}{{$p := .}}<section class="card hproj">
+<div class="hph"><a class="hpn" href="/p/{{.Name}}"><i class="av" style="--h:{{.Hue}}">{{short .Name}}</i><b>{{.Name}}</b></a>{{template "badge" .State}}{{if .Working}}<span class="small mute">{{ago .Working.Started}}</span>{{else if .Next}}<span class="pchip">⏰ {{when .Next}}</span>{{end}}{{range warns .}}<span class="pchip warn">⚠ {{.}}</span>{{end}}
+{{with .Goals}}<span class="hpc">{{len .InProg}} {{t "in progress"}} · {{len .Check}} {{t "to check"}} · {{.Open}} {{t "to do"}} · {{.DoneCol}} {{t "done"}}</span><span class="goalbar hpb"><i style="width:{{.Pct}}%"></i></span>{{end}}</div>
+{{with .Goals}}{{$b := .}}<div class="gscols"><div><div class="gslabel">{{t "In progress"}}</div>
+{{range .InProg}}<div class="gsr"><svg class="gi doing" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 3.6a4.4 4.4 0 0 1 0 8.8z" class="f"/></svg><span class="gid">{{.ID}}</span><a class="gt" href="{{if .ID}}/p/{{$p.Name}}/goals?id={{.ID}}{{else}}/p/{{$p.Name}}{{end}}">{{.Title}}</a>{{if $b.Working}}<span class="gk">run #{{$b.Working}}</span>{{end}}</div>{{else}}<p class="gsnone">—</p>{{end}}</div>
+<div><div class="gslabel">{{t "Next"}}</div>
+{{range $i, $g := .NextUp}}<div class="gsr"><svg class="gi todo" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/></svg><span class="gid">{{$g.ID}}</span><a class="gt" href="{{if $g.ID}}/p/{{$p.Name}}/goals?id={{$g.ID}}{{else}}/p/{{$p.Name}}{{end}}">{{$g.Title}}</a>{{if and (eq $i 0) (not $b.InProg) (not $b.Working)}}<span class="gk" title="{{t "the next run takes it"}}">▶ run</span>{{end}}</div>{{else}}<p class="gsnone">—</p>{{end}}
+{{if .NextMore}}<a class="gsmore" href="/p/{{$p.Name}}/goals">+{{.NextMore}}</a>{{end}}</div></div>
+{{else}}<p class="hlast">{{with $p.Last}}{{first .Report}}{{else}}<span class="mute">{{t "never"}}</span>{{end}}</p>{{end}}
+{{with pov .}}<p class="small pov hpov">→ {{.}}</p>{{end}}
+</section>{{end}}
 <details class="card addp" id="add"{{if not .Projects}} open{{end}}>
 <summary><b>+ {{t "add.title"}}</b> <span class="small mute">{{t "repository or folder"}}</span></summary>
 <form method="post" action="/act" class="stack" style="width:100%;margin-top:12px"><input type="hidden" name="action" value="add_project">
@@ -22,16 +40,7 @@ const what=r.private?'{{t "<b>Private</b> (or not found): Notturno needs a token
 const tok=r.link?'<a href="'+r.link+'" target="_blank" rel="noopener">{{t "Create the token"}}</a>: '+r.how+'.':r.how+'.';
 h.innerHTML=what+'<br>'+tok+'{{t " Paste it below: it stays on this box and works only on this repository."}}'}catch(e){h.style.display='none'}},500)}
 </script>
-</div><aside>
-<section class="card"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>{{t "Connections"}}</h2><div class="conn"><span class="small">{{if eq (index .Box "claude") "yes"}}<span style="color:var(--yours)">●</span> {{t "Claude connected"}}{{else}}<span style="color:var(--work)">●</span> <a href="/account">{{t "Connect Claude"}}</a>{{end}}</span>
-<span class="small">{{if .HasTg}}<span style="color:{{if index .Settings "tgme"}}var(--yours){{else}}var(--work){{end}}">●</span> Telegram{{if .BotName}} @{{.BotName}}{{end}}{{if not (index .Settings "tgme")}} · <a href="/account#telegram">{{t "connect yours"}}</a>{{end}}{{else}}<span style="color:var(--work)">●</span> {{if .Me.Admin}}<a href="/admin/telegram">{{t "Set up Telegram"}}</a>{{else}}{{t "no Telegram bot"}}{{end}}{{end}}</span>
 
-<span class="small mute">v{{index .Box "version"}} · {{index .Box "people"}} {{if eq (index .Box "people") "1"}}{{t "person"}}{{else}}{{t "people"}}{{end}}{{if .Me.Admin}} · <a href="/admin/people">{{t "manage"}}</a>{{end}}</span></div></section>
-{{with .Lim}}<section class="card"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></svg>{{t "Claude limits"}}</h2><div class="lims" title="{{t "Your Claude subscription's usage, from the last run"}}">
-<div class="lim"><span>{{t "5h"}}</span><i class="{{level .Five .FiveReset}}"><b style="width:{{pct .Five .FiveReset}}%"></b></i><span>{{pct .Five .FiveReset}}%</span><span class="mute">{{t "resets"}} {{when .FiveReset}}</span></div>
-<div class="lim"><span>{{t "week"}}</span><i class="{{level .Week .WeekReset}}"><b style="width:{{pct .Week .WeekReset}}%"></b></i><span>{{pct .Week .WeekReset}}%</span><span class="mute">{{t "resets"}} {{when .WeekReset}}</span></div>
-</div></section>{{end}}
-</aside></div>
 {{if .Projects}}<section class="card" aria-label="{{t .TL.Title}}">
 <div class="row" style="gap:18px"><h2 class="ih" style="margin:0;flex:1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>{{t .TL.Title}}</h2>
 <span class="small mute">{{index .Counts2 "runs"}} {{t "runs"}}</span><span class="small mute">{{index .Counts2 "waiting"}} {{t "events waiting"}}</span><a class="small mute" href="/about">{{t "how it works"}}</a></div>

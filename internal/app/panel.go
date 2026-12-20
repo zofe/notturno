@@ -56,6 +56,7 @@ type viewProject struct {
 	Term    string
 	Chat    string // where its reports go: "" (nowhere yet) or the owner's Telegram name
 	Hue     int    // the colour of its square (hueOf)
+	Goals   *board // on the home: its goals in short (in progress, next, what waits for its owner)
 }
 
 // povLine: the one thing worth saying about a project, for the home: the first open note of a review, else the
@@ -413,7 +414,18 @@ func (a *App) Handler() http.Handler {
 			v.BotName = bot.me
 		}
 		if v.Nav, v.NavSub = navOf(r.URL.Path), navSubOf(r.URL.Path); v.Me != nil {
-			a.S.View(func(d *data) { v.Rail, v.WaitN = a.railOf(d, v.Me), a.waitCount(d, v.Me) })
+			var ps []Project
+			a.S.View(func(d *data) {
+				v.Rail, v.WaitN = a.railOf(d, v.Me), a.waitCount(d, v.Me)
+				for _, p := range d.Projects {
+					if can(v.Me, p) && p.Special == "" {
+						ps = append(ps, *p)
+					}
+				}
+			})
+			for i := range ps { // the goals to approve and the questions, outside the store's lock (commands as the owner)
+				v.WaitN += a.goalWaits(&ps[i])
+			}
 		}
 		if v.Flash == "" {
 			v.Flash = r.URL.Query().Get("msg")
@@ -571,10 +583,21 @@ func (a *App) Handler() http.Handler {
 				v.Small = append(v.Small, v.Projects[i])
 			}
 		}
+		for i := range v.Projects { // their goals in short, read outside the store's lock (it may run commands as the owner)
+			p := &v.Projects[i]
+			working := 0
+			if p.Working != nil {
+				working = p.Working.ID
+			}
+			if p.Goals = a.boardOf(p.Project, working, p.State == "yours", nil); p.Goals != nil {
+				v.Counts2["waits"] += p.Goals.Waits
+			}
+		}
 		l := reqLang(r)
 		a.S.View(func(d *data) { v.Lim = d.limitsOf(Me(r).Name) })
 		v.Box["headline"], v.Box["sub"] = homeLine(v.Projects, v.Counts2, a.when, func(k string) string { return tr(l, k) })
 		v.Waiting = waitingFor(v.Projects, l)
+		v.Counts2["waits"] += len(v.Waiting)
 		render(w, r, "home.html", v)
 	}))
 	mux.HandleFunc("GET /supervisor", guard(func(w http.ResponseWriter, r *http.Request) {

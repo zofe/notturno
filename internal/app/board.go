@@ -200,18 +200,21 @@ func (a *App) boardOf(p *Project, working int, session bool, docs []string) *boa
 		}
 	}
 	bd.Pct = bd.DoneN * 100 / bd.Total
-	if fromBacklog { // the short box: in progress, and what comes next
-		st := a.backlogStatuses(p)
-		for _, g := range append(append([]boardGoal(nil), bd.Doing...), bd.Todo...) {
-			switch {
-			case strings.EqualFold(st[g.ID], "In Progress"):
-				bd.InProg = append(bd.InProg, g)
-			case g.Ask:
-			case len(bd.NextUp) < boxRows:
-				bd.NextUp = append(bd.NextUp, g)
-			default:
-				bd.NextMore++
-			}
+	// the short box (the project's page, the home): in progress, and what comes next. In backlog/ "in progress" is a
+	// status; in a goals file it is the goal a run works on now.
+	st := map[string]string{}
+	if fromBacklog {
+		st = a.backlogStatuses(p)
+	}
+	for i, g := range append(append([]boardGoal(nil), bd.Doing...), bd.Todo...) {
+		switch {
+		case fromBacklog && strings.EqualFold(st[g.ID], "In Progress"), !fromBacklog && i == 0 && len(bd.Doing) > 0 && working != 0:
+			bd.InProg = append(bd.InProg, g)
+		case g.Ask:
+		case len(bd.NextUp) < boxRows:
+			bd.NextUp = append(bd.NextUp, g)
+		default:
+			bd.NextMore++
 		}
 	}
 	bd.Waits = len(bd.Check)
@@ -460,6 +463,9 @@ func (a *App) boardTold(name, told string) error {
 		return nil
 	})
 }
+
+// Open: the goals not done nor to check, and not in progress (the home's count of "to do").
+func (b *board) Open() int { return b.Total - b.DoneN - len(b.InProg) }
 
 // Locked: a run or a session in the Terminal works: no action on the board, and it says so.
 func (b *board) Locked() bool { return b.Working != 0 || b.Session }

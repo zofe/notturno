@@ -138,7 +138,9 @@ a.pchip:hover{color:var(--ink);border-color:var(--line2)}
 .gslabel{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:16px 0 6px}
 .gslabel b{color:var(--or)}
 .gslist,.gscols>div{display:flex;flex-direction:column}
-.gscols{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;border-top:1px solid var(--line);margin-top:14px}
+.gscols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;margin-top:12px;overflow:hidden}
+.gscols>div{padding:4px 16px 10px;min-width:0}.gscols>div+div{border-left:1px solid var(--line)}
+.gscols .gslabel{margin:12px 0 4px}
 .gsr{display:flex;align-items:center;gap:10px;padding:6px 0;min-height:34px}
 .gsr .gid{font:11.5px ui-monospace,Menlo,monospace;color:var(--mute);text-decoration:none;flex:none;width:64px}
 .gsr .gt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);text-decoration:none}.gsr a.gt:hover{text-decoration:underline}
@@ -149,7 +151,22 @@ details.gsq>summary::-webkit-details-marker{display:none}details.gsq[open]>summa
 .gi{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}.gi .f{fill:currentColor;stroke:none}
 .gi.todo{color:var(--mute)}.gi.doing{color:var(--acc)}.gi.check{color:var(--or)}.gi.ask{color:var(--or)}
 .gsnone{color:var(--dim);margin:6px 0}.gsmore{font:12px ui-monospace,Menlo,monospace;color:var(--mute);padding:2px 0}
-@media(max-width:700px){.gscols{grid-template-columns:1fr}.gsans{padding-left:0}.gsr .gid{width:56px}}
+@media(max-width:700px){.gscols{grid-template-columns:1fr}.gscols>div+div{border-left:0;border-top:1px solid var(--line)}.gsans{padding-left:0}.gsr .gid{width:56px}}
+/* the home, as Backlog.md's workspace overview: what waits for you in rows, a card per project (in progress, next) */
+.hhd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 24px;flex-wrap:wrap;margin:4px 0 6px}.hhd h1{margin:0;font-size:26px}
+.hside{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hlim{display:inline-flex;align-items:center;gap:6px;font:12px ui-monospace,Menlo,monospace;color:var(--mute)}
+.hlim i{display:inline-block;width:70px;height:5px;border-radius:3px;background:var(--line2);overflow:hidden}.hlim i b{display:block;height:100%;background:var(--acc)}
+.hlim i.hi b{background:var(--or)}.hlim i.full b{background:var(--warn)}
+.hlist{padding:6px 18px}.hlist .gsr{border-top:1px solid var(--line)}.hlist .gsr:first-child,.hlist>details:first-child{border-top:0}
+.hlist a.gsr{text-decoration:none}.gsr .av{width:24px;height:24px;border-radius:7px;font-size:10.5px;flex:none}
+.hproj{padding:14px 18px;margin-bottom:12px}
+.hph{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hpn{display:inline-flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;font-size:15px}.hpn:hover b{text-decoration:underline}
+.hpn .av{width:26px;height:26px;border-radius:7px;font-size:11px}
+.hpc{margin-left:auto;font:12px ui-monospace,Menlo,monospace;color:var(--mute)}.hpb{width:110px;flex:none;margin:0}
+.hproj .gscols{margin-top:10px}.hlast{margin:10px 0 0;color:var(--fg2)}.hpov{margin:8px 0 0}
+@media(max-width:700px){.hpc{margin-left:0}}
 /* a project's Goals page: the board page of notturno board in a frame, all the height (goalspage.go) */
 .goalsframe{display:block;width:100%;height:calc(100vh - 48px);border:0;border-radius:12px;background:var(--bg)}
 @media(max-width:900px){.goalsframe{height:calc(100vh - 110px)}}
