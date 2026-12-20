@@ -173,14 +173,12 @@ func (a *App) diaryInputOf(p *Project, runs []*Run, asks []*Event) diaryInput {
 		return in
 	}
 	in.subjects = strings.Join(subj, "\n")
-	var before string
 	if in.rev != "" {
 		in.stat, _ = a.runAs(p.Owner, p.Path, nil, "git", "diff", "--stat=100", "--stat-count=20", in.rev, "HEAD")
-		before, _ = a.runAs(p.Owner, p.Path, nil, "git", "show", in.rev+":"+filepath.ToSlash(p.GoalsFile))
 	}
-	if _, fromBacklog, _ := a.goalsSource(p); !fromBacklog { // backlog/: its counts and the kanban's order come later (step 3)
+	in.closed, in.added = a.goalsSince(p, in.rev)
+	if !a.hasBacklog(p) { // backlog/: the supervisor does not keep its kanban in order yet (step 3, part 5)
 		now, _ := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
-		in.closed, in.added = goalChanges(before, string(now))
 		if len(now) > 0 {
 			in.goals, in.goalsRev = diaryGoals(string(now)), revOf(now)
 		}

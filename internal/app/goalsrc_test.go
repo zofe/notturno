@@ -2,8 +2,11 @@ package app
 
 import (
 	"bytes"
+	"os"
+	"os/exec"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zofe/notturno/internal/backlog"
 )
@@ -254,5 +257,45 @@ func TestTheKanbansButtonsChangeBacklog(t *testing.T) {
 	backlogOf(t, e.proj, []string{"add", "Credits"})
 	if err := e.a.BoardAction("game", "goal_top", old.Todo[0].Line, old.Rev, "", ""); err == nil {
 		t.Fatal("an old kanban's button")
+	}
+}
+
+func TestProgressCountsTheGoalsOfBacklog(t *testing.T) {
+	e := newEnv(t)
+	var p Project
+	e.a.S.View(func(d *data) { p = *d.Project("game") })
+	git := func(daysAgo int, args ...string) {
+		t.Helper()
+		c := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...)
+		c.Dir = e.proj
+		when := time.Now().AddDate(0, 0, -daysAgo).Format(time.RFC3339)
+		c.Env = append(os.Environ(), "GIT_AUTHOR_DATE="+when, "GIT_COMMITTER_DATE="+when)
+		if out, err := c.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	// A month ago the project had its goals file, with a question.
+	write(t, e.proj+"/agent/goals.md", "- [x] menu\n- [ ] snow\n- [ ] `[QUESTION]` sled or skis?\n")
+	git(30, "init", "-q")
+	git(30, "add", "-A")
+	git(30, "commit", "-qm", "goals")
+
+	// This week it was converted, and the work went on: snow closed, the question answered, music added.
+	backlogOf(t, e.proj, []string{"import"}, []string{"status", "2", "Done", "--force"}, []string{"label", "3", "-question"}, []string{"add", "music"})
+	goalsChanged(&p)
+	if pr := e.a.progressOf(&p); pr == nil || pr.Closed != 1 || pr.Added != 1 {
+		t.Fatalf("the week of the conversion is compared with the goals file of then: %+v", pr)
+	}
+
+	// Ten days ago backlog/ was committed; since then one goal closed and one added.
+	git(10, "add", "-A")
+	git(10, "commit", "-qm", "backlog")
+	backlogOf(t, e.proj, []string{"status", "4", "To Check"}, []string{"add", "credits"})
+	goalsChanged(&p)
+	if pr := e.a.progressOf(&p); pr == nil || pr.Closed != 1 || pr.Added != 1 {
+		t.Fatalf("a week with backlog/ at its start: %+v", pr)
+	}
+	if c, a := e.a.goalsSince(&p, ""); a != 5 || c != 3 {
+		t.Fatalf("no commit: all of them, %d closed %d added", c, a)
 	}
 }

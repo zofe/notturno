@@ -21,6 +21,7 @@ const GoalUsage = `notturno goal: the goals in the repository's backlog/ folder 
   notturno goal import [FILE] [--dry-run]             backlog/ from a goals file (default agent/goals.md)
   notturno goal list [--status STATUS] [--json] [--full]  the goals in board order (--full: all their sections)
   notturno goal show ID [--json]
+  notturno goal changes [COMMIT] [--json]             goals closed and added since a commit (none: all)
   notturno goal add TITLE [--desc TEXT] [--ac TEXT]... [--json]
   notturno goal status ID STATUS [--force]            the last status needs every box checked, or --force
   notturno goal move ID first|up|down                 within its column
@@ -147,6 +148,8 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 	switch cmd {
 	case "list":
 		return goalList(b, g, out)
+	case "changes":
+		return goalChanges(repo, rest, g.json, out)
 	case "add":
 		if err := need(1, "TITLE [--desc TEXT] [--ac TEXT]..."); err != nil {
 			return err

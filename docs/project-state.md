@@ -217,7 +217,14 @@ repository, "The format"). Read agent/goals.md (or the goals file named in .nott
       changed since the kanban was shown; the next run is told what changed ("changed backlog/ on the panel's
       kanban"). The words of the notes are the panel's language. The supervisor's order and *Add to goals* are still
       refused on `backlog/` (part 5). Tested in `goalsrc_test.go`, every button on a real `backlog/`.
-   4. The counts over time (Progress, diary, stuck, cost per goal) from `backlog/`.
+   4. **The counts over time. Done (20 Dec)**: `notturno goal changes COMMIT --json` (new) counts, between a commit
+      and now, the goals closed (To Check or Done now, not then: as a ticked box) and added. The Progress of the last 7
+      days and the diary's counts use it (`goalsSince`, `progress.go`). When the commit had no `backlog/` yet (the week
+      of the conversion), the goals file of then is compared with the goals of `backlog/` now by their text, so the
+      conversion does not count every goal as added. Stuck (⛔) and the cost per goal already read `backlog/` since
+      part 1. Also fixed: a question answered (its `[QUESTION]` tag gone) no longer counts as a goal added. Tested
+      with a real git history with dated commits (`TestProgressCountsTheGoalsOfBacklog`) and in
+      `internal/backlog/changes_test.go`.
    5. The supervisor (keeping the kanban in order, *Add to goals*, the search index) on `backlog/`.
 
    After parts 1–3 and a release, the projects are converted with `notturno goal import`; *Prepare with Claude*

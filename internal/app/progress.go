@@ -5,6 +5,7 @@ package app
 // dots of the last runs on the project's page: they told how runs ended, not where the project goes.
 
 import (
+	"encoding/json"
 	"path/filepath"
 	"strings"
 	"time"
@@ -45,14 +46,39 @@ func (a *App) progressOf(p *Project) *progress {
 			pr.Changes = append(pr.Changes, change{t, subject})
 		}
 	}
-	// the goals file as it was when the days began (none: it did not exist), against the file as it is now
+	// the goals as they were when the days began (none: they did not exist), against the goals as they are now
+	rev, _ := a.runAs(p.Owner, p.Path, nil, "git", "rev-list", "-1", "--before="+itoa(progressDays)+".days", "HEAD")
+	pr.Closed, pr.Added = a.goalsSince(p, rev)
+	return pr
+}
+
+// goalsSince: the goals closed and added since the commit rev ("": all of them). With backlog/, `notturno goal
+// changes` counts them; when the commit had no backlog/ yet (the days of the conversion), the goals file of then is
+// compared with the goals of backlog/ now, by their text, as two goals files are.
+func (a *App) goalsSince(p *Project, rev string) (closed, added int) {
 	var before string
-	if rev, _ := a.runAs(p.Owner, p.Path, nil, "git", "rev-list", "-1", "--before="+itoa(progressDays)+".days", "HEAD"); rev != "" {
+	if rev != "" {
 		before, _ = a.runAs(p.Owner, p.Path, nil, "git", "show", rev+":"+filepath.ToSlash(p.GoalsFile))
 	}
-	now, _ := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
-	pr.Closed, pr.Added = goalChanges(before, string(now))
-	return pr
+	if !a.hasBacklog(p) {
+		now, _ := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
+		return goalChanges(before, string(now))
+	}
+	args := []string{"goal", "changes"}
+	if rev != "" {
+		args = append(args, rev)
+	}
+	if out, err := indexOut(a, p.Owner, append(args, "--json", "--repo", p.Path)...); err == nil {
+		var c struct {
+			Closed, Added int
+			Before        bool
+		}
+		if json.Unmarshal(out, &c) == nil && (c.Before || rev == "") {
+			return c.Closed, c.Added
+		}
+	}
+	now, _, _ := a.goalsSource(p)
+	return goalChanges(before, now)
 }
 
 type goalLine struct {
@@ -63,8 +89,8 @@ type goalLine struct {
 func goalLines(file string) []goalLine {
 	var out []goalLine
 	for _, l := range strings.Split(file, "\n") {
-		if m := reGoal.FindStringSubmatch(l); m != nil {
-			out = append(out, goalLine{goalKey(m[2]), m[1] != " "})
+		if m := reGoal.FindStringSubmatch(l); m != nil { // a question answered is the same goal without its tag
+			out = append(out, goalLine{goalKey(reGoalAsk.ReplaceAllString(strings.TrimSpace(m[2]), "")), m[1] != " "})
 		}
 	}
 	return out

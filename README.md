@@ -77,7 +77,7 @@ What else is there:
   With the diary, the supervisor keeps it in order: it puts first what is being done, adds checks, ticks what the
   commits show done (for you to confirm) and adds, marked 🔎 *deduced*, the work asked and done that no goal held.
 - **Goals in the repository, in Backlog.md's format** (being built: [docs/project-state.md](docs/project-state.md)):
-  `notturno goal …` (`init`, `import`, `list`, `add`, `move`, `check`, `status`, `label`, `plan`, `note`; `--json` for agents;
+  `notturno goal …` (`init`, `import`, `list`, `add`, `move`, `check`, `status`, `label`, `plan`, `note`, `changes`; `--json` for agents;
   `notturno goal help`) works on a repository's `backlog/` folder, from any machine and with no service: one goal per file, as
   [Backlog.md](https://github.com/MrLesk/Backlog.md) writes them. A goal is not closed while its boxes are unchecked.
   `notturno goal import --dry-run` shows how a goals file would become `backlog/`; without `--dry-run` it writes it.

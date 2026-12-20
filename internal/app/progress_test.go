@@ -17,6 +17,9 @@ func TestGoalChangesBetweenTwoVersionsOfTheGoalsFile(t *testing.T) {
 	if c, a := goalChanges("", "- [x] a\n- [ ] b\n"); c != 1 || a != 2 {
 		t.Fatalf("a new file: %d %d", c, a)
 	}
+	if c, a := goalChanges("- [ ] `[QUESTION]` sled or skis?\n", "- [ ] sled or skis? Answer: skis\n"); c != 0 || a != 0 {
+		t.Fatalf("a question answered is the same goal: %d %d", c, a)
+	}
 }
 
 func TestTheProjectPageShowsHowItMovesFromGit(t *testing.T) {
