@@ -61,11 +61,15 @@ type board struct {
 	Todo, Doing, Check, Done []boardGoal
 	DoneMore, DoneCol        int // done cards not shown; all the done ones (To check apart)
 	Total, DoneN, Pct        int
-	Working                  int    // the run at work: the board waits
-	Session                  bool   // a session is open in the Terminal: the board waits too
-	Backlog                  bool   // the goals are in backlog/ (goalsrc.go): no single file to open
-	Rev                      string // the file's version: an action on an older one is refused
-	File                     string // the goals file, when it is among the documents (its page)
+	Working                  int  // the run at work: the board waits
+	Session                  bool // a session is open in the Terminal: the board waits too
+	Backlog                  bool // the goals are in backlog/ (goalsrc.go): no single file to open
+	// with backlog/: the current milestone (the project's page shows a short box, the Goals page the rest)
+	Milestone         string
+	MsClosed, MsTotal int
+	Waits             int    // the goals to approve and the questions: what waits for the owner
+	Rev               string // the file's version: an action on an older one is refused
+	File              string // the goals file, when it is among the documents (its page)
 	// Recent: the subjects of the commits of the last recentHours, newest first (at most recentShown), RecentN of them:
 	// what is really moving, planned or not (Felice, 18 Dec: a day of work on the panel was in no goal, and the goal
 	// "in progress" looked stuck). Deduced from git, no tokens.
@@ -141,6 +145,9 @@ func (a *App) boardOf(p *Project, working int, session bool, docs []string) *boa
 		return nil
 	}
 	bd := &board{Working: working, Session: session, Backlog: fromBacklog, Rev: revOf(b), Total: len(gs)}
+	if fromBacklog {
+		bd.Milestone, bd.MsClosed, bd.MsTotal, _ = a.backlogMilestone(p)
+	}
 	if log, err := a.runAs(p.Owner, p.Path, nil, "git", "log", "--no-merges", fmt.Sprintf("--since=%d.hours", recentHours), "--format=%s"); err == nil {
 		for _, s := range strings.Split(strings.TrimSpace(log), "\n") {
 			if s = strings.TrimSpace(s); s != "" {
@@ -182,6 +189,12 @@ func (a *App) boardOf(p *Project, working int, session bool, docs []string) *boa
 		}
 	}
 	bd.Pct = bd.DoneN * 100 / bd.Total
+	bd.Waits = len(bd.Check)
+	for _, g := range bd.Todo {
+		if g.Ask {
+			bd.Waits++
+		}
+	}
 	bd.DoneCol = len(done)
 	if n := len(done); n > boardDone { // the last ones of the file: the newest, usually
 		bd.DoneMore, done = n-boardDone, done[n-boardDone:]

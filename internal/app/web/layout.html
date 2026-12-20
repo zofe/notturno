@@ -129,6 +129,12 @@ iframe.term{width:100%;height:calc(100vh - 190px);border:0;border-radius:14px;ba
 .pchip svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 a.pchip:hover{color:var(--ink);border-color:var(--line2)}
 .pchip.warn{color:var(--prob);border-color:rgba(242,153,74,.35);background:rgba(242,153,74,.06)}
+/* a project's short box of its goals, on its page, when they are in backlog/ (the Goals page has the rest) */
+.gsum .bhead{flex-wrap:wrap}.gsrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px 28px;margin:8px 0 12px}
+.gsrow h3{margin:0 0 6px;font-weight:600}.gsline{margin:0;color:var(--ink);font-weight:500}
+.gswait{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--line)}
+.gswait>span{min-width:0}.gswait .kflag{display:block}.gswait form.row{flex:1 1 100%;flex-wrap:nowrap}.gswait form.row input{flex:1;min-width:0}
+@media(max-width:700px){.gsrow{grid-template-columns:1fr}}
 /* a project's Goals page: the board page of notturno board in a frame, all the height (goalspage.go) */
 .goalsframe{display:block;width:100%;height:calc(100vh - 48px);border:0;border-radius:12px;background:var(--bg)}
 @media(max-width:900px){.goalsframe{height:calc(100vh - 110px)}}

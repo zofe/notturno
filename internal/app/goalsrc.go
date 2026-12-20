@@ -37,6 +37,7 @@ var (
 type goalsCached struct {
 	text string
 	ids  []string // the goals' ids, in the order of the text's goals
+	raw  []byte   // what notturno goal list printed (its milestones)
 	at   time.Time
 }
 
@@ -75,9 +76,36 @@ func (a *App) backlogGoals(p *Project) (string, []string, error) {
 		return "", nil, err
 	}
 	goalsCacheMu.Lock()
-	goalsCache[goalsKey(p)] = goalsCached{text, ids, time.Now()}
+	goalsCache[goalsKey(p)] = goalsCached{text, ids, out, time.Now()}
 	goalsCacheMu.Unlock()
 	return text, ids, nil
+}
+
+// backlogMilestone: the current milestone of the project's backlog/ (the first not done), with its goals closed and
+// all of them; ok false without one.
+func (a *App) backlogMilestone(p *Project) (title string, closed, total int, ok bool) {
+	if _, _, err := a.backlogGoals(p); err != nil {
+		return "", 0, 0, false
+	}
+	goalsCacheMu.Lock()
+	raw := goalsCache[goalsKey(p)].raw
+	goalsCacheMu.Unlock()
+	var l struct {
+		Milestones []struct {
+			ID, Title     string
+			Closed, Total int
+		}
+		Current string `json:"current_milestone"`
+	}
+	if json.Unmarshal(raw, &l) != nil {
+		return "", 0, 0, false
+	}
+	for _, m := range l.Milestones {
+		if m.ID == l.Current && l.Current != "" {
+			return m.Title, m.Closed, m.Total, true
+		}
+	}
+	return "", 0, 0, false
 }
 
 // goalsChanged: what was read of the project's backlog/ is old.

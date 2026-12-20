@@ -126,6 +126,10 @@ each with its button, as on the project's pages.
    in the file); `goalspage_test.go`. Not verified: on the box with `sudo -u` (the key on standard input through sudo).
    Also done the same day: the sidebar's projects with their initials and colour (Felice); a project's head with short
    facts and icons, its buttons apart; no stalled signal without any date (it said "nothing for 106751 days").
+   **And (20 Dec, Felice)**: on a project with `backlog/`, its page (Overview, the name kept) has a short box of the
+   goals instead of the whole kanban: the share done and the current milestone, the next goal (or the one in
+   progress), what waits for the owner (goals to approve with Approve, questions with Answer) and *Open the goals*.
+   The kanban is in one place, the Goals page. Projects on `agent/goals.md` keep their kanban.
 3. Home as the workspace overview, and "Waiting for you".
 4. The project's pages split (Overview, Documents · Decisions, Memory, Schedule · Settings).
 5. "All goals" across projects (List | Board | Flow with a project filter).

@@ -42,32 +42,22 @@ func TestAProjectWithBacklogShowsItsGoalsOnTheKanban(t *testing.T) {
 	md := strings.Replace(out.String(), "labels: []", "labels:\n  - question", 1)
 	write(t, e.proj+"/backlog/tasks/task-3 - Music.md", md)
 
+	// The project's page has a short box of the goals (the Goals page has the kanban): next, what waits for you
 	b := do("GET", "/p/game", "it", "").Body.String()
-	col := func(name string) string {
-		i := strings.Index(b, "<h3>"+name)
-		if i < 0 {
-			t.Fatalf("no column %s", name)
+	i := strings.Index(b, `<section class="card gsum" id="board"`)
+	if i < 0 {
+		t.Fatal("no short box of the goals")
+	}
+	box := b[i : i+strings.Index(b[i:], "</section>")]
+	for _, want := range []string{"2 fatti su 5", "○ Prossimo", "Bigger map", "lo prende il prossimo run", "✋ Ti aspettano 2",
+		"Finito, da approvare", "Save the game", `value="goal_confirm"`, "Da decidere tu", "Music", `value="goal_answer"`,
+		`href="/p/game/goals"`, "Apri gli obiettivi"} {
+		if !strings.Contains(box, want) {
+			t.Errorf("the box lacks %q:\n%s", want, box)
 		}
-		j := strings.Index(b[i+4:], "<h3>")
-		if j < 0 {
-			return b[i:]
-		}
-		return b[i : i+4+j]
 	}
-	if c := col("Da fare"); !strings.Contains(c, "Music") || !strings.Contains(c, "✋ Da decidere tu") || !strings.Contains(c, "Leaderboard") || strings.Contains(c, "Bigger map") {
-		t.Fatalf("to do: the question and the others: %s", c)
-	}
-	if c := col("Prossimo"); !strings.Contains(c, "Bigger map") || !strings.Contains(c, "Save the game") || !strings.Contains(c, "Finito, da approvare") {
-		t.Fatalf("in progress first; To Check on top, with its check: %s", c)
-	}
-	if c := col("Fatto"); !strings.Contains(c, "Title screen") {
-		t.Fatalf("done: %s", c)
-	}
-	if strings.Contains(b, ">sled") || strings.Contains(b, ">snow") {
-		t.Fatal("the old goals file is not shown when backlog/ is there")
-	}
-	if !strings.Contains(b, `value="goal_confirm"`) || !strings.Contains(b, `value="goal_add"`) {
-		t.Fatal("the kanban's buttons work on backlog/ too")
+	if strings.Contains(box, "Leaderboard") || strings.Contains(b, `value="goal_add"`) || strings.Contains(b, ">sled") || strings.Contains(b, ">snow") {
+		t.Error("only what is next and what waits; not the kanban, not the old goals file")
 	}
 
 	var p Project

@@ -26,7 +26,7 @@
  </div></div>
 </div>
 
-{{template "board" .}}
+{{if and .Board .Board.Backlog}}{{template "goalsum" .}}{{else}}{{template "board" .}}{{end}}
 <div class="grid projgrid"><div>
 {{if eq (index .Settings "unprepared") "yes"}}<details class="card" id="prep" open>
 <summary style="display:block;cursor:pointer"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L15 9M14 4v3M19 9h-3M17.5 5.5l-2 2"/></svg>{{t "Prepare with Claude"}}</h2></summary>
@@ -103,6 +103,20 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <input name="spec" placeholder="every 3h 08:00-21:00" required size="20"><input name="text" placeholder="{{t "p.timertext"}}" size="22"><button class="btn go">{{t "p.add"}}</button></form>
 <p class="small mute">{{t "p.specs"}}</p></details>
 </div>{{end}}
+
+{{define "goalsum"}}{{with .Board}}{{$p := $.P}}{{$b := .}}<section class="card gsum" id="board" data-live>
+<div class="bhead"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>{{t "Goals"}}</h2>
+<div class="goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="{{.Total}}" aria-valuenow="{{.DoneN}}" aria-label="{{tf "p.goalsdone" .DoneN .Total}}"><i style="width:{{.Pct}}%"></i></div>
+<span class="small mute">{{tf "p.goalsdone" .DoneN .Total}}</span>{{if .Milestone}}<span class="pchip" title="{{t "Milestone"}}">▶ {{.Milestone}} · {{.MsClosed}}/{{.MsTotal}}</span>{{end}}</div>
+<div class="gsrow">
+<div><h3 class="small mute">{{if .Working}}◐ {{t "In progress"}}{{else}}○ {{t "Next"}}{{end}}</h3>
+{{range .Doing}}<p class="gsline">{{.Title}}</p><p class="small mute">{{if $b.Working}}{{tf "board.workingon" $b.Working}}{{else if $b.Session}}{{t "a session is open in the Terminal"}}{{else}}{{t "the next run takes it"}}{{end}}</p>{{else}}<p class="small mute">{{t "Nothing: the open goals wait for your decision."}}</p>{{end}}</div>
+<div><h3 class="small mute">✋ {{t "Waiting for you"}} {{.Waits}}</h3>{{if not .Waits}}<p class="small mute">—</p>{{end}}
+{{range .Check}}<div class="gswait"><span><span class="kflag kreadyf">✔ {{t "Finished, to approve"}}</span>{{.Title}}</span>{{if not $b.Working}}<form method="post" action="/act" class="in" onsubmit="return confirm('{{t "Approve it: it goes to Done?"}}')"><input type="hidden" name="action" value="goal_confirm"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}"><button class="btn go mini">✓ {{t "Approve"}}</button></form>{{end}}</div>{{end}}
+{{range .Todo}}{{if .Ask}}<div class="gswait"><span><span class="kflag kask">✋ {{t "Your decision"}}</span>{{.Title}}</span>{{if not $b.Locked}}<form method="post" action="/act" class="row"><input type="hidden" name="action" value="goal_answer"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}"><input name="text" required placeholder="{{t "Your answer: the next run reads it"}}"><button class="btn go mini">{{t "Answer"}}</button></form>{{end}}</div>{{end}}{{end}}
+</div></div>
+<div class="row" style="justify-content:flex-end"><a class="btn" href="/p/{{$p.Name}}/goals">{{t "Open the goals"}} →</a></div>
+</section>{{end}}{{end}}
 
 {{define "board"}}{{with .Board}}{{$p := $.P}}{{$b := .}}<section class="card board{{if .Locked}} locked{{end}}" id="board" data-live>
 <div class="bhead"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>{{t "Kanban"}}</h2>
