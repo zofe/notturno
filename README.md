@@ -83,6 +83,8 @@ What else is there:
   `notturno goal import --dry-run` shows how a goals file would become `backlog/`; without `--dry-run` it writes it.
   When a project has `backlog/`, its kanban, its runs and `/goals` use it instead of the goals file (the supervisor's
   part comes next).
+  `notturno board`, in a repository, opens its `backlog/` as a kanban in the browser, on this computer only, with no
+  service: the same buttons as the panel's kanban.
 - **The supervisor's diary**: once a day, when a project has new commits, the supervisor writes a few lines on where
   it is going, what was added or fixed and the problems that come back, on the project's page beside its *Progress*;
   the last entry goes in the next runs' prompt. It reads only short things (commit subjects, `git diff --stat`, the

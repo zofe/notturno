@@ -1,0 +1,142 @@
+package backlog
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+type boardClient struct {
+	t   *testing.T
+	srv http.Handler
+}
+
+func (c boardClient) get(path, lang string) string {
+	c.t.Helper()
+	r := httptest.NewRequest("GET", "http://127.0.0.1:6431"+path, nil)
+	if lang != "" {
+		r.Header.Set("Accept-Language", lang)
+	}
+	w := httptest.NewRecorder()
+	c.srv.ServeHTTP(w, r)
+	if w.Code != 200 {
+		c.t.Fatalf("GET %s: %d %s", path, w.Code, w.Body)
+	}
+	return w.Body.String()
+}
+
+// post: an action as the page sends it (its token and the backlog's rev, unless given); where it was sent back to.
+func (c boardClient) post(form url.Values) (int, string) {
+	c.t.Helper()
+	page := c.get("/", "")
+	if form.Get("token") == "" {
+		form.Set("token", regexp.MustCompile(`name="token" value="([^"]+)"`).FindStringSubmatch(page)[1])
+	}
+	if form.Get("rev") == "" {
+		form.Set("rev", c.get("/rev", ""))
+	}
+	r := httptest.NewRequest("POST", "http://127.0.0.1:6431/act", strings.NewReader(form.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	c.srv.ServeHTTP(w, r)
+	return w.Code, w.Header().Get("Location")
+}
+
+func TestTheLocalKanbanShowsAndChangesBacklog(t *testing.T) {
+	fixedClock(t)
+	repo := t.TempDir()
+	goal(t, repo, "init", "--name", "Game")
+	goal(t, repo, "add", "Menu", "--ac", "it opens", "--ac", "Esc closes it")
+	goal(t, repo, "add", "Music")
+	goal(t, repo, "label", "2", "+question")
+	goal(t, repo, "add", "Save")
+	c := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431")}
+
+	page := c.get("/", "it-IT,it;q=0.9")
+	for _, want := range []string{"<h2>Da fare · 3</h2>", "<h2>In corso · 0</h2>", "<h2>Da verificare · 0</h2>", "<h2>Fatto · 0</h2>",
+		"Kanban locale", "✋ Music", "<span class=\"badge\">0/2</span>", "it opens"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+	if !strings.Contains(c.get("/?lang=en", ""), "<h2>To do · 3</h2>") {
+		t.Error("English")
+	}
+
+	act := func(kv ...string) string {
+		t.Helper()
+		f := url.Values{}
+		for i := 0; i+1 < len(kv); i += 2 {
+			f.Set(kv[i], kv[i+1])
+		}
+		code, to := c.post(f)
+		if code != http.StatusSeeOther {
+			t.Fatalf("%v: %d", kv, code)
+		}
+		return to
+	}
+	status := func(id string) string {
+		b, _ := Load(repo)
+		r, err := b.Find(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r.Get("status")
+	}
+	act("action", "add", "text", "Credits", "verify", "the names scroll")
+	if b, _ := Load(repo); len(b.Tasks) != 4 || b.Tasks[3].Checks("Acceptance Criteria")[0].Text != "the names scroll" {
+		t.Fatal("add")
+	}
+	act("action", "move", "id", "TASK-3", "to", "first")
+	if b, _ := Load(repo); b.Tasks[0].Get("id") != "TASK-3" {
+		t.Fatalf("move: %s first", b.Tasks[0].Get("id"))
+	}
+	act("action", "answer", "id", "TASK-2", "text", "one folder per level")
+	if b, _ := Load(repo); func() bool {
+		r, _ := b.Find("2")
+		return len(r.List("labels")) != 0 || !strings.Contains(r.Section("Implementation Notes"), "Answer 20/12: one folder per level")
+	}() {
+		t.Fatal("answer: a note, and the question label gone")
+	}
+	if to := act("action", "status", "id", "TASK-1", "status", "Done"); !strings.Contains(to, "msg=") || status("TASK-1") != "To Do" {
+		t.Fatalf("Done with open boxes is refused and said: %s", to)
+	}
+	act("action", "check", "id", "TASK-1", "n", "1")
+	act("action", "status", "id", "TASK-1", "status", "To Check")
+	act("action", "approve", "id", "TASK-1")
+	b, _ := Load(repo)
+	menu, _ := b.Find("1")
+	if menu.Get("status") != "Done" || !strings.Contains(menu.Section("Implementation Notes"), "Confirmed: 20/12") {
+		t.Fatalf("approve: %s", menu.Marshal())
+	}
+	act("action", "reopen", "id", "TASK-1", "text", "Esc does nothing")
+	b, _ = Load(repo)
+	menu, _ = b.Find("1")
+	if menu.Get("status") != "In Progress" || menu.Checks("Acceptance Criteria")[0].Done || !strings.Contains(menu.Section("Implementation Notes"), "Reopened 20/12: Esc does nothing") {
+		t.Fatalf("reopen: %s", menu.Marshal())
+	}
+	page = c.get("/", "")
+	if !strings.Contains(page, "<h2>In progress · 1</h2>") || !strings.Contains(page, "one folder per level") {
+		t.Error("the page shows the changes")
+	}
+
+	// Refused: a page older than the files, a request from elsewhere, another host.
+	if to := act("action", "move", "id", "TASK-4", "to", "first", "rev", "old"); !strings.Contains(to, "msg=Changed") {
+		t.Fatalf("an old page: %s", to)
+	}
+	if code, _ := c.post(url.Values{"action": {"add"}, "text": {"x"}, "token": {"wrong"}}); code != http.StatusForbidden {
+		t.Fatalf("without the page's token: %d", code)
+	}
+	r := httptest.NewRequest("GET", "http://evil.example:6431/", nil)
+	w := httptest.NewRecorder()
+	c.srv.ServeHTTP(w, r)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("another host: %d", w.Code)
+	}
+	if b, _ := Load(repo); len(b.Tasks) != 4 {
+		t.Fatal("nothing was added by the refused requests")
+	}
+}

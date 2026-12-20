@@ -229,7 +229,17 @@ repository, "The format"). Read agent/goals.md (or the goals file named in .nott
 
    After parts 1–3 and a release, the projects are converted with `notturno goal import`; *Prepare with Claude*
    creates `backlog/` for new ones.
-4. `notturno board`, the local mode.
+4. `notturno board`, the local mode. **Done (20 Dec)**: `internal/backlog/board.go`, a small page of its own (it needs
+   nothing of the service): in a repository, `notturno board` serves its `backlog/` on `127.0.0.1` (port 6431, or a
+   free one; `--no-open`, `--port`) and opens the browser. Columns from `config.yml`; a card opens on its description,
+   criteria (a click ticks a box), plan and notes; buttons: add, first/up/down, move to a column (the last refused
+   with unchecked boxes), answer a question, approve, back to check, reopen; the page reloads when the files change
+   (an agent at work), not while something is being written. Safety: it answers only to this host's names and an
+   action needs the page's token (no other site can post to it); an action on goals changed since the page was
+   made is refused. Texts in `internal/i18n` (English and Italian, from the browser). **Verified**: on a copy of
+   this repository's goals (imported) on the Mac, with curl (a box ticked, an old page refused, another host and a
+   request without the token refused: 403) and in the browser; `internal/backlog/board_test.go`. Its look is
+   Notturno's, not Backlog.md's own web page (open decision).
 5. Decisions in the repository: the memory notes of kind decision and rejected written into `backlog/decisions/`.
 6. The plan before the code; "Waiting for you" for all projects; no "done" without its check.
 7. One goal, one conversation, tried on one project and measured (failed runs, ⛔, the owner's corrections) before
