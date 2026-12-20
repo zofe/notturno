@@ -295,7 +295,16 @@ func goalInit(dir, name string, out io.Writer) error {
 		return err
 	}
 	fmt.Fprintf(out, "created %s\n", rel(dir, c.Path))
-	return nil
+	return agentsNote(dir, out)
+}
+
+// agentsNote: the agents' section written, and said.
+func agentsNote(repo string, out io.Writer) error {
+	files, err := WriteAgentsSection(repo)
+	if len(files) > 0 {
+		fmt.Fprintf(out, "%s: a short section tells agents how to work on the goals\n", strings.Join(files, ", "))
+	}
+	return err
 }
 
 func goalList(b *Backlog, g goalArgs, out io.Writer) error {

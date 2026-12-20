@@ -1,0 +1,67 @@
+package backlog
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// The agents' section (Felice, 20 Dec, as Backlog.md's `backlog init` does): `goal init` and `goal import` write in
+// AGENTS.md a short section, between two markers so that it is replaced and not added again, that tells any agent, on
+// any machine, where the goals are and how to work on them. Claude Code reads AGENTS.md only when there is no
+// CLAUDE.md: a CLAUDE.md that does not import AGENTS.md ("@AGENTS.md") gets the section too.
+
+const (
+	agentsStart = "<!-- NOTTURNO GOALS START -->"
+	agentsEnd   = "<!-- NOTTURNO GOALS END -->"
+)
+
+const agentsSection = agentsStart + `
+## Goals (backlog/)
+
+This project keeps its goals in ` + "`backlog/`" + `, one per file, in Backlog.md's format. Work on them with
+` + "`notturno goal …`" + ` (` + "`notturno goal help`" + `):
+
+- ` + "`notturno goal list --ready`" + `: the goals you can take now; take those of the current milestone first
+  (` + "`notturno goal milestones`" + `, ▶). A goal with the label question waits for the owner's answer.
+- ` + "`notturno goal status ID \"In Progress\"`" + ` when you start; ` + "`notturno goal plan ID \"…\"`" + ` before a big change.
+- ` + "`notturno goal check ID N`" + ` for each acceptance criterion you verified, and ` + "`notturno goal note ID \"…\"`" + ` with how.
+- When it is done: ` + "`notturno goal status ID \"To Check\"`" + ` if it has criteria (the owner approves it), else ` + "`Done`" + `.
+- If a goal needs another first: ` + "`notturno goal dep ID +OTHER`" + `.
+
+Without ` + "`notturno`" + `, edit the files by hand and keep their format.
+` + agentsEnd + "\n"
+
+// WriteAgentsSection puts the section in AGENTS.md (made if missing) and in a CLAUDE.md that does not import it;
+// it returns the files it changed.
+func WriteAgentsSection(repo string) ([]string, error) {
+	var changed []string
+	files := []string{"AGENTS.md"}
+	if b, err := os.ReadFile(filepath.Join(repo, "CLAUDE.md")); err == nil && !strings.Contains(string(b), "@AGENTS.md") {
+		files = append(files, "CLAUDE.md")
+	}
+	for _, f := range files {
+		p := filepath.Join(repo, f)
+		old, err := os.ReadFile(p)
+		if err != nil && !os.IsNotExist(err) {
+			return changed, err
+		}
+		text := string(old)
+		if i, j := strings.Index(text, agentsStart), strings.Index(text, agentsEnd); i >= 0 && j > i {
+			text = text[:i] + strings.TrimSuffix(agentsSection, "\n") + text[j+len(agentsEnd):]
+		} else {
+			if text != "" && !strings.HasSuffix(text, "\n\n") {
+				text = strings.TrimRight(text, "\n") + "\n\n"
+			}
+			text += agentsSection
+		}
+		if text == string(old) {
+			continue
+		}
+		if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
+			return changed, err
+		}
+		changed = append(changed, f)
+	}
+	return changed, nil
+}

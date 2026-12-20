@@ -140,7 +140,7 @@ func Import(repo, src string, dry bool, out io.Writer) error {
 			return fmt.Errorf("%s already has %d goals: import only into an empty backlog", b.Dir, len(b.Tasks))
 		}
 	} else if !dry {
-		if err := goalInit(repo, "", io.Discard); err != nil {
+		if err := goalInit(repo, "", io.Discard); err != nil { // and the agents' section
 			return err
 		}
 	}
@@ -229,5 +229,5 @@ func Import(repo, src string, dry bool, out io.Writer) error {
 	}
 	fmt.Fprintf(out, "%d goals from %s written in %s; %s is left as it was: remove it when the result is right\n",
 		len(goals), src, rel(repo, b.Dir)+"/", src)
-	return nil
+	return agentsNote(repo, out)
 }

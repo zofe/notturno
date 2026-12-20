@@ -290,6 +290,16 @@ Dependencies as Backlog.md writes them (`dependencies`, ids): `goal dep ID +OTHE
 The runs: inside a milestone the ready goals come before those that wait, and the prompt says so. Tested in
 `internal/backlog/flow_test.go`; looked at in the browser on a copy of this repository's goals.
 
+## The agents' section (built 20 Dec)
+
+As Backlog.md does (verified: its first command wrote a section in `AGENTS.md`), `notturno goal init` and `goal import`
+write in `AGENTS.md` a short section between `<!-- NOTTURNO GOALS START -->` and `<!-- NOTTURNO GOALS END -->`: the goals
+are in `backlog/`, take the ready ones of the current milestone, the commands to start, check, note and close a goal,
+and to edit the files by hand without `notturno`. So any agent on any machine knows it from the repository, not only
+the runs Notturno starts (their prompt says it too). Written again, it is replaced in place, never added twice. Claude
+Code reads `AGENTS.md` only without a `CLAUDE.md`: a `CLAUDE.md` that does not import it (`@AGENTS.md`) gets the section
+too. Tested in `internal/backlog/agents_test.go`.
+
 ## To clarify (step 3, part 2: the runs)
 
 1. **A real run started by Notturno**, with the service on: only `claude -p` by hand was tried (on the Mac); the box
