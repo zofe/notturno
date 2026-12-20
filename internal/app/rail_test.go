@@ -13,7 +13,7 @@ func TestEveryPageHasTheSidebarWithTheProjects(t *testing.T) {
 		`>Supervisore</span>`, `>Guida</span>`, `>Home</span>`, `/static/plex-sans.woff2`, `placeholder="Cerca o vai a…"`,
 		// the open project's own pages, the one shown marked
 		`<div class="ssub"><a href="/p/game" class="on" aria-current="page">Panoramica</a><a href="/p/game/goals">Obiettivi</a>`,
-		`<a href="/p/game/chat">Chat</a>`, `<a href="/p/game/terminal">Terminale</a>`} {
+		`<a href="/p/game/chat">Chat</a>`, `<a href="/p/game/terminal">Terminale</a>`, `<a href="/p/game/proposals">Proposte</a></div>`} {
 		if !strings.Contains(b, want) {
 			t.Fatalf("the page lacks %q", want)
 		}

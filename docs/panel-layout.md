@@ -52,7 +52,7 @@ Opening a project opens its own entries under it, as Backlog.md's sections:
       Chat · Terminal
       Documents · Decisions       ← backlog/docs, backlog/decisions, the documents of .notturno.json
       Memory                      ← the notes kept for the agents (in the repository: docs/supervisor.md)
-      Schedule · Settings         ← Schedule, Agent follow-ups, Your requests; Telegram, repository, Permissions
+      (Settings: from the ⚙ of the project's head, not in the sidebar: Felice, 20 Dec)
 ```
 
 ### Home (as Backlog.md's workspace overview, with what only Notturno knows)
