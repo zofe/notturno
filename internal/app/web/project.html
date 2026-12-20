@@ -103,7 +103,7 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <div class="bhead"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>{{t "Kanban"}}</h2>
 <div class="goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="{{.Total}}" aria-valuenow="{{.DoneN}}" aria-label="{{tf "p.goalsdone" .DoneN .Total}}"><i style="width:{{.Pct}}%"></i></div>
 <span class="small mute">{{tf "p.goalsdone" .DoneN .Total}}</span>{{if .File}} <a class="small" href="/p/{{$p.Name}}/doc?f={{.File}}">{{t "All the goals"}}</a>{{end}}</div>
-{{if .Working}}<p class="klock small mute"><span class="spin" aria-hidden="true"></span>{{tf "board.working" .Working}}</p>{{else if .Session}}<p class="klock small mute">{{t "board.session"}} <a href="/p/{{$p.Name}}/terminal">{{t "p.terminal"}}</a></p>{{else if .Backlog}}<p class="klock small mute">{{t "board.backlog"}}</p>{{end}}
+{{if .Working}}<p class="klock small mute"><span class="spin" aria-hidden="true"></span>{{tf "board.working" .Working}}</p>{{else if .Session}}<p class="klock small mute">{{t "board.session"}} <a href="/p/{{$p.Name}}/terminal">{{t "p.terminal"}}</a></p>{{end}}
 <div class="kcols">
 <div class="kcol"><h3>{{t "To do"}} <span class="mute">{{len .Todo}}</span></h3>
 {{range .Todo}}{{template "kcard" (dict "G" . "B" $b "P" $p)}}{{end}}
@@ -152,6 +152,6 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <span class="kflag kreadyf">✔ {{t "Finished, to approve"}}{{if $g.Deduced}} · 🔎{{end}}</span>
 <div class="ktitle" title="{{$g.Text}}">{{$g.Title}}</div>
 {{with $g.Verified}}<p class="kverif">{{t "Checked by the agent"}}: {{.}}</p>{{end}}
-{{if not (or $b.Working $b.Backlog)}}<div class="row kact"><form method="post" action="/act" class="in" onsubmit="return confirm('{{t "Approve it: it goes to Done?"}}')"><input type="hidden" name="action" value="goal_confirm"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{$g.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}">{{with .Back}}<input type="hidden" name="back" value="{{.}}">{{end}}<button class="btn go mini">✓ {{t "Approve"}}</button></form>
+{{if not $b.Working}}<div class="row kact"><form method="post" action="/act" class="in" onsubmit="return confirm('{{t "Approve it: it goes to Done?"}}')"><input type="hidden" name="action" value="goal_confirm"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{$g.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}">{{with .Back}}<input type="hidden" name="back" value="{{.}}">{{end}}<button class="btn go mini">✓ {{t "Approve"}}</button></form>
 {{if not $b.Locked}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="goal_reopen"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{$g.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}"><button class="btn mini" title="{{t "It does not work: back in progress"}}">↩ {{t "It does not work"}}</button></form>{{end}}</div>{{end}}
 </div>{{end}}

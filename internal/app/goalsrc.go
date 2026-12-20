@@ -35,6 +35,7 @@ var (
 
 type goalsCached struct {
 	text string
+	ids  []string // the goals' ids, in the order of the text's goals
 	at   time.Time
 }
 
@@ -50,25 +51,39 @@ func (a *App) goalsSource(p *Project) (string, bool, error) {
 		b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
 		return string(b), false, err
 	}
-	key := p.Owner + "\x00" + p.Path
+	text, _, err := a.backlogGoals(p)
+	return text, true, err
+}
+
+func goalsKey(p *Project) string { return p.Owner + "\x00" + p.Path }
+
+// backlogGoals: the goals of backlog/ as a goals file's text, and their ids in the same order.
+func (a *App) backlogGoals(p *Project) (string, []string, error) {
 	goalsCacheMu.Lock()
-	c, ok := goalsCache[key]
+	c, ok := goalsCache[goalsKey(p)]
 	goalsCacheMu.Unlock()
 	if ok && time.Since(c.at) < goalsCacheFor {
-		return c.text, true, nil
+		return c.text, c.ids, nil
 	}
 	out, err := indexOut(a, p.Owner, "goal", "list", "--json", "--full", "--repo", p.Path)
 	if err != nil {
-		return "", true, fmt.Errorf("backlog/: %v", err)
+		return "", nil, fmt.Errorf("backlog/: %v", err)
 	}
-	text, err := backlogGoalsText(out)
+	text, ids, err := backlogGoalsText(out)
 	if err != nil {
-		return "", true, err
+		return "", nil, err
 	}
 	goalsCacheMu.Lock()
-	goalsCache[key] = goalsCached{text, time.Now()}
+	goalsCache[goalsKey(p)] = goalsCached{text, ids, time.Now()}
 	goalsCacheMu.Unlock()
-	return text, true, nil
+	return text, ids, nil
+}
+
+// goalsChanged: what was read of the project's backlog/ is old.
+func goalsChanged(p *Project) {
+	goalsCacheMu.Lock()
+	delete(goalsCache, goalsKey(p))
+	goalsCacheMu.Unlock()
 }
 
 type backlogGoal struct {
@@ -80,15 +95,17 @@ type backlogGoal struct {
 	} `json:"acceptance_criteria"`
 }
 
-// backlogGoalsText: what `notturno goal list --json --full` printed, as the text of a goals file.
-func backlogGoalsText(out []byte) (string, error) {
+// backlogGoalsText: what `notturno goal list --json --full` printed, as the text of a goals file, and the goals' ids
+// in the order of the text.
+func backlogGoalsText(out []byte) (string, []string, error) {
 	var l struct {
 		Statuses []string
 		Goals    []backlogGoal
 	}
 	if err := json.Unmarshal(out, &l); err != nil {
-		return "", fmt.Errorf("backlog/: %v", err)
+		return "", nil, fmt.Errorf("backlog/: %v", err)
 	}
+	var ids []string
 	last := ""
 	if n := len(l.Statuses); n > 0 {
 		last = l.Statuses[n-1]
@@ -126,6 +143,7 @@ func backlogGoalsText(out []byte) (string, error) {
 		if ticked {
 			box = "x"
 		}
+		ids = append(ids, g.ID)
 		fmt.Fprintf(&b, "- [%s] %s\n", box, text)
 		var verify []string
 		for _, c := range g.Criteria {
@@ -160,7 +178,133 @@ func backlogGoalsText(out []byte) (string, error) {
 	for _, g := range done {
 		line(g, true, true)
 	}
-	return b.String(), nil
+	return b.String(), ids, nil
+}
+
+// backlogAction: a button of the kanban on backlog/, done with `notturno goal …` as the owner (board.go has the same
+// actions on a goals file). It returns what the next run is told.
+func (a *App) backlogAction(p *Project, action string, line int, rev, text, verify string) (string, error) {
+	goalsChanged(p) // the file as it is now, not as it was a few seconds ago
+	all, ids, err := a.backlogGoals(p)
+	if err != nil {
+		return "", err
+	}
+	if rev != revOf([]byte(all)) {
+		return "", fmt.Errorf("%s", a.T("board.changed"))
+	}
+	gs := parseGoals(strings.Split(all, "\n"))
+	var g *boardGoal
+	id := ""
+	for i := range gs {
+		if gs[i].Line == line && i < len(ids) {
+			g, id = &gs[i], ids[i]
+		}
+	}
+	if g == nil && action != "goal_add" {
+		return "", fmt.Errorf("%s", a.T("board.changed"))
+	}
+	defer goalsChanged(p)
+	goal := func(args ...string) ([]byte, error) {
+		out, err := indexOut(a, p.Owner, append(append([]string{"goal"}, args...), "--repo", p.Path)...)
+		if err != nil {
+			return out, fmt.Errorf("%s: %v %s", a.T("review.nowrite"), err, strings.TrimSpace(string(out)))
+		}
+		return out, nil
+	}
+	text = oneLine(text, boardAddMax)
+	today := a.now().Format("02/01")
+	switch action {
+	case "goal_add":
+		if text == "" {
+			return "", fmt.Errorf("%s", a.T("board.empty"))
+		}
+		args := []string{"add", text}
+		if v := oneLine(verify, boardAddMax); v != "" {
+			args = append(args, "--ac", v)
+		}
+		if _, err := goal(args...); err != nil {
+			return "", err
+		}
+		return fmt.Sprintf(a.T("board.toldadd"), text), nil
+	case "goal_top", "goal_up", "goal_down":
+		if g.Done {
+			return "", fmt.Errorf("%s", a.T("board.changed"))
+		}
+		where := map[string]string{"goal_top": "first", "goal_up": "up", "goal_down": "down"}[action]
+		if _, err := goal("move", id, where); err != nil {
+			return "", err
+		}
+		return fmt.Sprintf(a.T("board.toldmove"), g.Text), nil
+	case "goal_confirm":
+		if !g.Done || g.Confirmed != "" {
+			return "", nil
+		}
+		if _, err := goal("note", id, a.T("board.confirmed")+" "+today); err != nil {
+			return "", err
+		}
+		if _, err := goal("status", id, "Done", "--force"); err != nil { // the owner's approval: as it is
+			return "", err
+		}
+		return fmt.Sprintf(a.T("board.toldconfirm"), g.Text), nil
+	case "goal_tocheck":
+		if !g.Done {
+			return "", nil
+		}
+		if text != "" {
+			if _, err := goal("note", id, a.T("board.verify")+" "+text); err != nil {
+				return "", err
+			}
+		}
+		if _, err := goal("status", id, "To Check"); err != nil {
+			return "", err
+		}
+		return fmt.Sprintf(a.T("board.toldtocheck"), g.Text), nil
+	case "goal_reopen":
+		if !g.Done {
+			return "", nil
+		}
+		why := ""
+		if text != "" {
+			why = " " + text
+		}
+		if _, err := goal("note", id, a.T("board.reopened")+" "+today+":"+why); err != nil {
+			return "", err
+		}
+		out, err := goal("show", id, "--json")
+		if err != nil {
+			return "", err
+		}
+		var shown struct {
+			Criteria []struct{ Done bool } `json:"acceptance_criteria"`
+		}
+		_ = json.Unmarshal(out, &shown)
+		for i, c := range shown.Criteria { // to be verified again
+			if c.Done {
+				if _, err := goal("check", id, fmt.Sprint(i+1), "--undo"); err != nil {
+					return "", err
+				}
+			}
+		}
+		if _, err := goal("status", id, "In Progress"); err != nil {
+			return "", err
+		}
+		if _, err := goal("move", id, "first"); err != nil { // back in progress, first: the next run takes it
+			return "", err
+		}
+		return fmt.Sprintf(a.T("board.toldreopen"), g.Text, text), nil
+	case "goal_answer":
+		if text == "" {
+			return "", fmt.Errorf("%s", a.T("board.empty"))
+		}
+		if _, err := goal("note", id, a.T("board.answer")+" "+today+": "+text); err != nil {
+			return "", err
+		}
+		if _, err := goal("label", id, "-question"); err != nil {
+			return "", err
+		}
+		return fmt.Sprintf(a.T("board.toldanswer"), g.Text, text), nil
+	}
+	return "", fmt.Errorf("unknown action %s", action)
 }
 
 func flatLine(s string) string { return strings.Join(strings.Fields(s), " ") }

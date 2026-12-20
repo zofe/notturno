@@ -54,7 +54,7 @@ func TestAProjectWithBacklogShowsItsGoalsOnTheKanban(t *testing.T) {
 	if c := col("Da fare"); !strings.Contains(c, "Music") || !strings.Contains(c, "✋ Da decidere tu") || !strings.Contains(c, "Leaderboard") || strings.Contains(c, "Bigger map") {
 		t.Fatalf("to do: the question and the others: %s", c)
 	}
-	if c := col("In corso"); !strings.Contains(c, "Bigger map") || !strings.Contains(c, "Save the game") || !strings.Contains(c, "Finito, da approvare") {
+	if c := col("Prossimo"); !strings.Contains(c, "Bigger map") || !strings.Contains(c, "Save the game") || !strings.Contains(c, "Finito, da approvare") {
 		t.Fatalf("in progress first; To Check on top, with its check: %s", c)
 	}
 	if c := col("Fatto"); !strings.Contains(c, "Title screen") {
@@ -63,8 +63,8 @@ func TestAProjectWithBacklogShowsItsGoalsOnTheKanban(t *testing.T) {
 	if strings.Contains(b, ">sled") || strings.Contains(b, ">snow") {
 		t.Fatal("the old goals file is not shown when backlog/ is there")
 	}
-	if !strings.Contains(b, "Gli obiettivi sono in backlog/") || strings.Contains(b, `value="goal_confirm"`) || strings.Contains(b, `value="goal_add"`) {
-		t.Fatal("the kanban says where the goals are and has no buttons yet")
+	if !strings.Contains(b, `value="goal_confirm"`) || !strings.Contains(b, `value="goal_add"`) {
+		t.Fatal("the kanban's buttons work on backlog/ too")
 	}
 
 	var p Project
@@ -81,10 +81,7 @@ func TestAProjectWithBacklogShowsItsGoalsOnTheKanban(t *testing.T) {
 		t.Fatalf("memory: %+v", m)
 	}
 
-	// Writing is not done on backlog/ yet: refused with the reason.
-	if err := e.a.BoardAction("game", "goal_add", 0, "", "Sound", ""); err == nil || !strings.Contains(err.Error(), "backlog/") {
-		t.Fatalf("a kanban button: %v", err)
-	}
+	// The supervisor does not change backlog/ yet: refused with the reason.
 	if _, err := e.a.applyBoardOps("game", "", "en", []string{"ORDER G2 G1"}); err == nil || !strings.Contains(err.Error(), "backlog/") {
 		t.Fatalf("the supervisor's order: %v", err)
 	}
@@ -98,9 +95,12 @@ func TestBacklogGoalsAreWrittenAsAGoalsFile(t *testing.T) {
 {"id":"TASK-1","title":"Menu","status":"Done","labels":[],"description":"Menu, with Esc","acceptance_criteria":[{"done":true,"text":"Esc closes it"},{"done":true,"text":"it opens"}],"notes":"Opened by hand.\nConfirmed: 18/12"},
 {"id":"TASK-7","title":"Icon","status":"Done","labels":[],"description":"","acceptance_criteria":[{"done":true,"text":"it shows"}]},
 {"id":"TASK-5","title":"Map?","status":"In Progress","labels":["question"],"description":"Bigger, or more levels"}]}`)
-	got, err := backlogGoalsText(out)
+	got, ids, err := backlogGoalsText(out)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if strings.Join(ids, " ") != "TASK-5 TASK-4 TASK-2 TASK-6 TASK-1 TASK-7" {
+		t.Fatalf("ids in the text's order: %v", ids)
 	}
 	want := `- [ ] [QUESTION] Map? Bigger, or more levels
 - [ ] Leaderboard
@@ -124,7 +124,7 @@ func TestBacklogGoalsAreWrittenAsAGoalsFile(t *testing.T) {
 	if len(gs) != 6 || !gs[0].Ask || gs[2].Verify == "" || gs[2].Confirmed != "" || gs[4].Confirmed == "" || gs[5].Confirmed == "" {
 		t.Fatalf("read back as the kanban reads it: %+v", gs)
 	}
-	if _, err := backlogGoalsText([]byte("not json")); err == nil {
+	if _, _, err := backlogGoalsText([]byte("not json")); err == nil {
 		t.Fatal("a broken answer is an error")
 	}
 }
@@ -162,5 +162,97 @@ func TestAllowedToolsAreMergedIntoOneFlag(t *testing.T) {
 	}
 	if got := allowTools([]string{"claude", "-p"}, "A", "B"); strings.Join(got, " ") != "claude -p --allowedTools A,B" {
 		t.Fatalf("added: %v", got)
+	}
+}
+
+func TestTheKanbansButtonsChangeBacklog(t *testing.T) {
+	e := newEnv(t)
+	backlogOf(t, e.proj,
+		[]string{"init"},
+		[]string{"add", "Title screen", "--ac", "the logo shows"},
+		[]string{"add", "Save the game", "--ac", "a save survives a restart"},
+		[]string{"add", "Music"}, []string{"label", "3", "+question"},
+		[]string{"add", "Leaderboard"},
+		[]string{"check", "1", "1"}, []string{"status", "1", "To Check"},
+		[]string{"check", "2", "1"}, []string{"status", "2", "Done"},
+	)
+	var p Project
+	e.a.S.View(func(d *data) { p = *d.Project("game") })
+	press := func(action, title, text string) {
+		t.Helper()
+		goalsChanged(&p)
+		bd := e.a.boardOf(&p, 0, false, nil)
+		line := -1
+		for _, col := range [][]boardGoal{bd.Todo, bd.Doing, bd.Check, bd.Done} {
+			for _, g := range col {
+				if strings.HasPrefix(g.Text, title) {
+					line = g.Line
+				}
+			}
+		}
+		if line < 0 && action != "goal_add" {
+			t.Fatalf("no card %s", title)
+		}
+		if err := e.a.BoardAction("game", action, line, bd.Rev, text, map[bool]string{true: "it plays"}[action == "goal_add"]); err != nil {
+			t.Fatalf("%s %s: %v", action, title, err)
+		}
+	}
+	goal := func(id string) *backlog.Record {
+		t.Helper()
+		b, err := backlog.Load(e.proj)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := b.Find(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	today := e.a.now().Format("02/01")
+
+	press("goal_add", "", "Sound effects")
+	if r := goal("5"); r.Get("title") != "Sound effects" || r.Checks("Acceptance Criteria")[0].Text != "it plays" {
+		t.Fatalf("add: %s", r.Marshal())
+	}
+	press("goal_top", "Leaderboard", "")
+	if b, _ := backlog.Load(e.proj); b.Tasks[0].Get("id") != "TASK-4" {
+		t.Fatalf("top: %s first", b.Tasks[0].Get("id"))
+	}
+	press("goal_answer", "Music", "one folder per level")
+	if r := goal("3"); len(r.List("labels")) != 0 || !strings.Contains(r.Section("Implementation Notes"), "Answer "+today+": one folder per level") {
+		t.Fatalf("answer: %s", r.Marshal())
+	}
+	press("goal_confirm", "Title screen", "")
+	if r := goal("1"); r.Get("status") != "Done" || !strings.Contains(r.Section("Implementation Notes"), "Confirmed: "+today) {
+		t.Fatalf("approve: %s", r.Marshal())
+	}
+	press("goal_tocheck", "Title screen", "")
+	if r := goal("1"); r.Get("status") != "To Check" {
+		t.Fatalf("back to check: %s", r.Get("status"))
+	}
+	press("goal_reopen", "Save the game", "it does not load")
+	r := goal("2")
+	if r.Get("status") != "In Progress" || r.Checks("Acceptance Criteria")[0].Done || !strings.Contains(r.Section("Implementation Notes"), "Reopened "+today+": it does not load") {
+		t.Fatalf("reopen: %s", r.Marshal())
+	}
+	goalsChanged(&p)
+	if bd := e.a.boardOf(&p, 0, false, nil); len(bd.Doing) != 1 || !strings.HasPrefix(bd.Doing[0].Text, "Save the game") {
+		t.Fatalf("reopened: the next one the runs take: %+v", bd.Doing)
+	}
+	e.a.S.View(func(d *data) { p = *d.Project("game") })
+	if len(p.BoardEdits) != 6 {
+		t.Fatalf("the next run is told: %q", p.BoardEdits)
+	}
+	if s := buildPrompt(e.a, &p, 3, nil, true); !strings.Contains(s, "changed backlog/ on the panel's kanban") || !strings.Contains(s, "it does not load") {
+		t.Fatalf("prompt: %s", s)
+	}
+
+	// A card read before a change is refused.
+	goalsChanged(&p)
+	old := e.a.boardOf(&p, 0, false, nil)
+	backlogOf(t, e.proj, []string{"add", "Credits"})
+	if err := e.a.BoardAction("game", "goal_top", old.Todo[0].Line, old.Rev, "", ""); err == nil {
+		t.Fatal("an old kanban's button")
 	}
 }

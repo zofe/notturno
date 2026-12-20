@@ -105,6 +105,12 @@ func TestAnAgentWorksOnTheGoalsWithTheCommands(t *testing.T) {
 	if msg := goalErr(t, sub, "check", "1", "3"); !strings.Contains(msg, "2 boxes") {
 		t.Errorf("box 3: %s", msg)
 	}
+	goal(t, sub, "label", "1", "+question", "+ui")
+	goal(t, sub, "label", "1", "-question")
+	if got := goal(t, sub, "show", "1"); !strings.Contains(got, "labels:\n  - ui\n") {
+		t.Errorf("labels: %s", got)
+	}
+	goal(t, sub, "label", "1", "-ui")
 	goal(t, sub, "plan", "1", "Draw it, then wire the buttons.")
 	goal(t, sub, "note", "1", "Opened with Esc.")
 	goal(t, sub, "note", "1", "Verified by hand.")

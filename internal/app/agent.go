@@ -106,7 +106,11 @@ func buildPrompt(a *App, p *Project, run int, events []*Event, resumed bool) str
 		}
 	}
 	if len(p.BoardEdits) > 0 { // changed on the board since the last run (board.go)
-		b.WriteString("\n\n" + fmt.Sprintf(a.T("prompt.boardedits"), p.GoalsFile) + "\n")
+		where := p.GoalsFile
+		if fromBacklog {
+			where = "backlog/"
+		}
+		b.WriteString("\n\n" + fmt.Sprintf(a.T("prompt.boardedits"), where) + "\n")
 		for _, g := range p.BoardEdits {
 			b.WriteString("- " + g + "\n")
 		}

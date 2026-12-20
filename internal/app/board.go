@@ -63,7 +63,7 @@ type board struct {
 	Total, DoneN, Pct        int
 	Working                  int    // the run at work: the board waits
 	Session                  bool   // a session is open in the Terminal: the board waits too
-	Backlog                  bool   // the goals are in backlog/: shown, not changed here yet (goalsrc.go)
+	Backlog                  bool   // the goals are in backlog/ (goalsrc.go): no single file to open
 	Rev                      string // the file's version: an action on an older one is refused
 	File                     string // the goals file, when it is among the documents (its page)
 	// Recent: the subjects of the commits of the last recentHours, newest first (at most recentShown), RecentN of them:
@@ -242,8 +242,12 @@ func (a *App) BoardAction(name, action string, line int, rev, text, verify strin
 	if busy {
 		return fmt.Errorf("%s", a.T("board.busy"))
 	}
-	if a.hasBacklog(&p) {
-		return fmt.Errorf("%s", a.T("board.backlog"))
+	if a.hasBacklog(&p) { // the goals of backlog/: the same buttons, with notturno goal (goalsrc.go)
+		told, err := a.backlogAction(&p, action, line, rev, text, verify)
+		if err != nil || told == "" {
+			return err
+		}
+		return a.boardTold(name, told)
 	}
 	b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
 	if err != nil && action != "goal_add" {
@@ -406,13 +410,18 @@ func (a *App) BoardAction(name, action string, line int, rev, text, verify strin
 	if err := a.writeGoalsFile(&p, strings.Join(lines, "\n")); err != nil {
 		return fmt.Errorf("%s: %v", a.T("review.nowrite"), err)
 	}
+	return a.boardTold(name, told)
+}
+
+// boardTold: what changed on the kanban, kept for the next run (buildPrompt).
+func (a *App) boardTold(name, told string) error {
 	return a.S.Do(func(d *data) error {
 		if pp := d.Project(name); pp != nil {
-			pp.BoardEdits = append(pp.BoardEdits, oneLine(told, 600)) // the next run is told (buildPrompt)
+			pp.BoardEdits = append(pp.BoardEdits, oneLine(told, 600))
 		}
 		return nil
 	})
 }
 
 // Locked: a run or a session in the Terminal works: no action on the board, and it says so.
-func (b *board) Locked() bool { return b.Working != 0 || b.Session || b.Backlog }
+func (b *board) Locked() bool { return b.Working != 0 || b.Session }

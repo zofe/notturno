@@ -25,6 +25,7 @@ const GoalUsage = `notturno goal: the goals in the repository's backlog/ folder 
   notturno goal status ID STATUS [--force]            the last status needs every box checked, or --force
   notturno goal move ID first|up|down                 within its column
   notturno goal check ID N [--undo] [--dod]           box N of Acceptance Criteria (--dod: Definition of Done)
+  notturno goal label ID +NAME|-NAME ...              add or remove labels (question: it waits for the owner)
   notturno goal plan ID TEXT                          write the Implementation Plan
   notturno goal note ID TEXT                          add a paragraph to the Implementation Notes
 
@@ -201,6 +202,26 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 		cs[n-1].Done = !g.undo
 		r.SetChecks(name, cs)
 		return touch(r, out, fmt.Sprintf("%s: %s #%d %s", r.Get("id"), name, n, map[bool]string{true: "checked", false: "unchecked"}[!g.undo]))
+	case "label":
+		if err := need(1, "+NAME|-NAME ..."); err != nil {
+			return err
+		}
+		labels := r.List("labels")
+		for _, l := range rest {
+			name := strings.TrimLeft(l, "+-")
+			var keep []string
+			for _, x := range labels {
+				if !strings.EqualFold(x, name) {
+					keep = append(keep, x)
+				}
+			}
+			if !strings.HasPrefix(l, "-") {
+				keep = append(keep, name)
+			}
+			labels = keep
+		}
+		r.SetList("labels", labels)
+		return touch(r, out, r.Get("id")+": labels "+strings.Join(nonNil(labels), ", "))
 	case "plan":
 		if err := need(1, "TEXT"); err != nil {
 			return err

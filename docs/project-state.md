@@ -209,7 +209,14 @@ repository, "The format"). Read agent/goals.md (or the goals file named in .nott
       the rule refuses, and then ran them one by one: the prompt now asks for one command at a time with the full path,
       and in the next try nothing was refused (9 turns, half a cent). One try in between gave no JSON answer, cause not
       known (not kept).
-   3. The kanban's buttons on `backlog/` (add, move, answer, approve, reopen) with the same commands.
+   3. **The kanban's buttons on `backlog/`. Done (20 Dec)**: each button runs `notturno goal …` as the owner
+      (`backlogAction`, `goalsrc.go`): add (`add`, with its check as a criterion), first/up/down (`move`, within the
+      goal's column), answer (a note "Answer dd/mm: …" and the label `question` removed: `goal label`, new), approve
+      (a note "Confirmed: dd/mm", then Done), back to be checked (To Check), reopen (a note "Reopened dd/mm: why", its
+      boxes unchecked, In Progress and first). As on a goals file: refused while a run or a session works and on goals
+      changed since the kanban was shown; the next run is told what changed ("changed backlog/ on the panel's
+      kanban"). The words of the notes are the panel's language. The supervisor's order and *Add to goals* are still
+      refused on `backlog/` (part 5). Tested in `goalsrc_test.go`, every button on a real `backlog/`.
    4. The counts over time (Progress, diary, stuck, cost per goal) from `backlog/`.
    5. The supervisor (keeping the kanban in order, *Add to goals*, the search index) on `backlog/`.
 
@@ -227,6 +234,23 @@ repository, "The format"). Read agent/goals.md (or the goals file named in .nott
    release installed there, after steps 1–3.
 2. **How a note is marked private** (a front-matter field such as saga's `sensitivity: confidential`, or a folder
    ignored by git) and where private notes go.
+
+## To clarify (step 3, part 2: the runs)
+
+1. **A real run started by Notturno**, with the service on: only `claude -p` by hand was tried (on the Mac); the box
+   was unreachable. To try on the first converted project: the prompt, the permission, the goal taken, the report.
+2. **The answer that was not JSON** in one of the tries on 20 Dec (the goal stayed In Progress): cause not known.
+   To keep the output if it happens again; a run whose output cannot be read is already marked failed.
+3. **Where the binary is**: the prompt and the permission name the path of the running service's binary
+   (`os.Executable`). For a person whose runs go through `sudo -u`, that path must be readable and runnable by them
+   (true for `/usr/local/bin/notturno` from the installer; not checked for a one-person `notturno install`).
+4. **A resumed conversation that began with `agent/goals.md`**: the prompt tells it every run that the goals moved;
+   whether the agent stops touching the old file is to be seen. The import leaves `agent/goals.md` for the owner to
+   remove: until then the old file may confuse an agent.
+5. **Language of the notes**: in the tries the agent wrote its notes in Italian (the conversation's language);
+   Notturno's own backlog is meant to be in English (decision 4). Whether a line in `AGENTS.md` is enough.
+6. **The Terminal session**: an interactive session is not given the permission (the person is there to approve);
+   whether it should be, to save the questions.
 
 ## Not verified
 
