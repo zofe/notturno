@@ -105,9 +105,18 @@ func TestTheLocalKanbanShowsAndChangesBacklog(t *testing.T) {
 	}(), " ") != "TASK-3 TASK-4" {
 		t.Fatal("place: Save before Credits in In Progress")
 	}
-	if to := act("action", "place", "id", "TASK-4", "status", "Done", "before", ""); !strings.Contains(to, "msg=") || status("TASK-4") != "In Progress" {
-		t.Fatalf("a drag to Done with open boxes is refused: %s", to)
+	// a drag to Done is Approve (Felice, 20 Dec): noted, whatever its boxes; a drag back from it is Reopen
+	notes := func(id string) string { b, _ := Load(repo); r, _ := b.Find(id); return r.Section("Implementation Notes") }
+	if to := act("action", "place", "id", "TASK-4", "status", "Done", "before", ""); strings.Contains(to, "msg=") || status("TASK-4") != "Done" || !strings.Contains(notes("4"), "Confirmed") {
+		t.Fatalf("a drag to Done approves: %s %q", to, notes("4"))
 	}
+	act("action", "check", "id", "TASK-1", "n", "1")
+	act("action", "status", "id", "TASK-1", "status", "To Check")
+	if act("action", "place", "id", "TASK-1", "status", "In Progress", "before", ""); status("TASK-1") != "In Progress" || !strings.Contains(notes("1"), "Reopened") ||
+		strings.Contains(goal(t, repo, "show", "1"), "- [x]") {
+		t.Fatalf("a drag back from To Check reopens: %q", notes("1"))
+	}
+	act("action", "place", "id", "TASK-1", "status", "To Do", "before", "")
 	act("action", "place", "id", "TASK-3", "status", "To Do", "before", "")
 	act("action", "place", "id", "TASK-4", "status", "To Do", "before", "")
 	act("action", "answer", "id", "TASK-2", "text", "one folder per level")

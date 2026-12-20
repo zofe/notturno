@@ -292,7 +292,25 @@ func (s *boardServer) act(r *http.Request, lang string) error {
 	case "move":
 		return b.Move(g, r.FormValue("to"), io.Discard)
 	case "place": // a card dragged to a column, before another card or at its end
-		return b.Place(g, r.FormValue("status"), r.FormValue("before"), false)
+		// (Felice, 20 Dec) dragged to Done is Approve, as its button: noted "Confirmed", whatever its boxes say; dragged
+		// back from To Check or Done to an open column is Reopen: noted, its boxes unchecked
+		to, from := b.status(r.FormValue("status")), g.Get("status")
+		force := false
+		switch {
+		case strings.EqualFold(to, last) && !strings.EqualFold(from, last):
+			note(i18n.T(lang, "board.confirmed") + " " + today)
+			force = true
+		case to != "" && closedStatus(from, b.Config.Statuses) && !closedStatus(to, b.Config.Statuses):
+			note(i18n.T(lang, "board.reopened") + " " + today + ":")
+			cs := g.Checks("Acceptance Criteria")
+			for i := range cs {
+				cs[i].Done = false
+			}
+			if len(cs) > 0 {
+				g.SetChecks("Acceptance Criteria", cs)
+			}
+		}
+		return b.Place(g, r.FormValue("status"), r.FormValue("before"), force)
 	case "milestone":
 		return b.SetMilestone(g, r.FormValue("milestone"))
 	case "dep": // dep: "+TASK-3" or "-TASK-3"

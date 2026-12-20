@@ -286,6 +286,10 @@ does the same). The order is an `ordinal` in the milestone's file, as for the go
 CLI** that it keeps the field (its own lists stay by number). A goal dragged onto another group goes in that
 milestone. Tested in `msview_test.go`.
 
+**Dragging in the Board (20 Dec, Felice's rule)**: a card dragged to Done is *Approve* (the note "Confirmed", whatever
+its boxes say, as the button); dragged back from To Check or Done to an open column is *Reopen* (the note "Reopened",
+its boxes unchecked). Any other drag only changes column and order. Tested in `board_test.go`.
+
 ## Dependencies, the flow and the kanban's three views (built 20 Dec)
 
 After a look at Backlog.md's own web page (Felice: ours was "quite ugly"; keep Notturno's font): the local kanban
