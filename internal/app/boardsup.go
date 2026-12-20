@@ -95,6 +95,9 @@ func (a *App) applyBoardOps(name, rev, lang string, ops []string) (done []string
 	if busy {
 		return nil, fmt.Errorf("%s", a.T("board.busy"))
 	}
+	if a.hasBacklog(&p) {
+		return nil, fmt.Errorf("%s", a.T("board.backlog"))
+	}
 	b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
 	if err != nil {
 		return nil, err

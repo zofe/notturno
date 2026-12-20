@@ -186,8 +186,21 @@ repository, "The format"). Read agent/goals.md (or the goals file named in .nott
    *Acceptance Criteria* or *Definition of Done* is unchecked, unless `--force` (as Backlog.md does). `move` changes a
    goal's `ordinal` and writes only the goals whose order needs one. Tested in `internal/backlog/cmd_test.go` and by
    hand with the built binary on the Mac.
-3. The board and the runs read `backlog/` when it exists, else `agent/goals.md` as today. Then the projects are
-   converted with the prompt.
+3. The kanban and the runs read `backlog/` when it exists, else `agent/goals.md` as today. In five parts:
+   1. **Reading. Done (20 Dec)**: `internal/app/goalsrc.go`. When the repository has `backlog/config.yml`, the service
+      runs `notturno goal list --json --full` as the project's owner and writes the goals as the text of a goals file
+      (In Progress first, then the other open columns; To Check ticked with `Verify:`; Done ticked and confirmed), so
+      the kanban, the goals beside the chat and the Terminal, `/goals`, the recap, the memory card and the signals show
+      them unchanged. Writing is refused with a message (the kanban shows it and hides its buttons, Approve too); the
+      supervisor's order of the kanban and *Add to goals* are refused the same way; the diary skips the goals' counts.
+      Tested in `internal/app/goalsrc_test.go`.
+   2. The runs: the prompt says where the goals are and to use `notturno goal …`.
+   3. The kanban's buttons on `backlog/` (add, move, answer, approve, reopen) with the same commands.
+   4. The counts over time (Progress, diary, stuck, cost per goal) from `backlog/`.
+   5. The supervisor (keeping the kanban in order, *Add to goals*, the search index) on `backlog/`.
+
+   After parts 1–3 and a release, the projects are converted with `notturno goal import`; *Prepare with Claude*
+   creates `backlog/` for new ones.
 4. `notturno board`, the local mode.
 5. Decisions in the repository: the memory notes of kind decision and rejected written into `backlog/decisions/`.
 6. The plan before the code; "Waiting for you" for all projects; no "done" without its check.

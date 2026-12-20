@@ -305,6 +305,9 @@ func (a *App) HandleNote(project string, id int, add bool) error {
 	if !found {
 		return fmt.Errorf("%s", a.T("review.nonote"))
 	}
+	if add && a.hasBacklog(&p) {
+		return fmt.Errorf("%s", a.T("board.backlog"))
+	}
 	if add {
 		line := "- [ ] " + note.Title
 		if note.Step != "" {

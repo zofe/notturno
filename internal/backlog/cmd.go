@@ -19,7 +19,7 @@ const GoalUsage = `notturno goal: the goals in the repository's backlog/ folder 
 
   notturno goal init [--name NAME]                    create backlog/config.yml
   notturno goal import [FILE] [--dry-run]             backlog/ from a goals file (default agent/goals.md)
-  notturno goal list [--status STATUS] [--json]       the goals in board order
+  notturno goal list [--status STATUS] [--json] [--full]  the goals in board order (--full: all their sections)
   notturno goal show ID [--json]
   notturno goal add TITLE [--desc TEXT] [--ac TEXT]... [--json]
   notturno goal status ID STATUS [--force]            the last status needs every box checked, or --force
@@ -36,7 +36,7 @@ type goalArgs struct {
 	repo, status, name, desc     string
 	ac                           []string
 	json, force, undo, dod, help bool
-	dry                          bool
+	dry, full                    bool
 }
 
 func parseGoalArgs(args []string) (goalArgs, error) {
@@ -74,6 +74,8 @@ func parseGoalArgs(args []string) (goalArgs, error) {
 			g.dod = true
 		case "--dry-run":
 			g.dry = true
+		case "--full":
+			g.full = true
 		case "-h", "--help", "help":
 			g.help = true
 		default:
@@ -251,7 +253,7 @@ func goalList(b *Backlog, g goalArgs, out io.Writer) error {
 		if g.status != "" && !strings.EqualFold(r.Get("status"), g.status) {
 			continue
 		}
-		items = append(items, goalJSON(r, filepath.Dir(b.Dir), false))
+		items = append(items, goalJSON(r, filepath.Dir(b.Dir), g.full))
 		if !g.json {
 			done, total := counted(r.Checks("Acceptance Criteria"))
 			fmt.Fprintf(out, "%-10s %-12s %d/%d  %s\n", r.Get("id"), r.Get("status"), done, total, r.Get("title"))

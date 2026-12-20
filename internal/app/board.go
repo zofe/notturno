@@ -63,6 +63,7 @@ type board struct {
 	Total, DoneN, Pct        int
 	Working                  int    // the run at work: the board waits
 	Session                  bool   // a session is open in the Terminal: the board waits too
+	Backlog                  bool   // the goals are in backlog/: shown, not changed here yet (goalsrc.go)
 	Rev                      string // the file's version: an action on an older one is refused
 	File                     string // the goals file, when it is among the documents (its page)
 	// Recent: the subjects of the commits of the last recentHours, newest first (at most recentShown), RecentN of them:
@@ -130,15 +131,16 @@ func parseGoals(lines []string) []boardGoal {
 
 // boardOf: the board of the project, from its goals file; nil without one.
 func (a *App) boardOf(p *Project, working int, session bool, docs []string) *board {
-	b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
+	text, fromBacklog, err := a.goalsSource(p)
 	if err != nil {
 		return nil
 	}
-	gs := parseGoals(strings.Split(string(b), "\n"))
+	b := []byte(text)
+	gs := parseGoals(strings.Split(text, "\n"))
 	if len(gs) == 0 {
 		return nil
 	}
-	bd := &board{Working: working, Session: session, Rev: revOf(b), Total: len(gs)}
+	bd := &board{Working: working, Session: session, Backlog: fromBacklog, Rev: revOf(b), Total: len(gs)}
 	if log, err := a.runAs(p.Owner, p.Path, nil, "git", "log", "--no-merges", fmt.Sprintf("--since=%d.hours", recentHours), "--format=%s"); err == nil {
 		for _, s := range strings.Split(strings.TrimSpace(log), "\n") {
 			if s = strings.TrimSpace(s); s != "" {
@@ -150,7 +152,7 @@ func (a *App) boardOf(p *Project, working int, session bool, docs []string) *boa
 			}
 		}
 	}
-	if contains(docs, p.GoalsFile) {
+	if contains(docs, p.GoalsFile) && !fromBacklog {
 		bd.File = p.GoalsFile
 	}
 	next := false
@@ -239,6 +241,9 @@ func (a *App) BoardAction(name, action string, line int, rev, text, verify strin
 	}
 	if busy {
 		return fmt.Errorf("%s", a.T("board.busy"))
+	}
+	if a.hasBacklog(&p) {
+		return fmt.Errorf("%s", a.T("board.backlog"))
 	}
 	b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
 	if err != nil && action != "goal_add" {
@@ -410,4 +415,4 @@ func (a *App) BoardAction(name, action string, line int, rev, text, verify strin
 }
 
 // Locked: a run or a session in the Terminal works: no action on the board, and it says so.
-func (b *board) Locked() bool { return b.Working != 0 || b.Session }
+func (b *board) Locked() bool { return b.Working != 0 || b.Session || b.Backlog }

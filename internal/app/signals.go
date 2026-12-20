@@ -6,7 +6,6 @@ package app
 
 import (
 	"fmt"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -195,11 +194,12 @@ func firstOpenGoal(goals string) string {
 // the run closed (ticked boxes in the goals file, more than after the run before). A chat answer only updates the count
 // of the goals done.
 func (a *App) trackGoalHead(p *Project, run int, chat bool) {
-	b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
+	text, _, err := a.goalsSource(p)
 	if err != nil {
 		return
 	}
-	head := firstOpenGoal(string(b))
+	b := []byte(text)
+	head := firstOpenGoal(text)
 	done := 0
 	for _, l := range strings.Split(string(b), "\n") {
 		if m := reGoal.FindStringSubmatch(l); m != nil && m[1] != " " {

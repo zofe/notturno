@@ -9,10 +9,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zofe/notturno/internal/backlog"
 	"github.com/zofe/notturno/internal/index"
 )
 
-// inProcessIndex: `notturno index` and `notturno search` run here, not as a subprocess (the test binary is not notturno).
+// inProcessIndex: `notturno index`, `notturno search` and `notturno goal` run here, not as a subprocess (the test binary is not notturno).
 func inProcessIndex(_ *App, _ string, args ...string) ([]byte, error) {
 	var b bytes.Buffer
 	var err error
@@ -23,6 +24,8 @@ func inProcessIndex(_ *App, _ string, args ...string) ([]byte, error) {
 		err = index.CmdSearch(args[1:], &b)
 	case "read":
 		err = index.CmdRead(args[1:], &b)
+	case "goal": // its folder comes with --repo
+		err = backlog.CmdGoal(args[1:], "", &b)
 	}
 	return b.Bytes(), err
 }

@@ -6,7 +6,6 @@ package app
 
 import (
 	"html/template"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -182,16 +181,16 @@ func (it *goalItem) titled(t string, max int) {
 }
 
 func (a *App) goalsOf(p *Project, docs []string) *goalsBox {
-	b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
+	text, fromBacklog, err := a.goalsSource(p)
 	if err != nil {
 		return nil
 	}
-	all := readGoals(string(b), goalTextMax)
+	all := readGoals(text, goalTextMax)
 	if all.Total == 0 {
 		return nil
 	}
 	g := &goalsBox{Done: all.Done, Total: all.Total, Pct: all.Pct}
-	if contains(docs, p.GoalsFile) {
+	if contains(docs, p.GoalsFile) && !fromBacklog {
 		g.File = p.GoalsFile
 	}
 	for _, s := range all.Sections {

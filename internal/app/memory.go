@@ -26,7 +26,8 @@ type permsInfo struct {
 
 func (a *App) projectMemory(p *Project) memoryInfo {
 	m := memoryInfo{Conversation: p.Conversation}
-	if b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile)); err == nil {
+	if text, _, err := a.goalsSource(p); err == nil {
+		b := []byte(text)
 		m.HasGoals = true
 		for _, l := range strings.Split(string(b), "\n") {
 			if g := reGoal.FindStringSubmatch(l); g != nil {

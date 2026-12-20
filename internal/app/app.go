@@ -241,8 +241,8 @@ var reGoal = regexp.MustCompile(`^\s*[-*]\s*\[( |x|X)\]\s*(.+)$`)
 // Recap: goals done / open (from the project's goals file), what is happening, the last report.
 func (a *App) Recap(d *data, p *Project) string {
 	var done, open []string
-	if b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile)); err == nil {
-		for _, l := range strings.Split(string(b), "\n") {
+	if text, _, err := a.goalsSource(p); err == nil {
+		for _, l := range strings.Split(text, "\n") {
 			if m := reGoal.FindStringSubmatch(l); m != nil {
 				if m[1] == " " {
 					open = append(open, strings.TrimSpace(m[2]))

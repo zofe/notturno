@@ -432,12 +432,12 @@ const (
 
 // goalsText: /goals, the open goals of the project's goals file: the first five, each cut at 120 characters.
 func (a *App) goalsText(p *Project) string {
-	b, err := a.readAs(p.Owner, filepath.Join(p.Path, p.GoalsFile))
+	text, _, err := a.goalsSource(p)
 	if err != nil {
 		return fmt.Sprintf(a.T("tg.nogoalsfile"), p.GoalsFile)
 	}
 	var open []string
-	for _, l := range strings.Split(string(b), "\n") {
+	for _, l := range strings.Split(text, "\n") {
 		if m := reGoal.FindStringSubmatch(l); m != nil && m[1] == " " {
 			open = append(open, strings.TrimSpace(m[2]))
 		}
