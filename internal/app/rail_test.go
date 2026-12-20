@@ -5,25 +5,45 @@ import (
 	"testing"
 )
 
-func TestEveryPageHasTheRailWithTheProjects(t *testing.T) {
+func TestEveryPageHasTheSidebarWithTheProjects(t *testing.T) {
 	e := newEnv(t)
 	do := e.panelDo(t)
 	b := do("GET", "/p/game", "it", "").Body.String()
-	for _, want := range []string{`<nav class="rail"`, `<a href="/p/game" title="game · `, `class="on" aria-current="page"><i class="av"`,
-		`<b class="st idle">`, `>Supervisore</span>`, `>Guida</span>`, `/static/plex-sans.woff2`} {
+	for _, want := range []string{`<nav class="side"`, `<a href="/p/game" class="si sproj open" title="game · `, `<b class="st idle">`,
+		`>Supervisore</span>`, `>Guida</span>`, `>Home</span>`, `/static/plex-sans.woff2`, `placeholder="Cerca o vai a…"`,
+		// the open project's own pages, the one shown marked
+		`<div class="ssub"><a href="/p/game" class="on" aria-current="page">Panoramica</a><a href="/p/game#board">Obiettivi</a>`,
+		`<a href="/p/game/chat">Chat</a>`, `<a href="/p/game/terminal">Terminale</a>`} {
 		if !strings.Contains(b, want) {
 			t.Fatalf("the page lacks %q", want)
 		}
 	}
-	if b := do("GET", "/supervisor", "en", "").Body.String(); !strings.Contains(b, `<a href="/supervisor" class="on"`) ||
-		strings.Contains(b, `/p/game" title="game · idle" class="on"`) {
-		t.Fatal("on the supervisor page, the supervisor is the item marked")
+	if b := do("GET", "/p/game/chat", "en", "").Body.String(); !strings.Contains(b, `<a href="/p/game/chat" class="on" aria-current="page">Chat</a>`) {
+		t.Fatal("on the chat, the chat is marked")
+	}
+	if b := do("GET", "/supervisor", "en", "").Body.String(); !strings.Contains(b, `<a href="/supervisor" class="si on" aria-current="page">`) ||
+		strings.Contains(b, `class="ssub"`) {
+		t.Fatal("on the supervisor page, the supervisor is the item marked and no project is open")
+	}
+	// what waits for you, counted on the sidebar: a paused project
+	_ = e.a.S.Do(func(d *data) error { d.Project("game").Paused = true; return nil })
+	if b := do("GET", "/", "en", "").Body.String(); !strings.Contains(b, `<span>Waiting for you</span><em class="hot">1</em>`) || !strings.Contains(b, `id="waiting"`) {
+		t.Fatal("the sidebar counts what waits for you, and leads to it")
 	}
 	if w := do("GET", "/static/plex-sans.woff2", "en", ""); w.Code != 200 || w.Header().Get("Content-Type") != "font/woff2" {
 		t.Fatalf("the font is served: %d %v", w.Code, w.Header())
 	}
 	if lic := do("GET", "/static/plex-LICENSE.txt", "en", "").Body.String(); !strings.Contains(lic, "SIL Open Font License") {
 		t.Fatal("its license is served")
+	}
+}
+
+func TestTheSidebarKnowsWhereYouAre(t *testing.T) {
+	for path, want := range map[string]string{"/p/game": "overview", "/p/game/chat": "chat", "/p/game/run/3": "runs",
+		"/p/game/doc": "docs", "/p/game/settings": "settings", "/p/game/proposals": "proposals", "/supervisor": ""} {
+		if got := navSubOf(path); got != want {
+			t.Errorf("navSubOf(%q) = %q, want %q", path, got, want)
+		}
 	}
 }
 
@@ -44,7 +64,7 @@ func TestTheRailKnowsWhereYouAre(t *testing.T) {
 func TestTheHomeShowsWhatWaitsForYou(t *testing.T) {
 	e := newEnv(t)
 	do := e.panelDo(t)
-	if b := do("GET", "/", "it", "").Body.String(); strings.Contains(b, "Ti aspettano") || !strings.Contains(b, `<a class="prow" href="/p/game">`) {
+	if b := do("GET", "/", "it", "").Body.String(); strings.Contains(b, `id="waiting"`) || strings.Contains(b, `<em class="hot">`) || !strings.Contains(b, `<a class="prow" href="/p/game">`) {
 		t.Fatal("nothing waits: no box, and the project has its row")
 	}
 	e.runOnce("ASKS me")

@@ -107,7 +107,14 @@ each with its button, as on the project's pages.
 
 ## Steps
 
-1. The sidebar and the layout, the pages as they are.
+1. The sidebar and the layout, the pages as they are. **Done (20 Dec)**: `layout.html` and `rail.go`. On the left
+   of every page (a drawer opened by ☰ on a phone): the name, a search that filters the sidebar (Enter opens the first
+   entry, ⌘K or Ctrl-K goes to it), Home with the count of projects, *Waiting for you* with the count of what waits
+   (the questions of last reports, paused projects: `waitCount`; it leads to the home's box), Supervisor; the projects
+   with their state's dot and word; under the open project its pages that exist (Overview, Goals, Chat, Terminal,
+   Proposals, Settings), the page shown marked (`navSubOf`); Add a project; at the bottom Guide, Update, Admin and the
+   person's menu (account, theme, language, GitHub, log out). *All goals* comes with its page (step 5). Looked at in
+   a test panel on the Mac (`NOTTURNO_OPEN=1`, the demo copies as projects); `rail_test.go`.
 2. Goals: the local page in the panel (one interface), for projects with `backlog/`.
 3. Home as the workspace overview, and "Waiting for you".
 4. The project's pages split (Overview, Documents · Decisions, Memory, Schedule · Settings).
@@ -126,7 +133,17 @@ Backlog.md's workspace is a folder holding the repositories, with their list in 
 3. **`notturno board` on a folder with several repositories**: the local page with the projects in its sidebar, as
    Backlog.md's workspace.
 
-## Open decisions for Felice
+## Decided (Felice, 20 Dec)
+
+1. The sidebar as sketched above: Home, ✋ Waiting for you (with its count), All goals, Supervisor; the projects with
+   their state's dot; a project's own entries when it is open; Admin, account, theme and language at the bottom.
+2. The loop diagram moves to the project's Overview (folded) and to *How it works*; Home gets *Waiting for you*.
+3. The workspace: (a) Home gathers every project's `backlog/` now; (b) decisions shared by several projects in a
+   repository, the supervisor writing there too, after; (c) `notturno board` on a folder of repositories when needed.
+
+First step: the sidebar (step 1 below).
+
+## Open decisions for Felice (before the decisions above)
 
 1. The sidebar's entries and their order (above); whether *Waiting for you* and *All goals* are on the sidebar.
 2. The loop diagram: Overview of the project (folded) and About, or still on Home.

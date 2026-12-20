@@ -137,8 +137,10 @@ func (a *App) viewReview(p *Project, lang string) viewReview {
 }
 
 type view struct {
-	Nav      string        // which item of the rail is this page (navOf)
-	Rail     []railProject // the reader's projects, in the rail
+	Nav      string        // which item of the sidebar is this page (navOf)
+	NavSub   string        // on a project's page: which of its entries (navSubOf)
+	Rail     []railProject // the reader's projects, in the sidebar
+	WaitN    int           // what waits for the reader, on every project (the sidebar's count)
 	ChatP    *chatPage     // a chat page: the conversation (chat.go)
 	Props    proposals     // the supervisor page: what the reviews proposed, to evaluate and decided
 	Docs     []string      // a project's chat: its main documents (docs.go)
@@ -409,8 +411,8 @@ func (a *App) Handler() http.Handler {
 		if bot != nil {
 			v.BotName = bot.me
 		}
-		if v.Nav = navOf(r.URL.Path); v.Me != nil {
-			a.S.View(func(d *data) { v.Rail = a.railOf(d, v.Me) })
+		if v.Nav, v.NavSub = navOf(r.URL.Path), navSubOf(r.URL.Path); v.Me != nil {
+			a.S.View(func(d *data) { v.Rail, v.WaitN = a.railOf(d, v.Me), a.waitCount(d, v.Me) })
 		}
 		if v.Flash == "" {
 			v.Flash = r.URL.Query().Get("msg")

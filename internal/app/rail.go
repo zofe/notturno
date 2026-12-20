@@ -6,8 +6,9 @@ import (
 	"strings"
 )
 
-// The rail: the column of icons on the left of every page (a bar at the bottom on a phone). It holds the pages and
-// the reader's projects, each with the colour of its state, so any project is one click away from anywhere.
+// The sidebar (docs/panel-layout.md; it replaced the column of icons, 20 Dec): on the left of every page (a drawer on a
+// phone), the pages and the reader's projects, each with the colour of its state, and under the open project its own
+// pages, so any project and any of its pages is one click away from anywhere.
 
 type railProject struct {
 	Name  string
@@ -34,6 +35,49 @@ func navOf(path string) string {
 		return "p:" + name
 	}
 	return ""
+}
+
+// navSubOf: on a project's page, which of its entries it is: "overview", "chat", "terminal", "proposals", "settings",
+// "runs" (a run's page), "docs" (a document), or "" elsewhere.
+func navSubOf(path string) string {
+	rest, ok := strings.CutPrefix(path, "/p/")
+	if !ok {
+		return ""
+	}
+	_, sub, _ := strings.Cut(rest, "/")
+	switch {
+	case sub == "":
+		return "overview"
+	case strings.HasPrefix(sub, "run"):
+		return "runs"
+	case strings.HasPrefix(sub, "doc"):
+		return "docs"
+	}
+	sub, _, _ = strings.Cut(sub, "/")
+	return sub
+}
+
+// waitCount: how many things wait for the person on all their projects, as the home's "waiting for you" lists them
+// (the questions of a last report, a session holding back what is queued, a paused project).
+func (a *App) waitCount(d *data, me *User) int {
+	n := 0
+	for _, p := range d.Projects {
+		if !can(me, p) || p.Special != "" {
+			continue
+		}
+		st := a.State(d, p)
+		if r := d.LastRun(p.Name); r != nil && st != "working" {
+			if asks, _ := splitAsks(reTag.ReplaceAllString(r.Report, "")); len(asks) > 0 {
+				n += len(asks)
+			} else if isQuestion(r.Report) {
+				n++
+			}
+		}
+		if st == "paused" {
+			n++
+		}
+	}
+	return n
 }
 
 // railOf: the projects the person can open, as the rail shows them (the supervisor has its own item).

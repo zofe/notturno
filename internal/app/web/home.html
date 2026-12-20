@@ -2,7 +2,7 @@
 <div id="home" data-live>
 <div class="hhead"><div><h1 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>{{t "nav.projects"}}</h1>{{if .Projects}}<p class="mute" style="margin:0">{{index .Box "headline"}} {{index .Box "sub"}}</p>{{end}}</div></div>
 {{if .Projects}}<div class="hgrid"><div>
-{{with .Waiting}}<section class="asks wait"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.6-2.2L3 15a1.5 1.5 0 0 1 2.3-2L8 15.5"/></svg>{{t "Waiting for you"}}</h2>{{range .}}<a class="ask" href="/p/{{.Project}}"><b>{{.Project}}</b><span>{{.Text}}</span></a>{{end}}</section>{{end}}
+{{with .Waiting}}<section class="asks wait" id="waiting"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.6-2.2L3 15a1.5 1.5 0 0 1 2.3-2L8 15.5"/></svg>{{t "Waiting for you"}}</h2>{{range .}}<a class="ask" href="/p/{{.Project}}"><b>{{.Project}}</b><span>{{.Text}}</span></a>{{end}}</section>{{end}}
 <section class="card plist">{{with .Big}}{{template "prow" .}}{{end}}{{range .Small}}{{template "prow" .}}{{end}}</section>
 <details class="card addp" id="add"{{if not .Projects}} open{{end}}>
 <summary><b>+ {{t "add.title"}}</b> <span class="small mute">{{t "repository or folder"}}</span></summary>
