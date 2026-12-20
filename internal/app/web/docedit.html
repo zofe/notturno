@@ -1,0 +1,23 @@
+{{template "head" .}}{{$p := .P}}
+<div class="dhd"><div><div class="small"><a class="mute" href="{{if .DocNew}}/p/{{$p.Name}}/docs{{else}}/p/{{$p.Name}}/doc?f={{.Doc}}{{end}}">← {{if .DocNew}}{{t "Documents"}}{{else}}{{docname .Doc}}{{end}}</a></div>
+<h1>{{if .DocNew}}{{t "New document"}}{{else}}{{t "Edit"}} · {{docname .Doc}}{{end}}</h1>{{if not .DocNew}}<div class="dp">{{.Doc}}</div>{{end}}</div></div>
+<form method="post" action="/p/{{$p.Name}}/doc/save" class="card dedit" id="dedit">
+<input type="hidden" name="f" value="{{.Doc}}"><input type="hidden" name="rev" value="{{.DocRev}}">
+{{if .DocNew}}<label class="small mute">{{t "Title"}}<input name="title" required value="{{index .Settings "title"}}" placeholder="{{t "Title"}}" autofocus><span class="dp">docs/<span id="slug">…</span>.md</span></label>{{end}}
+<div class="dtabs" role="tablist"><button type="button" class="on" data-tab="write">{{t "Write"}}</button><button type="button" data-tab="preview">{{t "Preview"}}</button><span class="sp"></span><span class="small mute">Markdown · ```mermaid</span></div>
+<textarea name="text" id="dsrc" spellcheck="true">{{.DocText}}</textarea>
+<div class="report dprev" id="dprev" hidden></div>
+<div class="row" style="justify-content:flex-end"><a class="btn" href="{{if .DocNew}}/p/{{$p.Name}}/docs{{else}}/p/{{$p.Name}}/doc?f={{.Doc}}{{end}}">{{t "Cancel"}}</a><button class="btn go">{{t "Save"}}</button></div>
+<p class="small mute" style="margin:0">{{t "The next run commits it."}}</p>
+</form>
+<script>
+{const ta=document.getElementById('dsrc'),pv=document.getElementById('dprev'),tabs=document.querySelectorAll('.dtabs button');
+tabs.forEach(b=>b.addEventListener('click',async()=>{tabs.forEach(x=>x.classList.toggle('on',x===b));
+if(b.dataset.tab==='preview'){const r=await fetch('/p/{{$p.Name}}/doc/preview',{method:'POST',body:new URLSearchParams({text:ta.value})});pv.innerHTML=await r.text();pv.hidden=false;ta.hidden=true;if(typeof charts==='function')charts(pv)}
+else{pv.hidden=true;ta.hidden=false;ta.focus()}}));
+const t=document.querySelector('input[name=title]'),sl=document.getElementById('slug');
+if(t){const f=()=>{sl.textContent=t.value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'…'};t.addEventListener('input',f);f()}
+let dirty=false;ta.addEventListener('input',()=>dirty=true);document.getElementById('dedit').addEventListener('submit',()=>dirty=false);
+addEventListener('beforeunload',e=>{if(dirty){e.preventDefault()}})}
+</script>
+{{template "foot" .}}

@@ -155,8 +155,11 @@ type view struct {
 	Diary    *diaryBox     // …and the supervisor's diary (diary.go)
 	Doc      string        // a document's page: its name…
 	DocHTML  template.HTML // …and its text
-	GoalsDoc *goalsDoc     // …or, for the goals file, its goals (terminalside.go)
-	Waiting  []waitItem    // home: what waits for the reader
+	DocText  string        // a document being written: its text, its version when opened, whether it is new
+	DocRev   string
+	DocNew   bool
+	GoalsDoc *goalsDoc  // …or, for the goals file, its goals (terminalside.go)
+	Waiting  []waitItem // home: what waits for the reader
 	Idx      indexInfo
 	A        *App
 	Title    string
@@ -755,6 +758,57 @@ func (a *App) Handler() http.Handler {
 		v := view{P: vp, Title: tr(reqLang(r), "Documents") + " · " + vp.Name}
 		v.Docs = a.projectDocs(&proj)
 		render(w, r, "docs.html", v)
+	}))
+	docEdit := func(w http.ResponseWriter, r *http.Request, vp *viewProject, f, title, text, rev, flash string) {
+		v := view{P: vp, Doc: f, DocText: text, DocRev: rev, DocNew: f == "", Flash: flash}
+		v.Title = tr(reqLang(r), "Edit") + " · " + f + " · " + vp.Name
+		if f == "" {
+			v.Title, v.Settings = tr(reqLang(r), "New document")+" · "+vp.Name, map[string]string{"title": title}
+		}
+		render(w, r, "docedit.html", v)
+	}
+	mux.HandleFunc("GET /p/{name}/doc/edit", guard(func(w http.ResponseWriter, r *http.Request) { // a document, written in the panel
+		vp := project(w, r)
+		if vp == nil {
+			return
+		}
+		var proj Project
+		a.S.View(func(d *data) { proj = *d.Project(vp.Name) })
+		f := r.URL.Query().Get("f")
+		text, ok := a.projectDoc(&proj, f)
+		if !ok || f == proj.GoalsFile {
+			http.NotFound(w, r)
+			return
+		}
+		docEdit(w, r, vp, f, "", text, revOf([]byte(text)), "")
+	}))
+	mux.HandleFunc("GET /p/{name}/doc/new", guard(func(w http.ResponseWriter, r *http.Request) {
+		if vp := project(w, r); vp != nil {
+			docEdit(w, r, vp, "", "", "", "", "")
+		}
+	}))
+	mux.HandleFunc("POST /p/{name}/doc/save", guard(func(w http.ResponseWriter, r *http.Request) {
+		vp := project(w, r)
+		if vp == nil {
+			return
+		}
+		f, title, text, rev := r.FormValue("f"), r.FormValue("title"), r.FormValue("text"), r.FormValue("rev")
+		saved, err := a.saveDoc(vp.Name, f, title, rev, text)
+		if err != nil { // the text stays in the page, with the reason
+			docEdit(w, r, vp, f, title, text, rev, err.Error())
+			return
+		}
+		http.Redirect(w, r, "/p/"+vp.Name+"/doc?f="+url.QueryEscape(saved), http.StatusSeeOther)
+	}))
+	mux.HandleFunc("POST /p/{name}/doc/preview", guard(func(w http.ResponseWriter, r *http.Request) { // the text, as the page will show it
+		if vp := project(w, r); vp != nil {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			text := r.FormValue("text")
+			if len(text) > docEditMax {
+				text = text[:docEditMax]
+			}
+			_, _ = w.Write([]byte(renderDoc(text)))
+		}
 	}))
 	mux.HandleFunc("GET /p/{name}/doc", guard(func(w http.ResponseWriter, r *http.Request) { // a document, read in the panel
 		vp := project(w, r)

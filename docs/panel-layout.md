@@ -148,8 +148,14 @@ each with its button, as on the project's pages.
    `backlog/docs/`; `.notturno.json` became optional, to add files elsewhere (`docs`) or leave some out (`hide`), and the
    runs are no longer asked to write it. A page *Documents* (in the sidebar) lists them by folder with a search, as
    Backlog.md's Docs; a document's page has its index *On this page* (its headings have ids). New documents go in
-   `docs/`; `backlog/docs/` is only read. Next: editing and *New document* in the browser (the box has no editor), and
-   the same in `notturno board` with *Open in the editor*.
+   `docs/`; `backlog/docs/` is only read.
+   **Second part (20 Dec)**: editing in the browser (the box has no editor): *Edit* on a document (`/p/<p>/doc/edit`) and
+   *New document* on the list (`/p/<p>/doc/new`: a title, the file `docs/<title>.md`, the title as its first heading);
+   Write | Preview (the preview as the page draws it, Mermaid too); Save writes as the owner (`writeProjectFile`,
+   `docedit.go`). Refused while a run or a session works, on a document changed since it was opened (the text stays in
+   the page), on a file not of the list; the goals file is written from its kanban, not here. The next run is told which
+   documents changed in the panel, to commit them (`DocEdits`, `prompt.docedits`). Tested in `docedit_test.go`; tried in
+   the test panel on a clone of this repository. Next: the same in `notturno board`, with *Open in the editor*.
 5. "All goals" across projects (List | Board | Flow with a project filter).
 
 ## The workspace for Notturno (from the trial)

@@ -105,6 +105,12 @@ func buildPrompt(a *App, p *Project, run int, events []*Event, resumed bool) str
 			b.WriteString("- " + g + "\n")
 		}
 	}
+	if len(p.DocEdits) > 0 { // documents changed in the panel since the last run (docedit.go)
+		b.WriteString("\n\n" + a.T("prompt.docedits") + "\n")
+		for _, f := range p.DocEdits {
+			b.WriteString("- " + f + "\n")
+		}
+	}
 	if len(p.BoardEdits) > 0 { // changed on the board since the last run (board.go)
 		where := p.GoalsFile
 		if fromBacklog {
@@ -182,7 +188,7 @@ func (a *App) StartRun(name string) (int, error) {
 		}
 		d.Runs = append(d.Runs, r)
 		runID, p = r.ID, *pp
-		pp.GoalsAdded, pp.BoardEdits = nil, nil // told to this run
+		pp.GoalsAdded, pp.BoardEdits, pp.DocEdits = nil, nil, nil // told to this run
 		return nil
 	})
 	if err != nil {

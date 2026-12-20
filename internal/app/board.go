@@ -240,11 +240,20 @@ func revOf(b []byte) string {
 
 // writeGoalsFile: the goals file, replaced in one step as its owner, its mode kept.
 func (a *App) writeGoalsFile(p *Project, content string) error {
-	path := filepath.Join(p.Path, p.GoalsFile)
+	return a.writeProjectFile(p, p.GoalsFile, content)
+}
+
+// writeProjectFile: a file of the project (rel: its path in the repository), replaced in one step as its owner, its
+// mode kept; its folder made when missing (a new document in docs/).
+func (a *App) writeProjectFile(p *Project, rel, content string) error {
+	path := filepath.Join(p.Path, rel)
 	if !a.multiUser() || p.Owner == currentUser() {
 		mode := os.FileMode(0o644)
 		if st, err := os.Stat(path); err == nil {
 			mode = st.Mode().Perm()
+		}
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return err
 		}
 		tmp := path + ".nt"
 		if err := os.WriteFile(tmp, []byte(content), mode); err != nil {
@@ -254,7 +263,7 @@ func (a *App) writeGoalsFile(p *Project, content string) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	script := `set -e; cat > "$1.nt"; chmod --reference="$1" "$1.nt" 2>/dev/null || true; mv -f "$1.nt" "$1"`
+	script := `set -e; mkdir -p "$(dirname "$1")"; cat > "$1.nt"; chmod --reference="$1" "$1.nt" 2>/dev/null || true; mv -f "$1.nt" "$1"`
 	cmd := a.commandAs(ctx, p.Owner, "", nil, "sh", "-c", script, "sh", path)
 	cmd.Stdin = strings.NewReader(content)
 	if out, err := cmd.CombinedOutput(); err != nil {
