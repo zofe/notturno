@@ -260,6 +260,20 @@ repository, "The format"). Read agent/goals.md (or the goals file named in .nott
 2. **How a note is marked private** (a front-matter field such as saga's `sensitivity: confidential`, or a folder
    ignored by git) and where private notes go.
 
+## Milestones (built 20 Dec)
+
+Felice, 20 Dec: milestones as Backlog.md has them, simplified. A milestone is a file in `backlog/milestones/`
+(`m-0 - alpha-release.md`: `id`, `title`, a description of what it means to reach it); a goal belongs to at most one,
+named by id in its field `milestone`. **Verified with Backlog.md 2.0's CLI**: that is how it writes them (ids from
+`m-0`, the slug of the title), it lists the milestones Notturno writes with their counts, and Notturno reads the ones
+it writes. The milestones come in the order of their ids; the current one is the first whose goals are not all
+closed (To Check or Done). Commands: `goal milestone add NAME [--desc …]`, `goal milestones` (▶ the current one),
+`goal milestone ID NAME|-`, `goal add … --milestone M`, `goal list --milestone M`. The runs: the open goals come in
+the milestones' order (those with none last), so the next one is from the current milestone, and the prompt says to
+finish it before the others "even when another looks more interesting" (against postponing the main line). The
+local kanban: the milestones on top with their bars, a click shows only their goals, a goal is put in one from its
+card. Not here: renaming, archiving, lanes; the panel's kanban shows the order but not the milestones yet.
+
 ## To clarify (step 3, part 2: the runs)
 
 1. **A real run started by Notturno**, with the service on: only `claude -p` by hand was tried (on the Mac); the box

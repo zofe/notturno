@@ -1,0 +1,89 @@
+package backlog
+
+import (
+	"encoding/json"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestMilestonesGroupTheGoalsAndTheCurrentOneComesFirst(t *testing.T) {
+	fixedClock(t)
+	repo := t.TempDir()
+	goal(t, repo, "init")
+	if got := goal(t, repo, "milestones"); !strings.Contains(got, "no milestones") {
+		t.Errorf("none yet: %s", got)
+	}
+	goal(t, repo, "milestone", "add", "Alpha release")
+	goal(t, repo, "milestone", "add", "Beta: online", "--desc", "Anyone can install it from the site.")
+	if msg := goalErr(t, repo, "milestone", "add", "alpha release"); !strings.Contains(msg, "already exists") {
+		t.Errorf("twice: %s", msg)
+	}
+	// as Backlog.md 2.0 writes them (verified with its CLI): m-0, m-1; "m-<n> - <slug>.md"; the goal names it by id
+	data, err := os.ReadFile(filepath.Join(repo, "backlog", "milestones", "m-1 - beta-online.md"))
+	if err != nil || string(data) != "---\nid: m-1\ntitle: 'Beta: online'\n---\n\n## Description\n\nAnyone can install it from the site.\n" {
+		t.Fatalf("the file: %v\n%s", err, data)
+	}
+	goal(t, repo, "add", "Menu", "--milestone", "alpha release")
+	goal(t, repo, "add", "Site", "--milestone", "m-1")
+	goal(t, repo, "add", "Logo")
+	goal(t, repo, "milestone", "3", "Alpha release")
+	goal(t, repo, "milestone", "3", "-")
+	if msg := goalErr(t, repo, "milestone", "3", "Gamma"); !strings.Contains(msg, "no milestone") {
+		t.Errorf("unknown: %s", msg)
+	}
+	if got := goal(t, repo, "show", "1"); !strings.Contains(got, "\nmilestone: m-0\n") {
+		t.Errorf("by id: %s", got)
+	}
+	if got := goal(t, repo, "show", "3"); strings.Contains(got, "milestone") {
+		t.Errorf("taken out: %s", got)
+	}
+	if got := goal(t, repo, "list", "--milestone", "Beta: online"); !strings.Contains(got, "Site") || strings.Contains(got, "Menu") {
+		t.Errorf("list --milestone: %s", got)
+	}
+	if got := goal(t, repo, "milestones"); got != "▶ m-0   0/1  Alpha release\n  m-1   0/1  Beta: online\n" {
+		t.Errorf("milestones:\n%s", got)
+	}
+	goal(t, repo, "status", "1", "Done")
+	var ms struct {
+		Milestones []Milestone
+		Current    string
+	}
+	if err := json.Unmarshal([]byte(goal(t, repo, "milestones", "--json")), &ms); err != nil || ms.Current != "m-1" || !ms.Milestones[0].Done {
+		t.Fatalf("the first is done, the second is current: %+v %v", ms, err)
+	}
+	var l struct {
+		Goals            []map[string]any
+		CurrentMilestone string `json:"current_milestone"`
+	}
+	_ = json.Unmarshal([]byte(goal(t, repo, "list", "--json")), &l)
+	if l.CurrentMilestone != "m-1" || l.Goals[1]["milestone"] != "m-1" {
+		t.Errorf("list --json: %+v", l)
+	}
+
+	// The local kanban: the milestones on top, a filter, a goal put in one.
+	c := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431", nil)}
+	page := c.get("/", "it")
+	for _, want := range []string{"Alpha release", "✓ ", "▶ Beta: online", "corrente", `<span class="mtag">Beta: online</span>`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+	if p := c.get("/?m=m-1", ""); !strings.Contains(p, ">Site</div>") || strings.Contains(p, ">Logo</div>") {
+		t.Error("the filter shows the milestone's goals")
+	}
+	if code, _ := c.post(url.Values{"action": {"milestone"}, "id": {"TASK-3"}, "milestone": {"m-1"}}); code != 303 {
+		t.Fatal(code)
+	}
+	if code, _ := c.post(url.Values{"action": {"add"}, "text": {"Credits"}, "m": {"m-1"}}); code != 303 {
+		t.Fatal(code)
+	}
+	if code, _ := c.post(url.Values{"action": {"addmilestone"}, "text": {"Launch"}, "desc": {"On the store."}}); code != 303 {
+		t.Fatal(code)
+	}
+	if got := goal(t, repo, "milestones"); !strings.Contains(got, "▶ m-1   0/3  Beta: online") || !strings.Contains(got, "m-2   0/0  Launch") {
+		t.Errorf("after the page:\n%s", got)
+	}
+}

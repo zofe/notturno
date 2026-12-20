@@ -8,6 +8,8 @@
 //	backlog/tasks/         one goal per file: "<prefix>-<n> - <Title>.md"
 //	backlog/completed/     finished goals moved out of tasks/ (same format)
 //	backlog/decisions/     one decision per file: "decision-<n> - <Title>.md"
+//	backlog/milestones/    one milestone per file: "m-<n> - <title>.md" (id, title, a description); a goal names
+//	                       its milestone by id in its field "milestone"
 //
 // A file is YAML front matter between two "---" lines (id, title, status, labels, dependencies, ordinal…), then
 // sections that start with "## ". Backlog.md 2.x wraps a section's text in markers, for example
@@ -413,6 +415,9 @@ type Backlog struct {
 	Config    Config
 	Tasks     []*Record // tasks/ then completed/, each in board order (see Load)
 	Decisions []*Record
+	// Milestones: backlog/milestones/, in the order of their ids (m-0, m-1…). A goal names its milestone by id in
+	// its field "milestone", as Backlog.md 2.x writes it (verified with its CLI, 20 Dec).
+	Milestones []*Record
 }
 
 // Folder is where the state lives in a repository.
@@ -458,6 +463,10 @@ func Load(repo string) (*Backlog, error) {
 		return nil, err
 	}
 	sortTasks(b.Decisions)
+	if b.Milestones, err = readDir(filepath.Join(dir, "milestones")); err != nil {
+		return nil, err
+	}
+	sortTasks(b.Milestones)
 	return b, nil
 }
 

@@ -19,10 +19,13 @@ const GoalUsage = `notturno goal: the goals in the repository's backlog/ folder 
 
   notturno goal init [--name NAME]                    create backlog/config.yml
   notturno goal import [FILE] [--dry-run]             backlog/ from a goals file (default agent/goals.md)
-  notturno goal list [--status STATUS] [--json] [--full]  the goals in board order (--full: all their sections)
+  notturno goal list [--status STATUS] [--milestone M] [--json] [--full]  the goals in board order
+  notturno goal milestones [--json]                   the milestones in order, ▶ the current one (its goals first)
+  notturno goal milestone add NAME [--desc TEXT]      a new milestone: what it means to reach it
+  notturno goal milestone ID NAME|-                   put a goal in a milestone (by id or name), or out of it
   notturno goal show ID [--json]
   notturno goal changes [COMMIT] [--json]             goals closed and added since a commit (none: all)
-  notturno goal add TITLE [--desc TEXT] [--ac TEXT]... [--json]
+  notturno goal add TITLE [--desc TEXT] [--ac TEXT]... [--milestone M] [--json]
   notturno goal status ID STATUS [--force]            the last status needs every box checked, or --force
   notturno goal move ID first|up|down                 within its column
   notturno goal check ID N [--undo] [--dod]           box N of Acceptance Criteria (--dod: Definition of Done)
@@ -36,6 +39,7 @@ const GoalUsage = `notturno goal: the goals in the repository's backlog/ folder 
 type goalArgs struct {
 	pos                          []string
 	repo, status, name, desc     string
+	milestone                    string
 	ac                           []string
 	json, force, undo, dod, help bool
 	dry, full                    bool
@@ -62,6 +66,8 @@ func parseGoalArgs(args []string) (goalArgs, error) {
 			g.name, err = val()
 		case "--desc":
 			g.desc, err = val()
+		case "--milestone":
+			g.milestone, err = val()
 		case "--ac":
 			var v string
 			v, err = val()
@@ -150,11 +156,20 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 		return goalList(b, g, out)
 	case "changes":
 		return goalChanges(repo, rest, g.json, out)
+	case "milestones", "milestone":
+		return goalMilestones(b, rest, g, out)
 	case "add":
 		if err := need(1, "TITLE [--desc TEXT] [--ac TEXT]..."); err != nil {
 			return err
 		}
 		r := b.NewTask(strings.Join(rest, " "), g.desc, g.ac, stamp())
+		if g.milestone != "" {
+			m := b.FindMilestone(g.milestone)
+			if m == nil {
+				return fmt.Errorf("no milestone %q (notturno goal milestones lists them)", g.milestone)
+			}
+			r.Set("milestone", m.Get("id"))
+		}
 		if err := r.Write(); err != nil {
 			return err
 		}
@@ -277,6 +292,11 @@ func goalList(b *Backlog, g goalArgs, out io.Writer) error {
 		if g.status != "" && !strings.EqualFold(r.Get("status"), g.status) {
 			continue
 		}
+		if g.milestone != "" {
+			if m := b.MilestoneOf(r); m == nil || b.FindMilestone(g.milestone) != m {
+				continue
+			}
+		}
 		items = append(items, goalJSON(r, filepath.Dir(b.Dir), g.full))
 		if !g.json {
 			done, total := counted(r.Checks("Acceptance Criteria"))
@@ -287,7 +307,15 @@ func goalList(b *Backlog, g goalArgs, out io.Writer) error {
 		if items == nil {
 			items = []map[string]any{}
 		}
-		return json.NewEncoder(out).Encode(map[string]any{"statuses": b.Config.Statuses, "goals": items})
+		ms := b.MilestoneList()
+		if ms == nil {
+			ms = []Milestone{}
+		}
+		cur := ""
+		if c := b.Current(); c != nil {
+			cur = c.ID
+		}
+		return json.NewEncoder(out).Encode(map[string]any{"statuses": b.Config.Statuses, "goals": items, "milestones": ms, "current_milestone": cur})
 	}
 	if len(items) == 0 {
 		fmt.Fprintln(out, "no goals")
@@ -308,7 +336,8 @@ func counted(cs []Check) (done, total int) {
 func goalJSON(r *Record, repo string, full bool) map[string]any {
 	done, total := counted(r.Checks("Acceptance Criteria"))
 	m := map[string]any{"id": r.Get("id"), "title": r.Get("title"), "status": r.Get("status"),
-		"labels": nonNil(r.List("labels")), "criteria": map[string]int{"done": done, "total": total}, "path": rel(repo, r.Path)}
+		"labels": nonNil(r.List("labels")), "criteria": map[string]int{"done": done, "total": total}, "path": rel(repo, r.Path),
+		"milestone": r.Get("milestone")}
 	if full {
 		m["description"] = r.Section("Description")
 		m["acceptance_criteria"] = nonNilChecks(r.Checks("Acceptance Criteria"))

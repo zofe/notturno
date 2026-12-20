@@ -119,7 +119,7 @@ func (s *boardServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	switch {
 	case r.Method == http.MethodGet && r.URL.Path == "/":
-		s.page(w, lang, r.URL.Query().Get("msg"))
+		s.page(w, lang, r.URL.Query().Get("msg"), r.URL.Query().Get("m"))
 	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/static/"):
 		f := strings.TrimPrefix(r.URL.Path, "/static/")
 		data, err := fs.ReadFile(s.assets, f)
@@ -147,6 +147,9 @@ func (s *boardServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			msg = err.Error()
 		}
 		to := "/?lang=" + lang
+		if m := r.FormValue("m"); m != "" {
+			to += "&m=" + urlEscape(m)
+		}
 		if msg != "" {
 			to += "&msg=" + urlEscape(msg)
 		}
@@ -191,7 +194,18 @@ func (s *boardServer) act(r *http.Request, lang string) error {
 		if v := strings.TrimSpace(r.FormValue("verify")); v != "" {
 			ac = []string{v}
 		}
-		return b.NewTask(text, "", ac, stamp()).Write()
+		t := b.NewTask(text, "", ac, stamp())
+		if m := b.FindMilestone(r.FormValue("m")); m != nil { // added while a milestone is shown: in it
+			t.Set("milestone", m.Get("id"))
+		}
+		return t.Write()
+	}
+	if r.FormValue("action") == "addmilestone" {
+		if text == "" {
+			return fmt.Errorf("%s", i18n.T(lang, "board.empty"))
+		}
+		_, err := b.AddMilestone(text, strings.TrimSpace(r.FormValue("desc")))
+		return err
 	}
 	g, err := b.Find(r.FormValue("id"))
 	if err != nil {
@@ -209,6 +223,8 @@ func (s *boardServer) act(r *http.Request, lang string) error {
 		return b.Move(g, r.FormValue("to"), io.Discard)
 	case "place": // a card dragged to a column, before another card or at its end
 		return b.Place(g, r.FormValue("status"), r.FormValue("before"), false)
+	case "milestone":
+		return b.SetMilestone(g, r.FormValue("milestone"))
 	case "status":
 		return b.SetStatus(g, r.FormValue("status"), false, io.Discard)
 	case "check":
@@ -271,6 +287,7 @@ func (s *boardServer) act(r *http.Request, lang string) error {
 
 type boardCard struct {
 	ID, Title, Description, Plan, Notes string
+	Milestone, MilestoneTitle           string
 	Ask, Deduced                        bool
 	Criteria, DoD                       []Check
 	Done, Total                         int
@@ -282,12 +299,13 @@ type boardColumn struct {
 	Cards        []boardCard
 }
 
-func (s *boardServer) page(w http.ResponseWriter, lang, msg string) {
+func (s *boardServer) page(w http.ResponseWriter, lang, msg, filter string) {
 	b, err := Load(s.repo)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	shown := b.FindMilestone(filter) // nil: all the goals
 	names := map[string]string{"to do": "To do", "in progress": "In progress", "to check": "To check", "done": "Done"}
 	var cols []boardColumn
 	closed, total := 0, 0
@@ -308,10 +326,17 @@ func (s *boardServer) page(w http.ResponseWriter, lang, msg string) {
 			if !strings.EqualFold(r.Get("status"), st) {
 				continue
 			}
+			m := b.MilestoneOf(r)
+			if shown != nil && m != shown {
+				continue
+			}
 			card := boardCard{ID: r.Get("id"), Title: r.Get("title"), Description: r.Section("Description"),
 				Plan: r.Section("Implementation Plan"), Notes: r.Section("Implementation Notes"),
 				Criteria: r.Checks("Acceptance Criteria"), DoD: r.Checks("Definition of Done")}
 			card.Done, card.Total = counted(card.Criteria)
+			if m != nil {
+				card.Milestone, card.MilestoneTitle = m.Get("id"), m.Get("title")
+			}
 			for _, l := range r.List("labels") {
 				card.Ask = card.Ask || strings.EqualFold(l, "question")
 				card.Deduced = card.Deduced || strings.EqualFold(l, "deduced")
@@ -337,7 +362,22 @@ func (s *boardServer) page(w http.ResponseWriter, lang, msg string) {
 	_ = boardPage.Execute(w, map[string]any{
 		"Name": name, "Repo": s.repo, "Cols": cols, "Rev": revOfBacklog(b), "Token": s.token, "Lang": lang, "Msg": msg,
 		"Statuses": b.Config.Statuses, "Closed": closed, "Total": total, "Pct": pct, "Fonts": s.assets != nil,
+		"Milestones": b.MilestoneList(), "Current": current(b), "Shown": shownID(shown),
 	})
+}
+
+func current(b *Backlog) string {
+	if c := b.Current(); c != nil {
+		return c.ID
+	}
+	return ""
+}
+
+func shownID(m *Record) string {
+	if m == nil {
+		return ""
+	}
+	return m.Get("id")
 }
 
 var boardPage = template.Must(template.New("board").Funcs(template.FuncMap{
@@ -394,6 +434,13 @@ input::placeholder,textarea::placeholder{color:var(--dim)}textarea{width:100%;mi
 .mbar{width:44px;height:4px;border-radius:2px;background:var(--line2);overflow:hidden}.mbar i{display:block;height:100%;background:var(--yours)}
 .drop{height:3px;border-radius:2px;background:var(--acc)}
 .empty{font-size:12.5px;color:var(--dim);padding:6px 4px}
+.mss{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin:0 0 14px}
+.ms{display:flex;flex-direction:column;gap:4px;min-width:150px;max-width:260px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-decoration:none;font-size:13px}
+.ms:hover{border-color:var(--line2)}.ms.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.ms.cur{border-left:3px solid var(--acc)}.ms.done{color:var(--mute)}
+.ms .goalbar{flex:none;height:4px}.ms small{color:var(--mute);font-size:11.5px}
+.mtag{font-size:11px;color:var(--nt);border:1px solid var(--line2);border-radius:6px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+details.madd>summary{list-style:none;cursor:pointer}details.madd>summary::-webkit-details-marker{display:none}
+details.madd[open]{flex-basis:100%}
 dialog{border:1px solid var(--line2);border-radius:14px;background:var(--card);color:var(--fg2);padding:0;width:min(640px,94vw);max-height:88vh;box-shadow:var(--shadow)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 .dh{position:sticky;top:0;background:var(--card);padding:16px 20px 10px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
@@ -413,14 +460,20 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 </header>
 <main>
 {{if .Msg}}<p class="msg">{{.Msg}}</p>{{end}}
-<form method="post" action="/act" class="add"><input type="hidden" name="token" value="{{.Token}}"><input type="hidden" name="rev" value="{{.Rev}}"><input type="hidden" name="action" value="add">
+<nav class="mss" aria-label="{{t .Lang "Milestones"}}">
+<a class="ms{{if not .Shown}} on{{end}}" href="/?lang={{.Lang}}">{{t .Lang "All"}}<small>{{.Closed}}/{{.Total}}</small></a>
+{{range .Milestones}}<a class="ms{{if eq .ID $.Shown}} on{{end}}{{if eq .ID $.Current}} cur{{end}}{{if .Done}} done{{end}}" href="/?lang={{$.Lang}}&amp;m={{.ID}}" title="{{.Description}}">{{if eq .ID $.Current}}▶ {{else if .Done}}✓ {{end}}{{.Title}}<span class="goalbar"><i style="width:{{pct .Closed .Total}}%"></i></span><small>{{.Closed}}/{{.Total}}{{if eq .ID $.Current}} · {{t $.Lang "current"}}{{end}}</small></a>{{end}}
+<details class="madd"><summary class="ms" style="justify-content:center;color:var(--mute)">+ {{t .Lang "Add a milestone"}}</summary>
+<form method="post" action="/act" class="add" style="margin:8px 0 0"><input type="hidden" name="token" value="{{.Token}}"><input type="hidden" name="rev" value="{{.Rev}}"><input type="hidden" name="action" value="addmilestone"><input name="text" required placeholder="{{t .Lang "Milestone"}}"><input name="desc" placeholder="{{t .Lang "What it means to reach it (optional)"}}"><button class="btn go">{{t .Lang "Add"}}</button></form></details>
+</nav>
+<form method="post" action="/act" class="add"><input type="hidden" name="token" value="{{.Token}}"><input type="hidden" name="rev" value="{{.Rev}}"><input type="hidden" name="action" value="add"><input type="hidden" name="m" value="{{.Shown}}">
 <input name="text" required placeholder="+ {{t .Lang "Add a goal"}}"><input name="verify" placeholder="{{t .Lang "How to check it is done (optional)"}}"><button class="btn go">{{t .Lang "Add"}}</button></form>
 <div class="kcols">
 {{range $c := .Cols}}<section class="kcol {{$c.Kind}}" data-status="{{$c.Status}}"><h2>{{$c.Name}} <span class="mute">{{len $c.Cards}}</span></h2>
 {{range $c.Cards}}<div class="kcard {{$c.Kind}}{{if .Ask}} ask{{end}}{{if .Deduced}} ded{{end}}" draggable="true" data-id="{{.ID}}" tabindex="0" role="button">
 {{if .Ask}}<span class="kflag ask">✋ {{t $.Lang "Your decision"}}</span>{{else if eq $c.Kind "check"}}<span class="kflag check">✔ {{t $.Lang "Finished, to approve"}}</span>{{else if .Deduced}}<span class="kflag ded">🔎 {{t $.Lang "Deduced by the supervisor"}}</span>{{end}}
 <div>{{.Title}}</div>
-<div class="kfoot"><span>{{.ID}}</span>{{if .Total}}<span class="mbar"><i style="width:{{pct .Done .Total}}%"></i></span><span>{{.Done}}/{{.Total}}</span>{{end}}</div>
+<div class="kfoot"><span>{{.ID}}</span>{{with .MilestoneTitle}}<span class="mtag">{{.}}</span>{{end}}{{if .Total}}<span class="mbar"><i style="width:{{pct .Done .Total}}%"></i></span><span>{{.Done}}/{{.Total}}</span>{{end}}</div>
 <template><div class="dh"><div style="flex:1"><div class="id">{{.ID}} · {{$c.Name}}</div><h3>{{.Title}}</h3></div><button class="icon" data-close aria-label="close">✕</button></div>
 <div class="db">
 {{if .Ask}}<p class="kflag ask">✋ {{t $.Lang "Your decision"}}</p>{{end}}
@@ -434,6 +487,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 {{if eq $c.Kind "check"}}<form method="post" action="/act"><input type="hidden" name="token" value="{{$.Token}}"><input type="hidden" name="rev" value="{{$.Rev}}"><input type="hidden" name="action" value="approve"><input type="hidden" name="id" value="{{.ID}}"><button class="btn go">✓ {{t $.Lang "Approve"}}</button></form>{{end}}
 {{if eq $c.Kind "done"}}<form method="post" action="/act"><input type="hidden" name="token" value="{{$.Token}}"><input type="hidden" name="rev" value="{{$.Rev}}"><input type="hidden" name="action" value="status"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="status" value="To Check"><button class="btn">↩ {{t $.Lang "Back to check"}}</button></form>{{end}}
 {{if or (eq $c.Kind "todo") (eq $c.Kind "doing")}}{{$id := .ID}}{{range $m := (list "first" "up" "down")}}<form method="post" action="/act"><input type="hidden" name="token" value="{{$.Token}}"><input type="hidden" name="rev" value="{{$.Rev}}"><input type="hidden" name="action" value="move"><input type="hidden" name="id" value="{{$id}}"><input type="hidden" name="to" value="{{$m}}"><button class="btn mini">{{if eq $m "first"}}{{t $.Lang "⤒ First"}}{{else if eq $m "up"}}↑{{else}}↓{{end}}</button></form>{{end}}{{end}}
+{{if $.Milestones}}{{$card := .}}<form method="post" action="/act" class="row"><input type="hidden" name="token" value="{{$.Token}}"><input type="hidden" name="rev" value="{{$.Rev}}"><input type="hidden" name="m" value="{{$.Shown}}"><input type="hidden" name="action" value="milestone"><input type="hidden" name="id" value="{{.ID}}"><select name="milestone"><option value="-">{{t $.Lang "No milestone"}}</option>{{range $.Milestones}}<option value="{{.ID}}"{{if eq .ID $card.Milestone}} selected{{end}}>{{.Title}}</option>{{end}}</select><button class="btn mini">{{t $.Lang "Milestone"}}</button></form>{{end}}
 <form method="post" action="/act" class="row"><input type="hidden" name="token" value="{{$.Token}}"><input type="hidden" name="rev" value="{{$.Rev}}"><input type="hidden" name="action" value="status"><input type="hidden" name="id" value="{{.ID}}"><select name="status">{{range $.Statuses}}<option{{if eq . $c.Status}} selected{{end}}>{{.}}</option>{{end}}</select><button class="btn mini">{{t $.Lang "Move"}}</button></form>
 </div>
 {{if or (eq $c.Kind "check") (eq $c.Kind "done")}}<form method="post" action="/act" class="row"><input type="hidden" name="token" value="{{$.Token}}"><input type="hidden" name="rev" value="{{$.Rev}}"><input type="hidden" name="action" value="reopen"><input type="hidden" name="id" value="{{.ID}}"><input name="text" placeholder="{{t $.Lang "why (optional)"}}" style="flex:1"><button class="btn">↩ {{if eq $c.Kind "check"}}{{t $.Lang "It does not work"}}{{else}}{{t $.Lang "Back in progress"}}{{end}}</button></form>{{end}}

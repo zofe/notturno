@@ -299,3 +299,17 @@ func TestProgressCountsTheGoalsOfBacklog(t *testing.T) {
 		t.Fatalf("no commit: all of them, %d closed %d added", c, a)
 	}
 }
+
+func TestTheNextGoalComesFromTheFirstMilestoneNotDone(t *testing.T) {
+	out := []byte(`{"statuses":["To Do","In Progress","To Check","Done"],"milestones":[{"id":"m-0"},{"id":"m-1"}],"goals":[
+{"id":"TASK-1","title":"Leaderboard","status":"To Do","labels":[],"milestone":""},
+{"id":"TASK-2","title":"Site","status":"To Do","labels":[],"milestone":"m-1"},
+{"id":"TASK-3","title":"Menu","status":"To Do","labels":[],"milestone":"m-0"}]}`)
+	text, ids, err := backlogGoalsText(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(ids, " ") != "TASK-3 TASK-2 TASK-1" || !strings.HasPrefix(text, "- [ ] Menu\n") {
+		t.Fatalf("the milestones' order, those with none last: %v\n%s", ids, text)
+	}
+}

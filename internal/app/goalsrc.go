@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -87,9 +88,9 @@ func goalsChanged(p *Project) {
 }
 
 type backlogGoal struct {
-	ID, Title, Status, Description, Notes string
-	Labels                                []string
-	Criteria                              []struct {
+	ID, Title, Status, Description, Notes, Milestone string
+	Labels                                           []string
+	Criteria                                         []struct {
 		Done bool
 		Text string
 	} `json:"acceptance_criteria"`
@@ -99,12 +100,29 @@ type backlogGoal struct {
 // in the order of the text.
 func backlogGoalsText(out []byte) (string, []string, error) {
 	var l struct {
-		Statuses []string
-		Goals    []backlogGoal
+		Statuses   []string
+		Goals      []backlogGoal
+		Milestones []struct{ ID string }
 	}
 	if err := json.Unmarshal(out, &l); err != nil {
 		return "", nil, fmt.Errorf("backlog/: %v", err)
 	}
+	// the open goals by milestone, in the milestones' order (the first not done comes first), those with none last
+	rank := map[string]int{}
+	for i, m := range l.Milestones {
+		rank[strings.ToLower(m.ID)] = i
+	}
+	sort.SliceStable(l.Goals, func(i, j int) bool {
+		ri, ok := rank[strings.ToLower(l.Goals[i].Milestone)]
+		if !ok {
+			ri = len(rank)
+		}
+		rj, ok := rank[strings.ToLower(l.Goals[j].Milestone)]
+		if !ok {
+			rj = len(rank)
+		}
+		return ri < rj
+	})
 	var ids []string
 	last := ""
 	if n := len(l.Statuses); n > 0 {
