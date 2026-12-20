@@ -1,0 +1,233 @@
+package backlog
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+)
+
+// Importing a goals file (agent/goals.md, Notturno's format before backlog/) into backlog/, with no AI: the same
+// reading as the panel's kanban (internal/app/board.go), so a goal lands in the column it had there.
+//
+//	- [ ] text                 → To Do, in the file's order
+//	- [x] text + "Verify:", not "Confirmed" → To Check
+//	- [x] text                 → Done, in backlog/completed/
+//	[QUESTION] / [DOMANDA]     → the label "question"; "Deduced …:" → the label "deduced" and a note
+//	"Verify: …"                → one Acceptance Criteria box (checked when the goal is)
+//	"Verified", "Confirmed", "Answer", "Reopened" lines → Implementation Notes
+//	other indented lines       → the description
+//	text that is not a goal    → backlog/docs/doc-1 - Goals-notes.md
+//
+// The goals file is left as it is: the owner removes it after looking at the result.
+
+var (
+	reGoalLine = regexp.MustCompile(`^\s*[-*]\s*\[( |x|X)\]\s*(.+)$`)
+	reAsk      = regexp.MustCompile("^`?\\[(?:QUESTION|DOMANDA)\\]`?\\s*")
+	reSubLine  = regexp.MustCompile(`(?i)^[-*]?\s*(verify|verifica|verified|verificato|confirmed|confermato|answer|risposta|reopened|riaperto|deduced|dedotto)\b[^:]{0,20}:\s*(.*)$`)
+)
+
+type oldGoal struct {
+	done, ask bool
+	text      string // the goal and its other indented lines
+	verify    string
+	notes     []string
+	deduced   bool
+}
+
+func readOldGoals(text string) (goals []oldGoal, rest []string) {
+	lines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
+	for i := 0; i < len(lines); i++ {
+		m := reGoalLine.FindStringSubmatch(lines[i])
+		if m == nil {
+			rest = append(rest, lines[i])
+			continue
+		}
+		g := oldGoal{done: m[1] != " "}
+		raw := strings.TrimSpace(m[2])
+		g.ask = reAsk.MatchString(raw)
+		g.text = reAsk.ReplaceAllString(raw, "")
+		j := i + 1
+		for ; j < len(lines); j++ {
+			l := lines[j]
+			if strings.TrimSpace(l) == "" || !(strings.HasPrefix(l, " ") || strings.HasPrefix(l, "\t")) || reGoalLine.MatchString(l) {
+				break
+			}
+			t := strings.TrimSpace(l)
+			s := reSubLine.FindStringSubmatch(t)
+			if s == nil {
+				g.text += " " + strings.TrimLeft(t, "-* ")
+				continue
+			}
+			switch strings.ToLower(s[1]) {
+			case "verify", "verifica":
+				g.verify = s[2]
+			case "deduced", "dedotto":
+				g.deduced = true
+				g.notes = append(g.notes, strings.TrimLeft(t, "-* "))
+			default: // verified, confirmed, answer, reopened: kept as they were written, with their date
+				g.notes = append(g.notes, strings.TrimLeft(t, "-* "))
+			}
+		}
+		goals = append(goals, g)
+		i = j - 1
+	}
+	return goals, rest
+}
+
+func (g oldGoal) confirmed() bool {
+	for _, n := range g.notes {
+		if s := reSubLine.FindStringSubmatch(n); s != nil && (strings.EqualFold(s[1], "confirmed") || strings.EqualFold(s[1], "confermato")) {
+			return true
+		}
+	}
+	return false
+}
+
+// titleOf: a goal's first sentence, without what is in brackets, at most 90 letters (as the kanban shows it).
+func titleOf(text string) string {
+	var b strings.Builder
+	depth, code := 0, false
+	r := []rune(text)
+	for i, c := range r {
+		switch {
+		case c == '`':
+			code = !code
+		case code:
+		case c == '(':
+			depth++
+			continue
+		case c == ')' && depth > 0:
+			depth--
+			continue
+		case depth == 0 && (c == '.' || c == ';') && (i+1 == len(r) || r[i+1] == ' '):
+			return cut90(b.String())
+		}
+		if depth == 0 {
+			b.WriteRune(c)
+		}
+	}
+	return cut90(b.String())
+}
+
+func cut90(s string) string {
+	s = strings.Join(strings.Fields(s), " ")
+	s = strings.NewReplacer(" :", ":", " ,", ",", " ;", ";").Replace(s) // where a bracket was taken out
+	if r := []rune(s); len(r) > 90 {
+		s = strings.TrimSpace(string(r[:89])) + "…"
+	}
+	return strings.Trim(s, " ,-—")
+}
+
+// Import reads the goals file src (relative to repo) and writes backlog/; with dry it only says what it would write.
+func Import(repo, src string, dry bool, out io.Writer) error {
+	data, err := os.ReadFile(filepath.Join(repo, src))
+	if err != nil {
+		return fmt.Errorf("goals file: %w", err)
+	}
+	goals, rest := readOldGoals(string(data))
+	if len(goals) == 0 {
+		return fmt.Errorf("%s has no goals (lines \"- [ ] …\")", src)
+	}
+	if Exists(repo) {
+		b, err := Load(repo)
+		if err != nil {
+			return err
+		}
+		if len(b.Tasks) > 0 {
+			return fmt.Errorf("%s already has %d goals: import only into an empty backlog", b.Dir, len(b.Tasks))
+		}
+	} else if !dry {
+		if err := goalInit(repo, "", io.Discard); err != nil {
+			return err
+		}
+	}
+	b := &Backlog{Dir: filepath.Join(repo, Folder), Config: Config{Statuses: []string{"To Do", "In Progress", "To Check", "Done"}, TaskPrefix: "task"}}
+	if Exists(repo) {
+		if b, err = Load(repo); err != nil {
+			return err
+		}
+	}
+	created := stamp()
+	var records []*Record
+	for i, g := range goals {
+		id := fmt.Sprintf("%s-%d", b.Config.TaskPrefix, i+1)
+		title := titleOf(g.text)
+		if title == "" {
+			title = id
+		}
+		r := &Record{Path: filepath.Join(b.Dir, "tasks", FileName(id, title)), head: []string{""}}
+		r.Set("id", strings.ToUpper(id))
+		r.Set("title", title)
+		status := "To Do"
+		switch {
+		case g.done && g.verify != "" && !g.confirmed():
+			status = "To Check"
+		case g.done:
+			status = "Done"
+			r.Path = filepath.Join(b.Dir, "completed", FileName(id, title))
+		}
+		r.Set("status", status)
+		r.Set("created_date", created)
+		var labels []string
+		if g.ask {
+			labels = append(labels, "question")
+		}
+		if g.deduced {
+			labels = append(labels, "deduced")
+		}
+		r.SetList("labels", labels)
+		r.SetList("dependencies", nil)
+		r.SetNumber("ordinal", float64((i+1)*1000))
+		r.SetSection("Description", g.text)
+		if g.verify != "" {
+			r.SetChecks("Acceptance Criteria", []Check{{Done: g.done, Text: g.verify}})
+		}
+		if len(g.notes) > 0 {
+			r.SetSection("Implementation Notes", strings.Join(g.notes, "\n\n"))
+		}
+		records = append(records, r)
+	}
+	notes := strings.Trim(strings.Join(rest, "\n"), "\n")
+	var doc *Record
+	if strings.TrimSpace(notes) != "" {
+		doc = &Record{Path: filepath.Join(b.Dir, "docs", "doc-1 - Goals-notes.md"), head: []string{""}}
+		doc.Set("id", "doc-1")
+		doc.Set("title", "Goals notes")
+		doc.Set("created_date", created)
+		doc.head = append(doc.head, strings.Split(notes, "\n")...)
+		doc.head = append(doc.head, "")
+	}
+
+	for _, r := range records {
+		done, total := counted(r.Checks("Acceptance Criteria"))
+		extra := ""
+		if l := r.List("labels"); len(l) > 0 {
+			extra = " [" + strings.Join(l, ", ") + "]"
+		}
+		if total > 0 {
+			extra += fmt.Sprintf(" (%d/%d checked)", done, total)
+		}
+		fmt.Fprintf(out, "%-9s %-9s %s%s\n", r.Get("id"), r.Get("status"), r.Get("title"), extra)
+	}
+	if doc != nil {
+		fmt.Fprintf(out, "the text that is not a goal → %s\n", rel(repo, doc.Path))
+	}
+	if dry {
+		fmt.Fprintf(out, "%d goals from %s: nothing written (--dry-run)\n", len(records), src)
+		return nil
+	}
+	if doc != nil {
+		records = append(records, doc)
+	}
+	for _, r := range records {
+		if err := r.Write(); err != nil {
+			return err
+		}
+	}
+	fmt.Fprintf(out, "%d goals from %s written in %s; %s is left as it was: remove it when the result is right\n",
+		len(goals), src, rel(repo, b.Dir)+"/", src)
+	return nil
+}

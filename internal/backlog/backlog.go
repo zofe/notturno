@@ -163,6 +163,11 @@ func (r *Record) Set(key, value string) {
 	r.setLines(key, []string{key + ": " + quote(value)})
 }
 
+// SetNumber: a numeric field, unquoted as Backlog.md writes it ("ordinal: 448000").
+func (r *Record) SetNumber(key string, v float64) {
+	r.setLines(key, []string{key + ": " + strconv.FormatFloat(v, 'f', -1, 64)})
+}
+
 // SetList: a field's values, as "- item" lines ("[]" when empty), as Backlog.md writes them.
 func (r *Record) SetList(key string, values []string) {
 	if len(values) == 0 {
@@ -524,11 +529,12 @@ func (b *Backlog) NextID() string {
 	return fmt.Sprintf("%s-%d", b.Config.TaskPrefix, high+1)
 }
 
-var reUnsafe = regexp.MustCompile(`[/\\:*?"<>|]+`)
+var reUnsafe = regexp.MustCompile(`[^\p{L}\p{N}._-]+`)
 
-// FileName: "<id> - <Title>.md", as Backlog.md names a file (spaces become "-").
+// FileName: "<id> - <Title>.md", as Backlog.md names a file: spaces become "-"; what is not a letter, a digit, ".",
+// "_" or "-" is left out (the whole title stays in the file).
 func FileName(id, title string) string {
-	t := strings.Join(strings.Fields(reUnsafe.ReplaceAllString(title, " ")), "-")
+	t := strings.Trim(strings.Join(strings.Fields(reUnsafe.ReplaceAllString(title, " ")), "-"), ".-")
 	return strings.ToLower(id) + " - " + t + ".md"
 }
 

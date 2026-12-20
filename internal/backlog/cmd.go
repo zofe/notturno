@@ -18,6 +18,7 @@ var now = time.Now
 const GoalUsage = `notturno goal: the goals in the repository's backlog/ folder (Backlog.md's format)
 
   notturno goal init [--name NAME]                    create backlog/config.yml
+  notturno goal import [FILE] [--dry-run]             backlog/ from a goals file (default agent/goals.md)
   notturno goal list [--status STATUS] [--json]       the goals in board order
   notturno goal show ID [--json]
   notturno goal add TITLE [--desc TEXT] [--ac TEXT]... [--json]
@@ -27,13 +28,15 @@ const GoalUsage = `notturno goal: the goals in the repository's backlog/ folder 
   notturno goal plan ID TEXT                          write the Implementation Plan
   notturno goal note ID TEXT                          add a paragraph to the Implementation Notes
 
-  --repo DIR   the repository (default: this folder or the nearest one above with backlog/)`
+  --repo DIR   the repository (default: this folder or the nearest one above with backlog/; init and
+               import: this folder)`
 
 type goalArgs struct {
 	pos                          []string
 	repo, status, name, desc     string
 	ac                           []string
 	json, force, undo, dod, help bool
+	dry                          bool
 }
 
 func parseGoalArgs(args []string) (goalArgs, error) {
@@ -69,6 +72,8 @@ func parseGoalArgs(args []string) (goalArgs, error) {
 			g.undo = true
 		case "--dod":
 			g.dod = true
+		case "--dry-run":
+			g.dry = true
 		case "-h", "--help", "help":
 			g.help = true
 		default:
@@ -114,6 +119,13 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 	}
 	if cmd == "init" {
 		return goalInit(cwd, g.name, out)
+	}
+	if cmd == "import" {
+		src := "agent/goals.md"
+		if len(rest) > 0 {
+			src = rest[0]
+		}
+		return Import(cwd, src, g.dry, out)
 	}
 	repo, err := findRepo(cwd)
 	if err != nil {
@@ -392,7 +404,7 @@ func (b *Backlog) Move(r *Record, where string, out io.Writer) error {
 		return v, err == nil
 	}
 	set := func(t *Record, v float64) error {
-		t.Set("ordinal", strconv.FormatFloat(v, 'f', -1, 64))
+		t.SetNumber("ordinal", v)
 		t.Set("updated_date", stamp())
 		return t.Write()
 	}

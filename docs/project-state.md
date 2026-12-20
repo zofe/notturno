@@ -36,7 +36,11 @@ the code), postponed milestones and experiments that never close (each goal with
 1. **Notturno's own format, close to Backlog.md's**, so that a Backlog.md project can be read (imported) as it is.
 2. **Backlog.md's folders**, at the root of the repository, not under a Notturno folder: Notturno helps, it is not the
    protagonist.
-3. **The few projects on Notturno today are converted with a prompt** (below), not with a converter in the code.
+3. **The projects on Notturno today are converted with `notturno goal import`** (Felice, 20 Dec, instead of the prompt
+   decided first): no AI, the same reading as the kanban, `--dry-run` to look first; the goals file is left for the
+   owner to remove. The prompt below stays for goals files written in an unusual way.
+5. **The board is called Kanban** in the panel and the prompts, in every language (done 20 Dec).
+6. **New projects get `backlog/`**: *Prepare with Claude* and the adaptation of a project create it (step 3).
 4. **Language and privacy**: Notturno's own backlog is written in English (its users are international); each project
    uses its own language. Notes marked private stay out of the repository (on the box, in the supervisor's folder, or
    in a private repository of the person); the technical decisions go in the repository. The documents already
@@ -125,7 +129,24 @@ unknown front-matter fields is not checked).
 board's code is tied to the service (`App`, the store, the owner, the lock while a run works); a local mode needs the
 reading, the writing and the page separated from them. How much work: not checked.
 
-## Converting a project (the prompt)
+## Converting a project
+
+**With the command** (built 20 Dec), in the project's folder:
+
+```text
+notturno goal import --dry-run     # what it would write, nothing written
+notturno goal import               # writes backlog/ from agent/goals.md (or: notturno goal import FILE)
+```
+
+A ticked goal with a `Verify:` line and no `Confirmed:` goes to *To Check*; a ticked one to *Done*, in
+`backlog/completed/`; an open one to *To Do*, in the file's order (`ordinal` 1000, 2000…). `[QUESTION]` becomes the
+label `question`, `Deduced` the label `deduced`; `Verify:` one Acceptance Criteria box; `Verified`, `Confirmed`,
+`Answer`, `Reopened` lines the Implementation Notes; the title is the kanban's (the first sentence, without brackets).
+The text that is not a goal goes to `backlog/docs/doc-1 - Goals-notes.md`. It refuses a backlog that already has goals.
+**Verified**: on a copy of this repository's `agent/goals.md` (16 goals: 10 Done, 6 To Do, one question), and in
+`internal/backlog/import_test.go`.
+
+### The prompt, for unusual goals files
 
 **Only after step 3 below is installed** on the Notturno that runs the project: before it, the board and the runs
 still read `agent/goals.md`, and a converted project would show an empty board.
