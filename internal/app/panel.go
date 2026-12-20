@@ -146,6 +146,7 @@ type view struct {
 	Docs     []string      // a project's chat: its main documents (docs.go)
 	TermNext *termNext     // the terminal's page: what the schedule does next
 	Full     bool          // the page uses all the width (chat, terminal)
+	GoalsSrc string        // a project's Goals page: the address of its board page, in the frame (goalspage.go)
 	Goals    *goalsBox     // beside a project's chat and terminal (terminalside.go)
 	Board    *board        // …and on its page, the board (board.go)
 	TermBusy bool          // a chat: Claude is at work in the Terminal session (sessionBusy)
@@ -751,6 +752,40 @@ func (a *App) Handler() http.Handler {
 		a.S.View(func(d *data) { v.Props = proposalsOf(d, Me(r), vp.Name, true) })
 		v.ChatP = &chatPage{Project: vp.Name, URL: v.Props.Page} // where the proposals' buttons come back
 		render(w, r, "proposals.html", v)
+	}))
+	mux.HandleFunc("GET /p/{name}/goals", guard(func(w http.ResponseWriter, r *http.Request) { // one interface for the goals
+		vp := project(w, r)
+		if vp == nil {
+			return
+		}
+		var p Project
+		a.S.View(func(d *data) { p = *d.Project(vp.Name) })
+		if !a.hasBacklog(&p) { // still on its goals file: the kanban of its page
+			http.Redirect(w, r, "/p/"+vp.Name+"#board", http.StatusSeeOther)
+			return
+		}
+		v := view{P: vp, Title: tr(reqLang(r), "Goals") + " · " + vp.Name, Full: true}
+		v.GoalsSrc = goalsBase(vp.Name) + "/?lang=" + reqLang(r)
+		if th := reqTheme(r); th != "" {
+			v.GoalsSrc += "&theme=" + th
+		}
+		render(w, r, "goals.html", v)
+	}))
+	mux.HandleFunc("/p/{name}/goals/ui/", guard(func(w http.ResponseWriter, r *http.Request) { // the board page, through the panel
+		var p Project
+		busy, ok := false, false
+		a.S.View(func(d *data) {
+			if pp := d.Project(r.PathValue("name")); can(Me(r), pp) && pp.Special == "" {
+				p, ok = *pp, true
+				st := a.State(d, pp)
+				busy = st == "working" || st == "yours"
+			}
+		})
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		a.goalsProxy(w, r, &p, busy)
 	}))
 	mux.HandleFunc("GET /supervisor/proposals", guard(func(w http.ResponseWriter, r *http.Request) { // …and of all the person's projects
 		owner := Me(r).Name

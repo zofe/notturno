@@ -115,7 +115,17 @@ each with its button, as on the project's pages.
    Proposals, Settings), the page shown marked (`navSubOf`); Add a project; at the bottom Guide, Update, Admin and the
    person's menu (account, theme, language, GitHub, log out). *All goals* comes with its page (step 5). Looked at in
    a test panel on the Mac (`NOTTURNO_OPEN=1`, the demo copies as projects); `rail_test.go`.
-2. Goals: the local page in the panel (one interface), for projects with `backlog/`.
+2. Goals: the local page in the panel (one interface), for projects with `backlog/`. **Done (20 Dec)**:
+   `goalspage.go`. `/p/<project>/goals` holds, beside the sidebar, the page of `notturno board` itself: the panel starts
+   it as the project's owner (`notturno board --no-open --port 0 --frame --base /p/<project>/goals/ui --key-stdin`), on a
+   free port of 127.0.0.1, and serves it under `/p/<project>/goals/ui/` behind its login. The board page answers only
+   with the panel's key in the header `X-Notturno-Key`, given on its standard input (through `sudo`, no command line
+   and no file): another person of the box cannot use it. While a run or a session works the panel refuses its
+   changes; a page nobody looked at for 10 minutes is stopped, and all of them when the panel stops. A project still on
+   `agent/goals.md` goes to its page's kanban. Verified in a test panel on the Mac (a box ticked through the panel,
+   in the file); `goalspage_test.go`. Not verified: on the box with `sudo -u` (the key on standard input through sudo).
+   Also done the same day: the sidebar's projects with their initials and colour (Felice); a project's head with short
+   facts and icons, its buttons apart; no stalled signal without any date (it said "nothing for 106751 days").
 3. Home as the workspace overview, and "Waiting for you".
 4. The project's pages split (Overview, Documents · Decisions, Memory, Schedule · Settings).
 5. "All goals" across projects (List | Board | Flow with a project filter).

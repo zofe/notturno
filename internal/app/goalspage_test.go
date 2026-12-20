@@ -1,0 +1,84 @@
+package app
+
+import (
+	"net/http/httptest"
+	"net/url"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/zofe/notturno/internal/backlog"
+)
+
+func TestTheGoalsPageIsTheBoardPageBehindThePanel(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	if w := do("GET", "/p/game/goals", "it", ""); w.Code != 303 || w.Header().Get("Location") != "/p/game#board" {
+		t.Fatalf("still on its goals file: the kanban of its page: %d %s", w.Code, w.Header().Get("Location"))
+	}
+	backlogOf(t, e.proj, []string{"init"}, []string{"add", "Menu", "--ac", "it opens"})
+
+	// the board page, as the owner would run it, here in the test (the test binary is not notturno)
+	started, key := 0, ""
+	old := boardStart
+	boardStart = func(a *App, p *Project) (*url.URL, string, func(), error) {
+		started++
+		key = "k-" + p.Name
+		srv := httptest.NewServer(backlog.NewBoardServerWith(p.Path, "", nil, backlog.BoardOptions{Base: goalsBase(p.Name), Frame: true, Key: key}))
+		u, _ := url.Parse(srv.URL + "/")
+		return u, key, srv.Close, nil
+	}
+	t.Cleanup(func() { goalsStopAll(); boardStart = old })
+
+	page := do("GET", "/p/game/goals", "it", "").Body.String()
+	if !strings.Contains(page, `<iframe class="goalsframe" src="/p/game/goals/ui/?lang=it"`) ||
+		!strings.Contains(page, `<a href="/p/game/goals" class="on" aria-current="page">Obiettivi</a>`) {
+		t.Fatal("the panel's page holds the board page, and the sidebar marks Goals")
+	}
+	ui := do("GET", "/p/game/goals/ui/?lang=it", "it", "")
+	if ui.Code != 200 || !strings.Contains(ui.Body.String(), `<div class="ktitle">Menu</div>`) ||
+		!strings.Contains(ui.Body.String(), `action="/p/game/goals/ui/act"`) || strings.Contains(ui.Body.String(), `class="crumb"`) {
+		t.Fatalf("the board page through the panel, its links under the panel's path: %d", ui.Code)
+	}
+	if ui.Header().Get("X-Frame-Options") != "SAMEORIGIN" {
+		t.Error("it may be framed by the panel")
+	}
+
+	// a change through the panel
+	token := regexp.MustCompile(`name="token" value="([^"]+)"`).FindStringSubmatch(ui.Body.String())[1]
+	rev := do("GET", "/p/game/goals/ui/rev", "it", "").Body.String()
+	form := url.Values{"token": {token}, "rev": {rev}, "action": {"check"}, "id": {"TASK-1"}, "n": {"1"}}
+	if w := do("POST", "/p/game/goals/ui/act", "it", form.Encode()); w.Code != 303 || !strings.HasPrefix(w.Header().Get("Location"), "/p/game/goals/ui/?") {
+		t.Fatalf("a box ticked: %d %s", w.Code, w.Header().Get("Location"))
+	}
+	if b, _ := backlog.Load(e.proj); !b.Tasks[0].Checks("Acceptance Criteria")[0].Done {
+		t.Fatal("the file changed")
+	}
+
+	// while a run works, changes wait
+	_ = e.a.S.Do(func(d *data) error {
+		d.Runs = append(d.Runs, &Run{ID: 99, Project: "game", Status: "working"})
+		return nil
+	})
+	rev = do("GET", "/p/game/goals/ui/rev", "it", "").Body.String()
+	form.Set("rev", rev)
+	if w := do("POST", "/p/game/goals/ui/act", "it", form.Encode()); !strings.Contains(w.Header().Get("Location"), "msg=") {
+		t.Fatalf("refused while a run works: %s", w.Header().Get("Location"))
+	}
+	if b, _ := backlog.Load(e.proj); !b.Tasks[0].Checks("Acceptance Criteria")[0].Done {
+		t.Fatal("nothing changed")
+	}
+	if started != 1 {
+		t.Errorf("one board page for the project, kept: %d started", started)
+	}
+
+	// without the panel's key the board page answers to nobody
+	goalsMu.Lock()
+	gp := goalsProcs["game"]
+	goalsMu.Unlock()
+	w := httptest.NewRecorder()
+	backlog.NewBoardServerWith(e.proj, "", nil, backlog.BoardOptions{Base: goalsBase("game"), Key: key}).ServeHTTP(w, httptest.NewRequest("GET", gp.target.String(), nil))
+	if w.Code != 403 {
+		t.Fatalf("without the key: %d", w.Code)
+	}
+}

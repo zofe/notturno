@@ -214,7 +214,7 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 	}
 	_ = boardPage.Execute(w, map[string]any{
 		"Name": name, "Repo": s.repo, "Prefix": strings.ToUpper(b.Config.TaskPrefix), "Cols": cols, "Waves": waves,
-		"Base": s.Base, "Theme": theme,
+		"Base": s.Base, "Theme": theme, "Frame": s.Frame,
 		"Rev": revOfBacklog(b), "Token": s.token, "Lang": lang, "Msg": msg, "View": view, "ReadyOnly": ready,
 		"Independent": independent, "Next": next,
 		"Statuses": b.Config.Statuses, "Closed": closed, "Total": total, "Pct": pct, "Fonts": s.assets != nil,

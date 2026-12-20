@@ -10,6 +10,7 @@ package backlog
 // the browser can post to it). An action on goals changed since the page was made is refused.
 
 import (
+	"bufio"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
@@ -51,6 +52,12 @@ func CmdBoard(args []string, cwd string, out io.Writer, assets fs.FS) error {
 			open = false
 		case "--frame":
 			o.Frame = true
+		case "--key-stdin": // the panel passes its key on standard input: through sudo, never on a command line
+			line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+			if strings.TrimSpace(line) == "" {
+				return fmt.Errorf("--key-stdin: no key (%v)", err)
+			}
+			o.Key = strings.TrimSpace(line)
 		case "--base":
 			if i+1 < len(args) {
 				i++

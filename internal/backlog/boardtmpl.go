@@ -102,7 +102,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 @media (max-width:820px){.kcols{grid-template-columns:1fr}.kcol{max-height:none}.top{padding:12px 16px 0}main{padding:12px 16px 30px}.search{width:100%}.lrow{grid-template-columns:70px 18px minmax(0,1fr) 46px}.lrow .chips,.lrow .ring{display:none}}
 </style></head><body>
 <div class="top">
-<div class="crumb">{{if .Fonts}}<img src="{{.Base}}/static/icon-64.png" alt="">{{end}}<span>{{.Name}}</span><span class="pfx">{{.Prefix}}</span><span class="path">{{t .Lang "Local kanban"}} · {{.Repo}}</span><span class="sp"></span><button class="icon" id="theme" title="{{t .Lang "Theme"}}" aria-label="{{t .Lang "Theme"}}">◐</button></div>
+{{if not .Frame}}<div class="crumb">{{if .Fonts}}<img src="{{.Base}}/static/icon-64.png" alt="">{{end}}<span>{{.Name}}</span><span class="pfx">{{.Prefix}}</span><span class="path">{{t .Lang "Local kanban"}} · {{.Repo}}</span><span class="sp"></span><button class="icon" id="theme" title="{{t .Lang "Theme"}}" aria-label="{{t .Lang "Theme"}}">◐</button></div>{{end}}
 <div class="h1row"><h1>{{t .Lang "Goals"}}<span class="cnt">{{.Total}}</span></h1>
 <div class="prog"><span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{.Total}}" aria-valuenow="{{.Closed}}"><i style="width:{{.Pct}}%"></i></span><b>{{.Pct}}%</b>{{tf .Lang "p.goalsdone" .Closed .Total}}</div></div>
 <div class="tools">

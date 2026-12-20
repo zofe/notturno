@@ -222,5 +222,6 @@ func serve(cfg Config) error {
 	a.Deliver()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+	goalsStopAll() // the goals pages started as their owners (goalspage.go)
 	return srv.Shutdown(ctx)
 }
