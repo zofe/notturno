@@ -1,0 +1,134 @@
+# Notturno — the panel with a sidebar
+
+*A proposal, 20 Dec 2026. Nothing of this is built.* **Verified** was seen or read (where is said); **Hypothesis** is
+not checked.
+
+## Why
+
+Felice, 20 Dec: Backlog.md's web page, with its sidebar, could be the layout of Notturno's panel too, to fit together
+what was added in the last days (the goals in `backlog/` with their List, Board and Flow, milestones, the local kanban)
+and what the panel already has. Today the panel has a column of icons on the left (`rail.go`: the pages and the
+person's projects, coloured by state) and long project pages; the goals have two interfaces (the panel's kanban and the
+local page of `notturno board`).
+
+## What Backlog.md shows (verified on 20 Dec, its 2.0 web page on copies of this repository's goals)
+
+- **A sidebar**: the product's name; a search that also goes to a page (⌘K); the sections with a count (Overview,
+  Tasks, Milestones, Drafts, Docs, Decisions, Architecture, Statistics); at the bottom settings, theme, language,
+  version.
+- **A page head**: the project and its id prefix, a big title with a count, the share done on the right.
+- **Tasks**: List | Board | Flow; Ready; milestone lanes; a search; Filter; + New task. The Flow joins goals by lines.
+- **A workspace** (several repositories, listed in `backlog/config.yml` of a folder that holds them): the sidebar has
+  "All tasks", "All docs", "All decisions" and a **Projects** list (a coloured dot and the count of each); the overview
+  has **Waiting for you** for all of them, then a card per project (in progress, next, the share done, its branch).
+
+## The proposal
+
+### The sidebar (every page; a drawer on a phone)
+
+```
+ ◉◉ Notturno                    «
+ [ Search or go to…      ⌘K ]
+ ─────────────────────────────
+ ⌂  Home                         ← all projects: what waits for you, what is working
+ ✋ Waiting for you          3    ← questions, goals to approve, proposals, of every project
+ ▦  All goals               41    ← the goals of every project (List | Board | Flow)
+ ◇  Supervisor
+ ─ PROJECTS ──────────────────
+ ●  micro-towns   working   12    ← the dot: its state's colour, as the rail today
+ ●  gioco-natale  idle       7
+ ●  lucid         paused     4
+ +  Add a project
+ ─────────────────────────────
+ ⚙ Admin   👤 felice   ◐  IT   v0.4
+```
+
+Opening a project opens its own entries under it, as Backlog.md's sections:
+
+```
+ ●  micro-towns   working
+      Overview                    ← last report, Progress and diary, Session and run, the loop
+      Goals                 12    ← List | Board | Flow, milestones (the same page as notturno board)
+      Chat · Terminal
+      Documents · Decisions       ← backlog/docs, backlog/decisions, the documents of .notturno.json
+      Memory                      ← the notes kept for the agents (in the repository: docs/supervisor.md)
+      Schedule · Settings         ← Schedule, Agent follow-ups, Your requests; Telegram, repository, Permissions
+```
+
+### Home (as Backlog.md's workspace overview, with what only Notturno knows)
+
+```
+ Good evening, Felice            1 working · 2 idle · 1 paused        5h ▓▓░░ 34%   week ▓▓▓▓░ 52%
+ ─────────────────────────────────────────────────────────────────────────────────────────────
+ WAITING FOR YOU 3
+  ✋ lucid · TASK-4  Round or square watch face?                        [Answer]
+  ✔ micro-towns · TASK-9  Harbour tiles fixed — to approve             [Approve] [It does not work]
+  💡 gioco-natale · proposal: tests for the save                       [Add to goals] [Dismiss]
+ ─────────────────────────────────────────────────────────────────────────────────────────────
+ PROJECTS
+ ┌ ● micro-towns  working · run #308 · just now ─────────────── ▶ Alpha 3/5 ▓▓▓░░ ──────────┐
+ │ IN PROGRESS                              │ NEXT                                            │
+ │ ◐ TASK-9  Harbour tiles         1/2      │ ○ TASK-10  Zoom levels                          │
+ │ last report: two tiles were one pixel…   │ ○ TASK-11  Night colours   ⏳ TASK-10            │
+ └──────────────────────────────────────────┴───────────────────── [Terminal] [Chat] ────────┘
+ ┌ ● gioco-natale  idle · next 16:53 ...                                                      ┐
+```
+
+The loop diagram of *How it works* moves to the project's Overview (folded) and to the About page.
+
+### A project's Goals (one interface: the panel and `notturno board` the same)
+
+```
+ micro-towns  TASK  · Goals 12                                        64% ▓▓▓▓▓░░  7 of 11 done
+ [☰ List | ▥ Board | ⑂ Flow]  ✓ Ready  ◎ Milestone: Alpha ▾  + Milestone      [Search]  [+ New goal]
+ ┌ ○ To Do 6  + ┐ ┌ ◐ In Progress 1  + ┐ ┌ ◔ To Check 1  + ┐ ┌ ● Done 3  + ┐
+ │ TASK-10  ◔1/2│ │ TASK-9           │ │ ...              │ │ ...          │
+ │ Zoom levels  │ │ Harbour tiles    │
+ │ ◎ Alpha      │ │ 🔒 run #308 works │                      ← the panel's lock, as today
+```
+
+What only the panel adds to the page of `notturno board`: the lock while a run or a session works, "the next run
+takes it", the supervisor's deduced goals (🔎), the proposals to add.
+
+### Waiting for you (one box, every project: concept 5 of `docs/project-state.md`)
+
+The goals with the label `question`, the goals To Check, the `✋` lines of the reports, the proposals of the reviews:
+each with its button, as on the project's pages.
+
+## What it changes in the code (hypothesis: not measured)
+
+- `layout.html` and `rail.go`: the sidebar instead of the rail; the pages keep their routes (`/p/<project>/…`).
+- The goals: the page of `internal/backlog/boardpage.go` becomes the panel's Goals page too, with the panel's extras
+  (lock, next run, deduced); its server checks (token, host, versions) give way to the panel's login and lock there. A
+  project still on `agent/goals.md` keeps today's kanban until it is converted.
+- Home: the cards per project, as Backlog.md's workspace; "Waiting for you" gathered from every project.
+- The project's page splits into Overview, Goals, Documents · Decisions, Memory, Schedule · Settings (today one long
+  page plus Settings).
+
+## Steps
+
+1. The sidebar and the layout, the pages as they are.
+2. Goals: the local page in the panel (one interface), for projects with `backlog/`.
+3. Home as the workspace overview, and "Waiting for you".
+4. The project's pages split (Overview, Documents · Decisions, Memory, Schedule · Settings).
+5. "All goals" across projects (List | Board | Flow with a project filter).
+
+## The workspace for Notturno (from the trial)
+
+Backlog.md's workspace is a folder holding the repositories, with their list in its `backlog/config.yml`
+(`backlog workspace add ./a ./b`). For Notturno, three uses, to decide:
+
+1. **The panel's Home is already a workspace** (a person's projects): the panel reads each project's `backlog/` and
+   gathers them, no folder needed on the box.
+2. **Decisions and documents shared by several projects in a repository** (a "workspace repository" with its
+   `backlog/decisions/` and `backlog/docs/`), instead of only in the supervisor's folder on the box: they would reach
+   every machine, as `backlog/` does for a project. The supervisor could write there.
+3. **`notturno board` on a folder with several repositories**: the local page with the projects in its sidebar, as
+   Backlog.md's workspace.
+
+## Open decisions for Felice
+
+1. The sidebar's entries and their order (above); whether *Waiting for you* and *All goals* are on the sidebar.
+2. The loop diagram: Overview of the project (folded) and About, or still on Home.
+3. The workspace: which of the three uses, and whether the supervisor writes shared decisions in a repository.
+4. The words: *Goals* / *Obiettivi* is the word of the goals since the start; Backlog.md says *Tasks*. Keep *Goals*.
