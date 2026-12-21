@@ -63,7 +63,16 @@ func (a *App) behindText(p *Project) string {
 	if base == "" {
 		return ""
 	}
-	return fmt.Sprintf(a.T("conv.behind"), n, base[:min(len(base), 12)])
+	return a.behindMsg(n, base)
+}
+
+// behindMsg: "1 new commit", "3 new commits".
+func (a *App) behindMsg(n, base string) string {
+	key := "conv.behind"
+	if n == "1" {
+		key = "conv.behind1"
+	}
+	return fmt.Sprintf(a.T(key), n, base[:min(len(base), 12)])
 }
 
 var (
@@ -103,7 +112,7 @@ func (a *App) catchUpOpen(name string) {
 		if again {
 			return
 		}
-		if err := sendToTerminal(name, fmt.Sprintf(a.T("conv.behind"), n, base[:min(len(base), 12)])); err != nil {
+		if err := sendToTerminal(name, a.behindMsg(n, base)); err != nil {
 			fmt.Printf("[notturno] %s: the session could not be told of %s new commits: %v\n", name, n, err)
 		}
 	}()

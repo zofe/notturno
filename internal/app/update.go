@@ -359,14 +359,28 @@ func (a *App) lookForRelease() {
 		return
 	}
 	go func() {
-		_, _ = Latest(false)
+		r, err := Latest(false)
+		// in the log when what it sees changes (Felice, 21 Dec: the panel showed the old release for minutes, and
+		// nothing said why)
+		seen := ""
+		if err != nil {
+			seen = "error: " + err.Error()
+		} else if r != nil {
+			seen = r.Tag
+		}
 		updMu.Lock()
 		releaseLooking = false
+		changed := seen != lastSeen
+		lastSeen = seen
 		updMu.Unlock()
+		if changed {
+			fmt.Printf("[notturno] releases: %s\n", seen)
+		}
 	}()
 }
 
 var (
 	releaseLooking bool
+	lastSeen       string // what the last automatic look saw (a tag, or its error)
 	lastLook       time.Time
 )

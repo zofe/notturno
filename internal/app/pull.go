@@ -123,7 +123,11 @@ func (a *App) syncRepos(now time.Time) {
 			fmt.Printf("[notturno] %s: brought up to date, %s new commits from %s\n", p.Name, n, up)
 			_ = a.S.Do(func(d *data) error {
 				if d.Project(p.Name) != nil {
-					d.Note(p.Name, fmt.Sprintf(a.T("note.pulled"), n, up))
+					key := "note.pulled"
+					if n == "1" {
+						key = "note.pulled1"
+					}
+					d.Note(p.Name, fmt.Sprintf(a.T(key), n, up))
 				}
 				return nil
 			})

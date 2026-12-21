@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestVersionsCompare(t *testing.T) {
@@ -145,5 +146,63 @@ func TestReleasesComeFromTheRepositoryYouName(t *testing.T) {
 	defer func() { releasesPage = old; latestCache = nil }()
 	if _, err := Latest(true); err == nil || !strings.Contains(err.Error(), "NOTTURNO_RELEASES_REPO") {
 		t.Fatalf("a bad repository must say so: %v", err)
+	}
+}
+
+// The automatic look (every minute) sees a new release once its binaries are there, also when it first saw the tag
+// while they were being built (Felice, 21 Dec: the panel said v0.3.75 for minutes after v0.3.76 was out).
+func TestTheAutomaticLookSeesANewReleaseOnceItIsBuilt(t *testing.T) {
+	tag, built := "v0.4.1", true
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/rel/latest":
+			http.Redirect(w, r, "https://github.com/zofe/notturno/releases/tag/"+tag, http.StatusFound)
+		case strings.HasSuffix(r.URL.Path, "/checksums.txt"):
+			if !built && strings.Contains(r.URL.Path, "v0.4.2") {
+				http.NotFound(w, r)
+				return
+			}
+			http.Redirect(w, r, "https://objects.example/x", http.StatusFound)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	old := releasesPage
+	releasesPage = srv.URL + "/rel"
+	defer func() { releasesPage = old; latestCache = nil }()
+	latestCache = nil
+	a := &App{}
+	look := func() string { // a minute later, the loop's look, and its end
+		updMu.Lock()
+		lastLook, latestAt = lastLook.Add(-2*releaseEvery), latestAt.Add(-2*releaseEvery)
+		updMu.Unlock()
+		a.lookForRelease()
+		for i := 0; i < 200; i++ {
+			updMu.Lock()
+			busy := releaseLooking
+			updMu.Unlock()
+			if !busy {
+				break
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		updMu.Lock()
+		defer updMu.Unlock()
+		if latestCache == nil {
+			return ""
+		}
+		return latestCache.Tag
+	}
+	if got := look(); got != "v0.4.1" {
+		t.Fatalf("first look: %s", got)
+	}
+	tag, built = "v0.4.2", false // tagged, its binaries being built
+	if got := look(); got != "v0.4.1" {
+		t.Fatalf("while it is built: %s", got)
+	}
+	built = true
+	if got := look(); got != "v0.4.2" {
+		t.Fatalf("once built: %s", got)
 	}
 }

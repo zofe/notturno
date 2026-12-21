@@ -186,7 +186,7 @@ func TestAConversationBehindTheRepositoryIsToldWhatItHasNotSeen(t *testing.T) {
 	git(other, "push", "-q")
 	e.a.pullRepo(&p)
 	got := e.a.behindText(&p)
-	if !strings.Contains(got, "1 new commits") || !strings.Contains(got, "git log "+start[:12]+"..HEAD") {
+	if !strings.Contains(got, "1 new commit (") || !strings.Contains(got, "git log "+start[:12]+"..HEAD") {
 		t.Fatalf("told what it has not seen: %q", got)
 	}
 	// once it reads them its file changes: nothing more to tell
