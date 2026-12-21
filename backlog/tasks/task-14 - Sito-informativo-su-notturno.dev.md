@@ -3,9 +3,11 @@ id: TASK-14
 title: Sito informativo su notturno.dev
 status: To Do
 created_date: '2026-12-21T10:23:53Z'
+updated_date: '2026-12-21T12:50:15Z'
 labels: []
 dependencies: []
 ordinal: 14000
+milestone: m-2
 ---
 
 ## Description

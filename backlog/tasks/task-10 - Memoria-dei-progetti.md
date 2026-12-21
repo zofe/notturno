@@ -3,9 +3,11 @@ id: TASK-10
 title: Memoria dei progetti
 status: To Do
 created_date: '2026-12-21T10:23:53Z'
+updated_date: '2026-12-21T12:50:15Z'
 labels: []
 dependencies: []
 ordinal: 10000
+milestone: m-1
 ---
 
 ## Description

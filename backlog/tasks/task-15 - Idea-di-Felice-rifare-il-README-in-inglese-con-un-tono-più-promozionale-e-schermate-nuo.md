@@ -3,9 +3,12 @@ id: TASK-15
 title: 'Idea di Felice: rifare il README in inglese, con un tono più promozionale e schermate nuo…'
 status: To Do
 created_date: '2026-12-21T10:23:53Z'
+updated_date: '2026-12-21T12:50:15Z'
 labels: []
-dependencies: []
+dependencies:
+  - TASK-14
 ordinal: 15000
+milestone: m-2
 ---
 
 ## Description
