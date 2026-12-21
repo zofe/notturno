@@ -15,11 +15,14 @@ func TestTheProjectPageIsAnOverview(t *testing.T) {
 		t.Fatal(err)
 	}
 	b := do("GET", "/p/game", "it", "").Body.String()
-	for _, want := range []string{`<aside class="props" id="props" data-live>`, `id="board"`, `id="docs"`, `class="propbox"`,
+	for _, want := range []string{`<aside class="props" id="props" data-live>`, `id="board"`, `class="propbox"`,
 		`href="/p/game/settings"`, `<div id="sched">`, `value="timer_add"`} {
 		if !strings.Contains(b, want) {
 			t.Fatalf("the project page misses %s", want)
 		}
+	}
+	if strings.Contains(b, `id="docs"`) {
+		t.Fatal("the documents are on their own page, not on the overview (Felice, 21 Dec)")
 	}
 	if strings.Contains(b, `id="settings"`) || strings.Contains(b, "diagrams_now") || strings.Contains(b, `value="open_shell_here"`) || strings.Contains(b, `id="wake"`) {
 		t.Fatal("the settings, the shell and the wake-up box are not on the overview (a message in the chat wakes it)")
