@@ -363,6 +363,9 @@ func (a *App) viewOf(d *data, p *Project, full bool) viewProject {
 // What a project is missing, as short chips for the home page.
 func (a *App) warns(v viewProject, l string) []string {
 	var out []string
+	if a.Cfg.Local { // Telegram, timers, permissions of runs: a server's (Felice, 21 Dec)
+		return nil
+	}
 	if v.Chat == "" {
 		out = append(out, tr(l, "home.warn.group"))
 	}
@@ -1175,6 +1178,9 @@ func (a *App) Handler() http.Handler {
 	}
 	mux.HandleFunc("/t/", guard(a.termProxy))
 	mux.HandleFunc("POST /act", guard(a.act))
+	if a.Cfg.Local {
+		return localOnly(mux)
+	}
 	return mux
 }
 
@@ -1311,6 +1317,16 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			fail(err)
 		}
 	case "add_project":
+		if a.Cfg.Local { // on your own computer: a folder added to the workspace's file (local.go)
+			name, err := a.addToWorkspace(r.FormValue("path"))
+			if err != nil {
+				fail(err)
+				back = "/"
+			} else {
+				back, msg = "/p/"+name, tr(reqLang(r), "msg.added")
+			}
+			break
+		}
 		owner := me.Name
 		if me.Admin && r.FormValue("owner") != "" {
 			owner = r.FormValue("owner")

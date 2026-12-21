@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/zofe/notturno/internal/backlog"
@@ -47,6 +48,30 @@ func (a *App) syncWorkspace(ws *backlog.Workspace) error {
 	})
 }
 
+// addToWorkspace: "Add a project" on your own computer: the folder (in the workspace's folder, or a path inside it)
+// is listed in the workspace's file, as `notturno workspace add` does, and the panel shows it; its name.
+func (a *App) addToWorkspace(folder string) (string, error) {
+	folder = strings.TrimSpace(folder)
+	if a.wsDir == "" || folder == "" {
+		return "", fmt.Errorf("%s", a.T("ws.nofolder"))
+	}
+	if _, err := backlog.AddToWorkspace(a.wsDir, []string{folder}); err != nil {
+		return "", err
+	}
+	ws, err := backlog.LoadWorkspace(a.wsDir)
+	if err != nil || ws == nil {
+		return "", fmt.Errorf("workspace: %v", err)
+	}
+	if err := a.syncWorkspace(ws); err != nil {
+		return "", err
+	}
+	abs := folder
+	if !filepath.IsAbs(abs) {
+		abs = filepath.Join(a.wsDir, folder)
+	}
+	return filepath.Base(filepath.Clean(abs)), nil
+}
+
 // serveLocal: `notturno board [--port N] [--no-open]` in the folder of the workspace ws.
 func serveLocal(ws *backlog.Workspace, args []string) error {
 	cfg := defaultConfig()
@@ -81,6 +106,7 @@ func serveLocal(ws *backlog.Workspace, args []string) error {
 	if err != nil {
 		return err
 	}
+	a.wsDir = ws.Dir
 	if err := a.syncWorkspace(ws); err != nil {
 		return err
 	}
@@ -95,4 +121,23 @@ func serveLocal(ws *backlog.Workspace, args []string) error {
 	}
 	defer goalsStopAll()
 	return (&http.Server{Handler: a.Handler(), ReadHeaderTimeout: 10 * time.Second}).Serve(ln)
+}
+
+// localOnly: on your own computer the pages of agents at work (a project's Chat, Terminal, Proposals and Settings, the
+// Supervisor, Admin) are not there (Felice, 21 Dec): a link to one leads to the project's page, or to the home.
+func localOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path := r.URL.Path
+		if rest, ok := strings.CutPrefix(path, "/p/"); ok {
+			if name, sub, _ := strings.Cut(rest, "/"); sub == "chat" || sub == "terminal" || sub == "proposals" || sub == "settings" {
+				http.Redirect(w, r, "/p/"+name, http.StatusSeeOther)
+				return
+			}
+		}
+		if path == "/supervisor" || strings.HasPrefix(path, "/admin") {
+			http.Redirect(w, r, "/", http.StatusSeeOther)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }

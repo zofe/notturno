@@ -51,6 +51,7 @@ type App struct {
 	tgStop chan struct{} // stops its polling
 	tgBase string        // tests: a fake Telegram
 
+	wsDir     string // on your own computer: the workspace's folder (local.go)
 	mcpAddr   string // where the memory server is listening ("" when it is not): mcp.go
 	mcpSecret []byte
 }
