@@ -206,7 +206,7 @@ func (s *boardServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			msg = err.Error()
 		}
 		to := s.Base + "/?lang=" + lang
-		for _, k := range []string{"v", "m", "ready"} { // the view and the filters the page had (the page's script adds them)
+		for _, k := range []string{"v", "m", "ready", "card"} { // the view and the filters the page had (the page's script adds them)
 			if x := r.FormValue(k); x != "" {
 				to += "&" + k + "=" + urlEscape(x)
 			}

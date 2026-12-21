@@ -192,6 +192,7 @@ details.gsq>summary::-webkit-details-marker{display:none}details.gsq[open]>summa
 .main{flex:1;min-width:0}
 .side{position:sticky;top:0;height:100vh;flex:0 0 244px;width:244px;display:flex;flex-direction:column;gap:1px;padding:14px 12px 12px;border-right:1px solid var(--line);background:var(--card);overflow-y:auto;z-index:6}
 .sbrand,.mbrand{display:flex;align-items:center;gap:9px;color:var(--ink);font-weight:600;font-size:16px;text-decoration:none}.sbrand{padding:2px 8px 14px}
+.cardov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45)}.cardov iframe{width:100%;height:100%;border:0;background:transparent;color-scheme:normal}
 .sh .shn{font-weight:400;opacity:.8;margin-left:2px}
 /* where this panel runs (Felice, 21 Dec): a badge beside the logo, and on this computer a teal tint on the sidebar */
 .where{display:inline-flex;align-items:center;gap:4px;margin-left:auto;padding:2px 7px 2px 6px;border-radius:999px;font:600 11px/1.4 var(--mono,ui-monospace,monospace);letter-spacing:.02em;color:var(--mute);border:1px solid var(--line2);background:var(--card2)}
@@ -249,6 +250,15 @@ html.is-local .side{background:color-mix(in srgb,var(--card) 93%,#14aa9b)}
 f.addEventListener('input',()=>{const q=f.value.trim().toLowerCase();items().forEach(a=>a.style.display=!q||a.textContent.toLowerCase().includes(q)?'':'none')});
 f.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=items().find(a=>a.style.display!=='none');if(a)location.href=a.href}if(e.key==='Escape'){f.value='';f.dispatchEvent(new Event('input'));f.blur()}});
 addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('navt').checked=true;f.focus();f.select()}})}}
+// a task clicked on the Overview or the Home opens its card over the page, not the Goals page (Felice, 21 Dec): the
+// card is the Goals page's own, alone (card mode); closed, the page you were on comes back up to date
+document.addEventListener('click',e=>{const a=e.target.closest('a[href*="/goals?id="]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey)return;
+const u=new URL(a.href,location.href),id=u.searchParams.get('id'),m=u.pathname.match(/^\/p\/([^/]+)\/goals$/);if(!id||!m)return;e.preventDefault();
+const ov=document.createElement('div');ov.className='cardov';const f=document.createElement('iframe');f.title=id;
+const th=document.documentElement.dataset.theme;f.src='/p/'+m[1]+'/goals/ui/?card=1&lang='+encodeURIComponent(document.documentElement.lang)+(th?'&theme='+th:'')+'#'+encodeURIComponent(id);
+ov.appendChild(f);document.body.appendChild(ov);
+const done=ev=>{if(ev.origin!==location.origin||ev.data!=='notturno:cardclosed')return;window.removeEventListener('message',done);location.reload()};
+window.addEventListener('message',done)});
 // what is on screen updates by itself (every 10 s), without reloading the page and never while you write
 setInterval(async()=>{const a=document.activeElement;if(document.hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return;
 const r=await fetch(location.pathname+location.search.replace(/[?&]msg=[^&]*/,''));if(!r.ok)return;

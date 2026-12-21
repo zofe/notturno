@@ -169,3 +169,18 @@ func TestTheLocalKanbanShowsAndChangesBacklog(t *testing.T) {
 		t.Fatal("nothing was added by the refused requests")
 	}
 }
+
+// The card alone, over the panel's Overview (Felice, 21 Dec): an action taken in it comes back to the card alone.
+func TestACardAloneStaysAloneAfterAnAction(t *testing.T) {
+	fixedClock(t)
+	repo := t.TempDir()
+	goal(t, repo, "init")
+	goal(t, repo, "add", "Menu")
+	c := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431", nil)}
+	if b := c.get("/?card=1", ""); !strings.Contains(b, `classList.add("cardonly")`) || !strings.Contains(b, "notturno:cardclosed") {
+		t.Fatal("the page knows the card-alone mode and tells the panel when the card closes")
+	}
+	if code, to := c.post(url.Values{"action": {"status"}, "id": {"TASK-1"}, "status": {"In Progress"}, "card": {"1"}}); code != 303 || !strings.Contains(to, "card=1") || !strings.HasSuffix(to, "#TASK-1") {
+		t.Fatalf("back to the card alone: %d %s", code, to)
+	}
+}

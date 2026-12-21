@@ -10,6 +10,7 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 <html lang="{{.Lang}}"{{with .Theme}} data-theme="{{.}}"{{end}}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Name}} · {{t .Lang "Goals"}}</title>
 {{if .Fonts}}<link rel="icon" href="{{.Base}}/static/icon-64.png">{{end}}
+<script>if(new URLSearchParams(location.search).has("card"))document.documentElement.classList.add("cardonly")</script>
 {{if not .Theme}}<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>{{end}}
 ` + boardStyle + `</head><body>
 <div class="top">
@@ -123,7 +124,11 @@ function show(id, hash) {
   return dlg;
 }
 dlg.addEventListener("click", e => { if (e.target === dlg || e.target.closest("[data-close]")) dlg.close(); });
-dlg.addEventListener("close", () => history.replaceState(null, "", location.pathname + location.search));
+dlg.addEventListener("close", () => {
+  history.replaceState(null, "", location.pathname + location.search);
+  // only the card, over the panel's Overview (Felice, 21 Dec): closed, the panel takes its page back
+  if (here.has("card") && parent !== window) parent.postMessage("notturno:cardclosed", location.origin);
+});
 document.querySelectorAll("[data-id]").forEach(c => {
   c.addEventListener("click", () => show(c.dataset.id, true));
   c.addEventListener("keydown", e => { if (e.key === "Enter") show(c.dataset.id, true); });
@@ -138,7 +143,7 @@ const here = new URLSearchParams(location.search);
 document.addEventListener("submit", e => {
   const f = e.target;
   if (f.method !== "post") return;
-  for (const k of ["v", "m", "ready"]) if (here.get(k) && !f.elements[k]) {
+  for (const k of ["v", "m", "ready", "card"]) if (here.get(k) && !f.elements[k]) {
     const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = here.get(k); f.appendChild(i);
   }
 }, true);
@@ -236,6 +241,7 @@ setInterval(async () => {
   } catch (e) {}
 }, 3000);
 if (location.hash) show(decodeURIComponent(location.hash.slice(1)), false);
+if (here.has("card") && !dlg.open && parent !== window) parent.postMessage("notturno:cardclosed", location.origin); // no such card
 document.getElementById("theme").addEventListener("click", () => {
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;
   const cur = document.documentElement.dataset.theme || (dark ? "dark" : "light");
@@ -332,6 +338,7 @@ main{padding:16px 24px 40px}
 /* dialogs */
 dialog{border:1px solid var(--line2);border-radius:14px;background:var(--card);color:var(--fg2);padding:0;width:min(640px,94vw);max-height:88vh;box-shadow:var(--shadow)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
+html.cardonly .top,html.cardonly main{display:none}html.cardonly,html.cardonly body{background:transparent}html.cardonly dialog::backdrop{background:transparent}
 .dh{position:sticky;top:0;background:var(--card);padding:16px 20px 10px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;z-index:1}
 .dh h3{margin:2px 0 0;font-size:17px;color:var(--ink);font-weight:600}
 .db{padding:12px 20px 20px;display:flex;flex-direction:column;gap:10px}
