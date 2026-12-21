@@ -1593,12 +1593,12 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		}
 	case "update_check":
 		back = "/admin/updates"
-		if r, err := Latest(true); err != nil {
+		if rel, err := Latest(true); err != nil {
 			fail(err)
-		} else if newer(r.Tag, version) {
-			msg = fmt.Sprintf("%s is available.", r.Tag)
+		} else if newer(rel.Tag, version) {
+			msg = fmt.Sprintf(tr(reqLang(r), "upd.available"), rel.Tag)
 		} else {
-			msg = fmt.Sprintf("Up to date (%s).", version)
+			msg = fmt.Sprintf(tr(reqLang(r), "upd.uptodate"), version)
 		}
 	case "update_now":
 		back = "/admin/updates"
