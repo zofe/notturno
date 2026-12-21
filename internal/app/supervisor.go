@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/zofe/notturno/internal/backlog"
 	"github.com/zofe/notturno/internal/index"
 	"os"
 	"path/filepath"
@@ -170,14 +171,20 @@ func (a *App) Reindex(owner string) {
 			}
 			if p.Owner == owner && p.Special == "" {
 				sources = append(sources, "--add", "memory:"+p.Name+"="+filepath.Join(sup.Path, memDir, p.Name+".md"))
-				sources = append(sources, "--add", "goals:"+p.Name+"="+filepath.Join(p.Path, p.GoalsFile),
-					"--add", "rules:"+p.Name+"="+filepath.Join(p.Path, "CLAUDE.md"))
+				sources = append(sources, "--add", "rules:"+p.Name+"="+filepath.Join(p.Path, "CLAUDE.md"))
 				projs = append(projs, *p)
 			}
 		}
 	})
 	if sup == nil {
 		return
+	}
+	for i := range projs { // the goals: backlog/ when the project has it, else its goals file
+		goals := filepath.Join(projs[i].Path, projs[i].GoalsFile)
+		if a.hasBacklog(&projs[i]) {
+			goals = filepath.Join(projs[i].Path, backlog.Folder)
+		}
+		sources = append(sources, "--add", "goals:"+projs[i].Name+"="+goals)
 	}
 	for i := range projs { // the documents the panel shows, each a source of its own: "doc:<project>:<path>" (searched from the panel)
 		for _, f := range a.projectDocs(&projs[i]) {

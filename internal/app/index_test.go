@@ -68,6 +68,14 @@ func TestTheSupervisorIndexesItsNotesAndTheProjectsGoals(t *testing.T) {
 	if hits, _ := e.a.SearchNotes("felice", "sled", 0); len(hits) == 0 || hits[0].Source != "goals:game" {
 		t.Fatalf("goals: %+v", hits)
 	}
+	// a project on backlog/: its goals are that folder (its goals file is gone)
+	backlogOf(t, e.proj, []string{"init"}, []string{"add", "Penguin race", "--desc", "penguins slide on the ice"})
+	e.a.Reindex("felice")
+	time.Sleep(10 * time.Millisecond)
+	waitIdle()
+	if hits, _ := e.a.SearchNotes("felice", "penguins", 0); len(hits) == 0 || hits[0].Source != "goals:game" {
+		t.Fatalf("goals from backlog/: %+v", hits)
+	}
 	if hits, _ := e.a.SearchNotes("someone", "sled", 0); hits != nil {
 		t.Fatal("a person without a supervisor has no index")
 	}
