@@ -3,6 +3,7 @@ id: TASK-17
 title: 'Pannello locale: solo ciò che serve'
 status: To Do
 created_date: '2026-12-21T12:50:15Z'
+updated_date: '2026-12-21T14:41:45Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -19,3 +20,9 @@ In locale nascondere quello che lì non funziona (Telegram, timer, run, Oggi, Ch
 - [ ] #1 nel pannello locale non c'è niente che risponda 'su questo computer non avvia agenti'
 - [ ] #2 Aggiungi un progetto in locale aggiunge la cartella a backlog/config.yml del workspace
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+21/12, Felice: in locale vanno tolti anche gli avvisi dei progetti (niente Telegram, nessun timer, nessuna regola) e quelli in alto nella Home (Collega Claude, Configura il bot Telegram): servono solo sul server, dove gli agenti lavorano.
+<!-- SECTION:NOTES:END -->
