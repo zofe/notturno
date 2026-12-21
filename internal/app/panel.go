@@ -882,8 +882,31 @@ func (a *App) Handler() http.Handler {
 		if th := reqTheme(r); th != "" {
 			v.GoalsSrc += "&theme=" + th
 		}
+		for _, k := range []string{"v", "m"} { // a view and a milestone asked for (the Milestones page's Board and Flow)
+			if x := r.URL.Query().Get(k); x != "" && x != "milestones" {
+				v.GoalsSrc += "&" + k + "=" + url.QueryEscape(x)
+			}
+		}
 		if id := r.URL.Query().Get("id"); id != "" { // a goal named on the project's page: its card opens
 			v.GoalsSrc += "#" + url.PathEscape(id)
+		}
+		render(w, r, "goals.html", v)
+	}))
+	mux.HandleFunc("GET /p/{name}/milestones", guard(func(w http.ResponseWriter, r *http.Request) { // as Backlog.md: a page of its own (Felice, 21 Dec)
+		vp := project(w, r)
+		if vp == nil {
+			return
+		}
+		var p Project
+		a.S.View(func(d *data) { p = *d.Project(vp.Name) })
+		if !a.hasBacklog(&p) { // milestones are backlog/'s
+			http.Redirect(w, r, "/p/"+vp.Name+"/goals", http.StatusSeeOther)
+			return
+		}
+		v := view{P: vp, Title: tr(reqLang(r), "Milestones") + " · " + vp.Name, Full: true}
+		v.GoalsSrc = goalsBase(vp.Name) + "/?v=milestones&lang=" + reqLang(r)
+		if th := reqTheme(r); th != "" {
+			v.GoalsSrc += "&theme=" + th
 		}
 		render(w, r, "goals.html", v)
 	}))

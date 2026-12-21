@@ -85,3 +85,27 @@ func TestTheGoalsPageIsTheBoardPageBehindThePanel(t *testing.T) {
 		t.Fatalf("without the key: %d", w.Code)
 	}
 }
+
+// Milestones: a page of their own, as Backlog.md (Felice, 21 Dec): the menu has it; a project still on its goals file
+// has no milestones and goes to its Goals page; a milestone's Board and Flow open the Goals page filtered.
+func TestMilestonesHaveAPageOfTheirOwn(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	if w := do("GET", "/p/game/milestones", "it", ""); w.Code != 303 || w.Header().Get("Location") != "/p/game/goals" {
+		t.Fatalf("no backlog/: to the Goals page: %d %s", w.Code, w.Header().Get("Location"))
+	}
+	backlogOf(t, e.proj, []string{"init"}, []string{"add", "Menu"})
+	old := boardStart
+	boardStart = func(a *App, p *Project) (*url.URL, string, func(), error) {
+		u, _ := url.Parse("http://127.0.0.1:1/")
+		return u, "k", func() {}, nil
+	}
+	t.Cleanup(func() { goalsStopAll(); boardStart = old })
+	page := do("GET", "/p/game/milestones", "it", "").Body.String()
+	if !strings.Contains(page, `src="/p/game/goals/ui/?v=milestones&amp;lang=it"`) || !strings.Contains(page, `<a href="/p/game/milestones" class="on" aria-current="page">`) {
+		t.Fatal("the page holds the milestones view, and the menu marks it")
+	}
+	if b := do("GET", "/p/game/goals?v=flow&m=m-1", "it", "").Body.String(); !strings.Contains(b, `v=flow&amp;m=m-1`) {
+		t.Fatal("a milestone's Flow: the Goals page filtered")
+	}
+}

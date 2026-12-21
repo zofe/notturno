@@ -15,16 +15,16 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 ` + boardStyle + `</head><body>
 <div class="top">
 {{if not .Frame}}<div class="crumb">{{if .Fonts}}<img src="{{.Base}}/static/icon-64.png" alt="">{{end}}<span>{{.Name}}</span><span class="pfx">{{.Prefix}}</span><span class="path">{{t .Lang "Local kanban"}} · {{.Repo}}</span><span class="sp"></span><nav class="seg"><a href="{{.Base}}/?lang={{.Lang}}" class="on">{{t .Lang "Goals"}}</a><a href="{{.Base}}/docs?lang={{.Lang}}">{{t .Lang "Documents"}}</a></nav><button class="icon" id="theme" title="{{t .Lang "Theme"}}" aria-label="{{t .Lang "Theme"}}">◐</button></div>{{end}}
-<div class="h1row"><h1>{{t .Lang "Goals"}}<span class="cnt">{{.Total}}</span></h1>
+<div class="h1row"><h1>{{if and .Frame (eq .View "milestones")}}{{t .Lang "Milestones"}}<span class="cnt">{{len .Milestones}}</span>{{else}}{{t .Lang "Goals"}}<span class="cnt">{{.Total}}</span>{{end}}</h1>
 <div class="prog"><span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{.Total}}" aria-valuenow="{{.Closed}}"><i style="width:{{.Pct}}%"></i></span><b>{{.Pct}}%</b>{{tf .Lang "p.goalsdone" .Closed .Total}}</div></div>
 <div class="tools">
-<nav class="seg" aria-label="{{t .Lang "Goals"}}">
+{{if not (and .Frame (eq .View "milestones"))}}<nav class="seg" aria-label="{{t .Lang "Goals"}}">
 <a href="{{.LinkList}}" class="{{if eq .View "list"}}on{{end}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 4h8M5 8h8M5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01"/></svg>{{t .Lang "List"}}</a>
 <a href="{{.LinkBoard}}" class="{{if eq .View "board"}}on{{end}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2.5" width="3.5" height="11" rx="1"/><rect x="6.5" y="2.5" width="3.5" height="7" rx="1"/><rect x="11" y="2.5" width="3.5" height="9" rx="1"/></svg>{{t .Lang "Board"}}</a>
 <a href="{{.LinkFlow}}" class="{{if eq .View "flow"}}on{{end}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="3.5" cy="8" r="1.8"/><circle cx="12.5" cy="3.5" r="1.8"/><circle cx="12.5" cy="12.5" r="1.8"/><path d="M5.3 7.2l5.4-2.9M5.3 8.8l5.4 2.9"/></svg>{{t .Lang "Flow"}}</a>
-<a href="{{.LinkMilestones}}" class="{{if eq .View "milestones"}}on{{end}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2"/></svg>{{t .Lang "Milestones"}}</a>
+{{if not .Frame}}<a href="{{.LinkMilestones}}" class="{{if eq .View "milestones"}}on{{end}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2"/></svg>{{t .Lang "Milestones"}}</a>{{end}}
 </nav>
-<a class="tog{{if .ReadyOnly}} on{{end}}" href="{{.LinkReady}}">✓ {{t .Lang "Ready"}}</a>
+<a class="tog{{if .ReadyOnly}} on{{end}}" href="{{.LinkReady}}">✓ {{t .Lang "Ready"}}</a>{{end}}
 {{if ne .View "milestones"}}<form method="get" action="{{.Base}}/" class="row"><input type="hidden" name="lang" value="{{.Lang}}">{{if ne .View "board"}}<input type="hidden" name="v" value="{{.View}}">{{end}}{{if .ReadyOnly}}<input type="hidden" name="ready" value="1">{{end}}
 <select name="m" onchange="this.form.submit()" aria-label="{{t .Lang "Milestone"}}"><option value="">◎ {{t .Lang "Milestone"}}: {{t .Lang "All"}}</option>{{range .Milestones}}<option value="{{.ID}}"{{if eq .ID $.Shown}} selected{{end}}>{{if eq .ID $.Current}}▶ {{else if .Done}}✓ {{end}}{{.Title}} · {{.Closed}}/{{.Total}}</option>{{end}}</select></form>{{end}}
 <button class="tog" type="button" data-open="newms">+ {{t .Lang "Milestone"}}</button>
@@ -50,7 +50,7 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 {{range $i, $g := .Groups}}<details class="lgroup msg" open data-ms="{{$g.ID}}"><summary><span class="chev">›</span>{{if $g.Current}}<span class="cur" title="{{t $.Lang "The runs work on this one"}}">▶</span>{{end}}<span>{{$g.Title}}</span><span class="pill">{{len $g.Open}}</span>{{with $g.Desc}}<span class="msdesc">{{.}}</span>{{end}}<span class="sp"></span>
 <span class="msbar"><i style="width:{{$g.Pct}}%"></i></span><span class="mscnt">{{$g.Closed}}/{{$g.Total}}</span>
 {{range $m := (list "up" "down")}}<form method="post" action="{{$.Base}}/act" onclick="event.stopPropagation()">{{template "keys" $}}<input type="hidden" name="action" value="msmove"><input type="hidden" name="ms" value="{{$g.ID}}"><input type="hidden" name="to" value="{{$m}}"><button class="btn mini" aria-label="{{$m}}"{{if and (eq $m "up") (eq $i 0)}} disabled{{end}}>{{if eq $m "up"}}↑{{else}}↓{{end}}</button></form>{{end}}
-<a class="mslink" href="{{$.Base}}/?lang={{$.Lang}}&amp;m={{$g.ID}}">{{t $.Lang "Board"}}</a><a class="mslink" href="{{$.Base}}/?lang={{$.Lang}}&amp;v=flow&amp;m={{$g.ID}}">{{t $.Lang "Flow"}}</a></summary>
+<a class="mslink" href="{{if $.Frame}}{{$.Top}}?m={{$g.ID}}{{else}}{{$.Base}}/?lang={{$.Lang}}&amp;m={{$g.ID}}{{end}}"{{if $.Frame}} target="_top"{{end}}>{{t $.Lang "Board"}}</a><a class="mslink" href="{{if $.Frame}}{{$.Top}}?v=flow&amp;m={{$g.ID}}{{else}}{{$.Base}}/?lang={{$.Lang}}&amp;v=flow&amp;m={{$g.ID}}{{end}}"{{if $.Frame}} target="_top"{{end}}>{{t $.Lang "Flow"}}</a></summary>
 {{range $g.Open}}{{template "msrow" .}}{{else}}<p class="empty">{{t $.Lang "Nothing here"}}</p>{{end}}{{if $g.DoneN}}<p class="msdone">✓ {{$g.DoneN}} {{t $.Lang "done"}}</p>{{end}}</details>{{end}}
 {{if or .None.Open (not .Groups)}}<details class="lgroup msg" open data-ms="-"><summary><span class="chev">›</span><span>{{t .Lang "No milestone"}}</span><span class="pill">{{len .None.Open}}</span></summary>
 {{range .None.Open}}{{template "msrow" .}}{{else}}<p class="empty">{{t $.Lang "Nothing here"}}</p>{{end}}</details>{{end}}
