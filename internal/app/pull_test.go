@@ -140,6 +140,31 @@ func TestACopyLeftBehindIsBroughtUpToDateWhileNoRunWorks(t *testing.T) {
 		t.Fatal("noted on the project")
 	}
 
+	// the light question: nothing new, nothing to pull
+	var p Project
+	e.a.S.View(func(d *data) { p = *d.Project("game") })
+	if e.a.remoteMoved(&p) {
+		t.Fatal("the copy is where the remote is")
+	}
+
+	// a session open on the project: its files do not change under it (Felice, 21 Dec)
+	saved := tmux
+	defer func() { tmux = saved }()
+	tmux = func(args ...string) (string, error) { return "", nil } // every session is open
+	push("open.txt")
+	if !e.a.remoteMoved(&p) {
+		t.Fatal("the remote moved")
+	}
+	sync()
+	if _, err := os.Stat(filepath.Join(e.proj, "open.txt")); err == nil {
+		t.Fatal("not pulled while a session is open")
+	}
+	tmux = saved
+	sync()
+	if _, err := os.Stat(filepath.Join(e.proj, "open.txt")); err != nil {
+		t.Fatal("pulled once the session is closed")
+	}
+
 	// on your own computer, never: the copies are yours
 	e.a.Cfg.Local = true
 	push("snow.txt")

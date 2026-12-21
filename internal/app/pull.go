@@ -79,9 +79,10 @@ func (a *App) pullBeforeRun(p *Project, since string) string {
 	return fmt.Sprintf(a.T("prompt.pulled"), n, up, before[:min(len(before), 12)])
 }
 
-// syncEvery: how often the server brings its copies up to date while no run does (Felice, 21 Dec: a copy left
-// behind, its kanban and its sessions out of date, because its project was paused).
-const syncEvery = 10 * time.Minute
+// syncEvery: how often the server looks whether its copies are behind (Felice, 21 Dec: a copy left behind, its
+// kanban and its sessions out of date, because its project was paused; then: a push should arrive within a minute).
+// The look is one light question to the remote (git ls-remote): the copy is pulled only when the remote moved.
+const syncEvery = time.Minute
 
 var (
 	syncMu      sync.Mutex
@@ -90,7 +91,8 @@ var (
 )
 
 // syncRepos: every syncEvery, on a server (never on your own computer, where the copies are yours), the copies of
-// the projects with no run at work are brought up to date, fast-forward only; what came is noted on the project, and
+// the projects with no run at work and no session open (files must not change under an agent that works: Felice,
+// 21 Dec) are brought up to date when their remote moved, fast-forward only; what came is noted on the project, and
 // a conversation that goes on hears of it from catchup.go.
 func (a *App) syncRepos(now time.Time) {
 	if a.Cfg.Local {
@@ -108,13 +110,16 @@ func (a *App) syncRepos(now time.Time) {
 		var ps []Project
 		a.S.View(func(d *data) {
 			for _, p := range d.Projects {
-				if p.Special == "" && d.Working(p.Name) == nil {
+				if p.Special == "" && d.Working(p.Name) == nil && a.State(d, p) != "yours" {
 					ps = append(ps, *p)
 				}
 			}
 		})
 		for i := range ps {
 			p := &ps[i]
+			if !a.remoteMoved(p) {
+				continue
+			}
 			before, after, up, failed := a.pullRepo(p)
 			if failed != "" || after == "" || after == before {
 				continue
@@ -133,6 +138,28 @@ func (a *App) syncRepos(now time.Time) {
 			})
 		}
 	}()
+}
+
+// remoteMoved: whether the branch the copy follows is somewhere else on the remote than the copy (one light question,
+// git ls-remote, nothing downloaded); true when it cannot tell, so the pull decides.
+func (a *App) remoteMoved(p *Project) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), pullTimeout)
+	defer cancel()
+	up, err := a.gitAs(ctx, p, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
+	if err != nil {
+		return false // follows no remote: nothing to pull
+	}
+	remote, branch, ok := strings.Cut(up, "/")
+	if !ok {
+		return true
+	}
+	out, err := a.gitAs(ctx, p, "ls-remote", remote, "refs/heads/"+branch)
+	head, herr := a.gitAs(ctx, p, "rev-parse", "HEAD")
+	if err != nil || herr != nil {
+		return true
+	}
+	theirs, _, _ := strings.Cut(out, "\t")
+	return strings.TrimSpace(theirs) != head
 }
 
 // lastLine: the last line that says something (git's error comes last, after its hints).
