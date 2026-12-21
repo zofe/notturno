@@ -55,7 +55,8 @@ with `-ldflags "-X main.version=…"`). If `~/sdk/go/bin/go` is missing, say so 
 
 ## Working alone
 
-- Goals are in `agent/goals.md`: take the first unticked item (`- [ ]`), do only that, tick it (`- [x]`) when done.
+- Goals are in `backlog/` (see the Goals section below): take the first ready goal of the current milestone, do only
+  that, check its criteria and put it in To Check when done.
 - One goal at a time, in small steps. After each step run `~/sdk/go/bin/go vet ./...` and `~/sdk/go/bin/go test ./...`.
 - Commit when the checks pass: `git add <the files you changed>` (not `git add -A`), a short imperative message
   that says what changed, then `git push origin main`. If the checks fail and you cannot fix them, do not commit:
@@ -99,3 +100,19 @@ Procedura (gli stessi passi del workflow `new-release.yml`):
    Felice.
 
 La chiave `~/.ssh/notturno_release` si usa solo per questo: non va letta, copiata o usata per altro.
+
+<!-- NOTTURNO GOALS START -->
+## Goals (backlog/)
+
+This project keeps its goals in `backlog/`, one per file, in Backlog.md's format. Work on them with
+`notturno goal …` (`notturno goal help`):
+
+- `notturno goal list --ready`: the goals you can take now; take those of the current milestone first
+  (`notturno goal milestones`, ▶). A goal with the label question waits for the owner's answer.
+- `notturno goal status ID "In Progress"` when you start; `notturno goal plan ID "…"` before a big change.
+- `notturno goal check ID N` for each acceptance criterion you verified, and `notturno goal note ID "…"` with how.
+- When it is done: `notturno goal status ID "To Check"` if it has criteria (the owner approves it), else `Done`.
+- If a goal needs another first: `notturno goal dep ID +OTHER`.
+
+Without `notturno`, edit the files by hand and keep their format.
+<!-- NOTTURNO GOALS END -->

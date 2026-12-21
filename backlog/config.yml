@@ -1,0 +1,4 @@
+project_name: notturno
+statuses: ["To Do", "In Progress", "To Check", "Done"]
+definition_of_done: []
+task_prefix: task

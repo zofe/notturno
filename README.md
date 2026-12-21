@@ -26,7 +26,7 @@ One binary, no dependencies, a web panel (English or Italian, light or dark) and
 - **Claude Code** writes the code. **Notturno** decides when to wake it and what to tell it, and sends you its
   report. **You** set the direction: from Telegram with short messages, or from the **Terminal** in detail.
 - **The first time**, *Prepare with Claude* on the project's page gives you a text to paste in the terminal:
-  Claude looks at the project and, with you, writes `CLAUDE.md`, the goals (`agent/goals.md`, a list to tick) and
+  Claude looks at the project and, with you, writes `AGENTS.md`, the goals (`backlog/`, one file per goal) and
   what it may do alone. These files in the repository are its **Memory** and its **Permissions**.
 - **Then Notturno repeats one loop**: something arrives from the **Schedule**, an **Agent follow-up** or **Your
   requests**; Notturno wakes Claude in the project's conversation (a **run**); Claude works on the goals and
