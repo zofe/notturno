@@ -6,6 +6,7 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -156,7 +157,22 @@ func OpenStore(dir string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	return s, json.Unmarshal(b, &s.d)
+	err = json.Unmarshal(b, &s.d)
+	if err == nil {
+		return s, nil
+	}
+	// A file that cannot be read (a power cut while it was saved leaves it full of zeros, 21 Dec): the copy of the
+	// one before, if it reads; the broken one is kept aside, never deleted.
+	bak, berr := os.ReadFile(s.path + ".bak")
+	if berr != nil || json.Unmarshal(bak, &s.d) != nil {
+		return nil, fmt.Errorf("%s cannot be read (%v) and has no good copy (%s.bak)", s.path, err, s.path)
+	}
+	broken := s.path + ".broken-" + time.Now().Format("20060102-150405")
+	if rerr := os.Rename(s.path, broken); rerr != nil {
+		return nil, rerr
+	}
+	fmt.Fprintf(os.Stderr, "[notturno] %s could not be read (%v): kept as %s, started from %s.bak\n", s.path, err, broken, s.path)
+	return s, s.saveLocked()
 }
 
 // Do runs f with the store locked and saves it afterwards. Every change goes through here.
@@ -182,11 +198,34 @@ func (s *Store) saveLocked() error {
 	if err != nil {
 		return err
 	}
+	// on the disk before it takes the place of the old one, and the old one kept as .bak: a power cut leaves one of
+	// the two whole (Felice's box, 21 Dec: a state.json of zeros after one)
 	tmp := s.path + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	if err != nil {
 		return err
 	}
-	return os.Rename(tmp, s.path)
+	if _, err := f.Write(b); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	_ = os.Remove(s.path + ".bak")
+	_ = os.Link(s.path, s.path+".bak") // the old file itself (a second name), already on the disk
+	if err := os.Rename(tmp, s.path); err != nil {
+		return err
+	}
+	if d, err := os.Open(filepath.Dir(s.path)); err == nil { // the new name on the disk too
+		_ = d.Sync()
+		d.Close()
+	}
+	return nil
 }
 
 // keep the file small: old delivered messages and finished events go, runs stay (they are the history).
