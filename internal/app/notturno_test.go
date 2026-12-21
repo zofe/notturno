@@ -1330,7 +1330,7 @@ func TestTheReviewInThePanel(t *testing.T) {
 	if b := get("en"); !strings.Contains(b, "Test the menu") || !strings.Contains(b, "Add to goals") || !strings.Contains(b, "Review now") {
 		t.Fatal("the English box misses the notes or the buttons")
 	}
-	if b := get("it"); !strings.Contains(b, "Aggiungi agli obiettivi") || !strings.Contains(b, "Scarta") || !strings.Contains(b, "Rivedi ora") || !strings.Contains(b, "da te") {
+	if b := get("it"); !strings.Contains(b, "Aggiungi alle attività") || !strings.Contains(b, "Scarta") || !strings.Contains(b, "Rivedi ora") || !strings.Contains(b, "da te") {
 		t.Fatal("the Italian box misses its words")
 	}
 	var id int

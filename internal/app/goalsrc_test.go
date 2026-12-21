@@ -56,7 +56,7 @@ func TestAProjectWithBacklogShowsItsGoalsOnTheKanban(t *testing.T) {
 		// In Progress, and next with the one the next run takes
 		`<div class="gslabel">In corso</div>`, `href="/p/game/goals?id=TASK-5">Bigger map</a>`,
 		`<div class="gslabel">Prossimo</div>`, `href="/p/game/goals?id=TASK-4">Leaderboard</a></div>`,
-		`href="/p/game/goals"`, "Apri gli obiettivi"} {
+		`href="/p/game/goals"`, "Apri le attività"} {
 		if !strings.Contains(box, want) {
 			t.Errorf("the box lacks %q:\n%s", want, box)
 		}

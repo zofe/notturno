@@ -69,7 +69,7 @@ func TestADismissedProposalIsHiddenAndCanComeBack(t *testing.T) {
 	})
 	do("POST", "/act", "en", fmt.Sprintf("action=note_dismiss&project=game&note=%d", id))
 	b := do("GET", "/p/game/chat", "it", "").Body.String()
-	if strings.Contains(b, "Cache the sprites") || !strings.Contains(b, `<a href="/p/game/proposals">Tutte le proposte</a> <span class="mute">· 0 aggiunte agli obiettivi, 1 scartate</span>`) {
+	if strings.Contains(b, "Cache the sprites") || !strings.Contains(b, `<a href="/p/game/proposals">Tutte le proposte</a> <span class="mute">· 0 aggiunte alle attività, 1 scartate</span>`) {
 		t.Fatal("beside the chat only the proposals to evaluate, and a link to all of them")
 	}
 	b = do("GET", "/p/game/proposals", "it", "").Body.String()
