@@ -1,2 +1,2 @@
-{{template "head" .}}<iframe class="goalsframe" src="{{.GoalsSrc}}" title="{{t "Goals"}}"></iframe>
+{{template "head" .}}{{if .GoalsSrc}}<iframe class="goalsframe" src="{{.GoalsSrc}}" title="{{t "Goals"}}"></iframe>{{else}}<div id="top" data-live><h1 class="ih">{{t "Goals"}} · {{.P.Name}}</h1>{{template "board" .}}</div>{{end}}
 {{template "foot" .}}

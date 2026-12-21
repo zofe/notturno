@@ -856,11 +856,17 @@ func (a *App) Handler() http.Handler {
 		}
 		var p Project
 		a.S.View(func(d *data) { p = *d.Project(vp.Name) })
-		if !a.hasBacklog(&p) { // still on its goals file: the kanban of its page
-			http.Redirect(w, r, "/p/"+vp.Name+"#board", http.StatusSeeOther)
+		v := view{P: vp, Title: tr(reqLang(r), "Goals") + " · " + vp.Name, Full: true}
+		if !a.hasBacklog(&p) { // still on its goals file: the panel's own kanban of it
+			working := 0
+			if vp.Working != nil {
+				working = vp.Working.ID
+			}
+			v.Full = false
+			v.Board = a.boardOf(&p, working, vp.State == "yours", a.projectDocs(&p))
+			render(w, r, "goals.html", v)
 			return
 		}
-		v := view{P: vp, Title: tr(reqLang(r), "Goals") + " · " + vp.Name, Full: true}
 		v.GoalsSrc = goalsBase(vp.Name) + "/?lang=" + reqLang(r)
 		if th := reqTheme(r); th != "" {
 			v.GoalsSrc += "&theme=" + th

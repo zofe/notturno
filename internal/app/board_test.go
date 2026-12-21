@@ -31,7 +31,7 @@ func TestTheBoardShowsTheGoalsAsAKanban(t *testing.T) {
 		p.GoalHead, p.GoalHeadRuns = "`[QUESTION]` Sharing: now or later?", 1
 		return nil
 	})
-	b := do("GET", "/p/game", "it", "").Body.String()
+	b := do("GET", "/p/game/goals", "it", "").Body.String()
 	col := func(name string) string { // the column's part of the page
 		i := strings.Index(b, "<h3>"+name)
 		if i < 0 {
@@ -62,7 +62,7 @@ func TestTheBoardShowsTheGoalsAsAKanban(t *testing.T) {
 
 	// stuck: the first in line for 3 runs
 	_ = e.a.S.Do(func(d *data) error { d.Project("game").GoalHeadRuns = 3; return nil })
-	if b := do("GET", "/p/game", "it", "").Body.String(); !strings.Contains(b, "⛔ Fermo: primo della fila da 3 run") {
+	if b := do("GET", "/p/game/goals", "it", "").Body.String(); !strings.Contains(b, "⛔ Fermo: primo della fila da 3 run") {
 		t.Fatal("a goal first in line for 3 runs is stuck")
 	}
 }
@@ -170,7 +170,7 @@ func TestTheBoardShowsWhatTheCommitsDidOutsideTheGoals(t *testing.T) {
 	e := newEnv(t)
 	do := e.panelDo(t)
 	_ = os.WriteFile(filepath.Join(e.proj, "agent", "goals.md"), []byte("- [ ] snow\n- [x] menu\n"), 0o644)
-	if b := do("GET", "/p/game", "it", "").Body.String(); strings.Contains(b, "Dedotto dai commit") {
+	if b := do("GET", "/p/game/goals", "it", "").Body.String(); strings.Contains(b, "Dedotto dai commit") {
 		t.Fatal("no commits: nothing deduced")
 	}
 	git := func(args ...string) {
@@ -183,7 +183,7 @@ func TestTheBoardShowsWhatTheCommitsDidOutsideTheGoals(t *testing.T) {
 	git("init", "-q")
 	git("add", "-A")
 	git("commit", "-q", "-m", "Rework the project page")
-	b := do("GET", "/p/game", "it", "").Body.String()
+	b := do("GET", "/p/game/goals", "it", "").Body.String()
 	if !strings.Contains(b, "🔎 Dedotto dai commit: 1 nelle ultime 24 ore") || !strings.Contains(b, "<summary>Rework the project page</summary>") {
 		t.Fatal("in progress: what the commits of the last day did, even outside the goals")
 	}
@@ -199,7 +199,7 @@ func TestTheBoardIsLockedWhileASessionIsOpen(t *testing.T) {
 	saved := tmux
 	defer func() { tmux = saved }()
 	tmux = func(args ...string) (string, error) { return "", nil } // every session is open
-	b := do("GET", "/p/game", "it", "").Body.String()
+	b := do("GET", "/p/game/goals", "it", "").Body.String()
 	if !strings.Contains(b, "C&#39;è una sessione aperta: finché non si chiude il kanban si può solo guardare") || strings.Contains(b, `value="goal_top"`) || strings.Contains(b, `value="goal_add"`) ||
 		!strings.Contains(b, "<h3>In corso</h3>") {
 		t.Fatal("while a session is open the board says so, has no actions, and its column is In progress")

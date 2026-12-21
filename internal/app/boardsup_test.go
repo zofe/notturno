@@ -50,8 +50,8 @@ func TestTheSupervisorKeepsTheBoardInOrder(t *testing.T) {
 	if len(p.BoardEdits) != 5 || !strings.HasPrefix(p.BoardEdits[0], "Supervisore: ") {
 		t.Fatalf("the next run is told: %q", p.BoardEdits)
 	}
-	page := do("GET", "/p/game", "it", "").Body.String()
-	if !strings.Contains(page, "Sul kanban") || !strings.Contains(page, "🔎 Dedotto dal Supervisore") || !strings.Contains(page, "kcard kready kdedg") {
+	page := do("GET", "/p/game/goals", "it", "").Body.String()
+	if !strings.Contains(do("GET", "/p/game", "it", "").Body.String(), "Sul kanban") || !strings.Contains(page, "🔎 Dedotto dal Supervisore") || !strings.Contains(page, "kcard kready kdedg") {
 		t.Fatal("the diary says what changed on the board; the deduced goals stand apart")
 	}
 	if !strings.Contains(page, "<h3>Prossimo</h3>") || !strings.Contains(page, `<div class="kcard doing">`) {

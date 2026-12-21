@@ -142,6 +142,9 @@ each with its button, as on the project's pages.
    page the short box is two equal halves (Felice): WAITING FOR YOU, and IN PROGRESS with NEXT under it; the halves in
    one bordered box with a line between them, as Backlog.md's overview. Looked at in the test panel; `rail_test.go`,
    `goalsrc_test.go`. The today's timeline and *Add a project* stay at the bottom.
+   **And (21 Dec, Felice)**: a project still on its goals file (no `backlog/`) has the same short box on its page, and
+   its kanban on the Goals page (the panel's own, as the box has no `notturno board` for it): one layout whatever the
+   goals' file. `goalspage_test.go`, `board_test.go`.
 4. The project's pages split (Overview, Documents · Decisions, Memory, Schedule · Settings).
    **Documents, first part (20 Dec)**: the list is found by itself (Felice): the Markdown files at the top of the
    repository (README and AGENTS first), the goals file of a project not on `backlog/`, `docs/` with its folders and

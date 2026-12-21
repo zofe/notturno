@@ -26,7 +26,7 @@
  </div></div>
 </div>
 
-{{if and .Board .Board.Backlog}}{{template "goalsum" .}}{{else}}{{template "board" .}}{{end}}
+{{template "goalsum" .}}
 <div class="grid projgrid"><div>
 {{if eq (index .Settings "unprepared") "yes"}}<details class="card" id="prep" open>
 <summary style="display:block;cursor:pointer"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L15 9M14 4v3M19 9h-3M17.5 5.5l-2 2"/></svg>{{t "Prepare with Claude"}}</h2></summary>

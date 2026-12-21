@@ -13,8 +13,11 @@ import (
 func TestTheGoalsPageIsTheBoardPageBehindThePanel(t *testing.T) {
 	e := newEnv(t)
 	do := e.panelDo(t)
-	if w := do("GET", "/p/game/goals", "it", ""); w.Code != 303 || w.Header().Get("Location") != "/p/game#board" {
-		t.Fatalf("still on its goals file: the kanban of its page: %d %s", w.Code, w.Header().Get("Location"))
+	if w := do("GET", "/p/game/goals", "it", ""); w.Code != 200 || !strings.Contains(w.Body.String(), `<section class="card board`) || strings.Contains(w.Body.String(), `<iframe class="goalsframe"`) {
+		t.Fatalf("still on its goals file: the panel's own kanban, on the Goals page: %d", w.Code)
+	}
+	if b := do("GET", "/p/game", "it", "").Body.String(); !strings.Contains(b, `class="card gsum"`) || strings.Contains(b, `<section class="card board`) {
+		t.Fatal("its page has the short box, as a project with backlog/")
 	}
 	backlogOf(t, e.proj, []string{"init"}, []string{"add", "Menu", "--ac", "it opens"})
 
