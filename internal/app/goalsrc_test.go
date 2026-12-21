@@ -50,9 +50,9 @@ func TestAProjectWithBacklogShowsItsGoalsOnTheKanban(t *testing.T) {
 	}
 	box := b[i : i+strings.Index(b[i:], "</section>")]
 	for _, want := range []string{`<span class="gsn">2/5</span>`, `Ti aspettano <b>2</b>`,
-		// to approve, and the question (its field opens on Answer)
-		`href="/p/game/goals?id=TASK-2">Save the game</a><span class="gk">da approvare</span>`, `value="goal_confirm"`,
-		`<span class="gt">Music</span><span class="gk">domanda</span>`, `value="goal_answer"`,
+		// to approve, and the question: rows that open the task's card, where Approve and Answer are (Felice, 21 Dec)
+		`href="/p/game/goals?id=TASK-2">Save the game</a><span class="gk">da approvare</span></div>`,
+		`href="/p/game/goals?id=TASK-3">Music</a><span class="gk">domanda</span></div>`,
 		// In Progress, and next with the one the next run takes
 		`<div class="gslabel">In corso</div>`, `href="/p/game/goals?id=TASK-5">Bigger map</a>`,
 		`<div class="gslabel">Prossimo</div>`, `href="/p/game/goals?id=TASK-4">Leaderboard</a></div>`,
@@ -60,6 +60,9 @@ func TestAProjectWithBacklogShowsItsGoalsOnTheKanban(t *testing.T) {
 		if !strings.Contains(box, want) {
 			t.Errorf("the box lacks %q:\n%s", want, box)
 		}
+	}
+	if strings.Contains(box, `value="goal_confirm"`) || strings.Contains(box, `value="goal_answer"`) {
+		t.Error("no Approve nor Answer in the lists: they are in the card")
 	}
 	if strings.Contains(box, "✋") || strings.Contains(box, "▶ run") {
 		t.Error("no hands in the box (Felice, 20 Dec); the run takes the goal in progress, not the next")
