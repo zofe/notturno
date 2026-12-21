@@ -214,6 +214,10 @@ func (s *boardServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if msg != "" {
 			to += "&msg=" + urlEscape(msg)
 		}
+		if r.FormValue("closecard") != "" && msg == "" { // the card alone: done, it closes (the page shows no card)
+			http.Redirect(w, r, to, http.StatusSeeOther)
+			return
+		}
 		if id := r.FormValue("id"); id != "" && msg == "" && r.FormValue("action") != "place" && r.FormValue("drag") == "" {
 			to += "#" + id // its card opens again
 		}

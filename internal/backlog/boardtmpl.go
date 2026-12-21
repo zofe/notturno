@@ -82,8 +82,8 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 {{with .Notes}}<h4>{{t $.Lang "Notes"}}</h4><div class="mdx">{{md .}}</div>{{end}}
 {{if .Ask}}<form method="post" action="{{$.Base}}/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="answer"><input type="hidden" name="id" value="{{.ID}}"><textarea name="text" required placeholder="{{t $.Lang "Your answer: the next run reads it"}}"></textarea><button class="btn go">{{t $.Lang "Answer"}}</button></form>{{end}}
 <h4>{{t $.Lang "Depends on"}}</h4>{{$card := .}}
-<div class="row">{{range .Deps}}<form method="post" action="{{$.Base}}/act">{{template "keys" $}}<input type="hidden" name="action" value="dep"><input type="hidden" name="id" value="{{$card.ID}}"><input type="hidden" name="dep" value="-{{.}}"><button class="btn mini" title="✕">{{if has $card.Waiting .}}⏳ {{else}}✓ {{end}}{{.}} ✕</button></form>{{end}}
-<form method="post" action="{{$.Base}}/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="dep"><input type="hidden" name="id" value="{{.ID}}"><select name="dep" required><option value="">+ …</option>{{range $.IDs}}{{if and (ne . $card.ID) (not (has $card.Deps .))}}<option value="+{{.}}">{{.}}</option>{{end}}{{end}}</select><button class="btn mini">{{t $.Lang "Add"}}</button></form></div>
+<div class="row">{{range .Deps}}<form method="post" action="{{$.Base}}/act">{{template "keys" $}}<input type="hidden" name="action" value="dep"><input type="hidden" name="id" value="{{$card.ID}}"><input type="hidden" name="dep" value="-{{.}}"><button class="btn mini" title="✕">{{if has $card.Waiting .}}⏳ {{else}}✓ {{end}}{{.}} · {{index $.Titles .}} ✕</button></form>{{end}}
+<form method="post" action="{{$.Base}}/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="dep"><input type="hidden" name="id" value="{{.ID}}"><select name="dep" required><option value="">+ …</option>{{range $.IDs}}{{if and (ne . $card.ID) (not (has $card.Deps .))}}<option value="+{{.}}">{{.}} · {{index $.Titles .}}</option>{{end}}{{end}}</select><button class="btn mini">{{t $.Lang "Add"}}</button></form></div>
 <h4>{{t $.Lang "Milestone"}} · {{t $.Lang "Move"}}</h4>
 <div class="row">
 {{if $.Milestones}}<form method="post" action="{{$.Base}}/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="milestone"><input type="hidden" name="id" value="{{.ID}}"><select name="milestone" onchange="this.form.submit()"><option value="-">{{t $.Lang "No milestone"}}</option>{{range $.Milestones}}<option value="{{.ID}}"{{if eq .ID $card.Milestone}} selected{{end}}>{{.Title}}</option>{{end}}</select></form>{{end}}
@@ -145,6 +145,10 @@ document.addEventListener("submit", e => {
   if (f.method !== "post") return;
   for (const k of ["v", "m", "ready", "card"]) if (here.get(k) && !f.elements[k]) {
     const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = here.get(k); f.appendChild(i);
+  }
+  // the card alone over the panel: once approved, answered or reopened it has done its job, and closes (Felice, 21 Dec)
+  if (here.has("card") && f.elements["action"] && ["approve", "answer", "reopen"].includes(f.elements["action"].value)) {
+    const i = document.createElement("input"); i.type = "hidden"; i.name = "closecard"; i.value = "1"; f.appendChild(i);
   }
 }, true);
 // the search filters what is shown, at once
@@ -241,7 +245,7 @@ setInterval(async () => {
   } catch (e) {}
 }, 3000);
 if (location.hash) show(decodeURIComponent(location.hash.slice(1)), false);
-if (here.has("card") && !dlg.open && parent !== window) parent.postMessage("notturno:cardclosed", location.origin); // no such card
+if (here.has("card") && !dlg.open && parent !== window) parent.postMessage("notturno:cardclosed", location.origin); // no such card, or its job done
 document.getElementById("theme").addEventListener("click", () => {
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;
   const cur = document.documentElement.dataset.theme || (dark ? "dark" : "light");

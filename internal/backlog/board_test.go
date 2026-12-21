@@ -184,3 +184,26 @@ func TestACardAloneStaysAloneAfterAnAction(t *testing.T) {
 		t.Fatalf("back to the card alone: %d %s", code, to)
 	}
 }
+
+// From the card alone, Approve, Answer and It does not work close it: the panel's page shows the new state (Felice,
+// 21 Dec); and a dependency shows its title, not only its id.
+func TestTheCardAloneClosesOnceItsJobIsDone(t *testing.T) {
+	fixedClock(t)
+	repo := t.TempDir()
+	goal(t, repo, "init")
+	goal(t, repo, "add", "Menu", "--ac", "it opens")
+	goal(t, repo, "add", "Music")
+	goal(t, repo, "dep", "2", "+1")
+	goal(t, repo, "status", "1", "To Check", "--force")
+	c := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431", nil)}
+	page := c.get("/?card=1", "")
+	if !strings.Contains(page, `"approve", "answer", "reopen"`) || !strings.Contains(page, "TASK-1 · Menu ✕") || !strings.Contains(page, `<option value="+TASK-1">`) && !strings.Contains(page, "TASK-1 · Menu") {
+		t.Fatal("the card closes after those actions; a dependency with its title")
+	}
+	if code, to := c.post(url.Values{"action": {"approve"}, "id": {"TASK-1"}, "card": {"1"}, "closecard": {"1"}}); code != 303 || !strings.Contains(to, "card=1") || strings.Contains(to, "#") {
+		t.Fatalf("approved: back to the card alone with no card open, so the panel closes it: %d %s", code, to)
+	}
+	if got := goal(t, repo, "show", "1"); !strings.Contains(got, "status: Done") {
+		t.Fatalf("approved: %s", got)
+	}
+}

@@ -228,7 +228,9 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 		next = &c
 	}
 	var ids []string
+	titles := map[string]string{} // every goal's, closed too: a dependency is known by its title (Felice, 21 Dec)
 	for _, r := range b.Tasks {
+		titles[r.Get("id")] = r.Get("title")
 		if !closedStatus(r.Get("status"), b.Config.Statuses) {
 			ids = append(ids, r.Get("id"))
 		}
@@ -267,7 +269,7 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 		"Independent": independent, "Next": next, "Groups": groups, "DoneGroups": doneGroups, "None": none,
 		"LinkMilestones": link("milestones", "", false),
 		"Statuses":       b.Config.Statuses, "Closed": closed, "Total": total, "Pct": pct, "Fonts": s.assets != nil,
-		"NReady": nReady, "NDoing": nDoing, "NWaiting": nWaiting, "IDs": ids,
+		"NReady": nReady, "NDoing": nDoing, "NWaiting": nWaiting, "IDs": ids, "Titles": titles,
 		"Milestones": b.MilestoneList(), "Current": current(b), "Shown": shownID(shown),
 		"LinkList": link("list", shownID(shown), ready), "LinkBoard": link("board", shownID(shown), ready),
 		"LinkFlow": link("flow", shownID(shown), ready), "LinkReady": link(view, shownID(shown), !ready),
