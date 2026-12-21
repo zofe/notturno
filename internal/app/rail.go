@@ -57,8 +57,9 @@ func navSubOf(path string) string {
 	return sub
 }
 
-// waitCount: how many things wait for the person on all their projects, as the home's "waiting for you" lists them
-// (the questions of a last report, a session holding back what is queued, a paused project).
+// waitCount: how many rows the home's "waiting for you" has besides the goals, counted the same way (waitingFor):
+// one for a last report with questions (however many), one for a session holding back what is queued, one for a
+// paused project (Felice, 21 Dec: the sidebar said a number, the home showed another).
 func (a *App) waitCount(d *data, me *User) int {
 	n := 0
 	for _, p := range d.Projects {
@@ -67,13 +68,14 @@ func (a *App) waitCount(d *data, me *User) int {
 		}
 		st := a.State(d, p)
 		if r := d.LastRun(p.Name); r != nil && st != "working" {
-			if asks, _ := splitAsks(reTag.ReplaceAllString(r.Report, "")); len(asks) > 0 {
-				n += len(asks)
-			} else if isQuestion(r.Report) {
+			if asks, _ := splitAsks(reTag.ReplaceAllString(r.Report, "")); len(asks) > 0 || isQuestion(r.Report) {
 				n++
 			}
 		}
-		if st == "paused" {
+		switch {
+		case st == "yours" && len(d.Pending(p.Name)) > 0:
+			n++
+		case st == "paused":
 			n++
 		}
 	}

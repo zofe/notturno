@@ -1,6 +1,7 @@
 package app
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -76,6 +77,20 @@ func TestTheHomeShowsWhatWaitsForYou(t *testing.T) {
 			t.Fatalf("the home lacks %q", want)
 		}
 	}
+	// the sidebar's number is the home's (Felice, 21 Dec): two questions in one report are one row
+	same := func(b string) {
+		t.Helper()
+		side := regexp.MustCompile(`<em class="hot">(\d+)</em>`).FindStringSubmatch(b)
+		home := regexp.MustCompile(`Ti aspettano <b>(\d+)</b>`).FindStringSubmatch(b)
+		if side == nil || home == nil || side[1] != home[1] {
+			t.Fatalf("sidebar %v, home %v", side, home)
+		}
+	}
+	same(b)
+	_ = e.a.S.Do(func(d *data) error { d.Project("game").Paused = true; return nil })
+	same(do("GET", "/", "it", "").Body.String())
+	_ = e.a.S.Do(func(d *data) error { d.Project("game").Paused = false; return nil })
+
 	e.runOnce("ASK me")
 	if b := do("GET", "/", "en", "").Body.String(); !strings.Contains(b, `<span class="mute">a question for you: Red or blue?</span>`) {
 		t.Fatal("a question in the old form")
