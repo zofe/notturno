@@ -1,9 +1,9 @@
 ---
 id: TASK-24
 title: Sessione indietro rispetto al repository
-status: To Check
+status: Done
 created_date: '2026-12-21T14:05:45Z'
-updated_date: '2026-12-21T14:05:45Z'
+updated_date: '2026-12-21T15:42:14Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -25,4 +25,6 @@ Lavori sul Mac e fai push, poi apri la sessione sul VPS: la conversazione deve a
 
 <!-- SECTION:NOTES:BEGIN -->
 Fatto il 21/12. Commit 9fca156, 8d91ec8, 46b7714, bc7d42b; release v0.3.76. Provato sul VPS: dopo il push di fad5647 la sessione aperta ha ricevuto un solo avviso e ha letto il commit. Da vedere dal vero: l'avviso all'apertura di una sessione chiusa.
+
+Confermato: 21/12
 <!-- SECTION:NOTES:END -->
