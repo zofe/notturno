@@ -1,6 +1,7 @@
 package app
 
 import (
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -45,6 +46,13 @@ func TestTheLocalPanelShowsTheWorkspaceAndRunsNothing(t *testing.T) {
 	ws.Projects = []backlog.WsProject{ws.Projects[1], ws.Projects[1]}
 	if err := a.syncWorkspace(ws); err != nil || names() != "sito="+filepath.Join(dir, "sito") {
 		t.Fatalf("synced again: %s", names())
+	}
+
+	// the page says where it runs
+	w := httptest.NewRecorder()
+	a.Handler().ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	if b := w.Body.String(); !strings.Contains(b, `class="is-local"`) || !strings.Contains(b, `<span class="where local"`) {
+		t.Fatalf("the local badge: %d", w.Code)
 	}
 
 	// no agent at work on this computer

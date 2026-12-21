@@ -195,6 +195,7 @@ func (a *App) tmpl() *template.Template {
 	funcs := a.langFuncs("en") // replaced on every page by the reader's language (see pageFor)
 	other := template.FuncMap{
 		"when":       a.when,
+		"local":      func() bool { return a.Cfg.Local },
 		"first":      firstOfReport,
 		"md":         renderMD,
 		"report":     renderReport,
