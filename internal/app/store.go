@@ -34,9 +34,7 @@ type Project struct {
 	OwnSchedule     bool      `json:"own_schedule,omitempty"` // its own timers only: the owner's schedule does not wake it
 	Created         time.Time `json:"created"`
 	LastSession     time.Time `json:"last_session,omitempty"` // when you last opened its terminal (signals.go)
-	PulledFrom      string    `json:"pulled_from,omitempty"`  // brought up to date while no run did (syncRepos): from this commit, not told yet
-	PulledAt        time.Time `json:"pulled_at,omitempty"`
-	GoalHead        string    `json:"goal_head,omitempty"` // the first open goal after the last run...
+	GoalHead        string    `json:"goal_head,omitempty"`    // the first open goal after the last run...
 	GoalHeadRuns    int
 	Special         string               `json:"special,omitempty"`      // "supervisor": a person's supervisor (supervisor.go), not an ordinary project
 	GoalsDone       int                  `json:"goals_done,omitempty"`   // ticked boxes in the goals file after the last run

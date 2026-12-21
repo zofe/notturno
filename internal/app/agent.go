@@ -206,14 +206,11 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	if resume != "" && isClaude(runCommand(p, "", "", "x")) && !a.conversationExists(p.Owner, resume) {
 		resume, newID = "", resume // named in the terminal but never used: start it with that name
 	}
-	p.Pulled = a.pullBeforeRun(p, p.PulledFrom) // the copy up to date with its remote, safely (pull.go)
-	if p.PulledFrom != "" {                     // told now: the next run starts from here
-		_ = a.S.Do(func(d *data) error {
-			if pp := d.Project(p.Name); pp != nil {
-				pp.PulledFrom = ""
-			}
-			return nil
-		})
+	p.Pulled = a.pullBeforeRun(p, "") // the copy up to date with its remote, safely (pull.go)
+	if resume != "" {                 // a conversation that goes on: told the commits it has not seen (catchup.go)
+		if t := a.behindText(p); t != "" {
+			p.Pulled = t
+		}
 	}
 	prompt := buildPrompt(a, p, runID, events, resume != "")
 	chat := isChat(events) // from the panel's chat: only the text, and the answer in pieces (chat.go)

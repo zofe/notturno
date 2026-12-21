@@ -91,7 +91,7 @@ var (
 
 // syncRepos: every syncEvery, on a server (never on your own computer, where the copies are yours), the copies of
 // the projects with no run at work are brought up to date, fast-forward only; what came is noted on the project, and
-// kept for the next run and the Terminal (PulledFrom).
+// a conversation that goes on hears of it from catchup.go.
 func (a *App) syncRepos(now time.Time) {
 	if a.Cfg.Local {
 		return
@@ -122,11 +122,7 @@ func (a *App) syncRepos(now time.Time) {
 			n := a.newCommits(p, before, after)
 			fmt.Printf("[notturno] %s: brought up to date, %s new commits from %s\n", p.Name, n, up)
 			_ = a.S.Do(func(d *data) error {
-				if pp := d.Project(p.Name); pp != nil {
-					if pp.PulledFrom == "" {
-						pp.PulledFrom = before
-					}
-					pp.PulledAt = time.Now()
+				if d.Project(p.Name) != nil {
 					d.Note(p.Name, fmt.Sprintf(a.T("note.pulled"), n, up))
 				}
 				return nil

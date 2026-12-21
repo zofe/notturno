@@ -98,18 +98,17 @@ func TestARunWithNoRemoteHasNothingToPull(t *testing.T) {
 	}
 }
 
-// A paused project's copy was left behind for days (Felice, 21 Dec): the server brings it up to date on its own, and
-// the next run and the Terminal hear of it.
+// A paused project's copy was left behind for days (Felice, 21 Dec): the server brings it up to date on its own.
 func TestACopyLeftBehindIsBroughtUpToDateWhileNoRunWorks(t *testing.T) {
 	e := newEnv(t)
 	other, git := gitRepos(t, e)
-	start := git(e.proj, "rev-parse", "HEAD")
 	_ = e.a.S.Do(func(d *data) error { d.Project("game").Paused = true; return nil })
-	_ = os.WriteFile(filepath.Join(other, "menu.txt"), []byte("new menu\n"), 0o644)
-	git(other, "add", "menu.txt")
-	git(other, "commit", "-q", "-m", "menu")
-	git(other, "push", "-q")
-
+	push := func(file string) {
+		_ = os.WriteFile(filepath.Join(other, file), []byte(file+"\n"), 0o644)
+		git(other, "add", file)
+		git(other, "commit", "-q", "-m", file)
+		git(other, "push", "-q")
+	}
 	sync := func() {
 		syncMu.Lock()
 		syncLast = time.Time{}
@@ -126,52 +125,73 @@ func TestACopyLeftBehindIsBroughtUpToDateWhileNoRunWorks(t *testing.T) {
 		}
 		t.Fatal("the sync did not end")
 	}
+	push("menu.txt")
 	sync()
-	if b, err := os.ReadFile(filepath.Join(e.proj, "menu.txt")); err != nil || string(b) != "new menu\n" {
+	if _, err := os.Stat(filepath.Join(e.proj, "menu.txt")); err != nil {
 		t.Fatal("a paused project's copy is brought up to date")
-	}
-	var p Project
-	e.a.S.View(func(d *data) { p = *d.Project("game") })
-	if p.PulledFrom != start || p.PulledAt.IsZero() {
-		t.Fatalf("kept for the next run and the Terminal: %q", p.PulledFrom)
-	}
-	do := e.panelDo(t)
-	if b := do("GET", "/p/game/terminal", "en", "").Body.String(); !strings.Contains(b, "git log "+start[:12]+"..HEAD") {
-		t.Fatal("the Terminal says the repository changed")
 	}
 	noted := false
 	e.a.S.View(func(d *data) {
 		for _, ev := range d.Events {
-			noted = noted || ev.Project == "game" && ev.Source == "note" && strings.Contains(ev.Body, "origin/main") && strings.Contains(ev.Body, "1 ")
+			noted = noted || ev.Project == "game" && ev.Source == "note" && strings.Contains(ev.Body, "origin/main")
 		}
 	})
 	if !noted {
 		t.Fatal("noted on the project")
 	}
-	sync() // nothing new: nothing changes
-	e.a.S.View(func(d *data) { p = *d.Project("game") })
-	if p.PulledFrom != start {
-		t.Fatal("the first commit not told stays")
-	}
-
-	// the next run is told, though its own pull brings nothing
-	_ = e.a.S.Do(func(d *data) error { d.Project("game").Paused = false; return nil })
-	if r := e.runOnce("go"); !strings.Contains(r.Report, "1 new commits from someone else") {
-		t.Fatalf("the run is told: %s", r.Report)
-	}
-	e.a.S.View(func(d *data) { p = *d.Project("game") })
-	if p.PulledFrom != "" {
-		t.Fatal("told once")
-	}
 
 	// on your own computer, never: the copies are yours
 	e.a.Cfg.Local = true
-	_ = os.WriteFile(filepath.Join(other, "snow.txt"), []byte("snow\n"), 0o644)
-	git(other, "add", "snow.txt")
-	git(other, "commit", "-q", "-m", "snow")
-	git(other, "push", "-q")
+	push("snow.txt")
 	sync()
 	if _, err := os.Stat(filepath.Join(e.proj, "snow.txt")); err == nil {
 		t.Fatal("not pulled locally")
+	}
+}
+
+// You worked on the Mac and pushed; on the server the project's conversation was last used an hour ago (Felice,
+// 21 Dec, the third time he asked): it is told the commits newer than its last use, and only those.
+func TestAConversationBehindTheRepositoryIsToldWhatItHasNotSeen(t *testing.T) {
+	e := newEnv(t)
+	other, git := gitRepos(t, e)
+	var p Project
+	_ = e.a.S.Do(func(d *data) error { d.Project("game").Conversation = "conv-1"; p = *d.Project("game"); return nil })
+	if e.a.behindText(&p) != "" {
+		t.Fatal("no conversation file yet: nothing to tell")
+	}
+	conv := filepath.Join(conversationsDir(p.Owner, p.Path), "conv-1.jsonl")
+	_ = os.MkdirAll(filepath.Dir(conv), 0o755)
+	_ = os.WriteFile(conv, []byte("{}\n"), 0o644)
+	hourAgo := time.Now().Add(-time.Hour)
+	_ = os.Chtimes(conv, hourAgo, hourAgo)
+	// the start commit is older than the conversation's last use: date it so
+	env := []string{"GIT_COMMITTER_DATE=" + hourAgo.Add(-time.Hour).Format(time.RFC3339), "GIT_AUTHOR_DATE=" + hourAgo.Add(-time.Hour).Format(time.RFC3339)}
+	cmd := exec.Command("git", "-c", "user.name=t", "-c", "user.email=t@x", "commit", "-q", "--amend", "--no-edit", "--allow-empty")
+	cmd.Dir, cmd.Env = e.proj, append(os.Environ(), env...)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	git(e.proj, "push", "-q", "-f", "origin", "main")
+	git(other, "fetch", "-q")
+	git(other, "reset", "-q", "--hard", "origin/main")
+	start := git(e.proj, "rev-parse", "HEAD")
+	if e.a.behindText(&p) != "" {
+		t.Fatal("nothing newer than its last use")
+	}
+
+	// someone pushes from another machine; the copy is brought up to date
+	_ = os.WriteFile(filepath.Join(other, "menu.txt"), []byte("menu\n"), 0o644)
+	git(other, "add", "menu.txt")
+	git(other, "commit", "-q", "-m", "menu")
+	git(other, "push", "-q")
+	e.a.pullRepo(&p)
+	got := e.a.behindText(&p)
+	if !strings.Contains(got, "1 new commits") || !strings.Contains(got, "git log "+start[:12]+"..HEAD") {
+		t.Fatalf("told what it has not seen: %q", got)
+	}
+	// once it reads them its file changes: nothing more to tell
+	_ = os.Chtimes(conv, time.Now(), time.Now())
+	if got := e.a.behindText(&p); got != "" {
+		t.Fatalf("told once: %q", got)
 	}
 }

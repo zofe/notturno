@@ -203,13 +203,21 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 	if p.Conversation == "" {
 		p.Conversation = newUUID()
 	}
+	behind := ""
 	if a.conversationExists(p.Owner, p.Conversation) {
 		argv = append(argv, "--resume", p.Conversation)
+		if !a.Cfg.Local { // the copy up to date, and the conversation told what it has not seen (catchup.go)
+			a.pullRepo(&p)
+			behind = a.behindText(&p)
+		}
 	} else {
 		argv = append(argv, "--session-id", p.Conversation)
 	}
 	if remote {
 		argv = append(argv, "--remote-control", p.Name)
+	}
+	if behind != "" { // its first message: Claude reads the commits before you write
+		argv = append(argv, behind)
 	}
 	// the repository's token (also for what you run in the session) and the memory's: from a file of the owner (mode
 	// 600), read and removed as the session starts. On tmux's command line (-e, until 0.3.63) anyone on the box could
