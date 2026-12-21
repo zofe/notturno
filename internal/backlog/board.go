@@ -88,12 +88,13 @@ func CmdBoard(args []string, cwd string, out io.Writer, assets fs.FS) error {
 	url := "http://" + ln.Addr().String() + "/"
 	fmt.Fprintf(out, "kanban of %s: %s (Ctrl-C to stop)\n", repo, url)
 	if open {
-		openBrowser(url)
+		OpenBrowser(url)
 	}
 	return http.Serve(ln, NewBoardServerWith(repo, ln.Addr().String(), assets, o))
 }
 
-func openBrowser(url string) {
+// OpenBrowser: the page in the person's browser.
+func OpenBrowser(url string) {
 	var c *exec.Cmd
 	switch runtime.GOOS {
 	case "darwin":

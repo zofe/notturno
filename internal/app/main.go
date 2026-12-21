@@ -84,6 +84,16 @@ func Main(v string) {
 		}
 	case "board":
 		wd, _ := os.Getwd()
+		if ws, err := backlog.LoadWorkspace(wd); ws != nil || err != nil { // a workspace's folder: the panel, locally
+			if err == nil {
+				err = serveLocal(ws, os.Args[2:])
+			}
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			return
+		}
 		web, _ := fs.Sub(webFS, "web") // the panel's font and icon
 		if err := backlog.CmdBoard(os.Args[2:], wd, os.Stdout, web); err != nil {
 			fmt.Fprintln(os.Stderr, err)

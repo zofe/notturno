@@ -155,6 +155,9 @@ type claudeOut struct {
 
 // StartRun takes the project's pending events and runs them; it returns at once (the run is a goroutine).
 func (a *App) StartRun(name string) (int, error) {
+	if a.Cfg.Local {
+		return 0, a.errLocal()
+	}
 	var (
 		p      Project
 		events []*Event

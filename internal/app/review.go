@@ -141,6 +141,9 @@ func (a *App) reviewPrompt(p *Project, sigs []Signal, seen []string) string {
 
 // StartReview: a review of the project, in the background. trigger "" is you; otherwise the signals that started it.
 func (a *App) StartReview(name string, auto bool, sigs []Signal) error {
+	if a.Cfg.Local {
+		return a.errLocal()
+	}
 	var p Project
 	var seen []string
 	found := false

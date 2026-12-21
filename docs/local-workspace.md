@@ -1,6 +1,7 @@
 # Several projects on your own computer
 
-Felice, 21 Dec: Notturno should feel the same on a server and on your computer. On the server (`notturno serve`) the
+Felice, 21 Dec: he does not use Backlog.md; he wants Notturno both for a local view of all his projects and for a
+server that carries chosen projects forward. Notturno should feel the same on a server and on your computer. On the server (`notturno serve`) the
 panel shows the projects of several people and their runs; locally you want the same panel for your own repositories,
 to see and edit their goals and documents, with no runs. One interface for both: what improves in one improves in the
 other.
@@ -29,8 +30,12 @@ other.
 
 1. **Done (21 Dec)**: `notturno workspace` (list) and `notturno workspace add FOLDER...` (`internal/backlog/workspace.go`,
    tested in `workspace_test.go`). A listed folder without `backlog/` is shown, to be prepared.
-2. The panel in a local mode, started in the workspace's folder: the projects from the file, you as the only person,
-   no scheduler, no runs, no Telegram. To decide first: the command's name and where its own data live.
+2. **Done (21 Dec)**: `notturno board` in a workspace's folder starts the panel for you alone (`local.go`,
+   `Config.Local`): no login, the workspace's projects (a project left out of the file leaves the panel), no scheduler,
+   Telegram or memory server; a run, a diary entry or a review is refused ("On this computer Notturno does not run
+   agents"). Its data are in `~/.notturno/local` (`NOTTURNO_DATA` changes it), apart from a server's on the same computer,
+   so a `notturno serve` there never runs these projects. In a single repository `notturno board` is still its kanban.
+   Tested in `local_test.go`; tried on a workspace in /tmp.
 3. What does not apply locally hidden (schedule, runs, Telegram, Admin, updates), the Home and the Goals and Documents
    pages tried on real repositories.
 4. Later: All goals across projects (the panel's step 5, docs/panel-layout.md), and the link to a server's panel.

@@ -25,6 +25,7 @@ type Config struct {
 	BatchDelay  time.Duration // a Telegram message waits this long for others written right after it
 	MaxParallel int           // runs at the same time, across projects
 	IdleClose   time.Duration // an open session with no activity closes after…
+	Local       bool          // the panel on your own computer: a workspace's projects, no agent at work (local.go)
 	Open        bool          // no login at all (tests, or NOTTURNO_OPEN=1 behind your own auth)
 	MultiUser   bool          // installed with sudo: projects run as their owners (asuser.go)
 	MCPListen   string        // where the memory MCP server listens, loopback only: NOTTURNO_MCP_LISTEN ("off" turns it off)

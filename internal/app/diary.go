@@ -223,6 +223,9 @@ func (a *App) diaryPrompt(p *Project, in diaryInput) string {
 // StartDiary: an entry for the project, in the background. manual: you asked for it (it does not wait a day, but
 // it still needs a commit since the last entry).
 func (a *App) StartDiary(name string, manual bool) error {
+	if a.Cfg.Local {
+		return a.errLocal()
+	}
 	var p Project
 	var runs []*Run
 	var asks []*Event
