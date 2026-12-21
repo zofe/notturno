@@ -1,9 +1,9 @@
 ---
 id: TASK-31
 title: 'Approvi o rispondi dalla scheda: si chiude e la pagina si aggiorna'
-status: To Check
+status: Done
 created_date: '2026-12-21T16:26:54Z'
-updated_date: '2026-12-21T16:29:44Z'
+updated_date: '2026-12-21T21:25:48Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -25,4 +25,6 @@ Dalla scheda aperta sopra la Panoramica o la Home, dopo Approva, Rispondi o Non 
 
 <!-- SECTION:NOTES:BEGIN -->
 Fatto il 21/12, commit c4c1a8e: dalla scheda in primo piano, dopo Approva, Rispondi o Non va la scheda si chiude e il pannello ricarica la pagina. Test: board_test.go. Non provato a mano per non approvare attività vere: da provare sul VPS dopo la release.
+
+Confermato: 21/12
 <!-- SECTION:NOTES:END -->

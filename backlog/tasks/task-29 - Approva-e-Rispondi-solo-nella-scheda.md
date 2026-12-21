@@ -1,9 +1,9 @@
 ---
 id: TASK-29
 title: Approva e Rispondi solo nella scheda
-status: To Check
+status: Done
 created_date: '2026-12-21T14:30:23Z'
-updated_date: '2026-12-21T14:40:56Z'
+updated_date: '2026-12-21T21:25:40Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -24,4 +24,6 @@ Nelle righe di Ti aspettano (Home, Panoramica) niente pulsanti rapidi Approva e 
 
 <!-- SECTION:NOTES:BEGIN -->
 Fatto il 21/12, commit 55d5fff: tolti Approva e Rispondi dalle righe di Ti aspettano in Home e Panoramica; le domande ora sono collegamenti alla scheda come le righe da approvare. La conferma resta solo nella kanban vecchia (va via con TASK-18). Test: goalsrc_test.go.
+
+Confermato: 21/12
 <!-- SECTION:NOTES:END -->

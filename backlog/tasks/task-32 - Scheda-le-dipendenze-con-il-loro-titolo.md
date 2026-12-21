@@ -1,9 +1,9 @@
 ---
 id: TASK-32
 title: 'Scheda: le dipendenze con il loro titolo'
-status: To Check
+status: Done
 created_date: '2026-12-21T16:26:54Z'
-updated_date: '2026-12-21T16:29:44Z'
+updated_date: '2026-12-21T21:25:56Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -24,4 +24,6 @@ Nella scheda di un'attività, Dipende da mostra solo TASK-x: senza il titolo non
 
 <!-- SECTION:NOTES:BEGIN -->
 Fatto il 21/12, commit c4c1a8e: Dipende da mostra numero e titolo, anche nell'elenco per aggiungerne una. Guardato sul pannello locale (TASK-15: TASK-14 · Sito informativo su notturno.dev).
+
+Confermato: 21/12
 <!-- SECTION:NOTES:END -->
