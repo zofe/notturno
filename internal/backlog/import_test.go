@@ -144,3 +144,15 @@ func TestTitlesAreTheKanbansAndFileNamesArePlain(t *testing.T) {
 		t.Errorf("file name = %q", got)
 	}
 }
+
+func TestAGoalInBoldIsTitledByItsBoldStart(t *testing.T) {
+	for in, want := range map[string]string{
+		"**2. Guard the writes.** In the tests, a query.": "2. Guard the writes",
+		"3. Login. With Fortify":                          "3. Login",
+		"Plain goal. More":                                "Plain goal",
+	} {
+		if got := titleOf(in); got != want {
+			t.Errorf("titleOf(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

@@ -5,6 +5,7 @@ package app
 // app.go); an agent's follow-up, or a time with a text of its own, waits in the queue until the session closes.
 
 import (
+	"github.com/zofe/notturno/internal/backlog"
 	"html/template"
 	"regexp"
 	"strings"
@@ -208,6 +209,9 @@ func (a *App) goalsOf(p *Project, docs []string) *goalsBox {
 // goalTitle: a goal's first sentence, without what is in brackets, at most goalTitleMax letters ("Sito su
 // notturno.dev (deciso il 17/12: Pages). Una pagina…" → "Sito su notturno.dev"); the whole text when it is short.
 func goalTitle(t string) string {
+	if lead := backlog.BoldLead(t); lead != "" {
+		return cutTitle(lead)
+	}
 	var b strings.Builder
 	depth, code := 0, false
 	r := []rune(t)
@@ -222,7 +226,7 @@ func goalTitle(t string) string {
 		case c == ')' && depth > 0:
 			depth--
 			continue
-		case depth == 0 && (c == '.' || c == ';') && (i+1 == len(r) || r[i+1] == ' '):
+		case depth == 0 && (c == '.' || c == ';') && (i+1 == len(r) || r[i+1] == ' ') && !backlog.NumberSoFar(b.String()):
 			return cutTitle(b.String())
 		}
 		if depth == 0 {

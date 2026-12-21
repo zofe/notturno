@@ -191,6 +191,9 @@ func TestALongGoalShowsItsTitleAndOpensOnTheRest(t *testing.T) {
 		"Idea (17/12, later): a video, with a script. More.": "Idea: a video, with a script",
 		"Keep `a.b (c)` here. Then":                          "Keep `a.b (c)` here",
 		"Unclosed (bracket. and so on":                       "Unclosed (bracket. and so on",
+		"**2. Guard the writes.** In the tests, a query.":    "2. Guard the writes",
+		"3. Login. With Fortify":                             "3. Login",
+		"**Bold** only at the start. Then":                   "Bold",
 	} {
 		if got := goalTitle(in); got != want {
 			t.Errorf("goalTitle(%q) = %q, want %q", in, got, want)

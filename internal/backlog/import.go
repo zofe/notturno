@@ -88,6 +88,9 @@ func (g oldGoal) confirmed() bool {
 
 // titleOf: a goal's first sentence, without what is in brackets, at most 90 letters (as the kanban shows it).
 func titleOf(text string) string {
+	if lead := BoldLead(text); lead != "" {
+		return cut90(lead)
+	}
 	var b strings.Builder
 	depth, code := 0, false
 	r := []rune(text)
@@ -102,7 +105,7 @@ func titleOf(text string) string {
 		case c == ')' && depth > 0:
 			depth--
 			continue
-		case depth == 0 && (c == '.' || c == ';') && (i+1 == len(r) || r[i+1] == ' '):
+		case depth == 0 && (c == '.' || c == ';') && (i+1 == len(r) || r[i+1] == ' ') && !NumberSoFar(b.String()):
 			return cut90(b.String())
 		}
 		if depth == 0 {
@@ -110,6 +113,34 @@ func titleOf(text string) string {
 		}
 	}
 	return cut90(b.String())
+}
+
+// BoldLead: a goal written "**2. Guard the writes.** In the tests…" is titled by its bold start ("2. Guard the
+// writes"); "" when it does not start in bold.
+func BoldLead(text string) string {
+	t := strings.TrimSpace(text)
+	if !strings.HasPrefix(t, "**") {
+		return ""
+	}
+	end := strings.Index(t[2:], "**")
+	if end <= 0 {
+		return ""
+	}
+	return strings.TrimRight(strings.TrimSpace(t[2:2+end]), ".:;")
+}
+
+// NumberSoFar: only a number before this point ("2." starts a list, it does not end a sentence).
+func NumberSoFar(s string) bool {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return false
+	}
+	for _, c := range s {
+		if c < '0' || c > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 func cut90(s string) string {
