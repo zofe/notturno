@@ -232,3 +232,19 @@ func TestBehindThePanelMilestonesAreAPageOfItsOwn(t *testing.T) {
 		t.Fatal("a milestone's Board and Flow lead to the panel's Goals page; the title counts the milestones")
 	}
 }
+
+// Adding a milestone is on the Milestones page, not among the goals' views (Felice, 21 Dec).
+func TestAMilestoneIsAddedFromTheMilestonesPage(t *testing.T) {
+	fixedClock(t)
+	repo := t.TempDir()
+	goal(t, repo, "init")
+	c := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431", nil)}
+	for _, v := range []string{"", "?v=list", "?v=flow"} {
+		if strings.Contains(c.get("/"+v, ""), `data-open="newms"`) {
+			t.Errorf("%q: no + Milestone among the goals' views", v)
+		}
+	}
+	if !strings.Contains(c.get("/?v=milestones", ""), `data-open="newms"`) {
+		t.Error("+ Milestone on the Milestones page")
+	}
+}

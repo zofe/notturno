@@ -27,7 +27,7 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 <a class="tog{{if .ReadyOnly}} on{{end}}" href="{{.LinkReady}}">✓ {{t .Lang "Ready"}}</a>{{end}}
 {{if ne .View "milestones"}}<form method="get" action="{{.Base}}/" class="row"><input type="hidden" name="lang" value="{{.Lang}}">{{if ne .View "board"}}<input type="hidden" name="v" value="{{.View}}">{{end}}{{if .ReadyOnly}}<input type="hidden" name="ready" value="1">{{end}}
 <select name="m" onchange="this.form.submit()" aria-label="{{t .Lang "Milestone"}}"><option value="">◎ {{t .Lang "Milestone"}}: {{t .Lang "All"}}</option>{{range .Milestones}}<option value="{{.ID}}"{{if eq .ID $.Shown}} selected{{end}}>{{if eq .ID $.Current}}▶ {{else if .Done}}✓ {{end}}{{.Title}} · {{.Closed}}/{{.Total}}</option>{{end}}</select></form>{{end}}
-<button class="tog" type="button" data-open="newms">+ {{t .Lang "Milestone"}}</button>
+{{if eq .View "milestones"}}<button class="tog" type="button" data-open="newms">+ {{t .Lang "Milestone"}}</button>{{end}}
 <span class="sp"></span>
 <input class="search" id="search" type="search" placeholder="{{t .Lang "Search goals"}}" aria-label="{{t .Lang "Search goals"}}">
 <button class="btn go" type="button" data-open="newgoal">+ {{t .Lang "New goal"}}</button>
