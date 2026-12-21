@@ -436,28 +436,24 @@ func TestTheProjectPageShowsTheNotesAndDismissesThem(t *testing.T) {
 	if err := e.a.EnsureSupervisor("felice"); err != nil {
 		t.Fatal(err)
 	}
-	if b := do("GET", "/p/game", "en", "").Body.String(); strings.Contains(b, `id="memnotes"`) {
+	if b := do("GET", "/p/game/memory", "en", "").Body.String(); strings.Contains(b, "Use SQLite") {
 		t.Fatal("nothing to show yet")
 	}
 	e.runOnce("MEMFIRST choose a database")
 	e.waitMemory(1)
-	b := do("GET", "/p/game", "en", "").Body.String()
-	for _, want := range []string{`id="memnotes"`, "Use SQLite", "No ORM", "decision", "name=\"key\" value=\"decision/db\"", "memory_dismiss", "notturno-supervisor/memory/game.md", "Asked to Claude:"} {
+	b := do("GET", "/p/game/memory", "en", "").Body.String() // the Memory page (Felice, 21 Dec: not a card of the overview)
+	for _, want := range []string{"Use SQLite", "No ORM", "name=\"key\" value=\"decision/db\"", "memory_dismiss", "notturno-supervisor/memory/game.md", "Asked to Claude:"} {
 		if !strings.Contains(b, want) {
 			t.Fatalf("the page lacks %q", want)
 		}
 	}
-	if strings.Index(b, "No ORM") > strings.Index(b, "Use SQLite") {
-		t.Fatal("the newest note first")
-	}
-	if it := do("GET", "/p/game", "it", "").Body.String(); !strings.Contains(it, "Chiesto a Claude:") || !strings.Contains(it, "decisione") || !strings.Contains(it, "scartato") ||
-		!strings.Contains(it, "cosa l&#39;agente ricorda da un run all&#39;altro") || !strings.Contains(it, "non riparta da zero") {
-		t.Fatal("in Italian, with what the memory is for")
+	if it := do("GET", "/p/game/memory", "it", "").Body.String(); !strings.Contains(it, "Chiesto a Claude:") || !strings.Contains(it, "decisione") || !strings.Contains(it, "scartat") {
+		t.Fatal("in Italian, with the kinds")
 	}
 	if c := do("POST", "/act", "en", "action=memory_dismiss&project=game&key=decision/db").Code; c != 303 {
 		t.Fatalf("dismiss: %d", c)
 	}
-	b = do("GET", "/p/game", "en", "").Body.String()
+	b = do("GET", "/p/game/memory", "en", "").Body.String()
 	if strings.Contains(b, "Use SQLite") || !strings.Contains(b, "No ORM") {
 		t.Fatal("after dismissing, only the other note is left")
 	}

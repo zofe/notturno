@@ -1,0 +1,14 @@
+{{template "head" .}}{{$p := .P}}{{$m := .Mem}}
+<div class="h1row"><h1 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>{{t "Memory"}} <span class="cnt">{{len $m.Notes}}</span></h1>
+<input class="search" id="mfind" type="search" placeholder="{{t "Search the memory"}}" style="margin-left:auto;max-width:280px"></div>
+<p class="small mute" style="max-width:760px">{{t "What the agents learned working on this project, kept as short notes: what waits, what blocked, what was decided, learned or dropped. The next runs read them; you can turn a pending note into a task, or dismiss a note."}} <code class="small">{{$m.File}}</code></p>
+{{range $m.Groups .Lang}}<section class="card mgroup"><h2 class="ih" style="margin:0 0 6px">{{.Label}} <span class="small mute">{{len .Notes}}</span></h2>
+{{range .Notes}}<div class="mnote" data-text="{{.Title}} {{.Body}} {{.Key}}"><div class="row" style="gap:8px"><b style="flex:1">{{.Title}}</b><span class="small mute">{{if not .Updated.IsZero}}{{.Updated.Format "2006-01-02"}}{{end}}{{if .Run}} · run #{{.Run}}{{end}}</span></div>
+<div class="small report">{{md .Body}}</div>
+<div class="row small" style="gap:6px;margin-top:4px"><code class="mute">{{.Key}}</code><span style="flex:1"></span>
+{{if and (eq .Raw "pending") (index $.Settings "repo")}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="memory_task"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="key" value="{{.Key}}"><input type="hidden" name="back" value="/p/{{$p.Name}}/memory"><button class="btn mini go">{{t "Make it a task"}}</button></form>{{end}}
+<form method="post" action="/act" class="in" title="{{t "Remove it from the memory; it will not be written again"}}"><input type="hidden" name="action" value="memory_dismiss"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="key" value="{{.Key}}"><input type="hidden" name="back" value="/p/{{$p.Name}}/memory"><button class="btn mini">{{t "Dismiss"}}</button></form></div></div>{{end}}
+</section>{{else}}<p class="mute">{{t "No notes yet: they come at the end of the runs and of the Terminal sessions."}}</p>{{end}}
+{{if $m.Calls}}<p class="small mute">{{t "Asked to Claude:"}} {{if not $m.At.IsZero}}{{ago $m.At}} · {{end}}{{$m.Calls}} {{t "times"}} · {{$m.Tokens}} {{t "tokens"}}{{if $m.Err}} · ⚠️ {{$m.Err}}{{end}}</p>{{end}}
+<script>document.getElementById('mfind').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('.mnote').forEach(n=>n.style.display=!q||n.dataset.text.toLowerCase().includes(q)?'':'none');document.querySelectorAll('.mgroup').forEach(g=>g.style.display=[...g.querySelectorAll('.mnote')].some(n=>n.style.display!=='none')?'':'none')})</script>
+{{template "foot" .}}

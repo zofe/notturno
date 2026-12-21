@@ -91,6 +91,30 @@ type viewMemNote struct {
 	Key, Kind, Title, Body string
 	Updated                time.Time
 	Run                    int
+	Raw                    string // the kind as the file has it (pending, decision…)
+}
+
+// memGroup: the notes of one kind, on the Memory page.
+type memGroup struct {
+	Kind, Label string
+	Notes       []viewMemNote
+}
+
+// memGroups: the notes by kind, in the order a developer needs them: what waits first (Felice, 21 Dec).
+func (v viewMemory) Groups(lang string) []memGroup {
+	var out []memGroup
+	for _, k := range []string{"pending", "block", "decision", "learned", "rejected"} {
+		g := memGroup{Kind: k, Label: tr(lang, "memkind."+k)}
+		for _, n := range v.Notes {
+			if n.Raw == k {
+				g.Notes = append(g.Notes, n)
+			}
+		}
+		if len(g.Notes) > 0 {
+			out = append(out, g)
+		}
+	}
+	return out
 }
 
 type viewMemory struct {
@@ -103,14 +127,14 @@ type viewMemory struct {
 }
 
 func (a *App) viewMemory(p *Project, lang string) viewMemory {
-	if p.Special != "" || !a.hasSupervisor(p.Owner) && !(a.Cfg.Local && a.memInRepo(p)) { // locally: the repository's notes
+	if p.Special != "" || !a.hasSupervisor(p.Owner) && !a.memInRepo(p) { // notes in the repository: shown with or without a supervisor
 		return viewMemory{}
 	}
 	v := viewMemory{File: a.memoryWhere(p), At: p.MemoryAt, Err: p.MemoryErr, Calls: p.MemoryCalls, Tokens: p.MemoryTokens}
 	notes := a.loadMemory(p)
 	for i := len(notes) - 1; i >= 0; i-- {
 		n := notes[i]
-		v.Notes = append(v.Notes, viewMemNote{n.Key, tr(lang, "memkind."+n.Kind), n.Title, n.Body, n.Updated, n.Run})
+		v.Notes = append(v.Notes, viewMemNote{n.Key, tr(lang, "memkind."+n.Kind), n.Title, n.Body, n.Updated, n.Run, n.Kind})
 	}
 	v.Show = len(v.Notes) > 0 || v.Calls > 0
 	return v
@@ -169,8 +193,9 @@ type view struct {
 	BotName  string
 	TermURL  string
 	Lang     string
-	Theme    string  // light, dark, or "" for the system's
-	Lim      *Limits // home: the reader's Claude usage limits
+	Theme    string     // light, dark, or "" for the system's
+	Lim      *Limits    // home: the reader's Claude usage limits
+	Mem      viewMemory // the Memory page
 	HasTg    bool
 	Settings map[string]string
 	Update   bool   // a newer release is known
@@ -860,6 +885,19 @@ func (a *App) Handler() http.Handler {
 		v.ChatP = &chatPage{Project: vp.Name, URL: v.Props.Page} // where the proposals' buttons come back
 		render(w, r, "proposals.html", v)
 	}))
+	mux.HandleFunc("GET /p/{name}/memory", guard(func(w http.ResponseWriter, r *http.Request) { // a page of its own (Felice, 21 Dec)
+		vp := project(w, r)
+		if vp == nil {
+			return
+		}
+		v := view{P: vp, Title: tr(reqLang(r), "Memory") + " · " + vp.Name}
+		v.Mem = a.viewMemory(vp.Project, reqLang(r))
+		v.Settings = map[string]string{}
+		if a.memInRepo(vp.Project) {
+			v.Settings["repo"] = "yes"
+		}
+		render(w, r, "memory.html", v)
+	}))
 	mux.HandleFunc("GET /p/{name}/goals", guard(func(w http.ResponseWriter, r *http.Request) { // one interface for the goals
 		vp := project(w, r)
 		if vp == nil {
@@ -892,24 +930,29 @@ func (a *App) Handler() http.Handler {
 		}
 		render(w, r, "goals.html", v)
 	}))
-	mux.HandleFunc("GET /p/{name}/milestones", guard(func(w http.ResponseWriter, r *http.Request) { // as Backlog.md: a page of its own (Felice, 21 Dec)
-		vp := project(w, r)
-		if vp == nil {
-			return
-		}
-		var p Project
-		a.S.View(func(d *data) { p = *d.Project(vp.Name) })
-		if !a.hasBacklog(&p) { // milestones are backlog/'s
-			http.Redirect(w, r, "/p/"+vp.Name+"/goals", http.StatusSeeOther)
-			return
-		}
-		v := view{P: vp, Title: tr(reqLang(r), "Milestones") + " · " + vp.Name, Full: true}
-		v.GoalsSrc = goalsBase(vp.Name) + "/?v=milestones&lang=" + reqLang(r)
-		if th := reqTheme(r); th != "" {
-			v.GoalsSrc += "&theme=" + th
-		}
-		render(w, r, "goals.html", v)
-	}))
+	// the Milestones and the Statistics pages, as Backlog.md's (Felice, 21 Dec): views of the project's goals page, each
+	// with its own item in the project's menu; backlog/'s only
+	for path, page := range map[string][2]string{"milestones": {"milestones", "Milestones"}, "stats": {"stats", "Statistics"}} {
+		pageView, title := page[0], page[1]
+		mux.HandleFunc("GET /p/{name}/"+path, guard(func(w http.ResponseWriter, r *http.Request) {
+			vp := project(w, r)
+			if vp == nil {
+				return
+			}
+			var p Project
+			a.S.View(func(d *data) { p = *d.Project(vp.Name) })
+			if !a.hasBacklog(&p) {
+				http.Redirect(w, r, "/p/"+vp.Name+"/goals", http.StatusSeeOther)
+				return
+			}
+			v := view{P: vp, Title: tr(reqLang(r), title) + " · " + vp.Name, Full: true}
+			v.GoalsSrc = goalsBase(vp.Name) + "/?v=" + pageView + "&lang=" + reqLang(r)
+			if th := reqTheme(r); th != "" {
+				v.GoalsSrc += "&theme=" + th
+			}
+			render(w, r, "goals.html", v)
+		}))
+	}
 	mux.HandleFunc("/p/{name}/goals/ui/", guard(func(w http.ResponseWriter, r *http.Request) { // the board page, through the panel
 		var p Project
 		busy, ok := false, false
@@ -1265,7 +1308,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	fail := func(err error) { msg = "⚠️ " + err.Error() }
 	me, action := Me(r), r.FormValue("action")
 	// who may do what: a project's actions to its owner (and admins); the box's to admins
-	projectActions := map[string]bool{"run": true, "chat": true, "chat_stop": true, "pause": true, "resume": true, "new_conversation": true,
+	projectActions := map[string]bool{"run": true, "chat": true, "chat_stop": true, "pause": true, "resume": true, "new_conversation": true, "memory_task": true,
 		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true,
 		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "review": true, "note_add": true, "note_dismiss": true, "note_restore": true, "memory_dismiss": true, "diary_now": true,
 		"goal_add": true, "goal_top": true, "goal_up": true, "goal_down": true, "goal_confirm": true, "goal_reopen": true, "goal_tocheck": true, "goal_answer": true}
@@ -1447,6 +1490,12 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	case "memory_dismiss":
 		if err := a.DismissMemory(name, r.FormValue("key")); err != nil {
 			fail(err)
+		}
+	case "memory_task": // a pending note becomes a goal, and leaves the memory: it lives on the board now (Felice, 21 Dec)
+		if err := a.memoryToTask(name, r.FormValue("key")); err != nil {
+			fail(err)
+		} else {
+			msg = tr(reqLang(r), "mem.tasked")
 		}
 	case "pause", "resume":
 		_ = a.S.Do(func(d *data) error {

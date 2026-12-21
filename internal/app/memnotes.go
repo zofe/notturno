@@ -521,10 +521,13 @@ func (a *App) DismissMemory(project, key string) error {
 	var p Project
 	found := false
 	a.S.View(func(d *data) {
-		if pp := d.Project(project); pp != nil && d.supervisorOf(pp.Owner) != nil {
-			p, found = *pp, true
+		if pp := d.Project(project); pp != nil {
+			p, found = *pp, d.supervisorOf(pp.Owner) != nil
 		}
 	})
+	if !found && p.Name != "" && a.memInRepo(&p) { // the notes in the repository: no supervisor needed (on your own computer)
+		found = true
+	}
 	if !found {
 		return fmt.Errorf("no project %q", project)
 	}

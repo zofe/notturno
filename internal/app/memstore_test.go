@@ -80,8 +80,10 @@ func TestAProjectsMemoryLivesInItsRepository(t *testing.T) {
 
 	// on your own computer, the panel shows them from the repository (there is no supervisor there)
 	e.a.Cfg.Local = true
-	page := e.panelDo(t)("GET", "/p/game", "en", "").Body.String()
-	if !strings.Contains(page, `id="memnotes"`) || !strings.Contains(page, "The site waits") || !strings.Contains(page, "Second entry.") || strings.Contains(page, `value="diary_now"`) {
+	do := e.panelDo(t)
+	page := do("GET", "/p/game", "en", "").Body.String()
+	mem := do("GET", "/p/game/memory", "en", "").Body.String()
+	if !strings.Contains(mem, "The site waits") || !strings.Contains(page, "Second entry.") || strings.Contains(page, `value="diary_now"`) {
 		t.Fatal("the local panel: the notes and the diary of the repository, no supervisor's buttons")
 	}
 	e.a.Cfg.Local = false
@@ -103,5 +105,43 @@ func TestAProjectsMemoryLivesInItsRepository(t *testing.T) {
 	e.a.S.View(func(d *data) { p = *d.Project("game") })
 	if len(p.MemEdits) != 0 {
 		t.Fatal("nothing left to tell")
+	}
+}
+
+// The Memory page (Felice, 21 Dec): the notes by kind, the pending first; a pending note becomes a task and leaves
+// the memory; the Statistics page is the goals page's view, in the project's menu.
+func TestTheMemoryPageSortsTheNotesAndMakesTasks(t *testing.T) {
+	e := newEnv(t)
+	backlogOf(t, e.proj, []string{"init"})
+	var p Project
+	e.a.S.View(func(d *data) { p = *d.Project("game") })
+	day := time.Date(2026, 12, 20, 0, 0, 0, 0, time.Local)
+	if err := e.a.storeMemory(&p, []MemNote{
+		{Key: "decision/one-file", Kind: "decision", Title: "One file per note", Body: "**What**: so git merges them.", Updated: day},
+		{Key: "pending/site", Kind: "pending", Title: "The site waits", Body: "**What**: after the chat.", Updated: day},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	do := e.panelDo(t)
+	page := do("GET", "/p/game/memory", "en", "").Body.String()
+	pend, dec := strings.Index(page, "The site waits"), strings.Index(page, "One file per note")
+	if pend < 0 || dec < 0 || pend > dec || !strings.Contains(page, `value="memory_task"`) || !strings.Contains(page, `href="/p/game/memory" class="on"`) {
+		t.Fatal("the notes by kind, pending first, with Make it a task; the menu marks Memory")
+	}
+	if strings.Contains(do("GET", "/p/game", "en", "").Body.String(), `id="memnotes"`) {
+		t.Fatal("the memory is not on the overview any more")
+	}
+	if w := do("POST", "/act", "en", "action=memory_task&project=game&key=pending/site&back=/p/game/memory"); w.Code != 303 {
+		t.Fatalf("make it a task: %d", w.Code)
+	}
+	b, _ := os.ReadFile(filepath.Join(e.proj, "backlog", "tasks", "task-1 - The-site-waits.md"))
+	if !strings.Contains(string(b), "after the chat") {
+		t.Fatalf("the task, with the note's text: %s", b)
+	}
+	if _, err := os.Stat(filepath.Join(e.proj, repoMemDir, "pending/site.md")); err == nil {
+		t.Fatal("the note left the memory")
+	}
+	if !strings.Contains(do("GET", "/p/game", "en", "").Body.String(), `href="/p/game/stats"`) {
+		t.Fatal("Statistics in the project's menu")
 	}
 }

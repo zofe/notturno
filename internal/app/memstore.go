@@ -277,3 +277,33 @@ func (a *App) diaryFromRepo(p *Project) *diaryBox {
 	}
 	return b
 }
+
+// memoryToTask: a note of the project's memory becomes a goal in its backlog/ (its title, and its text as the goal's
+// description), then leaves the memory as a dismissed one would (its history stays in git).
+func (a *App) memoryToTask(project, key string) error {
+	var p Project
+	a.S.View(func(d *data) {
+		if pp := d.Project(project); pp != nil {
+			p = *pp
+		}
+	})
+	if p.Name == "" || !a.memInRepo(&p) {
+		return fmt.Errorf("%s", a.T("mem.notask"))
+	}
+	key = memKey(key)
+	var note *MemNote
+	for _, n := range a.loadMemory(&p) {
+		if n.Key == key {
+			n := n
+			note = &n
+		}
+	}
+	if note == nil {
+		return fmt.Errorf("%s", a.T("mem.nonote"))
+	}
+	if out, err := indexOut(a, p.Owner, "goal", "add", note.Title, "--desc", note.Body, "--repo", p.Path); err != nil {
+		return fmt.Errorf("%v %s", err, strings.TrimSpace(string(out)))
+	}
+	goalsChanged(&p)
+	return a.DismissMemory(project, key)
+}
