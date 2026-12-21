@@ -10,6 +10,7 @@ package mdhtml
 import (
 	"bytes"
 	"html/template"
+	"regexp"
 	"strings"
 
 	"github.com/yuin/goldmark"
@@ -54,8 +55,12 @@ func Card(s string) template.HTML { return md(mdCard, s) }
 // Doc: a project's document (its headings have ids: its index).
 func Doc(s string) template.HTML { return md(mdDoc, s) }
 
+var reBlockStart = regexp.MustCompile(`^(\d*)([.)\-+*#>])(\s)`)
+
 // Inline: one line (a question), without the paragraph around it.
 func Inline(line string) string {
+	// a line is never a block: "3. Login" or "- note" stays text, not a list ("# x" not a heading, "> x" not a quote)
+	line = reBlockStart.ReplaceAllString(strings.TrimSpace(line), `$1\$2$3`)
 	h := strings.TrimSpace(string(md(mdCard, line)))
 	return strings.TrimSuffix(strings.TrimPrefix(h, "<p>"), "</p>")
 }
