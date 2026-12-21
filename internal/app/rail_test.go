@@ -28,8 +28,8 @@ func TestEveryPageHasTheSidebarWithTheProjects(t *testing.T) {
 	}
 	// what waits for you, counted on the sidebar: a paused project
 	_ = e.a.S.Do(func(d *data) error { d.Project("game").Paused = true; return nil })
-	if b := do("GET", "/", "en", "").Body.String(); !strings.Contains(b, `<span>Waiting for you</span><em class="hot">1</em>`) || !strings.Contains(b, `id="waiting"`) {
-		t.Fatal("the sidebar counts what waits for you, and leads to it")
+	if b := do("GET", "/", "en", "").Body.String(); !strings.Contains(b, `<span>Home</span><em class="hot" title="Waiting for you">1</em>`) || !strings.Contains(b, `id="waiting"`) {
+		t.Fatal("the number beside Home counts what waits for you, and the home lists it")
 	}
 	if w := do("GET", "/static/plex-sans.woff2", "en", ""); w.Code != 200 || w.Header().Get("Content-Type") != "font/woff2" {
 		t.Fatalf("the font is served: %d %v", w.Code, w.Header())
@@ -65,7 +65,7 @@ func TestTheRailKnowsWhereYouAre(t *testing.T) {
 func TestTheHomeShowsWhatWaitsForYou(t *testing.T) {
 	e := newEnv(t)
 	do := e.panelDo(t)
-	if b := do("GET", "/", "it", "").Body.String(); strings.Contains(b, `id="waiting"`) || strings.Contains(b, `<em class="hot">`) || !strings.Contains(b, `<section class="card hproj">`) ||
+	if b := do("GET", "/", "it", "").Body.String(); strings.Contains(b, `id="waiting"`) || strings.Contains(b, `<em class="hot"`) || !strings.Contains(b, `<section class="card hproj">`) ||
 		!strings.Contains(b, `<a class="hpn" href="/p/game">`) {
 		t.Fatal("nothing waits: no box, and the project has its row")
 	}
@@ -80,7 +80,7 @@ func TestTheHomeShowsWhatWaitsForYou(t *testing.T) {
 	// the sidebar's number is the home's (Felice, 21 Dec): two questions in one report are one row
 	same := func(b string) {
 		t.Helper()
-		side := regexp.MustCompile(`<em class="hot">(\d+)</em>`).FindStringSubmatch(b)
+		side := regexp.MustCompile(`<em class="hot"[^>]*>(\d+)</em>`).FindStringSubmatch(b)
 		home := regexp.MustCompile(`Ti aspettano <b>(\d+)</b>`).FindStringSubmatch(b)
 		if side == nil || home == nil || side[1] != home[1] {
 			t.Fatalf("sidebar %v, home %v", side, home)
