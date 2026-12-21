@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestEveryPageHasTheSidebarWithTheProjects(t *testing.T) {
@@ -100,5 +101,28 @@ func TestTheHomeShowsWhatWaitsForYou(t *testing.T) {
 	e.runOnce("ASK me")
 	if b := do("GET", "/", "en", "").Body.String(); !strings.Contains(b, `<span class="mute">a question for you: Red or blue?</span>`) {
 		t.Fatal("a question in the old form")
+	}
+}
+
+// The Claude usage limits on every page's sidebar (Felice, 21 Dec), not on the local panel, which runs no agent.
+func TestTheSidebarShowsTheClaudeUsage(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	if strings.Contains(do("GET", "/p/game", "it", "").Body.String(), `class="slim"`) {
+		t.Fatal("no usage known yet: nothing shown")
+	}
+	_ = e.a.S.Do(func(d *data) error {
+		d.setLimits("", &Limits{Five: 0.4, FiveReset: time.Now().Add(time.Hour), Week: 0.9, WeekReset: time.Now().Add(48 * time.Hour)})
+		return nil
+	})
+	for _, pg := range []string{"/", "/p/game", "/p/game/docs"} {
+		b := do("GET", pg, "it", "").Body.String()
+		if !strings.Contains(b, `class="slim"`) || !strings.Contains(b, `<span>5 ore</span>`) || !strings.Contains(b, `<em>40%</em>`) || !strings.Contains(b, `<i class="hi"><b style="width:90%">`) {
+			t.Fatalf("%s: the usage on the sidebar", pg)
+		}
+	}
+	e.a.Cfg.Local = true
+	if strings.Contains(do("GET", "/p/game", "it", "").Body.String(), `class="slim"`) {
+		t.Fatal("not on the local panel")
 	}
 }

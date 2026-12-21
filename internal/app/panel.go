@@ -429,6 +429,9 @@ func (a *App) Handler() http.Handler {
 			var ps []Project
 			a.S.View(func(d *data) {
 				v.Rail, v.WaitN = a.railOf(d, v.Me), a.waitCount(d, v.Me)
+				if !a.Cfg.Local { // the reader's Claude usage, on every page's sidebar (Felice, 21 Dec); no runs locally
+					v.Lim = d.limitsOf(v.Me.Name)
+				}
 				for _, p := range d.Projects {
 					if can(v.Me, p) && p.Special == "" {
 						ps = append(ps, *p)
