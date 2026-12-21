@@ -1,9 +1,9 @@
 ---
 id: TASK-28
 title: La scheda di un'attività si apre sopra la Panoramica
-status: To Check
+status: Done
 created_date: '2026-12-21T14:17:33Z'
-updated_date: '2026-12-21T14:27:48Z'
+updated_date: '2026-12-21T20:50:59Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -25,4 +25,6 @@ Cliccando un'attività nella Panoramica (Ti aspettano, Prossimo) la sua scheda s
 
 <!-- SECTION:NOTES:BEGIN -->
 Fatto il 21/12, commit 80520d3: nella Panoramica e nella Home il clic su un'attività apre la sua scheda in primo piano (la stessa della pagina Attività, da sola); chiusa, la pagina si aggiorna. Provato sul pannello locale con TASK-24. Test: board_test.go (la modalità scheda resta dopo un'azione).
+
+Confermato: 21/12
 <!-- SECTION:NOTES:END -->

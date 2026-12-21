@@ -1,9 +1,9 @@
 ---
 id: TASK-26
 title: 'Correzioni del pannello: badge, Ti aspettano, Admin'
-status: To Check
+status: Done
 created_date: '2026-12-21T14:05:45Z'
-updated_date: '2026-12-21T14:05:45Z'
+updated_date: '2026-12-21T20:48:32Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -25,4 +25,6 @@ Badge locale/server accanto al logo (verde acqua in locale); il numero di Ti asp
 
 <!-- SECTION:NOTES:BEGIN -->
 Fatto il 21/12. Commit 618c676, 1a8cc54, 8aa1426, 7a0fa51, fad5647; release v0.3.74-v0.3.76. Guardato sul pannello locale e sul VPS.
+
+Confermato: 21/12
 <!-- SECTION:NOTES:END -->

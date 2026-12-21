@@ -1,9 +1,9 @@
 ---
 id: TASK-27
 title: 'Andamento: dire che l''elenco sono commit'
-status: To Check
+status: Done
 created_date: '2026-12-21T14:09:29Z'
-updated_date: '2026-12-21T14:11:39Z'
+updated_date: '2026-12-21T20:49:48Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -24,4 +24,6 @@ Nella Panoramica, il riquadro Andamento mostra gli ultimi commit senza un titolo
 
 <!-- SECTION:NOTES:BEGIN -->
 Fatto il 21/12, commit 6856b4c: titolo Ultimi commit (EN Latest commits) sopra l'elenco; test in progress_test.go. Arriva sul VPS con la prossima release.
+
+Confermato: 21/12
 <!-- SECTION:NOTES:END -->
