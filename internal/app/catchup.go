@@ -81,8 +81,9 @@ var (
 )
 
 // catchUpOpen: when you enter the Terminal or the Chat of a project whose session is open, its copy is brought up to
-// date and the session told of the commits it has not seen, once for each state of the repository. In the background:
-// the page does not wait for git.
+// date and the session told of the commits it has not seen, once for each state of the repository; only while Claude
+// is idle in it, waiting for a message (Felice, 21 Dec: no file changes under tests that are running; the next time you
+// enter, it tries again). In the background: the page does not wait for git.
 func (a *App) catchUpOpen(name string) {
 	if a.Cfg.Local || !sessionOpen(name) {
 		return
@@ -97,6 +98,9 @@ func (a *App) catchUpOpen(name string) {
 		return
 	}
 	go func() {
+		if sessionBusy(name) { // Claude at work in the session: nothing changes under it
+			return
+		}
 		a.pullRepo(&p)
 		base, n := a.convBehind(&p)
 		if base == "" {

@@ -220,3 +220,61 @@ func TestAConversationBehindTheRepositoryIsToldWhatItHasNotSeen(t *testing.T) {
 		t.Fatalf("told once: %q", got)
 	}
 }
+
+// Entering the Terminal or the Chat of an open session: its copy is brought up to date and the conversation told,
+// only while Claude is idle in it (Felice, 21 Dec: not under tests that are running).
+func TestAnOpenSessionIsCaughtUpOnlyWhileClaudeIsIdle(t *testing.T) {
+	e := newEnv(t)
+	other, git := gitRepos(t, e)
+	var p Project
+	_ = e.a.S.Do(func(d *data) error { d.Project("game").Conversation = "conv-2"; p = *d.Project("game"); return nil })
+	conv := filepath.Join(conversationsDir(p.Owner, p.Path), "conv-2.jsonl")
+	_ = os.MkdirAll(filepath.Dir(conv), 0o755)
+	_ = os.WriteFile(conv, []byte("{}\n"), 0o644)
+	_ = os.Chtimes(conv, time.Now(), time.Now()) // used now: the commits before are known
+	time.Sleep(1100 * time.Millisecond)          // the next commit is newer, to the second
+	_ = os.WriteFile(filepath.Join(other, "menu.txt"), []byte("menu\n"), 0o644)
+	git(other, "add", "menu.txt")
+	git(other, "commit", "-q", "-m", "menu")
+	git(other, "push", "-q")
+
+	busy, sent := true, ""
+	saved := tmux
+	defer func() { tmux = saved }()
+	tmux = func(args ...string) (string, error) {
+		switch args[0] {
+		case "capture-pane":
+			if busy {
+				return "working…\n  esc to interrupt\n", nil
+			}
+			return "❯ \n", nil
+		case "set-buffer":
+			sent = args[len(args)-1]
+		}
+		return "", nil
+	}
+	toldMu.Lock()
+	delete(told, "game")
+	toldMu.Unlock()
+	wait := func(cond func() bool) bool {
+		for i := 0; i < 150; i++ {
+			if cond() {
+				return true
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		return false
+	}
+	pulled := func() bool { _, err := os.Stat(filepath.Join(e.proj, "menu.txt")); return err == nil }
+
+	e.a.catchUpOpen("game") // Claude at work: nothing
+	time.Sleep(300 * time.Millisecond)
+	if pulled() || sent != "" {
+		t.Fatalf("nothing changes under a Claude at work: pulled %v, sent %q", pulled(), sent)
+	}
+	busy = false
+	e.a.catchUpOpen("game") // idle: brought up to date and told
+	if !wait(func() bool { return pulled() && sent != "" }) || !strings.Contains(sent, "1 new commit (") {
+		t.Fatalf("idle: pulled %v, sent %q", pulled(), sent)
+	}
+}
