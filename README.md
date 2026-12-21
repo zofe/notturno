@@ -86,6 +86,8 @@ What else is there:
   `notturno board`, in a repository, opens its `backlog/` as a kanban in the browser, on this computer only, with no
   service: the same buttons as the panel's kanban, and the repository's documents (read, written, or opened in your
   editor: `NOTTURNO_EDITOR`, for example `phpstorm`).
+- `notturno workspace add ./a ./b`: several repositories seen together, in the folder that holds them (the same file as
+  Backlog.md's workspaces; see docs/local-workspace.md).
   `notturno prepare`, in a repository, makes `backlog/` if it is missing and prints the text to paste into your agent
   (Claude Code, OpenCode…) to write the rules (`AGENTS.md`) and the goals with you: the same text as the panel's
   *Prepare with Claude*.
