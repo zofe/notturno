@@ -1,9 +1,9 @@
 ---
 id: TASK-23
 title: Recupero del VPS dopo il calo di corrente
-status: To Check
+status: Done
 created_date: '2026-12-21T14:05:45Z'
-updated_date: '2026-12-21T14:05:45Z'
+updated_date: '2026-12-21T14:13:21Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -25,4 +25,6 @@ Il 21/12 un calo di corrente ha lasciato /var/lib/notturno/state.json pieno di z
 
 <!-- SECTION:NOTES:BEGIN -->
 Fatto il 21/12. Commit 13f448a (state.json sicuro), 8a6d435 (supervisore e backlog/); release v0.3.73. Verificato sul VPS: 0.3.73 attiva, state.json.bak presente, persone e progetti come prima.
+
+Confermato: 21/12
 <!-- SECTION:NOTES:END -->
