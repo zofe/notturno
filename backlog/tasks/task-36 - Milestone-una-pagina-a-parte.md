@@ -3,9 +3,11 @@ id: TASK-36
 title: 'Milestone: una pagina a parte'
 status: To Do
 created_date: '2026-12-21T16:48:06Z'
+updated_date: '2026-12-21T20:46:25Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 3000
 ---
 
 ## Description
