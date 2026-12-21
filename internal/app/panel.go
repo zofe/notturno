@@ -103,16 +103,14 @@ type viewMemory struct {
 }
 
 func (a *App) viewMemory(p *Project, lang string) viewMemory {
-	if p.Special != "" || !a.hasSupervisor(p.Owner) {
+	if p.Special != "" || !a.hasSupervisor(p.Owner) && !(a.Cfg.Local && a.memInRepo(p)) { // locally: the repository's notes
 		return viewMemory{}
 	}
-	v := viewMemory{File: "~/" + filepath.Join(supervisorDir, memDir, p.Name+".md"), At: p.MemoryAt, Err: p.MemoryErr, Calls: p.MemoryCalls, Tokens: p.MemoryTokens}
-	if b, err := a.readAs(p.Owner, filepath.Join(homeOf(p.Owner), a.memoryPath(p.Owner, p.Name))); err == nil {
-		notes := parseMemory(string(b))
-		for i := len(notes) - 1; i >= 0; i-- {
-			n := notes[i]
-			v.Notes = append(v.Notes, viewMemNote{n.Key, tr(lang, "memkind."+n.Kind), n.Title, n.Body, n.Updated, n.Run})
-		}
+	v := viewMemory{File: a.memoryWhere(p), At: p.MemoryAt, Err: p.MemoryErr, Calls: p.MemoryCalls, Tokens: p.MemoryTokens}
+	notes := a.loadMemory(p)
+	for i := len(notes) - 1; i >= 0; i-- {
+		n := notes[i]
+		v.Notes = append(v.Notes, viewMemNote{n.Key, tr(lang, "memkind."+n.Kind), n.Title, n.Body, n.Updated, n.Run})
 	}
 	v.Show = len(v.Notes) > 0 || v.Calls > 0
 	return v
@@ -673,6 +671,9 @@ func (a *App) Handler() http.Handler {
 				v.Props = projectProposals(d, Me(r), p.Name)
 			}
 		})
+		if a.Cfg.Local && v.Diary == nil && proj.Name != "" && a.memInRepo(&proj) { // locally, the diary the repository has
+			v.Diary = a.diaryFromRepo(&proj)
+		}
 		if proj.Name != "" { // outside the store's lock: git and the files are read as the owner
 			v.Progress = a.progressOf(&proj)
 			v.Docs = a.projectDocs(&proj)

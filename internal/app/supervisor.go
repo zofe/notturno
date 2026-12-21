@@ -170,7 +170,6 @@ func (a *App) Reindex(owner string) {
 				sources = append(sources, "--add", "convos:"+p.Name+"="+conversationsDir(owner, p.Path))
 			}
 			if p.Owner == owner && p.Special == "" {
-				sources = append(sources, "--add", "memory:"+p.Name+"="+filepath.Join(sup.Path, memDir, p.Name+".md"))
 				sources = append(sources, "--add", "rules:"+p.Name+"="+filepath.Join(p.Path, "CLAUDE.md"))
 				projs = append(projs, *p)
 			}
@@ -181,10 +180,11 @@ func (a *App) Reindex(owner string) {
 	}
 	for i := range projs { // the goals: backlog/ when the project has it, else its goals file
 		goals := filepath.Join(projs[i].Path, projs[i].GoalsFile)
+		memory := filepath.Join(sup.Path, memDir, projs[i].Name+".md")
 		if a.hasBacklog(&projs[i]) {
-			goals = filepath.Join(projs[i].Path, backlog.Folder)
+			goals, memory = filepath.Join(projs[i].Path, backlog.Folder, "tasks"), filepath.Join(projs[i].Path, repoMemDir)
 		}
-		sources = append(sources, "--add", "goals:"+projs[i].Name+"="+goals)
+		sources = append(sources, "--add", "goals:"+projs[i].Name+"="+goals, "--add", "memory:"+projs[i].Name+"="+memory)
 	}
 	for i := range projs { // the documents the panel shows, each a source of its own: "doc:<project>:<path>" (searched from the panel)
 		for _, f := range a.projectDocs(&projs[i]) {

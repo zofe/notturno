@@ -1,0 +1,107 @@
+package app
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+// A project's memory lives in its repository (Felice, 21 Dec): one note per file in backlog/memory/, the diary a file
+// per day; the old single file moves there once; the next run is told to commit them, or Notturno does after a while.
+func TestAProjectsMemoryLivesInItsRepository(t *testing.T) {
+	e := newEnv(t)
+	other, git := gitRepos(t, e)
+	backlogOf(t, e.proj, []string{"init"})
+	git(e.proj, "add", "-A")
+	git(e.proj, "commit", "-q", "-m", "backlog")
+	git(e.proj, "push", "-q")
+	var p Project
+	e.a.S.View(func(d *data) { p = *d.Project("game") })
+
+	// the old file, in the supervisor's folder
+	day := time.Date(2026, 12, 20, 0, 0, 0, 0, time.Local)
+	old := []MemNote{
+		{Key: "decision/one-file", Kind: "decision", Title: "One file per note", Body: "**What**: so git merges them.", Updated: day, Run: 3},
+		{Key: "pending/site", Kind: "pending", Title: "The site waits", Body: "**What**: after the chat.", Updated: day.AddDate(0, 0, 1), Run: 4},
+	}
+	oldFile := filepath.Join(homeOf(p.Owner), e.a.memoryPath(p.Owner, p.Name))
+	_ = os.MkdirAll(filepath.Dir(oldFile), 0o755)
+	_ = os.WriteFile(oldFile, []byte(renderMemory("header", old)), 0o644)
+
+	notes := e.a.loadMemory(&p)
+	if len(notes) != 2 || notes[0].Key != "decision/one-file" || notes[1].Title != "The site waits" {
+		t.Fatalf("moved and read back, the oldest first: %+v", notes)
+	}
+	for _, f := range []string{"decision/one-file.md", "pending/site.md"} {
+		if b, err := os.ReadFile(filepath.Join(e.proj, repoMemDir, f)); err != nil || !strings.HasPrefix(string(b), "## ") {
+			t.Fatalf("%s: one note per file: %v", f, err)
+		}
+	}
+	if _, err := os.Stat(oldFile); err == nil {
+		t.Fatal("the old file is moved aside")
+	}
+	if _, err := os.Stat(oldFile + ".moved"); err != nil {
+		t.Fatal("…and kept as .moved")
+	}
+	if got := e.a.memoryWhere(&p); got != filepath.Join(e.proj, repoMemDir)+"/" {
+		t.Fatalf("where: %s", got)
+	}
+
+	// a note changed, one gone: only those files change
+	notes[1].Body = "**What**: after the chat and the README."
+	if err := e.a.storeMemory(&p, notes[1:]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(e.proj, repoMemDir, "decision/one-file.md")); err == nil {
+		t.Fatal("a note that left: its file too")
+	}
+	if b, _ := os.ReadFile(filepath.Join(e.proj, repoMemDir, "pending/site.md")); !strings.Contains(string(b), "README") {
+		t.Fatal("a note changed")
+	}
+
+	// the diary's page of the day
+	at := time.Date(2026, 12, 21, 18, 30, 0, 0, time.Local)
+	e.a.writeDiaryDay(&p, at, "The memory moved to the repository.")
+	e.a.writeDiaryDay(&p, at.Add(time.Hour), "Second entry.")
+	if b, _ := os.ReadFile(filepath.Join(e.proj, repoDiaryDir, "2026-12-21.md")); !strings.Contains(string(b), "## 18:30\n\nThe memory moved") || !strings.Contains(string(b), "## 19:30\n\nSecond entry.") {
+		t.Fatalf("the diary: %s", b)
+	}
+	if loaded := e.a.loadMemory(&p); len(loaded) != 1 {
+		t.Fatalf("the diary is not a note: %+v", loaded)
+	}
+
+	// told to the next run
+	e.a.S.View(func(d *data) { p = *d.Project("game") })
+	if len(p.MemEdits) < 3 || !strings.Contains(buildPrompt(e.a, &p, 2, nil, true), "backlog/memory/diary/2026-12-21.md") {
+		t.Fatalf("the next run is told: %v", p.MemEdits)
+	}
+
+	// on your own computer, the panel shows them from the repository (there is no supervisor there)
+	e.a.Cfg.Local = true
+	page := e.panelDo(t)("GET", "/p/game", "en", "").Body.String()
+	if !strings.Contains(page, `id="memnotes"`) || !strings.Contains(page, "The site waits") || !strings.Contains(page, "Second entry.") || strings.Contains(page, `value="diary_now"`) {
+		t.Fatal("the local panel: the notes and the diary of the repository, no supervisor's buttons")
+	}
+	e.a.Cfg.Local = false
+
+	// no run came: Notturno commits them, only them, and pushes
+	_ = os.WriteFile(filepath.Join(e.proj, "mine.txt"), []byte("not committed\n"), 0o644)
+	p.MemEditsAt = time.Now().Add(-time.Hour)
+	e.a.commitMemory(&p)
+	if out := git(e.proj, "status", "--porcelain", "--", repoMemDir); out != "" {
+		t.Fatalf("committed: %s", out)
+	}
+	if out := git(e.proj, "status", "--porcelain"); !strings.Contains(out, "mine.txt") {
+		t.Fatal("only the memory: the person's file stays as it was")
+	}
+	git(other, "pull", "-q")
+	if _, err := os.Stat(filepath.Join(other, repoMemDir, "pending/site.md")); err != nil {
+		t.Fatal("pushed: another clone has it")
+	}
+	e.a.S.View(func(d *data) { p = *d.Project("game") })
+	if len(p.MemEdits) != 0 {
+		t.Fatal("nothing left to tell")
+	}
+}

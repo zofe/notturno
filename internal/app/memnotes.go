@@ -411,12 +411,7 @@ func (a *App) Remember(p *Project, runID int, requests []string, runLog string) 
 	lock.Lock()
 	defer lock.Unlock()
 
-	rel := a.memoryPath(p.Owner, p.Name)
-	file := filepath.Join(homeOf(p.Owner), rel)
-	var notes []MemNote
-	if b, err := a.readAs(p.Owner, file); err == nil {
-		notes = parseMemory(string(b))
-	}
+	notes := a.loadMemory(p) // in the repository, or the supervisor's file (memstore.go)
 	argv := []string{"claude", "-p", a.memoryPrompt(p, notes, dismissed, story), "--output-format", "stream-json", "--verbose",
 		"--permission-mode", "plan", "--no-session-persistence", "--tools", ""}
 	if p.Model != "" {
@@ -443,12 +438,9 @@ func (a *App) Remember(p *Project, runID int, requests []string, runLog string) 
 	}
 	if failure == "" && len(in) > 0 {
 		memFileMu.Lock()
-		cur := notes
-		if b, err := a.readAs(p.Owner, file); err == nil { // the file as it is now: it may have changed while Claude answered
-			cur = parseMemory(string(b))
-		}
+		cur := a.loadMemory(p) // as it is now: it may have changed while Claude answered
 		merged, replaced := mergeMemory(cur, in, runID, now)
-		_, err := a.writeAs(p.Owner, rel, renderMemory(fmt.Sprintf(a.T("mem.header"), p.Name), merged))
+		err := a.storeMemory(p, merged)
 		memFileMu.Unlock()
 		if err != nil {
 			failure = "cannot write the memory: " + err.Error()
@@ -509,12 +501,8 @@ func (a *App) memoryIndex(p *Project) string {
 	if !has {
 		return ""
 	}
-	file := filepath.Join(homeOf(p.Owner), a.memoryPath(p.Owner, p.Name))
-	b, err := a.readAs(p.Owner, file)
-	if err != nil {
-		return ""
-	}
-	notes := parseMemory(string(b))
+	file := a.memoryWhere(p)
+	notes := a.loadMemory(p)
 	var lines strings.Builder
 	n := 0
 	for i := len(notes) - 1; i >= 0 && n < memIndexMax; i-- { // the file is in order of recency: the newest last
@@ -541,12 +529,10 @@ func (a *App) DismissMemory(project, key string) error {
 		return fmt.Errorf("no project %q", project)
 	}
 	key = memKey(key)
-	rel := a.memoryPath(p.Owner, p.Name)
 	memFileMu.Lock()
-	b, err := a.readAs(p.Owner, filepath.Join(homeOf(p.Owner), rel))
 	var gone *MemNote
-	if err == nil {
-		notes := parseMemory(string(b))
+	var err error
+	if notes := a.loadMemory(&p); len(notes) > 0 {
 		for i := range notes {
 			if notes[i].Key == key {
 				n := notes[i]
@@ -556,7 +542,7 @@ func (a *App) DismissMemory(project, key string) error {
 			}
 		}
 		if gone != nil {
-			_, err = a.writeAs(p.Owner, rel, renderMemory(fmt.Sprintf(a.T("mem.header"), p.Name), notes))
+			err = a.storeMemory(&p, notes)
 		}
 	}
 	memFileMu.Unlock()

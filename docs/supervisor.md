@@ -438,6 +438,16 @@ conversations that still exist: see the 30-day expiry above, so it is also a par
 
 ## Memory of the projects (16 Dec 2026)
 
+**Moved into the repository (21 Dec 2026, Felice).** A project with `backlog/` keeps its notes in its own repository,
+one note per file, `backlog/memory/<key>.md` (a key `pending/site` is the folder `pending/`), and the supervisor's
+diary in `backlog/memory/diary/<day>.md`: git carries them between the Mac and the server and merges them (two notes
+are two files). The old single file `~/notturno-supervisor/memory/<project>.md` moves there by itself the first time,
+and stays as `<project>.md.moved`. The notes written are told to the next run, which commits them; when no run comes
+within 30 minutes, Notturno commits only those files and pushes (`memstore.go`). The supervisor's index reads them
+from there. Outside the repository stay the person's own lessons, Claude's conversations and the sqlite index, which
+is rebuilt from the files on each machine. On your own computer the panel shows the notes and the diary of the
+repository. A project without `backlog/` keeps the single file as before.
+
 **The problem.** A project has one conversation, resumed by every run and session. Claude Code compacts it when it grows:
 this project's own conversation was compacted 4 times, one of them from 368,559 to 31,839 tokens (about a tenth is left;
 589,000+ tokens dropped in all: read from the `compactMetadata` of its file). What the summary drops are exactly the

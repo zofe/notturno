@@ -111,6 +111,12 @@ func buildPrompt(a *App, p *Project, run int, events []*Event, resumed bool) str
 			b.WriteString("- " + f + "\n")
 		}
 	}
+	if len(p.MemEdits) > 0 { // memory notes and diary Notturno wrote in the repository (memstore.go)
+		b.WriteString("\n\n" + a.T("prompt.memedits") + "\n")
+		for _, f := range p.MemEdits {
+			b.WriteString("- " + f + "\n")
+		}
+	}
 	if len(p.BoardEdits) > 0 { // changed on the board since the last run (board.go)
 		where := p.GoalsFile
 		if fromBacklog {
@@ -192,6 +198,7 @@ func (a *App) StartRun(name string) (int, error) {
 		d.Runs = append(d.Runs, r)
 		runID, p = r.ID, *pp
 		pp.GoalsAdded, pp.BoardEdits, pp.DocEdits = nil, nil, nil // told to this run
+		pp.MemEdits, pp.MemEditsAt = nil, time.Time{}             // this run commits them
 		return nil
 	})
 	if err != nil {

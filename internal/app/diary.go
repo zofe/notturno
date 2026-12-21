@@ -300,6 +300,9 @@ func (a *App) StartDiary(name string, manual bool) error {
 			}
 			return nil
 		})
+		if e.Error == "" { // also in the repository, the page of its day: it travels with the project (memstore.go)
+			a.writeDiaryDay(&p, e.At, e.Text)
+		}
 	}()
 	return nil
 }

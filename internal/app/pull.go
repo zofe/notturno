@@ -117,6 +117,7 @@ func (a *App) syncRepos(now time.Time) {
 		})
 		for i := range ps {
 			p := &ps[i]
+			a.commitMemory(p) // memory no run committed (memstore.go)
 			if !a.remoteMoved(p) {
 				continue
 			}

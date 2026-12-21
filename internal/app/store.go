@@ -51,6 +51,8 @@ type Project struct {
 	MemoryDismissed []*MemDismissed      `json:"memory_dismissed,omitempty"` // notes you dismissed: they are not written again (memnotes.go)
 	Diary           []*DiaryEntry        `json:"diary,omitempty"`            // the supervisor's diary of the project, the newest last (diary.go)
 	GoalsAdded      []string             `json:"goals_added,omitempty"`      // goals the supervisor proposed and the person accepted in the panel, for the next run (review.go)
+	MemEdits        []string             `json:"mem_edits,omitempty"`        // memory notes and diary written in the repository, not committed yet (memstore.go)
+	MemEditsAt      time.Time            `json:"mem_edits_at,omitempty"`     // since when
 	DocEdits        []string             `json:"doc_edits,omitempty"`        // documents the owner changed in the panel since the last run (docedit.go)
 	BoardEdits      []string             `json:"board_edits,omitempty"`      // what the owner changed in the goals file on the board, for the next run (board.go)
 	DocsHead        string               `json:"docs_head,omitempty"`        // the commit the last run ended at (docschanged.go)
