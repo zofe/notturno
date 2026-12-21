@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/zofe/notturno/internal/i18n"
+	"github.com/zofe/notturno/internal/mdhtml"
 )
 
 type boardCard struct {
@@ -291,6 +292,8 @@ var boardFuncs = template.FuncMap{
 	"t":    func(lang, s string) string { return i18n.T(lang, s) },
 	"tf":   func(lang, key string, a ...any) string { return fmt.Sprintf(i18n.T(lang, key), a...) },
 	"inc":  func(i int) int { return i + 1 },
+	"md":   mdhtml.Card,                                                             // a goal's description, plan and notes, as Markdown (the panel's way)
+	"mdi":  func(s string) template.HTML { return template.HTML(mdhtml.Inline(s)) }, // a box's line
 	"list": func(s ...string) []string { return s },
 	"pct": func(a, b int) int {
 		if b == 0 {

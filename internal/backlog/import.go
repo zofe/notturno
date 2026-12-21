@@ -17,6 +17,10 @@ import (
 //	- [x] text                 → Done, in backlog/completed/
 //	[QUESTION] / [DOMANDA]     → the label "question"; "Deduced …:" → the label "deduced" and a note
 //	"Verify: …"                → one Acceptance Criteria box (checked when the goal is)
+//	"Fatto quando: …"          → Acceptance Criteria boxes, one per "; " (checked when the goal is)
+//	"Fatto (…): …"             → Implementation Notes
+//	"## Section"               → a milestone, for the goals under it
+//	"**Title.** text"          → the title, and the text after it as the description
 //	"Verified", "Confirmed", "Answer", "Reopened" lines → Implementation Notes
 //	other indented lines       → the description
 //	text that is not a goal    → backlog/docs/doc-1 - Goals-notes.md
@@ -27,28 +31,44 @@ var (
 	reGoalLine = regexp.MustCompile(`^\s*[-*]\s*\[( |x|X)\]\s*(.+)$`)
 	reAsk      = regexp.MustCompile("^`?\\[(?:QUESTION|DOMANDA)\\]`?\\s*")
 	reSubLine  = regexp.MustCompile(`(?i)^[-*]?\s*(verify|verifica|verified|verificato|confirmed|confermato|answer|risposta|reopened|riaperto|deduced|dedotto)\b[^:]{0,20}:\s*(.*)$`)
+	// "Fatto quando: …" / "Done when: …": what makes the goal done, its boxes (Felice, 21 Dec)
+	reDoneWhen = regexp.MustCompile(`(?i)^[-*]?\s*(?:fatto quando|done when|acceptance)\s*:\s*(.*)$`)
+	// "Fatto (17 dicembre 2026): …" / "Done (…): …": what was done, a note
+	reDoneNote = regexp.MustCompile(`(?i)^[-*]?\s*(?:fatto|done)\s*\([^)]*\)\s*:`)
+	reSection  = regexp.MustCompile(`^##\s+(.+?)\s*$`)
 )
 
 type oldGoal struct {
 	done, ask bool
-	text      string // the goal and its other indented lines
-	verify    string
+	text      string   // the goal's own text, and what is not a box nor a note
+	verify    string   // "Verify: …": the owner checks it (To Check until confirmed)
+	criteria  []string // "Fatto quando: …": its acceptance boxes
 	notes     []string
 	deduced   bool
+	section   string // the "## …" heading it is under: its milestone
 }
 
-func readOldGoals(text string) (goals []oldGoal, rest []string) {
+// readOldGoals: the goals of a goals file, each with its indented lines: the text first, then its "- " points, each
+// with the lines that continue it; and the text that is not a goal.
+func readOldGoals(text string) (goals []oldGoal, rest []string, sections []string) {
 	lines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
+	section := ""
 	for i := 0; i < len(lines); i++ {
+		if m := reSection.FindStringSubmatch(lines[i]); m != nil {
+			section = m[1]
+			sections = append(sections, section)
+			rest = append(rest, lines[i])
+			continue
+		}
 		m := reGoalLine.FindStringSubmatch(lines[i])
 		if m == nil {
 			rest = append(rest, lines[i])
 			continue
 		}
-		g := oldGoal{done: m[1] != " "}
+		g := oldGoal{done: m[1] != " ", section: section}
 		raw := strings.TrimSpace(m[2])
 		g.ask = reAsk.MatchString(raw)
-		g.text = reAsk.ReplaceAllString(raw, "")
+		points := []string{reAsk.ReplaceAllString(raw, "")} // [0] the goal's text, then its points
 		j := i + 1
 		for ; j < len(lines); j++ {
 			l := lines[j]
@@ -56,25 +76,45 @@ func readOldGoals(text string) (goals []oldGoal, rest []string) {
 				break
 			}
 			t := strings.TrimSpace(l)
-			s := reSubLine.FindStringSubmatch(t)
-			if s == nil {
-				g.text += " " + strings.TrimLeft(t, "-* ")
+			if strings.HasPrefix(t, "- ") || strings.HasPrefix(t, "* ") || reSubLine.MatchString(t) || reDoneWhen.MatchString(t) {
+				points = append(points, strings.TrimSpace(strings.TrimLeft(t, "-* ")))
+			} else {
+				points[len(points)-1] += " " + t
+			}
+		}
+		g.text = points[0]
+		for _, pt := range points[1:] {
+			if w := reDoneWhen.FindStringSubmatch(pt); w != nil {
+				for _, c := range strings.Split(w[1], "; ") {
+					if c = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(c), ".")); c != "" {
+						g.criteria = append(g.criteria, c)
+					}
+				}
 				continue
 			}
-			switch strings.ToLower(s[1]) {
+			if reDoneNote.MatchString(pt) {
+				g.notes = append(g.notes, pt)
+				continue
+			}
+			sub := reSubLine.FindStringSubmatch(pt)
+			if sub == nil {
+				g.text += "\n\n- " + pt
+				continue
+			}
+			switch strings.ToLower(sub[1]) {
 			case "verify", "verifica":
-				g.verify = s[2]
+				g.verify = sub[2]
 			case "deduced", "dedotto":
 				g.deduced = true
-				g.notes = append(g.notes, strings.TrimLeft(t, "-* "))
+				g.notes = append(g.notes, pt)
 			default: // verified, confirmed, answer, reopened: kept as they were written, with their date
-				g.notes = append(g.notes, strings.TrimLeft(t, "-* "))
+				g.notes = append(g.notes, pt)
 			}
 		}
 		goals = append(goals, g)
 		i = j - 1
 	}
-	return goals, rest
+	return goals, rest, sections
 }
 
 func (g oldGoal) confirmed() bool {
@@ -158,7 +198,7 @@ func Import(repo, src string, dry bool, out io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("goals file: %w", err)
 	}
-	goals, rest := readOldGoals(string(data))
+	goals, rest, sections := readOldGoals(string(data))
 	if len(goals) == 0 {
 		return fmt.Errorf("%s has no goals (lines \"- [ ] …\")", src)
 	}
@@ -182,6 +222,18 @@ func Import(repo, src string, dry bool, out io.Writer) error {
 		}
 	}
 	created := stamp()
+	// the file's "## " sections, those with goals, become milestones, in their order
+	msOf, nms := map[string]string{}, 0
+	var msTitles []string
+	for _, sec := range sections {
+		for _, g := range goals {
+			if g.section == sec && msOf[sec] == "" {
+				msOf[sec] = fmt.Sprintf("m-%d", len(b.Milestones)+nms)
+				msTitles = append(msTitles, sec)
+				nms++
+			}
+		}
+	}
 	var records []*Record
 	for i, g := range goals {
 		id := fmt.Sprintf("%s-%d", b.Config.TaskPrefix, i+1)
@@ -212,16 +264,44 @@ func Import(repo, src string, dry bool, out io.Writer) error {
 		r.SetList("labels", labels)
 		r.SetList("dependencies", nil)
 		r.SetNumber("ordinal", float64((i+1)*1000))
-		r.SetSection("Description", g.text)
+		desc := g.text
+		if lead := BoldLead(desc); lead != "" { // its title is the bold start: not twice
+			if k := strings.Index(desc[2:], "**"); k >= 0 {
+				desc = strings.TrimSpace(desc[k+4:])
+			}
+		}
+		if desc != "" {
+			r.SetSection("Description", desc)
+		}
+		var checks []Check
 		if g.verify != "" {
-			r.SetChecks("Acceptance Criteria", []Check{{Done: g.done, Text: g.verify}})
+			checks = append(checks, Check{Done: g.done, Text: g.verify})
+		}
+		for _, c := range g.criteria {
+			checks = append(checks, Check{Done: g.done, Text: c})
+		}
+		if len(checks) > 0 {
+			r.SetChecks("Acceptance Criteria", checks)
+		}
+		if ms := msOf[g.section]; ms != "" {
+			r.Set("milestone", ms)
 		}
 		if len(g.notes) > 0 {
 			r.SetSection("Implementation Notes", strings.Join(g.notes, "\n\n"))
 		}
 		records = append(records, r)
 	}
-	notes := strings.Trim(strings.Join(rest, "\n"), "\n")
+	var kept []string
+	for _, l := range rest {
+		if m := reSection.FindStringSubmatch(l); m != nil && msOf[m[1]] != "" {
+			continue // a milestone now
+		}
+		if strings.TrimSpace(l) == "" && len(kept) > 0 && strings.TrimSpace(kept[len(kept)-1]) == "" {
+			continue
+		}
+		kept = append(kept, l)
+	}
+	notes := strings.Trim(strings.Join(kept, "\n"), "\n")
 	var doc *Record
 	if strings.TrimSpace(notes) != "" {
 		doc = &Record{Path: filepath.Join(b.Dir, "docs", "doc-1 - Goals-notes.md"), head: []string{""}}
@@ -243,12 +323,26 @@ func Import(repo, src string, dry bool, out io.Writer) error {
 		}
 		fmt.Fprintf(out, "%-9s %-9s %s%s\n", r.Get("id"), r.Get("status"), r.Get("title"), extra)
 	}
+	for k, t := range msTitles {
+		n := 0
+		for _, g := range goals {
+			if g.section == t {
+				n++
+			}
+		}
+		fmt.Fprintf(out, "milestone m-%d  %s (%d goals)\n", len(b.Milestones)+k, t, n)
+	}
 	if doc != nil {
 		fmt.Fprintf(out, "the text that is not a goal → %s\n", rel(repo, doc.Path))
 	}
 	if dry {
 		fmt.Fprintf(out, "%d goals from %s: nothing written (--dry-run)\n", len(records), src)
 		return nil
+	}
+	for _, t := range msTitles {
+		if _, err := b.AddMilestone(t, ""); err != nil {
+			return err
+		}
 	}
 	if doc != nil {
 		records = append(records, doc)

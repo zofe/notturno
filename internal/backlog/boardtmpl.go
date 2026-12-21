@@ -74,11 +74,11 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 {{range $c := .Cols}}{{range $c.Cards}}<template id="t-{{.ID}}"><div class="dh"><div style="flex:1"><div class="kid">{{icon $c.Kind}}<span>{{.ID}}</span><span>· {{$c.Name}}</span></div><h3>{{.Title}}</h3><div class="chips">{{template "chips" .}}</div></div><button class="icon" data-close aria-label="close">✕</button></div>
 <div class="db">
 {{if .Ask}}<p class="chip ask" style="align-self:flex-start">✋ {{t $.Lang "Your decision"}}</p>{{end}}
-{{with .Description}}<div class="pre">{{.}}</div>{{end}}
-{{if .Criteria}}<h4>{{t $.Lang "Acceptance criteria"}}</h4>{{$id := .ID}}{{range $i, $k := .Criteria}}<form method="post" action="{{$.Base}}/act" class="chk{{if $k.Done}} on{{end}}">{{template "keys" $}}<input type="hidden" name="action" value="check"><input type="hidden" name="id" value="{{$id}}"><input type="hidden" name="n" value="{{inc $i}}"><button aria-label="{{$k.Text}}">{{if $k.Done}}☑{{else}}☐{{end}}</button><span>{{$k.Text}}</span></form>{{end}}{{end}}
-{{if .DoD}}<h4>{{t $.Lang "Definition of Done"}}</h4>{{$id := .ID}}{{range $i, $k := .DoD}}<form method="post" action="{{$.Base}}/act" class="chk{{if $k.Done}} on{{end}}">{{template "keys" $}}<input type="hidden" name="action" value="check"><input type="hidden" name="dod" value="1"><input type="hidden" name="id" value="{{$id}}"><input type="hidden" name="n" value="{{inc $i}}"><button aria-label="{{$k.Text}}">{{if $k.Done}}☑{{else}}☐{{end}}</button><span>{{$k.Text}}</span></form>{{end}}{{end}}
-{{with .Plan}}<h4>{{t $.Lang "Plan"}}</h4><div class="pre">{{.}}</div>{{end}}
-{{with .Notes}}<h4>{{t $.Lang "Notes"}}</h4><div class="pre">{{.}}</div>{{end}}
+{{with .Description}}<div class="mdx">{{md .}}</div>{{end}}
+{{if .Criteria}}<h4>{{t $.Lang "Acceptance criteria"}}</h4>{{$id := .ID}}{{range $i, $k := .Criteria}}<form method="post" action="{{$.Base}}/act" class="chk{{if $k.Done}} on{{end}}">{{template "keys" $}}<input type="hidden" name="action" value="check"><input type="hidden" name="id" value="{{$id}}"><input type="hidden" name="n" value="{{inc $i}}"><button aria-label="{{$k.Text}}">{{if $k.Done}}☑{{else}}☐{{end}}</button><span class="mdx">{{mdi $k.Text}}</span></form>{{end}}{{end}}
+{{if .DoD}}<h4>{{t $.Lang "Definition of Done"}}</h4>{{$id := .ID}}{{range $i, $k := .DoD}}<form method="post" action="{{$.Base}}/act" class="chk{{if $k.Done}} on{{end}}">{{template "keys" $}}<input type="hidden" name="action" value="check"><input type="hidden" name="dod" value="1"><input type="hidden" name="id" value="{{$id}}"><input type="hidden" name="n" value="{{inc $i}}"><button aria-label="{{$k.Text}}">{{if $k.Done}}☑{{else}}☐{{end}}</button><span class="mdx">{{mdi $k.Text}}</span></form>{{end}}{{end}}
+{{with .Plan}}<h4>{{t $.Lang "Plan"}}</h4><div class="mdx">{{md .}}</div>{{end}}
+{{with .Notes}}<h4>{{t $.Lang "Notes"}}</h4><div class="mdx">{{md .}}</div>{{end}}
 {{if .Ask}}<form method="post" action="{{$.Base}}/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="answer"><input type="hidden" name="id" value="{{.ID}}"><textarea name="text" required placeholder="{{t $.Lang "Your answer: the next run reads it"}}"></textarea><button class="btn go">{{t $.Lang "Answer"}}</button></form>{{end}}
 <h4>{{t $.Lang "Depends on"}}</h4>{{$card := .}}
 <div class="row">{{range .Deps}}<form method="post" action="{{$.Base}}/act">{{template "keys" $}}<input type="hidden" name="action" value="dep"><input type="hidden" name="id" value="{{$card.ID}}"><input type="hidden" name="dep" value="-{{.}}"><button class="btn mini" title="✕">{{if has $card.Waiting .}}⏳ {{else}}✓ {{end}}{{.}} ✕</button></form>{{end}}
@@ -337,6 +337,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .db{padding:12px 20px 20px;display:flex;flex-direction:column;gap:10px}
 .db h4{margin:8px 0 2px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:600}
 .pre{white-space:pre-wrap;color:var(--fg2)}
+.mdx{color:var(--fg2);line-height:1.55}.mdx p{margin:0 0 8px}.mdx ul,.mdx ol{margin:0 0 8px;padding-left:20px}.mdx code{font-family:var(--mono);font-size:.9em;background:var(--card2);padding:1px 4px;border-radius:4px}.mdx pre{background:var(--card2);padding:8px 10px;border-radius:8px;overflow:auto}.mdx a{color:var(--acc);text-decoration:underline}
 .chk{display:flex;gap:8px;align-items:flex-start;margin:2px 0}.chk button{background:none;border:none;color:var(--ink);font-size:16px;line-height:1.2;cursor:pointer;padding:0}
 .chk.on span{color:var(--mute);text-decoration:line-through}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}form{margin:0}

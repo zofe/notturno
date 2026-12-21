@@ -103,9 +103,12 @@ func TestAGoalsFileIsImportedIntoBacklog(t *testing.T) {
 		t.Error("ordinal is a number, as Backlog.md writes it")
 	}
 	doc, err := os.ReadFile(filepath.Join(repo, "backlog", "docs", "doc-1 - Goals-notes.md"))
-	if err != nil || !strings.Contains(string(doc), "# Obiettivi\n\nIn ordine.") || !strings.Contains(string(doc), "## Gioco") ||
+	if err != nil || !strings.Contains(string(doc), "# Obiettivi\n\nIn ordine.") || strings.Contains(string(doc), "## Gioco") ||
 		!strings.Contains(string(doc), "Note finali.") {
-		t.Errorf("the text that is not a goal: %v\n%s", err, doc)
+		t.Errorf("the text that is not a goal, without the headings that are milestones now: %v\n%s", err, doc)
+	}
+	if got := goal(t, repo, "milestones"); !strings.Contains(got, "m-0") || !strings.Contains(got, "Gioco") {
+		t.Errorf("a \"## \" section is a milestone: %s", got)
 	}
 	if old, _ := os.ReadFile(filepath.Join(repo, "agent", "goals.md")); string(old) != oldGoals {
 		t.Error("the goals file was changed")
@@ -154,5 +157,47 @@ func TestAGoalInBoldIsTitledByItsBoldStart(t *testing.T) {
 		if got := titleOf(in); got != want {
 			t.Errorf("titleOf(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// A goals file as uania-web-2 has it (Felice, 21 Dec): a bold title, its points on lines that continue them.
+func TestAGoalsPointsGoWhereTheyBelong(t *testing.T) {
+	fixedClock(t)
+	repo := t.TempDir()
+	write(t, filepath.Join(repo, "agent", "goals.md"), "# Obiettivi\n\nIntro.\n\n## Il terreno\n\n"+
+		"- [x] **1. Scheletro.** Laravel e Livewire,\n  con la fixture.\n"+
+		"  - Fatto quando: un test legge una Company; un test verifica\n    la struttura.\n"+
+		"  - Fatto (17 dicembre 2026): la struttura si controlla\n    dopo ogni test.\n\n"+
+		"## Le pagine\n\n"+
+		"- [ ] **2. Login.** Con Fortify.\n  - Nota a parte, da ricordare.\n  - Fatto quando: un interno entra, un esterno no.\n\n\n## Vuota\n\nTesto finale.\n")
+	dry := goal(t, repo, "import", "--dry-run")
+	for _, want := range []string{"TASK-1    Done      1. Scheletro (2/2 checked)", "TASK-2    To Do     2. Login (0/1 checked)",
+		"milestone m-0  Il terreno (1 goals)", "milestone m-1  Le pagine (1 goals)"} {
+		if !strings.Contains(dry, want) {
+			t.Errorf("dry run lacks %q:\n%s", want, dry)
+		}
+	}
+	goal(t, repo, "import")
+	b, err := Load(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	one, _ := b.Find("1")
+	if got := one.Section("Description"); got != "Laravel e Livewire, con la fixture." {
+		t.Errorf("the description, without the title: %q", got)
+	}
+	if cs := one.Checks("Acceptance Criteria"); len(cs) != 2 || cs[0].Text != "un test legge una Company" || cs[1].Text != "un test verifica la struttura" || !cs[1].Done {
+		t.Errorf("Fatto quando: its boxes: %+v", cs)
+	}
+	if got := one.Section("Implementation Notes"); got != "Fatto (17 dicembre 2026): la struttura si controlla dopo ogni test." || one.Get("status") != "Done" {
+		t.Errorf("Fatto (…): a note, and still Done: %q %s", got, one.Get("status"))
+	}
+	two, _ := b.Find("2")
+	if got := two.Section("Description"); got != "Con Fortify.\n\n- Nota a parte, da ricordare." || two.Get("milestone") != "m-1" || one.Get("milestone") != "m-0" {
+		t.Errorf("another point stays in the description; the milestones: %q %s %s", got, one.Get("milestone"), two.Get("milestone"))
+	}
+	doc, _ := os.ReadFile(filepath.Join(repo, "backlog", "docs", "doc-1 - Goals-notes.md"))
+	if strings.Contains(string(doc), "Il terreno") || !strings.Contains(string(doc), "## Vuota") || strings.Contains(string(doc), "\n\n\n") {
+		t.Errorf("the notes: the milestones' headings out, one with no goals kept, no runs of blank lines:\n%s", doc)
 	}
 }
