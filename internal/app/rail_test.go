@@ -31,6 +31,12 @@ func TestEveryPageHasTheSidebarWithTheProjects(t *testing.T) {
 	if b := do("GET", "/", "en", "").Body.String(); !strings.Contains(b, `<span>Home</span><em class="hot" title="Waiting for you">1</em>`) || !strings.Contains(b, `id="waiting"`) {
 		t.Fatal("the number beside Home counts what waits for you, and the home lists it")
 	}
+	// the admin pages' own menu is not a second sidebar (Felice, 21 Dec: it took the sidebar's width and covered the page)
+	for _, pg := range []string{"/admin/updates", "/admin/people"} {
+		if b := do("GET", pg, "en", "").Body.String(); strings.Count(b, `<nav class="side"`) != 1 || !strings.Contains(b, `<nav class="admnav">`) {
+			t.Fatalf("%s: one sidebar, and the admin's menu apart", pg)
+		}
+	}
 	if w := do("GET", "/static/plex-sans.woff2", "en", ""); w.Code != 200 || w.Header().Get("Content-Type") != "font/woff2" {
 		t.Fatalf("the font is served: %d %v", w.Code, w.Header())
 	}
