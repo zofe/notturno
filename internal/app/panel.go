@@ -1226,7 +1226,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	fail := func(err error) { msg = "⚠️ " + err.Error() }
 	me, action := Me(r), r.FormValue("action")
 	// who may do what: a project's actions to its owner (and admins); the box's to admins
-	projectActions := map[string]bool{"run": true, "chat": true, "chat_stop": true, "pause": true, "resume": true, "new_conversation": true,
+	projectActions := map[string]bool{"run": true, "chat": true, "chat_stop": true, "pause": true, "resume": true, "new_conversation": true, "pulled_seen": true,
 		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true,
 		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "review": true, "note_add": true, "note_dismiss": true, "note_restore": true, "memory_dismiss": true, "diary_now": true,
 		"goal_add": true, "goal_top": true, "goal_up": true, "goal_down": true, "goal_confirm": true, "goal_reopen": true, "goal_tocheck": true, "goal_answer": true}
@@ -1407,6 +1407,8 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			return nil
 		})
 		a.Wake()
+	case "pulled_seen": // the Terminal's notice of new commits: told to the conversation by hand
+		_ = a.S.Do(func(d *data) error { d.Project(name).PulledFrom = ""; return nil })
 	case "new_conversation":
 		_ = a.S.Do(func(d *data) error { d.Project(name).Conversation = ""; return nil })
 		msg = tr(reqLang(r), "tg.newconv")

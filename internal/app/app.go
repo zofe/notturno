@@ -220,6 +220,7 @@ func (a *App) Loop(stop <-chan struct{}) {
 		a.autoReviews()
 		a.autoDiary()
 		a.autoUpdate(a.now())
+		a.syncRepos(a.now())
 		a.lookForRelease()
 		a.remindTokens(a.now())
 		a.restartIfDue(func() {
