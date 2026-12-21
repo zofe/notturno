@@ -1,9 +1,9 @@
 ---
 id: TASK-17
 title: 'Pannello locale: solo ciò che serve'
-status: To Do
+status: In Progress
 created_date: '2026-12-21T12:50:15Z'
-updated_date: '2026-12-21T14:41:45Z'
+updated_date: '2026-12-21T16:41:08Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -25,4 +25,6 @@ In locale nascondere quello che lì non funziona (Telegram, timer, run, Oggi, Ch
 
 <!-- SECTION:NOTES:BEGIN -->
 21/12, Felice: in locale vanno tolti anche gli avvisi dei progetti (niente Telegram, nessun timer, nessuna regola) e quelli in alto nella Home (Collega Claude, Configura il bot Telegram): servono solo sul server, dove gli agenti lavorano.
+
+21/12, Felice: in locale anche Schedulazione via, e Chat e Terminale nascosti dal menu (ttyd non c'è e non serve).
 <!-- SECTION:NOTES:END -->
