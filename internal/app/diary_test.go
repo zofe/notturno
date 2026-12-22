@@ -29,13 +29,13 @@ func TestTheSupervisorWritesTheDiaryAndTheAgentsReadIt(t *testing.T) {
 	git("add", "-A")
 	git("commit", "-q", "-m", "Start the game")
 
-	if b := do("GET", "/p/game", "en", "").Body.String(); strings.Contains(b, "The supervisor's diary") {
+	if b := do("GET", "/p/game/memory", "en", "").Body.String(); strings.Contains(b, "The supervisor's diary") {
 		t.Fatal("no supervisor: no diary")
 	}
 	if err := e.a.EnsureSupervisor("felice"); err != nil { // the project's owner (not the panel's user: on CI it is another)
 		t.Fatal(err)
 	}
-	if b := do("GET", "/p/game", "en", "").Body.String(); !strings.Contains(b, "Once a day, when there are new commits") || !strings.Contains(b, `value="diary_now"`) ||
+	if b := do("GET", "/p/game/memory", "en", "").Body.String(); !strings.Contains(b, "Once a day, when there are new commits") || !strings.Contains(b, `value="diary_now"`) ||
 		!strings.Contains(b, `href="/supervisor?ask=game"`) {
 		t.Fatal("with a supervisor: the empty diary says what it will be, the button, and a link to ask the supervisor")
 	}
@@ -54,7 +54,7 @@ func TestTheSupervisorWritesTheDiaryAndTheAgentsReadIt(t *testing.T) {
 	if s := buildPrompt(e.a, &p, 2, nil, false); !strings.Contains(s, "The supervisor's diary of this project, last entry") || !strings.Contains(s, "For the agents: test the sled.") {
 		t.Fatal("the agents read the last entry")
 	}
-	if b := do("GET", "/p/game", "it", "").Body.String(); !strings.Contains(b, "Il diario del supervisore") || !strings.Contains(b, "the game moves") || !strings.Contains(b, "da 1 commit") {
+	if b := do("GET", "/p/game/memory", "it", "").Body.String(); !strings.Contains(b, "Il diario del supervisore") || !strings.Contains(b, "the game moves") || !strings.Contains(b, "da 1 commit") {
 		t.Fatal("the entry on the project's page")
 	}
 

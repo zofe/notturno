@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -343,5 +344,32 @@ func TestTheOverviewHasTheStatistics(t *testing.T) {
 		if !strings.Contains(b, want) {
 			t.Errorf("the overview has %q", want)
 		}
+	}
+}
+
+// The project in short (Felice, 22 Dec): goal init makes backlog/docs/summary.md with its two headings; while it has
+// only them the project's page says the agent will write it; once written, the page shows it, where the diary was.
+func TestTheOverviewShowsTheProjectInShort(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	backlogOf(t, e.proj, []string{"init"}, []string{"add", "Menu"})
+	for _, args := range [][]string{{"init", "-q"}, {"add", "-A"}, {"commit", "-q", "-m", "Start"}} { // a repository: Progress
+		c := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...)
+		c.Dir = e.proj
+		if out, err := c.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	sum := filepath.Join(e.proj, "backlog", "docs", "summary.md")
+	if b, err := os.ReadFile(sum); err != nil || !strings.Contains(string(b), "## What it is\n\n## Where we are") {
+		t.Fatalf("goal init makes the summary: %q %v", b, err)
+	}
+	if b := do("GET", "/p/game", "en", "").Body.String(); !strings.Contains(b, "The project in short") || !strings.Contains(b, "The agent writes it in backlog/docs/summary.md") {
+		t.Error("an empty summary: the page says who writes it")
+	}
+	_ = os.WriteFile(sum, []byte("# game\n\n## What it is\n\nA sled game.\n\n## Where we are\n\nThe menu, then the snow.\n"), 0o644)
+	b := do("GET", "/p/game", "en", "").Body.String()
+	if !strings.Contains(b, "A sled game.") || !strings.Contains(b, "The menu, then the snow.") || strings.Contains(b, "The supervisor's diary") {
+		t.Error("the summary on the project's page, the diary not")
 	}
 }

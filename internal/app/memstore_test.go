@@ -83,7 +83,7 @@ func TestAProjectsMemoryLivesInItsRepository(t *testing.T) {
 	do := e.panelDo(t)
 	page := do("GET", "/p/game", "en", "").Body.String()
 	mem := do("GET", "/p/game/memory", "en", "").Body.String()
-	if !strings.Contains(mem, "The site waits") || !strings.Contains(page, "Second entry.") || strings.Contains(page, `value="diary_now"`) {
+	if !strings.Contains(mem, "The site waits") || !strings.Contains(mem, "Second entry.") || strings.Contains(mem, `value="diary_now"`) || strings.Contains(page, "Second entry.") {
 		t.Fatal("the local panel: the notes and the diary of the repository, no supervisor's buttons")
 	}
 	e.a.Cfg.Local = false

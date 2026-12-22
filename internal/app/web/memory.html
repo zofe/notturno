@@ -11,4 +11,5 @@
 </section>{{else}}<p class="mute">{{t "No notes yet: they come at the end of the runs and of the Terminal sessions."}}</p>{{end}}
 {{if $m.Calls}}<p class="small mute">{{t "Asked to Claude:"}} {{if not $m.At.IsZero}}{{ago $m.At}} · {{end}}{{$m.Calls}} {{t "times"}} · {{$m.Tokens}} {{t "tokens"}}{{if $m.Err}} · ⚠️ {{$m.Err}}{{end}}</p>{{end}}
 <script>document.getElementById('mfind').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('.mnote').forEach(n=>n.style.display=!q||n.dataset.text.toLowerCase().includes(q)?'':'none');document.querySelectorAll('.mgroup').forEach(g=>g.style.display=[...g.querySelectorAll('.mnote')].some(n=>n.style.display!=='none')?'':'none')})</script>
+{{template "diary" .}}
 {{template "foot" .}}

@@ -298,6 +298,11 @@ func goalInit(dir, name string, out io.Writer) error {
 	if err := os.WriteFile(c.Path, []byte(strings.Join(lines, "\n")+"\n"), 0o644); err != nil {
 		return err
 	}
+	if sum := filepath.Join(dir, filepath.FromSlash(SummaryFile)); func() bool { _, err := os.Stat(sum); return err != nil }() { // the project in short, for its agent to fill
+		if err := os.MkdirAll(filepath.Dir(sum), 0o755); err == nil {
+			_ = os.WriteFile(sum, []byte("# "+name+"\n\n"+summaryStart), 0o644)
+		}
+	}
 	fmt.Fprintf(out, "created %s\n", rel(dir, c.Path))
 	return agentsNote(dir, out)
 }

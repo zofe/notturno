@@ -117,5 +117,9 @@ This project keeps its goals in `backlog/`, one per file, in Backlog.md's format
 - A question for the owner: the label question (`notturno goal label ID +question`) and the question in the
   goal's notes; the goals that depend on it wait with it.
 
+- Keep `backlog/docs/summary.md` up to date (the project's page shows it): "What it is", at most 3 lines, and
+  "Where we are", at most 3 lines (what is being done, what the current milestone still needs). Update it when a goal
+  you close or a new milestone changes it.
+
 Without `notturno`, edit the files by hand and keep their format.
 <!-- NOTTURNO GOALS END -->

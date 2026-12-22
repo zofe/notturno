@@ -11,6 +11,12 @@ import (
 // any machine, where the goals are and how to work on them. Claude Code reads AGENTS.md only when there is no
 // CLAUDE.md: a CLAUDE.md that does not import AGENTS.md ("@AGENTS.md") gets the section too.
 
+// SummaryFile: the project in short, written by its agent (the panel shows it on the project's page).
+const SummaryFile = "backlog/docs/summary.md"
+
+// summaryStart: what goal init writes in it, for the agent to fill.
+const summaryStart = "## What it is\n\n## Where we are\n"
+
 const (
 	agentsStart = "<!-- NOTTURNO GOALS START -->"
 	agentsEnd   = "<!-- NOTTURNO GOALS END -->"
@@ -31,6 +37,10 @@ This project keeps its goals in ` + "`backlog/`" + `, one per file, in Backlog.m
   missing goal blocks it). Write the dependencies you see: they tell which goals to unblock first.
 - A question for the owner: the label question (` + "`notturno goal label ID +question`" + `) and the question in the
   goal's notes; the goals that depend on it wait with it.
+
+- Keep ` + "`" + SummaryFile + "`" + ` up to date (the project's page shows it): "What it is", at most 3 lines, and
+  "Where we are", at most 3 lines (what is being done, what the current milestone still needs). Update it when a goal
+  you close or a new milestone changes it.
 
 Without ` + "`notturno`" + `, edit the files by hand and keep their format.
 ` + agentsEnd + "\n"

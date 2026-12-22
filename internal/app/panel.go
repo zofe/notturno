@@ -693,9 +693,6 @@ func (a *App) Handler() http.Handler {
 		a.S.View(func(d *data) {
 			if p := d.Project(vp.Name); p != nil {
 				proj = *p
-				if d.supervisorOf(p.Owner) != nil {
-					v.Diary = diaryBoxOf(p, a.Diarying(p.Name))
-				}
 				v.Settings["setup"] = a.setupPrompt(p)
 				m := a.projectMemory(p)
 				if !m.HasGoals || !m.HasRules || len(a.projectPerms(p).Files) == 0 {
@@ -706,10 +703,10 @@ func (a *App) Handler() http.Handler {
 				v.Props = projectProposals(d, Me(r), p.Name)
 			}
 		})
-		if a.Cfg.Local && v.Diary == nil && proj.Name != "" && a.memInRepo(&proj) { // locally, the diary the repository has
-			v.Diary = a.diaryFromRepo(&proj)
-		}
 		if proj.Name != "" { // outside the store's lock: git and the files are read as the owner
+			if b, err := a.readAs(proj.Owner, filepath.Join(proj.Path, summaryFile)); err == nil { // the summary (summary.go)
+				v.Settings["summary"] = summaryText(b)
+			}
 			v.Progress = a.progressFor(&proj, progressDaysOf(r.URL.Query().Get("days")))
 			v.Docs = a.projectDocs(&proj)
 			working := 0
@@ -903,6 +900,18 @@ func (a *App) Handler() http.Handler {
 		v := view{P: vp, Title: tr(reqLang(r), "Memory") + " · " + vp.Name}
 		v.Mem = a.viewMemory(vp.Project, reqLang(r))
 		v.Settings = map[string]string{}
+		var proj Project // the supervisor's diary: here since the project's page has the summary (Felice, 22 Dec)
+		a.S.View(func(d *data) {
+			if p := d.Project(vp.Name); p != nil {
+				proj = *p
+				if d.supervisorOf(p.Owner) != nil {
+					v.Diary = diaryBoxOf(p, a.Diarying(p.Name))
+				}
+			}
+		})
+		if a.Cfg.Local && v.Diary == nil && proj.Name != "" && a.memInRepo(&proj) { // locally, the diary the repository has
+			v.Diary = a.diaryFromRepo(&proj)
+		}
 		if a.memInRepo(vp.Project) {
 			v.Settings["repo"] = "yes"
 		}

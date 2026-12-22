@@ -20,7 +20,7 @@ func TestTheLocalKanbanHasTheDocuments(t *testing.T) {
 	write(t, filepath.Join(repo, "docs", "api", "auth.md"), "# Auth\n\n## Tokens\n\nx\n\n## Sessions\n\n```mermaid\ngraph LR\n  A-->B\n```\n")
 	write(t, filepath.Join(repo, "notes", "plan.md"), "# Plan")
 	write(t, filepath.Join(repo, ".notturno.json"), `{"docs":["notes/plan.md","../x.md"],"hide":["secret.md"]}`)
-	if got := strings.Join(LocalDocs(repo), " "); got != "README.md AGENTS.md docs/api/auth.md notes/plan.md" {
+	if got := strings.Join(LocalDocs(repo), " "); got != "README.md AGENTS.md backlog/docs/summary.md docs/api/auth.md notes/plan.md" {
 		t.Fatalf("the panel's rules: %s", got)
 	}
 
