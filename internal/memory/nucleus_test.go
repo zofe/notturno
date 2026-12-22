@@ -110,3 +110,37 @@ func TestTheHooksGiveTheMemoryToTheSession(t *testing.T) {
 		t.Errorf("before a compaction: what the summary keeps:\n%s", out.String())
 	}
 }
+
+// The log (TASK-63): every search, read, save and hook leaves a line, the newest first when read.
+func TestTheMemoryLogsWhatTheAgentsDo(t *testing.T) {
+	repo := testRepo(t)
+	var out bytes.Buffer
+	for _, args := range [][]string{
+		{"search", "passwords"},
+		{"related", "TASK-1"},
+		{"read", "note:learned/sled"},
+		{"save", "--kind", "learned", "--title", "Brakes", "--goals", "TASK-2", "they work"},
+	} {
+		if err := CmdMemory(append(args, "--repo", repo), "", &out); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = Hook(repo, "start", strings.NewReader(`{"source":"compact"}`), &out)
+	_ = Hook(repo, "precompact", strings.NewReader(`{"trigger":"auto"}`), &out)
+	b, err := os.ReadFile(LogPath(repo))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev := ReadLog(string(b), 10)
+	var got []string
+	for _, e := range ev {
+		got = append(got, e.What+" "+e.Of)
+	}
+	want := []string{"precompact auto", "compact start after compaction", "save learned/brakes", "read note:learned/sled", "related goal:TASK-1", "search passwords"}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("the log, newest first:\n%v\nwant\n%v", got, want)
+	}
+	if ev[5].N != 1 || ev[4].N != 1 || ev[0].Host == "" {
+		t.Errorf("results counted, the machine named: %+v", ev)
+	}
+}

@@ -91,7 +91,7 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 		if len(rest) != 1 {
 			return errors.New("usage: notturno memory hook start|precompact")
 		}
-		return Hook(repo, rest[0], os.Stdin, out)
+		return Hook(repo, rest[0], os.Stdin, out) // Hook logs it
 	}
 	if cmd == "save" {
 		if !Kinds[flags["kind"]] || strings.TrimSpace(flags["title"]) == "" || len(rest) == 0 {
@@ -106,6 +106,7 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
+		logEvent(repo, Event{What: "save", Of: Key(firstNonEmpty(note.Key, note.Kind+"/"+note.Title))})
 		return emit(files, func() { fmt.Fprintf(out, "saved: %s (commit it with your work)\n", strings.Join(files, ", ")) })
 	}
 	if cmd != "search" && len(rest) != 1 {
@@ -117,6 +118,7 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
+		logEvent(repo, Event{What: "search", Of: strings.Join(rest, " "), N: len(hits)})
 		if hits == nil {
 			hits = []Hit{}
 		}
@@ -133,6 +135,7 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
+		logEvent(repo, Event{What: "context", Of: c.Node.ID, N: len(c.Links) + len(c.Related)})
 		return emit(c, func() {
 			fmt.Fprintf(out, "%s  %s\n", c.Node.ID, c.Node.Label)
 			for _, l := range c.Links {
@@ -150,12 +153,14 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
+		logEvent(repo, Event{What: "read", Of: NodeID(repo, rest[0])})
 		return emit(map[string]string{"id": NodeID(repo, rest[0]), "text": text}, func() { fmt.Fprint(out, text) })
 	case "related":
 		ls, err := Related(repo, rest[0])
 		if err != nil {
 			return err
 		}
+		logEvent(repo, Event{What: "related", Of: NodeID(repo, rest[0]), N: len(ls)})
 		if ls == nil {
 			ls = []Link{}
 		}
@@ -169,4 +174,11 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 		})
 	}
 	return fmt.Errorf("unknown: notturno memory %s (notturno memory help)", cmd)
+}
+
+func firstNonEmpty(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
 }

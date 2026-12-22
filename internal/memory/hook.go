@@ -72,6 +72,11 @@ func Hook(repo, what string, in io.Reader, out io.Writer) error {
 	default:
 		return fmt.Errorf("notturno memory hook start|precompact")
 	}
+	ev := Event{What: what, Of: h.Source + h.Trigger}
+	if what == "start" && h.Source == "compact" {
+		ev = Event{What: "compact", Of: "start after compaction"}
+	}
+	logEvent(repo, ev)
 	text := b.String()
 	if r := []rune(text); len(r) > hookMax {
 		text = string(r[:hookMax]) + "\n[cut: the whole list is in " + Dir + "/" + NucleusFile + "]\n"
