@@ -35,6 +35,14 @@ func TestADocumentIsWrittenInThePanel(t *testing.T) {
 	if !strings.Contains(page, `value="`+rev+`"`) || !strings.Contains(page, "- tests") {
 		t.Fatal("the edit page, with the text and its version")
 	}
+	if !strings.Contains(page, `data-tab="split"`) || !strings.Contains(page, `src="/static/tiny-mde-0.2.35.min.js"`) || !strings.Contains(page, `src="/static/mdedit-1.js"`) {
+		t.Error("the editor: TinyMDE and Write / Split / Preview (Felice, 22 Dec)")
+	}
+	for _, f := range []string{"tiny-mde-0.2.35.min.js", "tiny-mde-0.2.35.min.css", "mdedit-1.js", "tiny-mde-LICENSE.txt"} {
+		if w := do("GET", "/static/"+f, "en", ""); w.Code != 200 || w.Body.Len() < 100 {
+			t.Errorf("/static/%s: %d", f, w.Code)
+		}
+	}
 	if code, _, _ := post(url.Values{"f": {"docs/release-checklist.md"}, "rev": {rev}, "text": {"# Release\n\n- tests\n- tag\n- notes"}}); code != 303 {
 		t.Fatalf("edit: %d", code)
 	}

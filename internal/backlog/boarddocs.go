@@ -319,6 +319,19 @@ var boardDocsPage = template.Must(template.New("docs").Funcs(boardFuncs).Funcs(t
 .dtabs button{border:0;background:none;color:var(--mute);font:inherit;font-size:13px;padding:4px 10px;border-radius:7px;cursor:pointer}.dtabs button.on{background:var(--card2);color:var(--ink)}
 #dsrc{min-height:60vh;font:13px/1.55 var(--mono);resize:vertical;width:100%}.dprev{min-height:60vh}
 .dedit{display:flex;flex-direction:column;gap:10px}
+.mdpane{display:grid;gap:16px}.mdpane[data-mode=split]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mdpane[data-mode=write] .dprev,.mdpane[data-mode=preview] .mdsrc{display:none}
+.mdpane[data-mode=split] .dprev{border-left:1px solid var(--line);padding-left:16px;max-height:70vh;overflow:auto}.mdpane .dprev{min-height:0}
+.mdsrc .TinyMDE{min-height:60vh;background:var(--field);color:var(--ink);font:13px/1.6 var(--mono);padding:10px 12px;border:1px solid var(--line2);border-radius:8px}
+.mdpane[data-mode=split] .mdsrc .TinyMDE{max-height:70vh;overflow:auto}
+.mdsrc .TMH1,.mdsrc .TMSetextH1{font-size:17px;line-height:1.6;margin:0}.mdsrc .TMH2,.mdsrc .TMSetextH2{font-size:15.5px;line-height:1.6;margin:0}.mdsrc .TMBlankLine{height:1.6em}
+.mdsrc .TMMark{color:var(--dim)}.mdsrc .TMMark_TMH1,.mdsrc .TMMark_TMH2,.mdsrc .TMMark_TMOL,.mdsrc .TMMark_TMUL{color:var(--acc)}
+.mdsrc .TMCode,.mdsrc .TMFencedCodeBacktick,.mdsrc .TMFencedCodeTilde,.mdsrc .TMIndentedCode{background:var(--card2);border-color:var(--line2)}
+.mdsrc .TMInfoString,.mdsrc .TMAutolink,.mdsrc .TMLinkDestination{color:var(--acc)}.mdsrc .TMLink{text-decoration-color:var(--acc)}.mdsrc .TMHTML,.mdsrc .TMHTMLBlock{color:var(--nt2)}.mdsrc .TMBlockquote{border-color:var(--line2);color:var(--mute)}
+.mdbar .TMCommandBar{background:var(--card2);border:4px solid var(--card2);border-radius:8px}.mdbar .TMCommandButton{color:var(--fg2);fill:var(--fg2);border-radius:5px}
+.mdbar .TMCommandButton_Inactive{background:transparent}.mdbar .TMCommandButton_Active{background:var(--hover);color:var(--ink);fill:var(--ink)}.mdbar .TMCommandButton_Disabled{color:var(--dim);fill:var(--dim)}
+@media(hover:hover){.mdbar .TMCommandButton_Active:hover,.mdbar .TMCommandButton_Inactive:hover,.mdbar .TMCommandButton_Disabled:hover{background:var(--hover);fill:var(--ink)}}
+.mdbar .TMCommandDivider{border-left-color:var(--line2);border-right:0}
+@media(max-width:820px){.mdpane[data-mode=split]{grid-template-columns:1fr}.mdpane[data-mode=split] .dprev{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:12px}}
 @media(max-width:820px){.dread{grid-template-columns:1fr}.dtoc{display:none}}
 </style></head><body>
 <div class="shell">
@@ -339,13 +352,13 @@ var boardDocsPage = template.Must(template.New("docs").Funcs(boardFuncs).Funcs(t
 {{else}}<div class="h1row"><h1>{{if .New}}{{t .Lang "New document"}}{{else}}{{t .Lang "Edit"}} · {{docname .Doc}}{{end}}</h1></div>
 <form method="post" action="{{.Base}}/doc/save" class="dedit">{{template "keys" .}}<input type="hidden" name="f" value="{{.Doc}}"><input type="hidden" name="rev" value="{{.Rev}}">
 {{if .New}}<input name="title" required placeholder="{{t .Lang "Title"}}" autofocus>{{end}}
-<div class="dtabs"><button type="button" class="on" data-tab="write">{{t .Lang "Write"}}</button><button type="button" data-tab="preview">{{t .Lang "Preview"}}</button><span class="sp"></span><span class="dp">Markdown · mermaid</span></div>
-<textarea name="text" id="dsrc">{{.Text}}</textarea><article class="doc dprev" id="dprev" hidden></article>
+<div class="dtabs"><button type="button" class="on" data-tab="write">{{t .Lang "Write"}}</button><button type="button" data-tab="split">{{t .Lang "Split"}}</button><button type="button" data-tab="preview">{{t .Lang "Preview"}}</button><span class="sp"></span><span class="dp">Markdown · mermaid</span></div>
+<div class="mdbar" id="mdbar" hidden></div>
+<div class="mdpane" id="mdpane" data-mode="write"><div class="mdsrc"><textarea name="text" id="dsrc">{{.Text}}</textarea></div><article class="doc dprev" id="dprev"></article></div>
 <div class="row" style="justify-content:flex-end"><a class="btn" href="{{if .New}}{{.Base}}/docs{{else}}{{.Base}}/doc?f={{.Doc}}{{end}}">{{t .Lang "Cancel"}}</a><button class="btn go">{{t .Lang "Save"}}</button></div></form>
-<script>{const ta=document.getElementById('dsrc'),pv=document.getElementById('dprev'),tabs=document.querySelectorAll('.dtabs button');
-tabs.forEach(b=>b.addEventListener('click',async()=>{tabs.forEach(x=>x.classList.toggle('on',x===b));
-if(b.dataset.tab==='preview'){const r=await fetch({{.Base}}+'/doc/preview',{method:'POST',body:new URLSearchParams({text:ta.value,token:{{.Token}}})});pv.innerHTML=await r.text();pv.hidden=false;ta.hidden=true;draw()}
-else{pv.hidden=true;ta.hidden=false}}))}</script>
+{{if .Fonts}}<link rel="stylesheet" href="{{.Base}}/static/tiny-mde-0.2.35.min.css"><script src="{{.Base}}/static/tiny-mde-0.2.35.min.js"></script>{{end}}<script src="{{.Base}}/static/mdedit-1.js"></script>
+<script>{const pv=document.getElementById('dprev');if(window.mdedit)mdedit({ta:document.getElementById('dsrc'),pv,tabs:document.querySelectorAll('.dtabs button'),bar:document.getElementById('mdbar'),pane:document.getElementById('mdpane'),
+preview:async text=>(await fetch({{.Base}}+'/doc/preview',{method:'POST',body:new URLSearchParams({text,token:{{.Token}}})})).text(),draw:()=>draw()})}</script>
 {{end}}
 </main>
 </div>

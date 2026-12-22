@@ -63,6 +63,9 @@ func TestTheLocalKanbanHasTheDocuments(t *testing.T) {
 	// written in the page, on the version opened
 	edit := get("/doc/edit?f=README.md").Body.String()
 	rev := regexp.MustCompile(`name="rev" value="([^"]+)"`).FindStringSubmatch(edit)[1]
+	if !strings.Contains(edit, `data-tab="split"`) || !strings.Contains(edit, `/static/mdedit-1.js`) {
+		t.Error("the editor: Write / Split / Preview, mdedit (Felice, 22 Dec)")
+	}
 	if w := post("/doc/save", url.Values{"f": {"README.md"}, "rev": {rev}, "text": {"# Game\r\n\r\nA sled game."}}); w.Code != 303 || !strings.HasPrefix(w.Header().Get("Location"), "/doc?f=README.md") {
 		t.Fatalf("save: %d %s", w.Code, w.Header().Get("Location"))
 	}

@@ -299,6 +299,7 @@ var uiIT = map[string]string{
 	"New document":                         "Nuovo documento",
 	"Write":                                "Scrivi",
 	"Preview":                              "Anteprima",
+	"Split":                                "Diviso",
 	"Cancel":                               "Annulla",
 	"The next run commits it.":             "Lo mette nel commit il prossimo run.",
 	"The runs work on this one":            "I run lavorano su questa",

@@ -124,7 +124,8 @@ type BoardOptions struct {
 }
 
 // boardStatic: the panel's files the page uses.
-var boardStatic = map[string]string{"plex-sans.woff2": "font/woff2", "plex-sans-ext.woff2": "font/woff2", "icon-64.png": "image/png", "icon-light-64.png": "image/png"}
+var boardStatic = map[string]string{"plex-sans.woff2": "font/woff2", "plex-sans-ext.woff2": "font/woff2", "icon-64.png": "image/png", "icon-light-64.png": "image/png",
+	"tiny-mde-0.2.35.min.js": "text/javascript", "tiny-mde-0.2.35.min.css": "text/css", "mdedit-1.js": "text/javascript"} // the document editor
 
 // NewBoardServer: the local kanban's handler for the repository repo, answering only on host ("127.0.0.1:6431").
 func NewBoardServer(repo, host string, assets fs.FS) http.Handler {

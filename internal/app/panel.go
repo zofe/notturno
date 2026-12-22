@@ -298,7 +298,9 @@ func (a *App) langFuncs(l string) template.FuncMap {
 
 // staticTypes: the files under /static/, all embedded from web/.
 var staticTypes = map[string]string{"plex-sans.woff2": "font/woff2", "plex-sans-ext.woff2": "font/woff2", "plex-LICENSE.txt": "text/plain; charset=utf-8", "icon-32.png": "image/png", "icon-64.png": "image/png", "icon-180.png": "image/png", "icon-light-64.png": "image/png", "icon-light-180.png": "image/png",
-	mermaidJS: "text/javascript; charset=utf-8", "mermaid-LICENSE.txt": "text/plain; charset=utf-8"}
+	mermaidJS: "text/javascript; charset=utf-8", "mermaid-LICENSE.txt": "text/plain; charset=utf-8",
+	"tiny-mde-0.2.35.min.js": "text/javascript; charset=utf-8", "tiny-mde-0.2.35.min.css": "text/css; charset=utf-8", "tiny-mde-LICENSE.txt": "text/plain; charset=utf-8",
+	"mdedit-1.js": "text/javascript; charset=utf-8"} // the document editor (TinyMDE, MIT; mdedit: ours)
 
 // pages: the page templates once per language, cloned before any is executed (html/template allows no
 // clone after).
