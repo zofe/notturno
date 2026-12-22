@@ -59,7 +59,13 @@ func TestMilestonesGroupTheGoalsAndTheCurrentOneComesFirst(t *testing.T) {
 		CurrentMilestone string `json:"current_milestone"`
 	}
 	_ = json.Unmarshal([]byte(goal(t, repo, "list", "--json")), &l)
-	if l.CurrentMilestone != "m-1" || l.Goals[1]["milestone"] != "m-1" {
+	site := map[string]any{}
+	for _, g := range l.Goals {
+		if g["id"] == "TASK-2" {
+			site = g
+		}
+	}
+	if l.CurrentMilestone != "m-1" || site["milestone"] != "m-1" { // TASK-1, its milestone closed, is archived (last)
 		t.Errorf("list --json: %+v", l)
 	}
 

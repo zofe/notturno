@@ -27,6 +27,7 @@ const GoalUsage = `notturno goal: the goals in the repository's backlog/ folder 
   notturno goal milestone ID NAME|-                   put a goal in a milestone (by id or name), or out of it
   notturno goal milestone move M first|up|down        the milestones' order: the work follows it
   notturno goal show ID [--json]
+  notturno goal archive                               the goals of the milestones all Done, moved to completed/ (off the kanban)
   notturno goal changes [COMMIT] [--json]             goals closed and added since a commit (none: all)
   notturno goal add TITLE [--desc TEXT] [--ac TEXT]... [--milestone M] [--json]
   notturno goal status ID STATUS [--force]            the last status needs every box checked, or --force
@@ -169,6 +170,8 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 	case "flow":
 		goalFlow(b, out)
 		return nil
+	case "archive": // the milestones all Done, off the kanban (archive.go)
+		return b.Archive(out)
 	case "add":
 		if err := need(1, "TITLE [--desc TEXT] [--ac TEXT]..."); err != nil {
 			return err
@@ -480,7 +483,17 @@ func (b *Backlog) SetStatus(r *Record, status string, force bool, out io.Writer)
 		return err
 	}
 	r.Set("status", canon)
-	return touch(r, out, r.Get("id")+": "+canon)
+	if err := touch(r, out, r.Get("id")+": "+canon); err != nil {
+		return err
+	}
+	if m := b.MilestoneOf(r); m != nil && b.done(r) { // its milestone's last goal: the milestone is archived (archive.go)
+		moved, err := b.archiveMilestone(m)
+		if len(moved) > 0 {
+			fmt.Fprintf(out, "%s %s closed: %s archived in %s/completed/\n", m.Get("id"), m.Get("title"), strings.Join(moved, ", "), Folder)
+		}
+		return err
+	}
+	return nil
 }
 
 // column: the goals of a status in board order, without except.

@@ -90,6 +90,8 @@ func Search(repo, q string, n int) ([]Hit, error) {
 		h.Snippet = strings.Join(strings.Fields(h.Snippet), " ")
 		if h.Kind == "note" {
 			h.ID = "note:" + key
+		} else if h.Kind == "goal" {
+			h.ID = "goal:" + key
 		} else {
 			h.ID = "doc:" + h.Path + "#" + h.Title
 		}

@@ -57,7 +57,7 @@ func sources(repo string) []source {
 			out = append(out, source{rel, fi.Size(), fi.ModTime().UnixNano()})
 		}
 	}
-	for _, dir := range []string{Dir, backlog.Folder + "/tasks"} {
+	for _, dir := range []string{Dir, backlog.Folder + "/tasks", backlog.Folder + "/completed"} {
 		_ = filepath.WalkDir(filepath.Join(repo, filepath.FromSlash(dir)), func(p string, d fs.DirEntry, err error) error {
 			if err == nil && !d.IsDir() && strings.HasSuffix(p, ".md") {
 				if rel, err := filepath.Rel(repo, p); err == nil {
@@ -148,6 +148,11 @@ func build(repo, path string, ss []source, st string) error {
 			if err := node("goal:"+id, "goal", id+" "+r.Get("title"), filepath.ToSlash(rel)); err != nil {
 				return fail(err)
 			}
+			// its text, for the search: how a goal was done is often in its notes (archived ones too)
+			body := strings.TrimSpace(r.Section("Description") + "\n\n" + r.Section("Implementation Notes"))
+			if _, err := tx.Exec(`INSERT INTO pieces(kind, path, key, heading, body) VALUES ('goal',?,?,?,?)`, filepath.ToSlash(rel), id, id+" "+r.Get("title"), body); err != nil {
+				return fail(err)
+			}
 			for _, d := range r.List("dependencies") {
 				if err := edge("goal:"+id, "goal:"+strings.ToUpper(d), "depends"); err != nil {
 					return fail(err)
@@ -194,7 +199,7 @@ func build(repo, path string, ss []source, st string) error {
 					}
 				}
 			}
-		case strings.HasPrefix(s.rel, backlog.Folder+"/tasks/"): // a goal: its node is made above
+		case strings.HasPrefix(s.rel, backlog.Folder+"/tasks/"), strings.HasPrefix(s.rel, backlog.Folder+"/completed/"): // a goal: its node is made above
 		default: // a document, or a diary page
 			kind := "doc"
 			if strings.HasPrefix(s.rel, DiaryDir+"/") {

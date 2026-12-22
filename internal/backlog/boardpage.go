@@ -126,7 +126,7 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 	}
 	shown := b.FindMilestone(filter) // nil: all the goals
 	keep := func(r *Record) bool {
-		return (shown == nil || b.MilestoneOf(r) == shown) && (!ready || b.Ready(r))
+		return (shown == nil || b.MilestoneOf(r) == shown) && (!ready || b.Ready(r)) && !r.Archived() // archived: off the kanban
 	}
 	names := map[string]string{"to do": "To do", "in progress": "In progress", "to check": "To check", "done": "Done"}
 	var cols []boardColumn

@@ -144,3 +144,24 @@ func TestTheMemoryIsSearchedInThreeSteps(t *testing.T) {
 		t.Errorf("JSON, nothing found: %q", s)
 	}
 }
+
+// The goals' text is searched too, archived ones included (TASK-73): how something was done is often in a goal's notes.
+func TestArchivedGoalsAreStillSearched(t *testing.T) {
+	repo := testRepo(t)
+	var out bytes.Buffer
+	for _, c := range [][]string{{"milestone", "add", "First"}, {"milestone", "1", "First"}, {"note", "1", "Done with a Redis cache, then dropped for SQLite."}, {"status", "1", "Done", "--force"}} {
+		if err := backlog.CmdGoal(append(c, "--repo", repo), "", &out); err != nil {
+			t.Fatalf("goal %v: %v", c, err)
+		}
+	}
+	if !strings.Contains(out.String(), "archived") {
+		t.Fatalf("the milestone archived: %s", out.String())
+	}
+	out.Reset()
+	if err := CmdMemory([]string{"search", "redis", "cache", "--repo", repo}, "", &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "goal:TASK-1  TASK-1 Login") {
+		t.Errorf("an archived goal's notes are found:\n%s", out.String())
+	}
+}
