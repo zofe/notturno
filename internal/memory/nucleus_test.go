@@ -1,0 +1,82 @@
+package memory
+
+import (
+	"bytes"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func git(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	c := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "init.defaultBranch=main"}, args...)...)
+	c.Dir = dir
+	out, err := c.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+	return string(out)
+}
+
+// The nucleus (TASK-61): MEMORY.md, one line per note, written by save and by every memory command; and two machines
+// that save different notes do not conflict on it.
+func TestTheNucleusListsEveryNoteAndMergesWithoutConflicts(t *testing.T) {
+	repo := testRepo(t)
+	now := time.Date(2026, 12, 22, 10, 0, 0, 0, time.Local)
+	var out bytes.Buffer
+	if err := CmdMemory([]string{"search", "x", "--repo", repo}, "", &out); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(repo, Dir, NucleusFile))
+	if err != nil {
+		t.Fatal("any memory command writes MEMORY.md")
+	}
+	nuc := string(b)
+	if !strings.Contains(nuc, "## decision\n\n- decision/passwords — Passwords are hashed · TASK-1\n") || !strings.Contains(nuc, "- learned/sled — La slitta · TASK-2") {
+		t.Errorf("one line per note, by kind, with its goals:\n%s", nuc)
+	}
+	if ns := LoadNotes(repo); len(ns) != 2 {
+		t.Errorf("MEMORY.md is not a note: %d notes", len(ns))
+	}
+	out.Reset()
+	if err := CmdMemory([]string{"save", "--kind", "learned", "--title", "Il deploy", "--goals", "task-1", "Si fa con il tag.", "--repo", repo}, "", &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "backlog/memory/learned/il-deploy.md") {
+		t.Errorf("save says the files: %s", out.String())
+	}
+	if b, _ := os.ReadFile(filepath.Join(repo, Dir, NucleusFile)); !strings.Contains(string(b), "- learned/il-deploy — Il deploy · TASK-1") {
+		t.Errorf("saved: in the nucleus:\n%s", b)
+	}
+
+	// two clones, each saving a note that sits next to the other's in MEMORY.md: the merge has no conflict
+	git(t, repo, "init", "-q")
+	git(t, repo, "add", "-A")
+	git(t, repo, "commit", "-q", "-m", "start")
+	other := filepath.Join(t.TempDir(), "clone")
+	git(t, repo, "clone", "-q", repo, other)
+	if _, err := Save(repo, Note{Kind: "learned", Title: "Il dado"}, now); err != nil {
+		t.Fatal(err)
+	}
+	git(t, repo, "add", "-A")
+	git(t, repo, "commit", "-q", "-m", "here")
+	if _, err := Save(other, Note{Kind: "learned", Title: "Il dente"}, now); err != nil {
+		t.Fatal(err)
+	}
+	git(t, other, "add", "-A")
+	git(t, other, "commit", "-q", "-m", "there")
+	git(t, other, "pull", "-q", "--no-rebase", "--no-edit", "origin", "HEAD")
+	if _, err := WriteNucleus(other); err != nil {
+		t.Fatal(err)
+	}
+	b, _ = os.ReadFile(filepath.Join(other, Dir, NucleusFile))
+	if strings.Contains(string(b), "<<<<<<<") || !strings.Contains(string(b), "learned/il-dado") || !strings.Contains(string(b), "learned/il-dente") {
+		t.Errorf("merged: both notes, no conflict:\n%s", b)
+	}
+	if want := Nucleus(LoadNotes(other)); string(b) != want {
+		t.Errorf("written again after the merge: in order")
+	}
+}

@@ -31,7 +31,8 @@ const (
 	memHistMax    = 200_000              // bytes of a project's history file
 	memQuiet      = 300                  // a run with no tool use and a story shorter than this has nothing to remember
 	memQuietChat  = 100                  // …for a session, where what the person wrote is already a sign
-	memIndexMax   = 8                    // notes named in the prompt of a run
+	memIndexMax   = 8                    // notes named in the prompt of a run (memory outside the repository)
+	memNucleusMax = 200                  // lines of the nucleus in the prompt of a run (memory in the repository)
 	memForget     = 180 * 24 * time.Hour // a dismissed note is remembered this long
 	memTitleMax   = 100
 	memFieldMax   = 300
@@ -416,6 +417,22 @@ func (a *App) appendHistory(p *Project, replaced []MemNote, now time.Time, runID
 func (a *App) memoryIndex(p *Project) string {
 	if !a.Cfg.AutoMemory || p.Special != "" || (len(p.Command) > 0 && !isClaude(p.Command)) {
 		return ""
+	}
+	if a.memInRepo(p) { // the nucleus: every note in one line (MEMORY.md, TASK-61), not only the newest
+		notes := a.loadMemory(p)
+		if len(notes) == 0 {
+			return ""
+		}
+		var lines []string
+		for _, l := range strings.Split(memory.Nucleus(sortedByKey(notes)), "\n") {
+			if strings.HasPrefix(l, "- ") || strings.HasPrefix(l, "## ") {
+				if lines = append(lines, l); len(lines) >= memNucleusMax {
+					lines = append(lines, "…")
+					break
+				}
+			}
+		}
+		return fmt.Sprintf(a.T("mem.nucleus"), strings.Join(lines, "\n"))
 	}
 	has := false
 	a.S.View(func(d *data) { has = d.supervisorOf(p.Owner) != nil })

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const usage = `notturno memory: the project's memory (backlog/memory/), its documents and goals, searched in three steps
@@ -17,6 +18,9 @@ const usage = `notturno memory: the project's memory (backlog/memory/), its docu
   notturno memory context ID               what is linked to it: goals, files, notes that share them
   notturno memory read ID                  its whole text
   notturno memory related TASK-N|FILE      the notes about a goal or a file
+  notturno memory save --kind K --title T [--key K] [--goals TASK-1,TASK-2] [--files a.go,b.md] [--supersedes KEY] TEXT...
+                                           a note in backlog/memory/ (the same key replaces it); commit it with your work
+                                           K: decision, learned, block, pending, rejected
 
   ID: note:<key>, TASK-N, a file's path, or doc:<path>#<heading> as search gives it
   --json       the answer as JSON
@@ -41,8 +45,12 @@ func repoOf(dir string) (string, error) {
 func CmdMemory(args []string, cwd string, out io.Writer) error {
 	var words []string
 	asJSON, n, repo := false, 0, ""
+	flags := map[string]string{}
 	for i := 0; i < len(args); i++ {
 		switch a := args[i]; {
+		case (a == "--kind" || a == "--title" || a == "--key" || a == "--goals" || a == "--files" || a == "--supersedes") && i+1 < len(args):
+			flags[a[2:]] = args[i+1]
+			i++
 		case a == "--json":
 			asJSON = true
 		case a == "-n" && i+1 < len(args):
@@ -66,16 +74,34 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 		}
 		repo = r
 	}
-	cmd, rest := words[0], words[1:]
-	if cmd != "search" && len(rest) != 1 {
-		return fmt.Errorf("usage: notturno memory %s ID", cmd)
-	}
 	emit := func(v any, plain func()) error {
 		if asJSON {
 			return json.NewEncoder(out).Encode(v)
 		}
 		plain()
 		return nil
+	}
+	if _, err := WriteNucleus(repo); err != nil { // notes edited by hand: MEMORY.md follows them
+		return err
+	}
+	cmd, rest := words[0], words[1:]
+	if cmd == "save" {
+		if !Kinds[flags["kind"]] || strings.TrimSpace(flags["title"]) == "" || len(rest) == 0 {
+			return errors.New("usage: notturno memory save --kind decision|learned|block|pending|rejected --title TITLE [--goals …] [--files …] TEXT")
+		}
+		note := Note{Key: flags["key"], Kind: flags["kind"], Title: strings.TrimSpace(flags["title"]), Body: strings.Join(rest, " "),
+			Goals: list(strings.ToUpper(flags["goals"])), Files: list(flags["files"]), Supersedes: list(flags["supersedes"])}
+		if note.Key != "" && !strings.Contains(note.Key, "/") {
+			note.Key = note.Kind + "/" + note.Key
+		}
+		files, err := Save(repo, note, time.Now())
+		if err != nil {
+			return err
+		}
+		return emit(files, func() { fmt.Fprintf(out, "saved: %s (commit it with your work)\n", strings.Join(files, ", ")) })
+	}
+	if cmd != "search" && len(rest) != 1 {
+		return fmt.Errorf("usage: notturno memory %s ID", cmd)
 	}
 	switch cmd {
 	case "search":

@@ -177,3 +177,12 @@ func (n Note) Links() Links {
 	}
 	return Links{Goals: sorted(goals), Files: sorted(files), Supersedes: append([]string(nil), n.Supersedes...)}
 }
+
+// NucleusFile: the memory's index, one line per note, in the repository (TASK-61): what every agent sees first.
+const NucleusFile = "MEMORY.md"
+
+// IsNoteFile: whether rel (a path under Dir, slashes) holds notes: not the index, the diary or a hidden file.
+func IsNoteFile(rel string) bool {
+	base := rel[strings.LastIndex(rel, "/")+1:]
+	return strings.HasSuffix(rel, ".md") && rel != NucleusFile && !strings.HasPrefix(rel, "diary/") && !strings.HasPrefix(base, ".")
+}

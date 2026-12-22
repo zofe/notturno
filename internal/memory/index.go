@@ -161,6 +161,7 @@ func build(repo, path string, ss []source, st string) error {
 			continue
 		}
 		switch {
+		case s.rel == Dir+"/"+NucleusFile: // the index of the notes: made from them
 		case strings.HasPrefix(s.rel, Dir+"/") && !strings.HasPrefix(s.rel, DiaryDir+"/"): // a note
 			for _, n := range Parse(string(b)) {
 				id := "note:" + n.Key

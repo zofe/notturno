@@ -122,6 +122,17 @@ func TestTheMemoryPageSortsTheNotesAndMakesTasks(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	nuc, err := os.ReadFile(filepath.Join(e.proj, "backlog", "memory", "MEMORY.md"))
+	if err != nil || !strings.Contains(string(nuc), "- decision/one-file — One file per note\n") || !strings.Contains(string(nuc), "- pending/site — The site waits") {
+		t.Fatalf("the panel writes the nucleus with the notes (TASK-61): %v\n%s", err, nuc)
+	}
+	if ns := e.a.loadMemory(&p); len(ns) != 2 {
+		t.Fatalf("MEMORY.md is not read as notes: %d", len(ns))
+	}
+	e.a.Cfg.AutoMemory = true
+	if idx := e.a.memoryIndex(&p); !strings.Contains(idx, "one line per note") || !strings.Contains(idx, "- pending/site — The site waits") || !strings.Contains(idx, "notturno memory related TASK-N") {
+		t.Fatalf("the run's prompt has the nucleus, every note:\n%s", idx)
+	}
 	do := e.panelDo(t)
 	page := do("GET", "/p/game/memory", "en", "").Body.String()
 	pend, dec := strings.Index(page, "The site waits"), strings.Index(page, "One file per note")

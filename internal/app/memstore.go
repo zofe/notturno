@@ -9,6 +9,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"github.com/zofe/notturno/internal/memory"
 	"os"
 	"path/filepath"
 	"sort"
@@ -48,7 +49,7 @@ func (a *App) readTree(owner, dir string) map[string]string {
 				}
 				return nil
 			}
-			if strings.HasSuffix(path, ".md") {
+			if memory.IsNoteFile(filepath.ToSlash(rel)) { // not MEMORY.md, written from the notes
 				if b, err := os.ReadFile(path); err == nil {
 					out[filepath.ToSlash(rel)] = string(b)
 				}
@@ -63,7 +64,7 @@ func (a *App) readTree(owner, dir string) map[string]string {
 		return out
 	}
 	for _, part := range strings.Split(text, "\x01")[1:] {
-		if name, body, ok := strings.Cut(part, "\x02"); ok {
+		if name, body, ok := strings.Cut(part, "\x02"); ok && memory.IsNoteFile(name) {
 			out[name] = body
 		}
 	}
@@ -119,6 +120,17 @@ func (a *App) storeMemory(p *Project, notes []MemNote) error {
 		}
 		changed = append(changed, filepath.Join(repoMemDir, rel))
 	}
+	// the nucleus, one line per note (internal/memory: MEMORY.md, TASK-61), and its merge rule
+	for name, text := range map[string]string{memory.NucleusFile: memory.Nucleus(sortedByKey(notes)), memory.AttributesFile: memory.Attributes} {
+		rel := filepath.Join(repoMemDir, name)
+		if b, err := a.readAs(p.Owner, filepath.Join(p.Path, rel)); err == nil && string(b) == text {
+			continue
+		}
+		if err := a.writeProjectFile(p, rel, text); err != nil {
+			return err
+		}
+		changed = append(changed, rel)
+	}
 	for rel := range old {
 		if !keep[rel] {
 			if _, err := a.runAs(p.Owner, "", nil, "rm", "-f", filepath.Join(dir, rel)); err != nil {
@@ -129,6 +141,13 @@ func (a *App) storeMemory(p *Project, notes []MemNote) error {
 	}
 	a.memEdited(p.Name, changed...)
 	return nil
+}
+
+// sortedByKey: the notes in the nucleus's order.
+func sortedByKey(notes []MemNote) []MemNote {
+	out := append([]MemNote(nil), notes...)
+	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
+	return out
 }
 
 // memEdited: files of the memory written in the repository, for the next run to commit (or Notturno, after a while).
