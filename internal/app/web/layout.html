@@ -193,6 +193,11 @@ main.full:has(> .goalsframe){padding:0;max-width:none}
 .main{flex:1;min-width:0}
 .side{position:sticky;top:0;height:100vh;flex:0 0 244px;width:244px;display:flex;flex-direction:column;gap:1px;padding:14px 12px 12px;background:transparent;overflow-y:auto;z-index:6}
 .sbrand,.mbrand{display:flex;align-items:center;gap:9px;color:var(--ink);font-weight:600;font-size:16px;text-decoration:none}.sbrand{padding:2px 8px 14px}
+/* every page in the central card, as Backlog.md's (Felice, 22 Dec): the page as high as the window, the card 8px in,
+   its content as wide as the card and the only thing that scrolls; the Goals pages bring their own card (the frame) */
+@media(min-width:901px){.frame>.main{height:100vh;padding:8px;overflow:hidden}
+.frame>.main>main{height:100%;max-width:none;margin:0;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 32px 48px}
+.frame>.main:has(.goalsframe){padding:0}.frame>.main>main:has(> .goalsframe){background:transparent;border:0;border-radius:0;padding:0;overflow:hidden}}
 .mgroup{margin-bottom:14px}.mnote{border-top:1px solid var(--line);padding:10px 0}.mgroup h2+.mnote{border-top:0}
 .slim{padding:8px 9px 10px;margin:0 0 6px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.slh{font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.05em;text-transform:uppercase;color:var(--dim);margin-bottom:5px}
 .slr{display:flex;align-items:center;gap:8px;font:12px ui-monospace,Menlo,monospace;color:var(--mute);padding:2px 0}.slr span{width:64px}.slr i{flex:1;height:5px;border-radius:3px;background:var(--line2);overflow:hidden}.slr i b{display:block;height:100%;background:var(--acc)}.slr i.mid b{background:var(--work)}.slr i.hi b{background:var(--or)}.slr em{font-style:normal;width:34px;text-align:right}
