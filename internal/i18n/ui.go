@@ -323,6 +323,7 @@ var uiIT = map[string]string{
 	"16 weeks: goals added, closed, changed": "16 settimane: attività aggiunte, chiuse, cambiate",
 	"less":                                   "meno",
 	"more":                                   "più",
+	"%d d":                                   "%d g",
 	"Ready now":                              "Pronte ora",
 	"Blocked":                                "Bloccate",
 	"standing still":                         "ferma",

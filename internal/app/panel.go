@@ -226,6 +226,7 @@ func (a *App) tmpl() *template.Template {
 		"doctree":    docTree,
 		"base":       path.Base,
 		"join":       strings.Join,
+		"days":       func() []int { return []int{7, 30, 90} }, // the periods of the project's Progress
 		"dict": func(kv ...any) map[string]any { // several values for a template that calls itself (the documents' tree)
 			m := map[string]any{}
 			for i := 0; i+1 < len(kv); i += 2 {
@@ -709,7 +710,7 @@ func (a *App) Handler() http.Handler {
 			v.Diary = a.diaryFromRepo(&proj)
 		}
 		if proj.Name != "" { // outside the store's lock: git and the files are read as the owner
-			v.Progress = a.progressOf(&proj)
+			v.Progress = a.progressFor(&proj, progressDaysOf(r.URL.Query().Get("days")))
 			v.Docs = a.projectDocs(&proj)
 			working := 0
 			if vp.Working != nil {

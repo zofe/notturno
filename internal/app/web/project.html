@@ -46,7 +46,7 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <div class="report clamp">{{report .Report}}</div>{{else}}<p class="mute small">{{t "p.noruns"}}</p>{{end}}
 </div>{{end}}
 
-{{with .Progress}}<div class="card" id="progress" data-live><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>{{t "Progress"}} <span class="mute small" style="font-weight:400;margin-left:auto">{{tf "p.progressdays" .Days}}</span></h2>
+{{with .Progress}}<div class="card" id="progress" data-live><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>{{t "Progress"}} <span class="pdays" style="margin-left:auto">{{$d := .Days}}{{range $n := days}}<a href="/p/{{$.P.Name}}?days={{$n}}#progress"{{if eq $n $d}} class="on" aria-current="true"{{end}} title="{{tf "p.progressdays" $n}}">{{tf "%d d" $n}}</a>{{end}}</span></h2>
 <div class="row" style="gap:22px;margin:4px 0 12px"><div><b class="pnum">{{.Closed}}</b> <span class="small mute">{{t "goals closed"}}</span></div><div><b class="pnum">{{.Added}}</b> <span class="small mute">{{t "goals added"}}</span></div><div><b class="pnum">{{.Commits}}</b> <span class="small mute">{{t "commits"}}</span></div></div>
 {{with $.Board}}{{with .Stats}}<div class="rhythm"><h3 class="small mute">{{t "Rhythm"}} <span style="font-weight:400">· {{t "16 weeks: goals added, closed, changed"}}</span></h3>
 <div class="rgrid" role="img" aria-label="{{t "Rhythm"}}">{{range .Days}}<i class="l{{.Level}}" title="{{.Date}} · +{{.Created}} ✓{{.Closed}} ↻{{.Updated}}"></i>{{end}}</div>

@@ -43,6 +43,9 @@ func TestTheProjectPageShowsHowItMovesFromGit(t *testing.T) {
 	goals := filepath.Join(root, "agent", "goals.md")
 	_ = os.WriteFile(goals, []byte("- [x] menu\n- [x] snow\n- [ ] sled\n- [ ] music\n"), 0o644)
 	git("commit", "-q", "-am", "Snow falls; music is a goal")
+	if b := do("GET", "/p/game?days=30", "it", "").Body.String(); !strings.Contains(b, `href="/p/game?days=30#progress" class="on"`) || !strings.Contains(b, `href="/p/game?days=90#progress" title`) {
+		t.Error("the period: 7, 30 or 90 days, the one asked for on (Felice, 22 Dec)")
+	}
 	b := do("GET", "/p/game", "it", "").Body.String()
 	for _, want := range []string{"Andamento", "ultimi 7 giorni", "<summary class=\"small mute\">Ultimi commit · 2</summary>", `<b class="pnum">2</b> <span class="small mute">attività chiuse`, `<b class="pnum">4</b> <span class="small mute">attività aggiunte`,
 		`<b class="pnum">2</b> <span class="small mute">commit`, "Snow falls; music is a goal"} {

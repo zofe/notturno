@@ -28,13 +28,28 @@ type change struct {
 }
 
 // progressOf: the project's last progressDays days; nil when its folder is not a git repository.
-func (a *App) progressOf(p *Project) *progress {
-	since := "--since=" + itoa(progressDays) + ".days"
+func (a *App) progressOf(p *Project) *progress { return a.progressFor(p, progressDays) }
+
+// progressDaysOf: the period asked for on the project's page (?days=, Felice 22 Dec: 7, 30 or 90 days, as Backlog.md's
+// Statistics), else progressDays.
+func progressDaysOf(q string) int {
+	switch q {
+	case "30":
+		return 30
+	case "90":
+		return 90
+	}
+	return progressDays
+}
+
+// progressFor: the project's last days days.
+func (a *App) progressFor(p *Project, days int) *progress {
+	since := "--since=" + itoa(days) + ".days"
 	log, err := a.runAs(p.Owner, p.Path, nil, "git", "log", since, "--no-merges", "--format=%cI%x1f%s")
 	if err != nil {
 		return nil
 	}
-	pr := &progress{Days: progressDays}
+	pr := &progress{Days: days}
 	for _, l := range strings.Split(log, "\n") {
 		when, subject, ok := strings.Cut(l, "\x1f")
 		if !ok {
@@ -47,7 +62,7 @@ func (a *App) progressOf(p *Project) *progress {
 		}
 	}
 	// the goals as they were when the days began (none: they did not exist), against the goals as they are now
-	rev, _ := a.runAs(p.Owner, p.Path, nil, "git", "rev-list", "-1", "--before="+itoa(progressDays)+".days", "HEAD")
+	rev, _ := a.runAs(p.Owner, p.Path, nil, "git", "rev-list", "-1", "--before="+itoa(days)+".days", "HEAD")
 	pr.Closed, pr.Added = a.goalsSince(p, rev)
 	return pr
 }
