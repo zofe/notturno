@@ -16,7 +16,10 @@ const staleAfter = 3 * 24 * time.Hour // In Progress, unchanged this long: stand
 type StatItem struct {
 	ID, Title, Status, Milestone string
 	Age                          time.Duration // since its last change
-	N                            int           // the goals it frees (unblockers)
+	N                            int           // the open goals that wait for it, directly or not (it holds them)
+	Now, Direct                  int           // unblockers: the goals ready as soon as it closes; those waiting for it directly
+	Blocked, Ready               bool          // unblockers: it waits for another itself; it can be taken now
+	Bad                          []string      // dependencies that match no goal
 }
 
 // Stats: the numbers of the Statistics page.
@@ -24,8 +27,9 @@ type Stats struct {
 	Total, Closed, Pct, Open, Created7, Closed7 int
 	Waits                                       []StatItem // questions and goals to check, the oldest first
 	WaitMedian                                  time.Duration
-	Unblockers                                  []StatItem // the open goals that free the most others, directly or not
+	Unblockers                                  []StatItem // the open goals that free others, in Backlog.md's order
 	Stale                                       []StatItem // In Progress, unchanged for staleAfter
+	BadDeps                                     []StatItem // open goals with a dependency that matches no goal: blocked
 }
 
 // changed: when the goal last changed (else when it was made); zero when unknown.
@@ -76,17 +80,23 @@ func (b *Backlog) Stats(now time.Time) Stats {
 			s.Open++
 		}
 		switch {
-		case strings.EqualFold(r.Get("status"), "To Check"):
-			s.Waits = append(s.Waits, item(r))
-		case !closed && hasLabel(r, "question"):
-			s.Waits = append(s.Waits, item(r))
+		case strings.EqualFold(r.Get("status"), "To Check"), !closed && hasLabel(r, "question"):
+			it := item(r)
+			it.N = b.freed(r) // what it holds (Backlog.md: "holds N follow-up tasks")
+			s.Waits = append(s.Waits, it)
 		case strings.EqualFold(r.Get("status"), "In Progress") && now.Sub(changed(r)) >= staleAfter:
 			s.Stale = append(s.Stale, item(r))
 		}
 		if !closed {
+			if bad := b.Unknown(r); len(bad) > 0 {
+				it := item(r)
+				it.Bad = bad
+				s.BadDeps = append(s.BadDeps, it)
+			}
 			if n := b.freed(r); n > 0 {
 				it := item(r)
-				it.N = n
+				it.N, it.Direct, it.Now = n, len(b.Unlocks(r)), b.readyOnClose(r)
+				it.Blocked, it.Ready = len(b.Waiting(r)) > 0 || len(b.Unknown(r)) > 0, b.Ready(r)
 				s.Unblockers = append(s.Unblockers, it)
 			}
 		}
@@ -94,7 +104,12 @@ func (b *Backlog) Stats(now time.Time) Stats {
 	if s.Total > 0 {
 		s.Pct = s.Closed * 100 / s.Total
 	}
-	sort.SliceStable(s.Waits, func(i, j int) bool { return s.Waits[i].Age > s.Waits[j].Age })
+	sort.SliceStable(s.Waits, func(i, j int) bool { // what holds the most first, then the oldest (Backlog.md's order)
+		if s.Waits[i].N != s.Waits[j].N {
+			return s.Waits[i].N > s.Waits[j].N
+		}
+		return s.Waits[i].Age > s.Waits[j].Age
+	})
 	if n := len(s.Waits); n > 0 {
 		ages := make([]time.Duration, n)
 		for i, w := range s.Waits {
@@ -103,11 +118,38 @@ func (b *Backlog) Stats(now time.Time) Stats {
 		sort.Slice(ages, func(i, j int) bool { return ages[i] < ages[j] })
 		s.WaitMedian = ages[n/2]
 	}
-	sort.SliceStable(s.Unblockers, func(i, j int) bool { return s.Unblockers[i].N > s.Unblockers[j].N })
+	sort.SliceStable(s.Unblockers, func(i, j int) bool { return unblocksFirst(s.Unblockers[i], s.Unblockers[j]) })
 	if len(s.Unblockers) > 5 {
 		s.Unblockers = s.Unblockers[:5]
 	}
 	return s
+}
+
+// unblocksFirst: Backlog.md's order of the unblockers (compareUnblockers): one that waits for nobody first, then the
+// one that makes the most goals ready at once, one ready now, the most freed through the chain, then directly.
+func unblocksFirst(a, b StatItem) bool {
+	switch {
+	case a.Blocked != b.Blocked:
+		return !a.Blocked
+	case a.Now != b.Now:
+		return a.Now > b.Now
+	case a.Ready != b.Ready:
+		return a.Ready
+	case a.N != b.N:
+		return a.N > b.N
+	}
+	return a.Direct > b.Direct
+}
+
+// readyOnClose: the goals waiting for r that are ready as soon as r closes (r is all they wait for).
+func (b *Backlog) readyOnClose(r *Record) int {
+	n := 0
+	for _, t := range b.Unlocks(r) {
+		if ws := b.Waiting(t); len(ws) == 1 && ws[0] == r && len(b.Unknown(t)) == 0 && !strings.EqualFold(t.Get("status"), "In Progress") {
+			n++
+		}
+	}
+	return n
 }
 
 // freed: the open goals that wait for r, directly or through others.

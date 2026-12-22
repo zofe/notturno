@@ -21,9 +21,21 @@ func (b *Backlog) Waiting(r *Record) []*Record {
 	return out
 }
 
-// Ready: an open goal with nothing to wait for.
+// Unknown: the ids r depends on that match no goal (a wrong dependency). They block as an open goal does, as in
+// Backlog.md ("Unknown dependency"; Felice, 22 Dec): a goal is not ready on a dependency nobody can close.
+func (b *Backlog) Unknown(r *Record) []string {
+	var out []string
+	for _, id := range r.List("dependencies") {
+		if _, err := b.Find(id); err != nil {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// Ready: an open goal with nothing to wait for (no open dependency, no unknown one).
 func (b *Backlog) Ready(r *Record) bool {
-	return !closedStatus(r.Get("status"), b.Config.Statuses) && len(b.Waiting(r)) == 0
+	return !closedStatus(r.Get("status"), b.Config.Statuses) && len(b.Waiting(r)) == 0 && len(b.Unknown(r)) == 0
 }
 
 // Waves: the open goals in waves, in board order inside each; goals in a loop of dependencies go in a last wave.
