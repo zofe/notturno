@@ -68,3 +68,32 @@ func WriteAgentsSection(repo string) ([]string, error) {
 	}
 	return changed, nil
 }
+
+// RefreshAgentsSection brings the section up to date where it already is (Felice, 22 Dec: when its text changes with a
+// new Notturno, the repositories that have it get it without asking): only between its markers, in AGENTS.md and
+// CLAUDE.md; a file without the markers is not touched. It returns the files it changed. Every `notturno goal` command
+// does it, so the agent that runs one sees the change and commits it.
+func RefreshAgentsSection(repo string) ([]string, error) {
+	var changed []string
+	for _, f := range []string{"AGENTS.md", "CLAUDE.md"} {
+		p := filepath.Join(repo, f)
+		old, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		text := string(old)
+		i, j := strings.Index(text, agentsStart), strings.Index(text, agentsEnd)
+		if i < 0 || j < i {
+			continue
+		}
+		text = text[:i] + strings.TrimSuffix(agentsSection, "\n") + text[j+len(agentsEnd):]
+		if text == string(old) {
+			continue
+		}
+		if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
+			return changed, err
+		}
+		changed = append(changed, f)
+	}
+	return changed, nil
+}

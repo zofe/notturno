@@ -50,3 +50,28 @@ func TestTheAgentsAreToldWhereTheGoalsAre(t *testing.T) {
 		t.Errorf("CLAUDE.md changed: %q", c)
 	}
 }
+
+// A new Notturno brings its section up to date where it already is, only between its markers (Felice, 22 Dec); a file
+// without them is left alone.
+func TestTheAgentsSectionIsRefreshedBetweenItsMarkers(t *testing.T) {
+	repo := t.TempDir()
+	goal(t, repo, "init")
+	old := "# Rules\n\nMine.\n\n" + agentsStart + "\n## Goals (backlog/)\n\nan old text\n" + agentsEnd + "\n\nMine after.\n"
+	if err := os.WriteFile(filepath.Join(repo, "AGENTS.md"), []byte(old), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repo, "CLAUDE.md"), []byte("# Claude\n\nno markers here\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	goal(t, repo, "list")
+	a, _ := os.ReadFile(filepath.Join(repo, "AGENTS.md"))
+	if want := "# Rules\n\nMine.\n\n" + agentsSection + "\nMine after.\n"; string(a) != want {
+		t.Errorf("AGENTS.md:\n%s", a)
+	}
+	if c, _ := os.ReadFile(filepath.Join(repo, "CLAUDE.md")); string(c) != "# Claude\n\nno markers here\n" {
+		t.Errorf("a file without the markers is not touched:\n%s", c)
+	}
+	if changed, _ := RefreshAgentsSection(repo); len(changed) != 0 {
+		t.Errorf("up to date: nothing to change, %v", changed)
+	}
+}

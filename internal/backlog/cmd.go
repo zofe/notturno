@@ -146,6 +146,9 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	if changed, _ := RefreshAgentsSection(repo); len(changed) > 0 { // on stderr: the output may be JSON
+		fmt.Fprintf(os.Stderr, "notturno: its section in %s is updated (a new version of Notturno): commit it\n", strings.Join(changed, ", "))
+	}
 	b, err := Load(repo)
 	if err != nil {
 		return err
