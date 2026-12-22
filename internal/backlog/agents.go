@@ -76,6 +76,11 @@ func WriteAgentsSection(repo string) ([]string, error) {
 		}
 		changed = append(changed, f)
 	}
+	if hooked, err := WriteHooks(repo); err != nil { // the memory's hooks, beside the section (hooks.go)
+		return changed, err
+	} else if hooked {
+		changed = append(changed, ".claude/settings.json")
+	}
 	return changed, nil
 }
 
@@ -105,5 +110,22 @@ func RefreshAgentsSection(repo string) ([]string, error) {
 		}
 		changed = append(changed, f)
 	}
+	if len(changed) > 0 || hasSection(repo) { // the memory's hooks, where the section is (hooks.go)
+		if hooked, err := WriteHooks(repo); err != nil {
+			return changed, err
+		} else if hooked {
+			changed = append(changed, ".claude/settings.json")
+		}
+	}
 	return changed, nil
+}
+
+// hasSection: whether Notturno's section is in the repository's AGENTS.md or CLAUDE.md.
+func hasSection(repo string) bool {
+	for _, f := range []string{"AGENTS.md", "CLAUDE.md"} {
+		if b, err := os.ReadFile(filepath.Join(repo, f)); err == nil && strings.Contains(string(b), agentsStart) {
+			return true
+		}
+	}
+	return false
 }

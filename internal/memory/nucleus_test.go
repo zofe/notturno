@@ -80,3 +80,33 @@ func TestTheNucleusListsEveryNoteAndMergesWithoutConflicts(t *testing.T) {
 		t.Errorf("written again after the merge: in order")
 	}
 }
+
+// The hooks' output (TASK-43): at the start the summary and the nucleus; after a compaction, save what is not saved;
+// before it, what the summary must keep.
+func TestTheHooksGiveTheMemoryToTheSession(t *testing.T) {
+	repo := testRepo(t)
+	write(t, filepath.Join(repo, "backlog/docs/summary.md"), "# game\n\n## Where we are\n\nThe sled brakes.\n")
+	var out bytes.Buffer
+	if err := Hook(repo, "start", strings.NewReader(`{"source":"startup"}`), &out); err != nil {
+		t.Fatal(err)
+	}
+	s := out.String()
+	for _, want := range []string{"The sled brakes.", "- decision/passwords — Passwords are hashed · TASK-1", "notturno memory search"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("start has %q:\n%s", want, s)
+		}
+	}
+	if strings.Contains(s, "just compacted") || strings.Contains(s, "# game") {
+		t.Error("at startup: no word on compaction, no project title")
+	}
+	out.Reset()
+	_ = Hook(repo, "start", strings.NewReader(`{"source":"compact"}`), &out)
+	if !strings.Contains(out.String(), "just compacted") || !strings.Contains(out.String(), "NOT SAVED") {
+		t.Errorf("after a compaction: save what is not saved:\n%s", out.String())
+	}
+	out.Reset()
+	_ = Hook(repo, "precompact", strings.NewReader(`{"trigger":"auto"}`), &out)
+	if !strings.Contains(out.String(), "TASK-N") || !strings.Contains(out.String(), "NOT SAVED") {
+		t.Errorf("before a compaction: what the summary keeps:\n%s", out.String())
+	}
+}

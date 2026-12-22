@@ -75,3 +75,31 @@ func TestTheAgentsSectionIsRefreshedBetweenItsMarkers(t *testing.T) {
 		t.Errorf("up to date: nothing to change, %v", changed)
 	}
 }
+
+// The memory's hooks (TASK-43): in .claude/settings.json beside Notturno's section, the project's own settings kept,
+// written once.
+func TestTheMemoryHooksAreWrittenBesideTheSection(t *testing.T) {
+	repo := t.TempDir()
+	own := `{"permissions": {"allow": ["Bash(git status:*)"]}, "hooks": {"PreCompact": [{"hooks": [{"type": "command", "command": "my-own-script"}]}]}}`
+	_ = os.MkdirAll(filepath.Join(repo, ".claude"), 0o755)
+	_ = os.WriteFile(filepath.Join(repo, ".claude", "settings.json"), []byte(own), 0o644)
+	goal(t, repo, "init")
+	b, _ := os.ReadFile(filepath.Join(repo, ".claude", "settings.json"))
+	s := string(b)
+	for _, want := range []string{`"Bash(git status:*)"`, `"my-own-script"`, `"startup|resume|compact"`, "notturno memory hook start", "notturno memory hook precompact", "command -v notturno"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("settings.json has %q:\n%s", want, s)
+		}
+	}
+	if changed, _ := WriteHooks(repo); changed {
+		t.Error("written once: a second time changes nothing")
+	}
+	if strings.Count(s, "notturno memory hook start") != 1 {
+		t.Error("not added twice")
+	}
+	// a repository without Notturno's section: its settings are not touched by a refresh
+	other := t.TempDir()
+	if changed, _ := RefreshAgentsSection(other); len(changed) != 0 {
+		t.Errorf("no section, no hooks: %v", changed)
+	}
+}

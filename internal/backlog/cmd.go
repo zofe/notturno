@@ -310,8 +310,16 @@ func goalInit(dir, name string, out io.Writer) error {
 // agentsNote: the agents' section written, and said.
 func agentsNote(repo string, out io.Writer) error {
 	files, err := WriteAgentsSection(repo)
-	if len(files) > 0 {
-		fmt.Fprintf(out, "%s: a short section tells agents how to work on the goals\n", strings.Join(files, ", "))
+	var docs []string
+	for _, f := range files {
+		if f == ".claude/settings.json" {
+			fmt.Fprintf(out, "%s: hooks give the agents the project's memory at the start and around compaction\n", f)
+		} else {
+			docs = append(docs, f)
+		}
+	}
+	if len(docs) > 0 {
+		fmt.Fprintf(out, "%s: a short section tells agents how to work on the goals\n", strings.Join(docs, ", "))
 	}
 	return err
 }

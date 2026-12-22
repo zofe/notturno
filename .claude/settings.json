@@ -1,4 +1,28 @@
 {
+  "hooks": {
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "command": "command -v notturno >/dev/null 2>&1 && notturno memory hook precompact || true",
+            "type": "command"
+          }
+        ],
+        "matcher": "manual|auto"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "command -v notturno >/dev/null 2>&1 && notturno memory hook start || true",
+            "type": "command"
+          }
+        ],
+        "matcher": "startup|resume|compact"
+      }
+    ]
+  },
   "permissions": {
     "allow": [
       "Bash(~/sdk/go/bin/go build:*)",

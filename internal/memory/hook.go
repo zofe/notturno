@@ -1,0 +1,81 @@
+package memory
+
+// What the memory's hooks print (TASK-43; internal/backlog/hooks.go writes them in .claude/settings.json).
+//
+//	start       (SessionStart: startup, resume, compact) the summary and the nucleus, into the context: Claude Code
+//	            adds a SessionStart hook's output to it (verified on the hooks guide, 22 Dec). After a compaction it
+//	            also asks to save what the summary says is not saved yet.
+//	precompact  (PreCompact) what the compaction's summary must keep (hypothesis: the guide's summary says its output
+//	            becomes instructions for the summary; not verified word for word).
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+const (
+	hookMax     = 9000 // characters a hook prints (Claude Code keeps about 10,000 of a hook's output in the context)
+	summaryFile = "backlog/docs/summary.md"
+)
+
+// hookInput: what Claude Code gives a hook on its standard input (the fields used here).
+type hookInput struct {
+	Source  string `json:"source"`  // SessionStart: startup, resume, clear, compact
+	Trigger string `json:"trigger"` // PreCompact: manual, auto
+}
+
+func readHookInput(in io.Reader) hookInput {
+	var h hookInput
+	if in != nil {
+		b, _ := io.ReadAll(io.LimitReader(in, 1<<20))
+		_ = json.Unmarshal(b, &h)
+	}
+	return h
+}
+
+// Hook: the output of the hook what for the repository repo.
+func Hook(repo, what string, in io.Reader, out io.Writer) error {
+	h := readHookInput(in)
+	var b strings.Builder
+	switch what {
+	case "start":
+		b.WriteString("# The project's memory (Notturno)\n")
+		if s, err := os.ReadFile(filepath.Join(repo, filepath.FromSlash(summaryFile))); err == nil {
+			b.WriteString("\n## In short (" + summaryFile + ")\n")
+			for _, l := range strings.Split(strings.TrimSpace(string(s)), "\n") {
+				if !strings.HasPrefix(l, "# ") { // its title: the project's name
+					b.WriteString(l + "\n")
+				}
+			}
+		}
+		notes := LoadNotes(repo)
+		if len(notes) > 0 {
+			b.WriteString("\n## Notes, one line each (" + Dir + "/" + NucleusFile + "; read a note's file when it touches your task)\n")
+			for _, l := range strings.Split(Nucleus(notes), "\n") {
+				if strings.HasPrefix(l, "- ") || strings.HasPrefix(l, "## ") {
+					b.WriteString(strings.Replace(l, "## ", "### ", 1) + "\n")
+				}
+			}
+		}
+		b.WriteString("\nSearch the notes and documents: `notturno memory search WORDS`; the notes about a goal or a file: " +
+			"`notturno memory related TASK-N`; save what a later session will need: `notturno memory save --kind decision|learned|pending --title T --goals TASK-N --files F TEXT`.\n")
+		if h.Source == "compact" {
+			b.WriteString("\nThe conversation was just compacted. If its summary lists decisions, things learned or work left pending marked NOT SAVED, save each now with `notturno memory save` (one note each, with its goals and files), then go on.\n")
+		}
+	case "precompact":
+		b.WriteString("For Notturno's memory, the summary must keep: the ids of the goals worked on (TASK-N); the keys of the memory notes read or written; the files changed; " +
+			"and every decision, thing learned or work left pending that is not yet a note in " + Dir + "/, each marked NOT SAVED with its goal ids and files, so it can be saved right after.\n")
+	default:
+		return fmt.Errorf("notturno memory hook start|precompact")
+	}
+	text := b.String()
+	if r := []rune(text); len(r) > hookMax {
+		text = string(r[:hookMax]) + "\n[cut: the whole list is in " + Dir + "/" + NucleusFile + "]\n"
+	}
+	_, err := io.WriteString(out, text)
+	return err
+}

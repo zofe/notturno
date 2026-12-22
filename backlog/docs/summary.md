@@ -6,4 +6,4 @@ Notturno fa lavorare agenti Claude Code sui progetti da una macchina sempre acce
 
 ## Where we are
 
-Milestone corrente: «Locale e server allineati» (19/24). Restano il collegamento dal pannello locale al VPS (TASK-38), un solo tipo di kanban (TASK-18), il riquadro corto della chat (TASK-19) e la regola sudo sul VPS (TASK-20). Le Statistiche sono passate nella Panoramica.
+Milestone corrente: «Memoria». Fatti: note collegate ad attività e file, indice con il grafo, ricerca in tre passi (notturno memory), nucleo MEMORY.md, hook di avvio e compattazione. Restano le regole in AGENTS.md, il registro della memoria e la pagina Memoria con il grafo. Poi si torna a «Locale e server allineati» (19/25).

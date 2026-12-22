@@ -22,6 +22,8 @@ const usage = `notturno memory: the project's memory (backlog/memory/), its docu
                                            a note in backlog/memory/ (the same key replaces it); commit it with your work
                                            K: decision, learned, block, pending, rejected
 
+  notturno memory hook start|precompact     what Claude Code's hooks print (.claude/settings.json)
+
   ID: note:<key>, TASK-N, a file's path, or doc:<path>#<heading> as search gives it
   --json       the answer as JSON
   --repo DIR   the repository (default: this folder or the nearest one above with backlog/)
@@ -85,6 +87,12 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 		return err
 	}
 	cmd, rest := words[0], words[1:]
+	if cmd == "hook" { // run by Claude Code (hooks.go): never in its way
+		if len(rest) != 1 {
+			return errors.New("usage: notturno memory hook start|precompact")
+		}
+		return Hook(repo, rest[0], os.Stdin, out)
+	}
 	if cmd == "save" {
 		if !Kinds[flags["kind"]] || strings.TrimSpace(flags["title"]) == "" || len(rest) == 0 {
 			return errors.New("usage: notturno memory save --kind decision|learned|block|pending|rejected --title TITLE [--goals …] [--files …] TEXT")
