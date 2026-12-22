@@ -255,7 +255,11 @@ func TestTheBoardScrollsAsAPage(t *testing.T) {
 	repo := t.TempDir()
 	goal(t, repo, "init")
 	b := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431", nil)}.get("/", "")
-	if strings.Contains(b, "max-height:calc(100vh - 220px);overflow-y:auto") || !strings.Contains(b, ".khead{position:sticky;top:var(--toph") || !strings.Contains(b, `"--toph"`) {
-		t.Fatal("no scroll bar in the columns; their titles stick under the header")
+	// as Backlog.md's, measured: the page as high as the window, one card with a still header, its content the only
+	// thing that scrolls (one scroll bar), the columns' titles stuck at the top of it
+	if strings.Contains(b, "max-height:calc(100vh - 220px);overflow-y:auto") || !strings.Contains(b, `<div class="shell">`) ||
+		!strings.Contains(b, ".shell>main{flex:1;min-height:0;overflow:auto") || !strings.Contains(b, "body{box-sizing:border-box;padding:8px;overflow:hidden}") ||
+		!strings.Contains(b, ".khead{position:sticky;top:0;") {
+		t.Fatal("one card, a still header, the content the only thing that scrolls, the columns' titles stuck")
 	}
 }

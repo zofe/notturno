@@ -321,6 +321,7 @@ var boardDocsPage = template.Must(template.New("docs").Funcs(boardFuncs).Funcs(t
 .dedit{display:flex;flex-direction:column;gap:10px}
 @media(max-width:820px){.dread{grid-template-columns:1fr}.dtoc{display:none}}
 </style></head><body>
+<div class="shell">
 <div class="top">
 <div class="crumb">{{if .Fonts}}<img src="{{.Base}}/static/icon-64.png" alt="">{{end}}<span>{{.Name}}</span><span class="path">{{t .Lang "Local kanban"}} · {{.Repo}}</span><span class="sp"></span></div>
 <div class="tools" style="padding-top:10px"><nav class="seg"><a href="{{.Base}}/?lang={{.Lang}}">{{t .Lang "Goals"}}</a><a href="{{.Base}}/docs?lang={{.Lang}}" class="on">{{t .Lang "Documents"}}</a></nav>
@@ -347,6 +348,7 @@ if(b.dataset.tab==='preview'){const r=await fetch({{.Base}}+'/doc/preview',{meth
 else{pv.hidden=true;ta.hidden=false}}))}</script>
 {{end}}
 </main>
+</div>
 <script>
 // Mermaid, from the panel's own copy, only when a diagram is on the page
 function draw(){const els=[...document.querySelectorAll('pre.mermaid:not([data-processed])')].filter(e=>e.offsetParent);if(!els.length||!{{.Fonts}})return;

@@ -13,6 +13,7 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 <script>if(new URLSearchParams(location.search).has("card"))document.documentElement.classList.add("cardonly")</script>
 {{if not .Theme}}<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>{{end}}
 ` + boardStyle + `</head><body>
+<div class="shell">
 <div class="top">
 {{if not .Frame}}<div class="crumb">{{if .Fonts}}<img src="{{.Base}}/static/icon-64.png" alt="">{{end}}<span>{{.Name}}</span><span class="pfx">{{.Prefix}}</span><span class="path">{{t .Lang "Local kanban"}} · {{.Repo}}</span><span class="sp"></span><nav class="seg"><a href="{{.Base}}/?lang={{.Lang}}" class="on">{{t .Lang "Goals"}}</a><a href="{{.Base}}/docs?lang={{.Lang}}">{{t .Lang "Documents"}}</a></nav><button class="icon" id="theme" title="{{t .Lang "Theme"}}" aria-label="{{t .Lang "Theme"}}">◐</button></div>{{end}}
 <div class="h1row"><h1>{{if and .Frame (eq .View "stats")}}{{t .Lang "Statistics"}}{{else if and .Frame (eq .View "milestones")}}{{t .Lang "Milestones"}}<span class="cnt">{{len .Milestones}}</span>{{else}}{{t .Lang "Goals"}}<span class="cnt">{{.Total}}</span>{{end}}</h1>
@@ -79,6 +80,7 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 {{with .Next}}<div class="nextbar" id="nextbar"><b>{{.ID}} · {{.Title}}</b><span>{{t $.Lang "The next run takes it"}}{{if .Unlocks}} · {{t $.Lang "Unlocks"}} {{join .Unlocks}}{{end}}</span></div>{{end}}
 {{end}}
 </main>
+</div>
 
 {{/* the cards' details: one template each, opened in the dialog */}}
 {{range $c := .Cols}}{{range $c.Cards}}<template id="t-{{.ID}}"><div class="dh"><div style="flex:1"><div class="kid">{{icon $c.Kind}}<span>{{.ID}}</span><span>· {{$c.Name}}</span></div><h3>{{.Title}}</h3><div class="chips">{{template "chips" .}}</div></div><button class="icon" data-close aria-label="close">✕</button></div>
@@ -245,8 +247,6 @@ document.querySelectorAll(".tile").forEach(t => {
     if (bar) bar.innerHTML = barHTML;
   });
 });
-// the columns' titles stick under the header (Felice, 22 Dec: the page scrolls, not the columns): its height, kept
-{const top=document.querySelector(".top");const set=()=>document.documentElement.style.setProperty("--toph",(top&&getComputedStyle(top).display!=="none"?top.offsetHeight:0)+"px");set();if(top&&window.ResizeObserver)new ResizeObserver(set).observe(top)}
 // the files change under the page (an agent at work): reload, unless a dialog is open or something is being written
 setInterval(async () => {
   try {
@@ -298,14 +298,14 @@ input::placeholder,textarea::placeholder{color:var(--dim)}textarea{width:100%;mi
 .btn{border:1px solid var(--line2);background:var(--card2);color:var(--ink);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .btn:hover{background:var(--hover)}.btn.go{background:var(--go);border-color:var(--go);color:var(--go-ink)}.btn.mini{padding:2px 9px;font-size:12px;border-radius:7px}
 .icon{background:transparent;border:1px solid var(--line2);color:var(--mute);border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:14px}
-main{margin:16px 24px 40px;padding:18px 20px 24px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+main{padding:16px 24px 40px}
 .msg{border:1px solid var(--or);background:rgba(242,201,76,.08);color:var(--ink);border-radius:10px;padding:10px 14px;margin:0 0 14px}
 .si{width:15px;height:15px;flex:none}.si.todo{color:var(--mute)}.si.doing{color:var(--acc)}.si.check{color:var(--or)}.si.done{color:var(--yours)}
 .pill{font-family:var(--mono);font-size:11px;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--mute)}
 /* board */
 .kcols{display:grid;grid-template-columns:repeat({{len .Cols}},minmax(240px,1fr));gap:14px;align-items:stretch}
 .kcol{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:120px;outline:2px dashed transparent;outline-offset:-3px}
-.khead{position:sticky;top:var(--toph,0px);z-index:2;background:var(--card2);margin:-10px -10px 0;padding:10px 14px 6px;border-radius:12px 12px 0 0}
+.khead{position:sticky;top:0;z-index:2;background:var(--card2);margin:-10px -10px 0;padding:10px 14px 6px;border-radius:12px 12px 0 0}
 .kcol.over{outline-color:var(--acc)}
 .khead{display:flex;align-items:center;gap:7px;padding:2px 4px 4px;font-weight:600;color:var(--ink);font-size:13.5px}.khead .sp{flex:1}
 .plus{background:none;border:none;color:var(--mute);font-size:17px;line-height:1;cursor:pointer;padding:0 4px;border-radius:6px}.plus:hover{color:var(--ink);background:var(--hover)}
@@ -355,6 +355,10 @@ main{margin:16px 24px 40px;padding:18px 20px 24px;background:var(--card);border:
 /* dialogs */
 dialog{border:1px solid var(--line2);border-radius:14px;background:var(--card);color:var(--fg2);padding:0;width:min(640px,94vw);max-height:88vh;box-shadow:var(--shadow)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
+html,body{height:100%}body{box-sizing:border-box;padding:8px;overflow:hidden}
+.shell{height:100%;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.shell>.top{position:static;flex:none;background:transparent}.shell>main{flex:1;min-height:0;overflow:auto;padding-top:0}.shell>main>:first-child{margin-top:16px}.shell>main .kcols{margin-top:0;padding-top:16px}
+html.cardonly body{padding:0}html.cardonly .shell{background:transparent;border:0}
 html.cardonly .top,html.cardonly main{display:none}html.cardonly,html.cardonly body{background:transparent}html.cardonly dialog::backdrop{background:transparent}
 .dh{position:sticky;top:0;background:var(--card);padding:16px 20px 10px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;z-index:1}
 .dh h3{margin:2px 0 0;font-size:17px;color:var(--ink);font-weight:600}
@@ -366,5 +370,5 @@ html.cardonly .top,html.cardonly main{display:none}html.cardonly,html.cardonly b
 .chk.on span{color:var(--mute);text-decoration:line-through}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}form{margin:0}
 .form{display:flex;flex-direction:column;gap:10px;padding:14px 20px 20px}.form label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
-@media (max-width:820px){.kcols{grid-template-columns:1fr}.kcol{max-height:none}.top{padding:12px 16px 0}main{margin:10px 8px 24px;padding:12px 12px 20px}.search{width:100%}.lrow{grid-template-columns:70px 18px minmax(0,1fr) 46px}.lrow .chips,.lrow .ring{display:none}}
+@media (max-width:820px){.kcols{grid-template-columns:1fr}.kcol{max-height:none}.top{padding:12px 16px 0}main{padding:12px 16px 30px}.search{width:100%}.lrow{grid-template-columns:70px 18px minmax(0,1fr) 46px}.lrow .chips,.lrow .ring{display:none}}
 </style>`

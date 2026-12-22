@@ -185,8 +185,9 @@ details.gsq>summary::-webkit-details-marker{display:none}details.gsq[open]>summa
 .dtabs button.on{background:var(--card2);color:var(--ink)}
 #dsrc{min-height:60vh;font:13px/1.55 ui-monospace,Menlo,monospace;resize:vertical}.dprev{min-height:60vh}
 /* a project's Goals page: the board page of notturno board in a frame, all the height (goalspage.go) */
-.goalsframe{display:block;width:100%;height:calc(100vh - 48px);border:0;border-radius:12px;background:var(--bg)}
-@media(max-width:900px){.goalsframe{height:calc(100vh - 110px)}}
+.goalsframe{display:block;width:100%;height:100vh;border:0;background:var(--bg)}
+main.full:has(> .goalsframe){padding:0;max-width:none}
+@media(max-width:900px){.goalsframe{height:calc(100vh - 56px)}}
 /* the sidebar (docs/panel-layout.md): the pages, the projects and the open project's pages; a drawer on a phone */
 .frame{display:flex;align-items:flex-start;min-height:100vh}
 .main{flex:1;min-width:0}
