@@ -3,7 +3,7 @@ id: TASK-71
 title: Schede nel grafo e nella ricerca della memoria
 status: To Do
 created_date: '2026-12-22T15:53:57Z'
-updated_date: '2026-12-22T15:53:58Z'
+updated_date: '2026-12-22T15:54:23Z'
 labels: []
 dependencies:
   - TASK-68
@@ -21,3 +21,9 @@ Le schede sono nodi del grafo, collegate a file, attività, note e altre schede;
 - [ ] #1 le schede sono nodi del grafo con i loro collegamenti
 - [ ] #2 la ricerca della pagina Memoria mostra prima le schede
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+22/12, Felice: sulle schede un grafo separato, a uso dei programmatori: la mappa del progetto per funzionalità (schede come nodi principali, con i loro file, attività, decisioni e le altre schede che usano), distinto dal grafo della memoria degli agenti.
+<!-- SECTION:NOTES:END -->
