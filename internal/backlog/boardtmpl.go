@@ -245,6 +245,8 @@ document.querySelectorAll(".tile").forEach(t => {
     if (bar) bar.innerHTML = barHTML;
   });
 });
+// the columns' titles stick under the header (Felice, 22 Dec: the page scrolls, not the columns): its height, kept
+{const top=document.querySelector(".top");const set=()=>document.documentElement.style.setProperty("--toph",(top&&getComputedStyle(top).display!=="none"?top.offsetHeight:0)+"px");set();if(top&&window.ResizeObserver)new ResizeObserver(set).observe(top)}
 // the files change under the page (an agent at work): reload, unless a dialog is open or something is being written
 setInterval(async () => {
   try {
@@ -296,13 +298,14 @@ input::placeholder,textarea::placeholder{color:var(--dim)}textarea{width:100%;mi
 .btn{border:1px solid var(--line2);background:var(--card2);color:var(--ink);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .btn:hover{background:var(--hover)}.btn.go{background:var(--go);border-color:var(--go);color:var(--go-ink)}.btn.mini{padding:2px 9px;font-size:12px;border-radius:7px}
 .icon{background:transparent;border:1px solid var(--line2);color:var(--mute);border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:14px}
-main{padding:16px 24px 40px}
+main{margin:16px 24px 40px;padding:18px 20px 24px;background:var(--card);border:1px solid var(--line);border-radius:14px}
 .msg{border:1px solid var(--or);background:rgba(242,201,76,.08);color:var(--ink);border-radius:10px;padding:10px 14px;margin:0 0 14px}
 .si{width:15px;height:15px;flex:none}.si.todo{color:var(--mute)}.si.doing{color:var(--acc)}.si.check{color:var(--or)}.si.done{color:var(--yours)}
 .pill{font-family:var(--mono);font-size:11px;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--mute)}
 /* board */
-.kcols{display:grid;grid-template-columns:repeat({{len .Cols}},minmax(240px,1fr));gap:14px;align-items:start}
-.kcol{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:120px;max-height:calc(100vh - 220px);overflow-y:auto;outline:2px dashed transparent;outline-offset:-3px}
+.kcols{display:grid;grid-template-columns:repeat({{len .Cols}},minmax(240px,1fr));gap:14px;align-items:stretch}
+.kcol{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:120px;outline:2px dashed transparent;outline-offset:-3px}
+.khead{position:sticky;top:var(--toph,0px);z-index:2;background:var(--card2);margin:-10px -10px 0;padding:10px 14px 6px;border-radius:12px 12px 0 0}
 .kcol.over{outline-color:var(--acc)}
 .khead{display:flex;align-items:center;gap:7px;padding:2px 4px 4px;font-weight:600;color:var(--ink);font-size:13.5px}.khead .sp{flex:1}
 .plus{background:none;border:none;color:var(--mute);font-size:17px;line-height:1;cursor:pointer;padding:0 4px;border-radius:6px}.plus:hover{color:var(--ink);background:var(--hover)}
@@ -363,5 +366,5 @@ html.cardonly .top,html.cardonly main{display:none}html.cardonly,html.cardonly b
 .chk.on span{color:var(--mute);text-decoration:line-through}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}form{margin:0}
 .form{display:flex;flex-direction:column;gap:10px;padding:14px 20px 20px}.form label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
-@media (max-width:820px){.kcols{grid-template-columns:1fr}.kcol{max-height:none}.top{padding:12px 16px 0}main{padding:12px 16px 30px}.search{width:100%}.lrow{grid-template-columns:70px 18px minmax(0,1fr) 46px}.lrow .chips,.lrow .ring{display:none}}
+@media (max-width:820px){.kcols{grid-template-columns:1fr}.kcol{max-height:none}.top{padding:12px 16px 0}main{margin:10px 8px 24px;padding:12px 12px 20px}.search{width:100%}.lrow{grid-template-columns:70px 18px minmax(0,1fr) 46px}.lrow .chips,.lrow .ring{display:none}}
 </style>`

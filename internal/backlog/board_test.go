@@ -248,3 +248,14 @@ func TestAMilestoneIsAddedFromTheMilestonesPage(t *testing.T) {
 		t.Error("+ Milestone on the Milestones page")
 	}
 }
+
+// The page scrolls, not the columns, and the columns' titles stick under the header (Felice, 22 Dec, as Backlog.md).
+func TestTheBoardScrollsAsAPage(t *testing.T) {
+	fixedClock(t)
+	repo := t.TempDir()
+	goal(t, repo, "init")
+	b := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431", nil)}.get("/", "")
+	if strings.Contains(b, "max-height:calc(100vh - 220px);overflow-y:auto") || !strings.Contains(b, ".khead{position:sticky;top:var(--toph") || !strings.Contains(b, `"--toph"`) {
+		t.Fatal("no scroll bar in the columns; their titles stick under the header")
+	}
+}
