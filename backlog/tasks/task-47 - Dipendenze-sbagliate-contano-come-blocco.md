@@ -1,8 +1,9 @@
 ---
 id: TASK-47
 title: Dipendenze sbagliate contano come blocco
-status: To Do
+status: To Check
 created_date: '2026-12-22T08:14:48Z'
+updated_date: '2026-12-22T11:09:13Z'
 labels: []
 dependencies: []
 milestone: m-3
@@ -16,5 +17,11 @@ Una dipendenza che non corrisponde a nessuna attività blocca come una non finit
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 un'attività con una dipendenza inesistente risulta bloccata e la pagina nomina la dipendenza sbagliata
+- [x] #1 un'attività con una dipendenza inesistente risulta bloccata e la pagina nomina la dipendenza sbagliata
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+22/12, commit 5263988: una dipendenza verso un'attività inesistente blocca (non è più pronta, né per goal list --ready né per la run) e la pagina Statistiche ha il gruppo «Dipendenze sbagliate» che la nomina. Stesso test. Commit cdf975c: la sezione di AGENTS.md che Notturno scrive (goal init/import) e il prompt delle run dicono agli agenti di scrivere dipendenze vere e di fare domande con l'etichetta question.
+<!-- SECTION:NOTES:END -->

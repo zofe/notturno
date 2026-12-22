@@ -1,8 +1,9 @@
 ---
 id: TASK-45
 title: Sbloccanti nell'ordine di Backlog.md
-status: To Do
+status: To Check
 created_date: '2026-12-22T08:14:47Z'
+updated_date: '2026-12-22T11:09:13Z'
 labels: []
 dependencies: []
 milestone: m-3
@@ -16,5 +17,11 @@ Ordinare gli sbloccanti come fa Backlog.md (compareUnblockers): prima chi non as
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 in cima agli sbloccanti c'è l'attività che, chiusa adesso, rende pronte subito più attività
+- [x] #1 in cima agli sbloccanti c'è l'attività che, chiusa adesso, rende pronte subito più attività
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+22/12, commit 5263988: sbloccanti nell'ordine di Backlog.md (chi non aspetta altre, chi rende pronte subito più attività, chi è pronta, quante a catena, quante direttamente); etichette «N pronte subito» e «aspetta a sua volta». Stesso test.
+<!-- SECTION:NOTES:END -->
