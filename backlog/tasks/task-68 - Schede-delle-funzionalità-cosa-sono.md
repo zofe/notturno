@@ -3,7 +3,7 @@ id: TASK-68
 title: 'Schede delle funzionalità: cosa sono'
 status: To Do
 created_date: '2026-12-22T15:53:57Z'
-updated_date: '2026-12-22T15:53:57Z'
+updated_date: '2026-12-22T15:58:22Z'
 labels:
   - question
 dependencies: []
@@ -20,3 +20,9 @@ Felice, 22/12: una memoria utile ai programmatori. Una scheda per funzionalità,
 <!-- AC:BEGIN -->
 - [ ] #1 il formato della scheda è scritto (documento o sezione di AGENTS.md) e approvato da Felice
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+22/12, Felice: la scheda deve servire anche alla vista Utenti (predefinita): una parte per chi usa il software, senza codice (cosa fa, per chi, da dove ci si arriva), separata dalla parte tecnica (dove sta, perché, come si prova).
+<!-- SECTION:NOTES:END -->
