@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/zofe/notturno/internal/memory"
 	"github.com/zofe/notturno/internal/schedule"
 	"html/template"
 	"io"
@@ -124,6 +125,12 @@ type viewMemory struct {
 	At            time.Time
 	Err           string
 	Calls, Tokens int
+	// with the memory in the repository (milestone Memoria): what an agent gets first, the log, the graph
+	Start      string         // the start hook's text
+	StartLines int            // its lines
+	StartTok   int            // about how many tokens (characters / 4)
+	Log        []memory.Event // the newest first
+	Graph      template.JS    // {nodes, edges} for the page's drawing
 }
 
 func (a *App) viewMemory(p *Project, lang string) viewMemory {
@@ -137,6 +144,19 @@ func (a *App) viewMemory(p *Project, lang string) viewMemory {
 		v.Notes = append(v.Notes, viewMemNote{n.Key, tr(lang, "memkind."+n.Kind), n.Title, n.Body, n.Updated, n.Run, n.Kind})
 	}
 	v.Show = len(v.Notes) > 0 || v.Calls > 0
+	if a.memInRepo(p) { // run as the project's owner: the index and the log are in their cache folder
+		if out, err := indexOut(a, p.Owner, "memory", "start", "--repo", p.Path); err == nil {
+			v.Start = strings.TrimSpace(string(out))
+			v.StartLines = strings.Count(v.Start, "\n") + 1
+			v.StartTok = len(v.Start) / 4
+		}
+		if out, err := indexOut(a, p.Owner, "memory", "log", "-n", "40", "--repo", p.Path); err == nil {
+			_ = json.Unmarshal(out, &v.Log)
+		}
+		if out, err := indexOut(a, p.Owner, "memory", "graph", "--repo", p.Path); err == nil && json.Valid(out) {
+			v.Graph = template.JS(out)
+		}
+	}
 	return v
 }
 

@@ -37,9 +37,22 @@ func readHookInput(in io.Reader) hookInput {
 	return h
 }
 
-// Hook: the output of the hook what for the repository repo.
+// Hook: the output of the hook what for the repository repo, logged.
 func Hook(repo, what string, in io.Reader, out io.Writer) error {
 	h := readHookInput(in)
+	if what != "start" && what != "precompact" {
+		return fmt.Errorf("notturno memory hook start|precompact")
+	}
+	ev := Event{What: what, Of: h.Source + h.Trigger}
+	if what == "start" && h.Source == "compact" {
+		ev = Event{What: "compact", Of: "start after compaction"}
+	}
+	logEvent(repo, ev)
+	return hookText(repo, what, h, out)
+}
+
+// hookText: what the hook prints.
+func hookText(repo, what string, h hookInput, out io.Writer) error {
 	var b strings.Builder
 	switch what {
 	case "start":
@@ -72,11 +85,6 @@ func Hook(repo, what string, in io.Reader, out io.Writer) error {
 	default:
 		return fmt.Errorf("notturno memory hook start|precompact")
 	}
-	ev := Event{What: what, Of: h.Source + h.Trigger}
-	if what == "start" && h.Source == "compact" {
-		ev = Event{What: "compact", Of: "start after compaction"}
-	}
-	logEvent(repo, ev)
 	text := b.String()
 	if r := []rune(text); len(r) > hookMax {
 		text = string(r[:hookMax]) + "\n[cut: the whole list is in " + Dir + "/" + NucleusFile + "]\n"

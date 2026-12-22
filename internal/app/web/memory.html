@@ -2,8 +2,16 @@
 <div class="h1row"><h1 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>{{t "Memory"}} <span class="cnt">{{len $m.Notes}}</span></h1>
 <input class="search" id="mfind" type="search" placeholder="{{t "Search the memory"}}" style="margin-left:auto;max-width:280px"></div>
 <p class="small mute" style="max-width:760px">{{t "What the agents learned working on this project, kept as short notes: what waits, what blocked, what was decided, learned or dropped. The next runs read them; you can turn a pending note into a task, or dismiss a note."}} <code class="small">{{$m.File}}</code></p>
+{{if $m.Start}}<section class="card mstart"><h2 class="ih" style="margin:0 0 4px">{{t "What every agent gets first"}} <span class="small mute" style="font-weight:400">{{tf "%d lines · about %d tokens" $m.StartLines $m.StartTok}}</span></h2>
+<p class="small mute" style="margin:0 0 6px">{{t "At the start of every run and session, and right after a compaction (Claude Code's hook): the summary and one line per note. The rest is searched when it is needed."}}</p>
+<details><summary class="small">{{t "Show it"}}</summary><pre class="mstartpre">{{$m.Start}}</pre></details></section>{{end}}
+{{if $m.Graph}}<section class="card mgraph"><h2 class="ih" style="margin:0 0 4px">{{t "The memory as a graph"}}</h2>
+<p class="small mute" style="margin:0 0 8px">{{t "The notes, and the goals and files they are about. Click a node: what is linked to it."}} <span class="mgleg"><i class="note"></i>{{t "note"}} <i class="goal"></i>{{t "goal"}} <i class="file"></i>{{t "file"}}</span></p>
+<div class="mgwrap"><svg id="mg" role="img" aria-label="{{t "The memory as a graph"}}"></svg><aside id="mgside"><p class="small mute">{{t "Click a node"}}</p></aside></div></section>{{end}}
+{{if $m.Start}}<section class="card mlog"><h2 class="ih" style="margin:0 0 6px">{{t "What the memory did"}}</h2>
+{{range $m.Log}}<div class="mlrow small"><span class="mute">{{ago .At}}</span><b>{{t (printf "mlog.%s" .What)}}</b><span class="mlof">{{.Of}}</span><span class="mute">{{if .N}}{{.N}}{{end}}</span><span class="mute">{{.Host}}</span></div>{{else}}<p class="small mute">{{t "Nothing yet: the agents' searches, saves and compactions will show here."}}</p>{{end}}</section>{{end}}
 {{range $m.Groups .Lang}}<section class="card mgroup"><h2 class="ih" style="margin:0 0 6px">{{.Label}} <span class="small mute">{{len .Notes}}</span></h2>
-{{range .Notes}}<div class="mnote" data-text="{{.Title}} {{.Body}} {{.Key}}"><div class="row" style="gap:8px"><b style="flex:1">{{.Title}}</b><span class="small mute">{{if not .Updated.IsZero}}{{.Updated.Format "2006-01-02"}}{{end}}{{if .Run}} · run #{{.Run}}{{end}}</span></div>
+{{range .Notes}}<div class="mnote" id="note-{{.Key}}" data-text="{{.Title}} {{.Body}} {{.Key}}"><div class="row" style="gap:8px"><b style="flex:1">{{.Title}}</b><span class="small mute">{{if not .Updated.IsZero}}{{.Updated.Format "2006-01-02"}}{{end}}{{if .Run}} · run #{{.Run}}{{end}}</span></div>
 <div class="small report">{{md .Body}}</div>
 <div class="row small" style="gap:6px;margin-top:4px"><code class="mute">{{.Key}}</code><span style="flex:1"></span>
 {{if and (eq .Raw "pending") (index $.Settings "repo")}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="memory_task"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="key" value="{{.Key}}"><input type="hidden" name="back" value="/p/{{$p.Name}}/memory"><button class="btn mini go">{{t "Make it a task"}}</button></form>{{end}}
@@ -12,4 +20,30 @@
 {{if $m.Calls}}<p class="small mute">{{t "Asked to Claude:"}} {{if not $m.At.IsZero}}{{ago $m.At}} · {{end}}{{$m.Calls}} {{t "times"}} · {{$m.Tokens}} {{t "tokens"}}{{if $m.Err}} · ⚠️ {{$m.Err}}{{end}}</p>{{end}}
 <script>document.getElementById('mfind').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('.mnote').forEach(n=>n.style.display=!q||n.dataset.text.toLowerCase().includes(q)?'':'none');document.querySelectorAll('.mgroup').forEach(g=>g.style.display=[...g.querySelectorAll('.mnote')].some(n=>n.style.display!=='none')?'':'none')})</script>
 {{template "diary" .}}
+{{if $m.Graph}}<script>
+// the memory's graph (TASK-65): a small force layout, no library
+{const G={{$m.Graph}},svg=document.getElementById('mg'),side=document.getElementById('mgside'),NS='http://www.w3.org/2000/svg',P={{$.P.Name}};
+const W=svg.clientWidth||800,H=520;svg.setAttribute('viewBox','0 0 '+W+' '+H);
+const linked=new Set();G.edges.forEach(e=>{linked.add(e.src);linked.add(e.dst)});const alone=G.nodes.filter(n=>!linked.has(n.id)).length;G.nodes=G.nodes.filter(n=>linked.has(n.id));
+if(alone){const p=document.createElement('p');p.className='small mute';p.style.margin='8px 0 0';p.textContent={{t "Not drawn: notes linked to no goal or file"}}+': '+alone;svg.parentNode.after(p)}
+const N=G.nodes.map((n,i)=>({...n,x:W/2+Math.cos(i)*W*0.35*Math.random(),y:H/2+Math.sin(i)*H*0.35*Math.random(),vx:0,vy:0})),by={};N.forEach(n=>by[n.id]=n);
+const E=G.edges.filter(e=>by[e.src]&&by[e.dst]).map(e=>({s:by[e.src],t:by[e.dst],rel:e.rel})),deg={};E.forEach(e=>{deg[e.s.id]=(deg[e.s.id]||0)+1;deg[e.t.id]=(deg[e.t.id]||0)+1});
+// Fruchterman-Reingold: repulsion k²/d between all, attraction d²/k along the links, a temperature that cools
+{const k=Math.sqrt(W*H/Math.max(N.length,1))*0.55;let temp=W/8;
+ for(let it=0;it<400;it++){N.forEach(n=>{n.dx=0;n.dy=0});
+  for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i],b=N[j];let dx=a.x-b.x,dy=a.y-b.y,d=Math.sqrt(dx*dx+dy*dy)||0.01;const f=k*k/d;a.dx+=dx/d*f;a.dy+=dy/d*f;b.dx-=dx/d*f;b.dy-=dy/d*f}
+  E.forEach(e=>{const dx=e.s.x-e.t.x,dy=e.s.y-e.t.y,d=Math.sqrt(dx*dx+dy*dy)||0.01,f=d*d/k;e.s.dx-=dx/d*f;e.s.dy-=dy/d*f;e.t.dx+=dx/d*f;e.t.dy+=dy/d*f});
+  N.forEach(n=>{n.dx+=(W/2-n.x)*0.05*(deg[n.id]?1:3);n.dy+=(H/2-n.y)*0.05*(deg[n.id]?1:3);const d=Math.sqrt(n.dx*n.dx+n.dy*n.dy)||0.01;n.x+=n.dx/d*Math.min(d,temp);n.y+=n.dy/d*Math.min(d,temp);
+   n.x=Math.max(12,Math.min(W-12,n.x));n.y=Math.max(12,Math.min(H-12,n.y))});temp*=0.985}}
+const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e},gl=el('g',{}),gn=el('g',{});svg.append(gl,gn);
+E.forEach(e=>{e.el=el('line',{x1:e.s.x,y1:e.s.y,x2:e.t.x,y2:e.t.y,class:'mge '+e.rel});gl.append(e.el)});
+N.forEach(n=>{const r=n.type==='note'?5:4+Math.min(6,deg[n.id]||0);n.el=el('circle',{cx:n.x,cy:n.y,r,class:'mgn '+n.type});const ti=el('title',{});ti.textContent=n.label;n.el.append(ti);
+ n.el.addEventListener('click',()=>pick(n));gn.append(n.el);if(n.type!=='note'&&(deg[n.id]||0)>=3){const tx=el('text',{x:n.x+r+3,y:n.y+4,class:'mgt'});tx.textContent=n.type==='goal'?n.id.slice(5):n.label.split('/').pop();gn.append(tx)}});
+const href=n=>n.type==='note'?'#note-'+n.id.slice(5):n.type==='goal'?'/p/'+P+'/goals?id='+n.id.slice(5):(/\.md$/.test(n.path||'')?'/p/'+P+'/doc?f='+encodeURIComponent(n.path):'');
+function pick(n){const near=new Set([n.id]);E.forEach(e=>{if(e.s===n)near.add(e.t.id);if(e.t===n)near.add(e.s.id)});
+ N.forEach(m=>m.el.classList.toggle('dim',!near.has(m.id)));E.forEach(e=>e.el.classList.toggle('dim',!(e.s===n||e.t===n)));
+ side.textContent='';const h=document.createElement('div');h.className='mgh';const a0=document.createElement(href(n)?'a':'span');a0.textContent=n.label;if(href(n))a0.href=href(n);h.append(a0);side.append(h);
+ E.filter(e=>e.s===n||e.t===n).map(e=>e.s===n?e.t:e.s).forEach(m=>{const d=document.createElement('div');d.className='mgi '+m.type;const a=document.createElement(href(m)?'a':'span');a.textContent=m.label;if(href(m))a.href=href(m);a.addEventListener('click',ev=>{if(m.type==='note'){ev.preventDefault();pick(m);const x=document.getElementById('note-'+m.id.slice(5));if(x)x.scrollIntoView({block:'center'})}});d.append(a);side.append(d)})}
+}
+</script>{{end}}
 {{template "foot" .}}

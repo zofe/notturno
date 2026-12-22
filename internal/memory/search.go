@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/zofe/notturno/internal/index"
@@ -215,4 +216,63 @@ func Read(repo, id string) (string, error) {
 		text = string(r[:readMax]) + fmt.Sprintf("\n[cut: %d more characters]", len(r)-readMax)
 	}
 	return text, nil
+}
+
+// Edge: a link of the graph.
+type Edge struct {
+	Src string `json:"src"`
+	Dst string `json:"dst"`
+	Rel string `json:"rel"`
+}
+
+// Graph: what the Memory page draws (TASK-65): the notes, the goals and files they are about, and the links among
+// them; goals and files no note is about are left out (the goals' own dependencies only between goals shown).
+func Graph(repo string) (nodes []Node, edges []Edge, err error) {
+	db, err := open(repo)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer db.Close()
+	rows, err := db.Query(`SELECT src, dst, rel FROM edges ORDER BY src, dst`)
+	if err != nil {
+		return nil, nil, err
+	}
+	var all []Edge
+	for rows.Next() {
+		var e Edge
+		if rows.Scan(&e.Src, &e.Dst, &e.Rel) == nil {
+			all = append(all, e)
+		}
+	}
+	rows.Close()
+	shown := map[string]bool{}
+	for _, e := range all {
+		if strings.HasPrefix(e.Src, "note:") {
+			shown[e.Src], shown[e.Dst] = true, true
+		}
+	}
+	nrows, err := db.Query(`SELECT id FROM nodes WHERE type = 'note'`)
+	if err == nil {
+		for nrows.Next() {
+			var id string
+			if nrows.Scan(&id) == nil {
+				shown[id] = true
+			}
+		}
+		nrows.Close()
+	}
+	for _, e := range all {
+		if shown[e.Src] && shown[e.Dst] {
+			edges = append(edges, e)
+		}
+	}
+	var ids []string
+	for id := range shown {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		nodes = append(nodes, nodeOf(db, id))
+	}
+	return nodes, edges, nil
 }

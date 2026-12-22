@@ -1,7 +1,9 @@
 package app
 
 import (
+	"bytes"
 	"context"
+	"github.com/zofe/notturno/internal/memory"
 	"os"
 	"path/filepath"
 	"strings"
@@ -48,5 +50,24 @@ func TestTheMemoryIsAlsoMCPTools(t *testing.T) {
 	}
 	if s := call("memory_read", map[string]any{"id": "note:decision/passwords"}); !strings.Contains(s, "bcrypt") {
 		t.Errorf("read: %s", s)
+	}
+}
+
+// The Memory page (TASK-64, TASK-65): what every agent gets first and how big it is, the graph, the log.
+func TestTheMemoryPageShowsWhatTheMemoryDoes(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	e := newEnv(t)
+	backlogOf(t, e.proj, []string{"init"}, []string{"add", "Login"})
+	note := filepath.Join(e.proj, "backlog", "memory", "decision", "passwords.md")
+	_ = os.MkdirAll(filepath.Dir(note), 0o755)
+	_ = os.WriteFile(note, []byte("## decision/passwords — Passwords are hashed\n- kind: decision\n- updated: 2026-12-20\n- goals: TASK-1\n\n**What**: bcrypt, in internal/app/users.go.\n"), 0o644)
+	var out bytes.Buffer
+	_ = memory.CmdMemory([]string{"search", "passwords", "--repo", e.proj}, "", &out)
+	b := e.panelDo(t)("GET", "/p/game/memory", "en", "").Body.String()
+	for _, want := range []string{"What every agent gets first", "about ", "- decision/passwords — Passwords are hashed · TASK-1",
+		`"id":"note:decision/passwords"`, `"dst":"goal:TASK-1"`, "The memory as a graph", "What the memory did", "<b>search</b>", `id="note-decision/passwords"`} {
+		if !strings.Contains(b, want) {
+			t.Errorf("the Memory page has %q", want)
+		}
 	}
 }

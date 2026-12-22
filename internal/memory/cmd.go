@@ -23,6 +23,7 @@ const usage = `notturno memory: the project's memory (backlog/memory/), its docu
                                            K: decision, learned, block, pending, rejected
 
   notturno memory hook start|precompact     what Claude Code's hooks print (.claude/settings.json)
+  notturno memory start | graph | log [-n N]   for the Memory page: what an agent gets first; the graph; the log (JSON)
 
   ID: note:<key>, TASK-N, a file's path, or doc:<path>#<heading> as search gives it
   --json       the answer as JSON
@@ -109,6 +110,26 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 		logEvent(repo, Event{What: "save", Of: Key(firstNonEmpty(note.Key, note.Kind+"/"+note.Title))})
 		return emit(files, func() { fmt.Fprintf(out, "saved: %s (commit it with your work)\n", strings.Join(files, ", ")) })
 	}
+	switch cmd { // the Memory page's reads (not logged: nobody's work)
+	case "graph":
+		nodes, edges, err := Graph(repo)
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(out).Encode(map[string]any{"nodes": nonNilNodes(nodes), "edges": nonNilEdges(edges)})
+	case "log":
+		b, _ := os.ReadFile(LogPath(repo))
+		if n <= 0 {
+			n = 50
+		}
+		ev := ReadLog(string(b), n)
+		if ev == nil {
+			ev = []Event{}
+		}
+		return json.NewEncoder(out).Encode(ev)
+	case "start": // what an agent gets at the start, as the hook prints it, without logging it
+		return hookText(repo, "start", hookInput{Source: "startup"}, out)
+	}
 	if cmd != "search" && len(rest) != 1 {
 		return fmt.Errorf("usage: notturno memory %s ID", cmd)
 	}
@@ -181,4 +202,18 @@ func firstNonEmpty(a, b string) string {
 		return a
 	}
 	return b
+}
+
+func nonNilNodes(n []Node) []Node {
+	if n == nil {
+		return []Node{}
+	}
+	return n
+}
+
+func nonNilEdges(e []Edge) []Edge {
+	if e == nil {
+		return []Edge{}
+	}
+	return e
 }

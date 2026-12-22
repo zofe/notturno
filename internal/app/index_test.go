@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"github.com/zofe/notturno/internal/memory"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -26,6 +27,8 @@ func inProcessIndex(_ *App, _ string, args ...string) ([]byte, error) {
 		err = index.CmdRead(args[1:], &b)
 	case "goal": // its folder comes with --repo
 		err = backlog.CmdGoal(args[1:], "", &b)
+	case "memory":
+		err = memory.CmdMemory(args[1:], "", &b)
 	}
 	return b.Bytes(), err
 }

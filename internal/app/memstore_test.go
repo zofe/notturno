@@ -135,7 +135,8 @@ func TestTheMemoryPageSortsTheNotesAndMakesTasks(t *testing.T) {
 	}
 	do := e.panelDo(t)
 	page := do("GET", "/p/game/memory", "en", "").Body.String()
-	pend, dec := strings.Index(page, "The site waits"), strings.Index(page, "One file per note")
+	groups := page[strings.Index(page, `class="card mgroup"`):] // the notes' groups (the nucleus above lists them by kind)
+	pend, dec := strings.Index(groups, "The site waits"), strings.Index(groups, "One file per note")
 	if pend < 0 || dec < 0 || pend > dec || !strings.Contains(page, `value="memory_task"`) || !strings.Contains(page, `href="/p/game/memory" class="on"`) {
 		t.Fatal("the notes by kind, pending first, with Make it a task; the menu marks Memory")
 	}
