@@ -3,7 +3,7 @@ id: TASK-34
 title: 'Documenti: la navigazione a destra, nella pagina Documenti'
 status: To Check
 created_date: '2026-12-21T16:41:08Z'
-updated_date: '2026-12-22T09:16:39Z'
+updated_date: '2026-12-22T10:22:15Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -27,4 +27,6 @@ L'albero dei documenti in fondo alla Panoramica del progetto si toglie; la stess
 21/12, commit c6331e1: tolto il riquadro Documenti dalla Panoramica (in locale la Panoramica diventa a colonna unica). Resta: la navigazione a destra nella pagina Documenti e in quella di un documento.
 
 22/12: la pagina di un documento ha a destra, sotto «In questa pagina», i documenti del progetto per cartella, quello aperto in grassetto; sul telefono stanno sotto il documento. Le cartelle ora compaiono una volta sola (prima docs/ si ripeteva dopo docs/api/), anche nella pagina Documenti. Verificato: test TestADocumentsPageHasTheOtherDocumentsOnTheRight (fallisce senza l'ordine per cartella) e schermate a 1300 e 420 px della pagina resa.
+
+22/12, commit a48b57d (dal Mac, dopo il lavoro della sessione del VPS, commit 96ce1dd): con il riquadro centrale a tutta larghezza la colonna di destra restava lontana dal testo e l'elenco dei documenti finiva sotto l'indice. Ora tre colonne: il testo (senza più larghezza massima), In questa pagina, Documenti per cartella; senza titoli l'indice sparisce e il testo si allarga; sul telefono una sotto l'altra.
 <!-- SECTION:NOTES:END -->
