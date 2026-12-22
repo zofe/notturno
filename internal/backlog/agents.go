@@ -27,7 +27,10 @@ This project keeps its goals in ` + "`backlog/`" + `, one per file, in Backlog.m
 - ` + "`notturno goal status ID \"In Progress\"`" + ` when you start; ` + "`notturno goal plan ID \"…\"`" + ` before a big change.
 - ` + "`notturno goal check ID N`" + ` for each acceptance criterion you verified, and ` + "`notturno goal note ID \"…\"`" + ` with how.
 - When it is done: ` + "`notturno goal status ID \"To Check\"`" + ` if it has criteria (the owner approves it), else ` + "`Done`" + `.
-- If a goal needs another first: ` + "`notturno goal dep ID +OTHER`" + `.
+- If a goal needs another first: ` + "`notturno goal dep ID +OTHER`" + `, with an id that exists (a dependency on a
+  missing goal blocks it). Write the dependencies you see: they tell which goals to unblock first.
+- A question for the owner: the label question (` + "`notturno goal label ID +question`" + `) and the question in the
+  goal's notes; the goals that depend on it wait with it.
 
 Without ` + "`notturno`" + `, edit the files by hand and keep their format.
 ` + agentsEnd + "\n"
