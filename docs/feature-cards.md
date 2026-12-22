@@ -1,6 +1,6 @@
 # Notturno — feature cards (proposal)
 
-*A proposal for TASK-68, 22 Dec 2026, to be approved by Felice. Nothing is built yet.*
+*Approved by Felice, 22 Dec 2026 (TASK-68). Nothing is built yet.*
 
 ## Why
 
@@ -112,6 +112,4 @@ memory's nodes. One graph, three views: **Users** (the default: only cards and `
 - English is for system things only: folder names (`backlog/docs/features/`), the standard headings and header
   lines above, ids such as TASK-12. What the agents write in a card is in the developer's language (Italian for an
   Italian developer), and what the panel shows is translated.
-
-## To decide
-- Read only in the panel: yes?
+- In the panel the cards are read only (no ✎ Edit), with a line saying the agents write them.

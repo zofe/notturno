@@ -1,11 +1,10 @@
 ---
 id: TASK-68
 title: 'Schede delle funzionalità: cosa sono'
-status: In Progress
+status: To Check
 created_date: '2026-12-22T15:53:57Z'
-updated_date: '2026-12-22T16:09:12Z'
-labels:
-  - question
+updated_date: '2026-12-22T16:09:37Z'
+labels: []
 dependencies: []
 milestone: m-4
 ---
@@ -18,7 +17,7 @@ Felice, 22/12: una memoria utile ai programmatori. Una scheda per funzionalità,
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 il formato della scheda è scritto (documento o sezione di AGENTS.md) e approvato da Felice
+- [x] #1 il formato della scheda è scritto (documento o sezione di AGENTS.md) e approvato da Felice
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -31,4 +30,6 @@ Felice, 22/12: una memoria utile ai programmatori. Una scheda per funzionalità,
 22/12, Felice: nomi delle cartelle e testi standard nei file .md in inglese (backlog/docs/features/, titoli e righe di testa in inglese); quello che si vede a video si traduce, tranne termini d'uso comune come task e milestone. Proposta aggiornata.
 
 22/12, Felice precisa: l'inglese solo per le cose di sistema (cartelle, titoli e righe standard, id come TASK-12); il testo che scrivono gli agenti nella lingua dello sviluppatore (italiano per lui); nel pannello resta «Attività».
+
+22/12: Felice approva il formato; nel pannello in sola lettura. docs/feature-cards.md aggiornato («Approved»).
 <!-- SECTION:NOTES:END -->
