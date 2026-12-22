@@ -1,8 +1,9 @@
 ---
 id: TASK-74
 title: Da verificare solo ciò che va guardato (👁)
-status: To Do
+status: Done
 created_date: '2026-12-22T16:14:15Z'
+updated_date: '2026-12-22T16:19:58Z'
 labels: []
 dependencies: []
 milestone: m-4
@@ -16,5 +17,11 @@ Felice, 22/12: un'attività va in Da verificare solo se un criterio è segnato �
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 la sezione di AGENTS.md e il prompt delle run dicono quando Fatto e quando Da verificare
+- [x] #1 la sezione di AGENTS.md e il prompt delle run dicono quando Fatto e quando Da verificare
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+22/12, commit 8ffdd60: la sezione di AGENTS.md (si aggiorna da sola ovunque) e il prompt delle run, in inglese e in italiano: Fatto se l'agente ha verificato ogni criterio e scritto come; Da verificare solo per un criterio segnato 👁 o non verificato (dicendo perché); nel creare un'attività, 👁 sui criteri che solo il proprietario può giudicare. Aggiornato anche Working alone in AGENTS.md di notturno. Verifica: test della sezione; il prompt è testo.
+<!-- SECTION:NOTES:END -->
