@@ -3,7 +3,7 @@ id: TASK-48
 title: 'Kanban: scorre la pagina, non le colonne'
 status: To Check
 created_date: '2026-12-22T08:19:35Z'
-updated_date: '2026-12-22T08:22:22Z'
+updated_date: '2026-12-22T08:35:05Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -26,4 +26,6 @@ Come in Backlog.md (Felice, 22/12): niente barra di scorrimento dentro le colonn
 
 <!-- SECTION:NOTES:BEGIN -->
 Fatto il 22/12, commit dc72d23: niente barra di scorrimento nelle colonne, colonne alte uguali, titoli agganciati sotto l'intestazione, contenuto di tutte le viste in un riquadro. Guardato sul pannello locale (Bacheca e Statistiche).
+
+22/12, Felice: non era uguale e c'era una doppia barra di scorrimento (la pagina del pannello e, dentro, la cornice). Rifatto sulla struttura di Backlog.md misurata nel browser, commit 1f78cb3: la pagina alta quanto la finestra, un solo riquadro (bianco, bordo, angoli di 12 px, 8 px di margine) con l'intestazione ferma e i contenuti come unica parte che scorre; i titoli delle colonne a filo in cima ai contenuti; la cornice del pannello alta quanto la finestra. Verificato nel browser: pannello 878/878, cornice 878/878, scorrono solo i contenuti.
 <!-- SECTION:NOTES:END -->
