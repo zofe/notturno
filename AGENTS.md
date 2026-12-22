@@ -121,5 +121,14 @@ This project keeps its goals in `backlog/`, one per file, in Backlog.md's format
   "Where we are", at most 3 lines (what is being done, what the current milestone still needs). Update it when a goal
   you close or a new milestone changes it.
 
+The project's memory is in `backlog/memory/` (one note per file; `MEMORY.md` lists them, one line each, and
+reaches you at the start and after a compaction):
+
+- Before reading many files, search it: `notturno memory search WORDS`; the notes about your goal or a file:
+  `notturno memory related TASK-N`; then `notturno memory read ID`.
+- When you decide something, learn something a later session will need (a trap, a constraint, how to check), or
+  leave work pending, save it at once: `notturno memory save --kind decision|learned|pending --title T --goals TASK-N --files F TEXT`
+  (what, why, where; the same key replaces a note). Commit `backlog/memory/` with your work.
+
 Without `notturno`, edit the files by hand and keep their format.
 <!-- NOTTURNO GOALS END -->

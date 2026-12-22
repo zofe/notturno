@@ -252,7 +252,8 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 		env = append(env, "CLAUDE_CODE_OAUTH_TOKEN="+tok)
 	}
 	if containsArg(argv, "claude") && p.Special == "" && a.hasBacklog(p) { // backlog/: the run may use notturno goal (goalsrc.go)
-		argv = allowTools(argv, "Bash("+notturnoExe()+" goal:*)", "Bash(notturno goal:*)")
+		argv = allowTools(argv, "Bash("+notturnoExe()+" goal:*)", "Bash(notturno goal:*)",
+			"Bash("+notturnoExe()+" memory:*)", "Bash(notturno memory:*)") // and its memory (internal/memory)
 	}
 	if isClaude(argv) {
 		a.keepConversations(p.Owner)

@@ -16,7 +16,7 @@ func TestTheAgentsAreToldWhereTheGoalsAre(t *testing.T) {
 		t.Errorf("init: %s", got)
 	}
 	a := read(filepath.Join(repo, "AGENTS.md"))
-	if !strings.HasPrefix(a, agentsStart) || !strings.Contains(a, "notturno goal list --ready") || !strings.Contains(a, "a dependency on a\n  missing goal blocks it") || !strings.Contains(a, "goal label ID +question") || !strings.HasSuffix(a, agentsEnd+"\n") {
+	if !strings.HasPrefix(a, agentsStart) || !strings.Contains(a, "notturno goal list --ready") || !strings.Contains(a, "a dependency on a\n  missing goal blocks it") || !strings.Contains(a, "goal label ID +question") || !strings.Contains(a, "notturno memory related TASK-N") || !strings.Contains(a, "notturno memory save --kind") || !strings.HasSuffix(a, agentsEnd+"\n") {
 		t.Fatalf("AGENTS.md:\n%s", a)
 	}
 	if files, _ := WriteAgentsSection(repo); len(files) != 0 || read(filepath.Join(repo, "AGENTS.md")) != a {

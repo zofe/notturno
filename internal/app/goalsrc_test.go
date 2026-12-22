@@ -155,7 +155,7 @@ func TestARunOfABacklogProjectIsToldWhereTheGoalsAreAndMayUseTheCommand(t *testi
 		}
 	}
 	r = e.runOnce("the menu again")
-	if !strings.Contains(r.Report, "--allowedTools Bash("+notturnoExe()+" goal:*),Bash(notturno goal:*)") {
+	if !strings.Contains(r.Report, "--allowedTools Bash("+notturnoExe()+" goal:*),Bash(notturno goal:*),Bash("+notturnoExe()+" memory:*),Bash(notturno memory:*)") {
 		t.Fatalf("the run may use notturno goal: %s", r.Report)
 	}
 }
