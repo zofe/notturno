@@ -131,7 +131,8 @@ func TestTheSidebarShowsTheClaudeUsage(t *testing.T) {
 func TestEveryPageIsInTheCentralCard(t *testing.T) {
 	e := newEnv(t)
 	b := e.panelDo(t)("GET", "/p/game", "it", "").Body.String()
-	for _, want := range []string{".frame>.main>main{height:100%;max-width:none;margin:0;overflow:auto;background:var(--card)", ".frame>.main{height:100vh;padding:8px;overflow:hidden}", ".frame>.main>main:has(> .goalsframe){background:transparent"} {
+	for _, want := range []string{".frame>.main>main{height:100%;max-width:none;margin:0;overflow:auto;background:var(--card)", ".frame>.main{height:100vh;padding:8px;overflow:hidden}", ".frame>.main>main:has(> .goalsframe){background:transparent",
+		".frame>.main>main .gsum,.frame>.main>main #progress{background:none;border:0", ".gsum .gsr,.gsum .gsq>summary{padding:3px 0;min-height:28px}"} { // no card in a card; the Overview's rows closer
 		if !strings.Contains(b, want) {
 			t.Errorf("the layout lacks %q", want)
 		}
