@@ -100,10 +100,14 @@ What a link could add (hypothesis, each to be decided; TASK-38 is the local→bo
 4. **One memory, two writers**: notes written on both sides merge as files through git; two edits of the same note
    would conflict like any file — rare if notes are small and keyed (hypothesis).
 
+## Decided (Felice, 22 Dec)
+- **Letta's shape with Engram's search.** Letta's MemFS shape: a short index always in context, notes read when it
+  points to them, consolidation when the context is compacted, every edit a commit — in the project's repository.
+  Engram's search: the SQLite FTS5 index Notturno already has (`internal/index`), rebuilt from the repository on every
+  machine and not committed, used in three steps (a short list, the context around a result, the full text), as a
+  command and as MCP tools, and named in Notturno's AGENTS.md section.
+
 ## Open decisions (Felice's)
-- The reference to copy: Engram's protocol (agent saves, session summary, hooks, three-step search) or Letta's
-  MemFS shape (always-in-context root + on-demand folders + consolidation on compaction) — or MemFS's shape with
-  Engram's search, which the evaluations so far point to.
 - Hooks in the repository's `.claude/settings.json` (they work for anyone opening it, Mac or box, but change the
   project's configuration) or only suggested.
 - Links between notes (front matter + an edges table) now or later.
