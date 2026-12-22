@@ -1,12 +1,13 @@
 ---
 id: TASK-39
 title: 'Pagina Statistiche: prima bozza'
-status: To Check
+status: Done
 created_date: '2026-12-21T21:59:54Z'
-updated_date: '2026-12-21T22:10:51Z'
+updated_date: '2026-12-22T11:46:13Z'
 labels: []
 dependencies: []
 milestone: m-3
+ordinal: 5000
 ---
 
 ## Description
@@ -24,4 +25,6 @@ Una pagina Statistiche nel menu del progetto: cosa aspetta il proprietario (doma
 
 <!-- SECTION:NOTES:BEGIN -->
 Prima bozza, commit 5df5c58: voce Statistiche nel menu; numeri di base, Ti aspettano (domande e da approvare, con da quanto e la mediana), Sbloccanti (anche a catena), Lavoro fermo (in corso senza cambiamenti da 3 giorni). Dai soli file delle attività (stats.go). Da rifinire con Felice.
+
+Confermato: 22/12
 <!-- SECTION:NOTES:END -->

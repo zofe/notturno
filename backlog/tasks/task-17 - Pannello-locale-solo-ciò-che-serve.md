@@ -3,10 +3,11 @@ id: TASK-17
 title: 'Pannello locale: solo ciò che serve'
 status: Done
 created_date: '2026-12-21T12:50:15Z'
-updated_date: '2026-12-21T20:48:21Z'
+updated_date: '2026-12-22T11:46:13Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 4000
 ---
 
 ## Description

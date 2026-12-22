@@ -1,0 +1,27 @@
+---
+id: TASK-54
+title: 'Andamento: filtro 7 / 30 / 90 giorni'
+status: To Check
+created_date: '2026-12-22T11:44:27Z'
+updated_date: '2026-12-22T11:46:49Z'
+labels: []
+dependencies: []
+milestone: m-3
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Felice, 22/12: in Andamento della Panoramica scegliere il periodo (7, 30, 90 giorni) per attività chiuse, aggiunte e commit, come il filtro delle Statistiche di Backlog.md.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 Andamento ha 7g · 30g · 90g e i numeri e i commit cambiano col periodo
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+22/12, commit 371a68a: in Andamento 7 g · 30 g · 90 g (?days=); chiuse, aggiunte e commit seguono il periodo; la griglia del ritmo resta di 16 settimane. Verificato: test in progress_test e pannello locale (30 g: 315 commit contro 231 in 7).
+<!-- SECTION:NOTES:END -->
