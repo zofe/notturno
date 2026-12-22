@@ -16,6 +16,12 @@ harness that replaces Claude Code: Node 22.19+ (or Python 3.9+ bundling Node), A
 not mentioned), Letta Cloud by default. **Verified** on its README and docs. Felice ruled out adopting it (22 Dec).
 Its memory design, though, is the clearest of those looked at:
 
+**Agent and conversations** (verified, docs.letta.com/concepts/stateful-agents and /conversations): an agent is a
+lasting identity with its memory, model, tools and many conversations; every conversation shares the agent's memory,
+so what one learns helps the others, and "a long thread alone is not a reason to restart". In Notturno's words
+(hypothesis): the project is the agent, its runs, Terminal sessions and the owner's own sessions on a computer are
+the conversations, and `backlog/memory/` is what they share.
+
 **MemFS** (verified, docs.letta.com/letta-code/memfs):
 - Memory is a **git repository of Markdown files**, each with a front matter (`name`, `description`); a root
   `MEMORY.md` is the index. The agent edits it with ordinary file tools; every edit is committed.
