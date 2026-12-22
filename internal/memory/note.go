@@ -1,0 +1,179 @@
+// Package memory is a project's memory as files in its repository (docs/memory-research.md; milestone Memoria): one
+// note per file under backlog/memory/, linked to goals, files and the notes it replaces. The panel (internal/app) and
+// the agents' commands (notturno memory) read and write it the same way.
+package memory
+
+import (
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+)
+
+const (
+	Dir        = "backlog/memory"       // the notes, one per file: <kind>/<name>.md
+	DiaryDir   = "backlog/memory/diary" // the supervisor's diary, one file per day
+	DateLayout = "2006-01-02"
+	KeyMax     = 60
+)
+
+// Kinds: the kinds of note.
+var Kinds = map[string]bool{"decision": true, "rejected": true, "block": true, "learned": true, "pending": true}
+
+// Note: one note. Goals, Files and Supersedes are the links it declares (its header lines); Links adds the ones its
+// text names.
+type Note struct {
+	Key     string
+	Kind    string
+	Title   string
+	Body    string
+	Updated time.Time
+	Run     int
+	// the links it declares (Felice, 22 Dec: a graph, not a flat index)
+	Goals, Files, Supersedes []string
+}
+
+var (
+	reRun  = regexp.MustCompile(`run #(\d+)`)
+	reKey  = regexp.MustCompile(`[^a-z0-9/_-]+`)
+	reGoal = regexp.MustCompile(`(?i)\b(task-\d+)\b`)
+	// a file named in the text: a path with a known extension (internal/app/pull.go, AGENTS.md, web/memory.html)
+	reFile = regexp.MustCompile("(?:^|[\\s`(\"'])((?:[\\w.-]+/)*[\\w-][\\w.-]*\\.(?:go|md|html|js|ts|tsx|css|py|php|json|ya?ml|toml|sh|sql))\\b")
+)
+
+// Key: a key as it is kept: lower case, words joined by dashes, slashes allowed ("decision/one-per-person").
+func Key(s string) string {
+	s = reKey.ReplaceAllString(strings.ToLower(strings.TrimSpace(s)), "-")
+	for strings.Contains(s, "--") {
+		s = strings.ReplaceAll(s, "--", "-")
+	}
+	s = strings.Trim(s, "-/")
+	if r := []rune(s); len(r) > KeyMax {
+		s = strings.Trim(string(r[:KeyMax]), "-/")
+	}
+	return s
+}
+
+// list: "a, b" → [a b].
+func list(v string) []string {
+	var out []string
+	for _, x := range strings.Split(v, ",") {
+		if x = strings.TrimSpace(x); x != "" {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+// Parse: the notes of a memory file. Anything before the first "## " (a header comment) is not a note.
+func Parse(text string) []Note {
+	var out []Note
+	var cur *Note
+	var body []string
+	flush := func() {
+		if cur != nil {
+			cur.Body = strings.TrimSpace(strings.Join(body, "\n"))
+			out = append(out, *cur)
+		}
+		cur, body = nil, nil
+	}
+	for _, l := range strings.Split(text, "\n") {
+		if strings.HasPrefix(l, "## ") {
+			flush()
+			key, title := strings.TrimSpace(l[3:]), ""
+			if i := strings.Index(key, " — "); i >= 0 {
+				key, title = strings.TrimSpace(key[:i]), strings.TrimSpace(key[i+len(" — "):])
+			}
+			if title == "" {
+				title = key
+			}
+			if key = Key(key); key == "" {
+				key = Key(title)
+			}
+			cur = &Note{Key: key, Title: title}
+			continue
+		}
+		if cur == nil {
+			continue
+		}
+		if len(body) == 0 { // the header lines, before the text
+			if f, v, ok := strings.Cut(strings.TrimPrefix(l, "- "), ": "); ok && strings.HasPrefix(l, "- ") {
+				switch f {
+				case "kind":
+					cur.Kind = strings.TrimSpace(v)
+					continue
+				case "updated":
+					if len(v) >= 10 {
+						cur.Updated, _ = time.ParseInLocation(DateLayout, v[:10], time.Local)
+					}
+					if m := reRun.FindStringSubmatch(v); m != nil {
+						fmt.Sscan(m[1], &cur.Run)
+					}
+					continue
+				case "goals":
+					cur.Goals = list(strings.ToUpper(v))
+					continue
+				case "files":
+					cur.Files = list(v)
+					continue
+				case "supersedes":
+					cur.Supersedes = list(v)
+					continue
+				}
+			}
+		}
+		body = append(body, l)
+	}
+	flush()
+	return out
+}
+
+// Render: the note as its file has it.
+func (n Note) Render() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "## %s — %s\n- kind: %s\n- updated: %s", n.Key, n.Title, n.Kind, n.Updated.Format(DateLayout))
+	if n.Run > 0 {
+		fmt.Fprintf(&b, " (run #%d)", n.Run)
+	}
+	for _, f := range []struct {
+		name string
+		v    []string
+	}{{"goals", n.Goals}, {"files", n.Files}, {"supersedes", n.Supersedes}} {
+		if len(f.v) > 0 {
+			fmt.Fprintf(&b, "\n- %s: %s", f.name, strings.Join(f.v, ", "))
+		}
+	}
+	b.WriteString("\n\n" + n.Body + "\n")
+	return b.String()
+}
+
+// Links: what the note is linked to: the goals and files it declares and those its title and text name (no AI: a
+// TASK-N, a path with an extension), and the notes it replaces; each sorted, once.
+type Links struct{ Goals, Files, Supersedes []string }
+
+func (n Note) Links() Links {
+	goals, files := map[string]bool{}, map[string]bool{}
+	for _, g := range n.Goals {
+		goals[strings.ToUpper(g)] = true
+	}
+	for _, f := range n.Files {
+		files[f] = true
+	}
+	text := n.Title + "\n" + n.Body
+	for _, m := range reGoal.FindAllStringSubmatch(text, -1) {
+		goals[strings.ToUpper(m[1])] = true
+	}
+	for _, m := range reFile.FindAllStringSubmatch(text, -1) {
+		files[strings.TrimPrefix(m[1], "./")] = true
+	}
+	sorted := func(m map[string]bool) []string {
+		var out []string
+		for k := range m {
+			out = append(out, k)
+		}
+		sort.Strings(out)
+		return out
+	}
+	return Links{Goals: sorted(goals), Files: sorted(files), Supersedes: append([]string(nil), n.Supersedes...)}
+}

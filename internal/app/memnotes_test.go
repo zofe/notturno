@@ -4,12 +4,14 @@ import (
 	"context"
 	"fmt"
 	"github.com/zofe/notturno/internal/index"
+	"github.com/zofe/notturno/internal/memory"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -27,7 +29,7 @@ func TestMemoryNotesRoundTripAndHandEdits(t *testing.T) {
 		t.Fatalf("a header cannot close its own comment: %q", text)
 	}
 	got := parseMemory(text)
-	if len(got) != 2 || got[0] != notes[0] || got[1].Title != "CI is red — flaky" || got[1].Run != 0 || got[1].Kind != "block" {
+	if len(got) != 2 || !reflect.DeepEqual(got[0], notes[0]) || got[1].Title != "CI is red — flaky" || got[1].Run != 0 || got[1].Kind != "block" {
 		t.Fatalf("round trip: %+v", got)
 	}
 	// edited by hand: no metadata, a bare title as the heading, text before the first note
@@ -42,7 +44,7 @@ func TestMemoryNotesRoundTripAndHandEdits(t *testing.T) {
 			t.Errorf("memKey(%q) = %q, want %q", in, g, want)
 		}
 	}
-	if k := memKey(strings.Repeat("ab", 100)); len(k) != memKeyMax {
+	if k := memKey(strings.Repeat("ab", 100)); len(k) != memory.KeyMax {
 		t.Errorf("key length %d", len(k))
 	}
 }

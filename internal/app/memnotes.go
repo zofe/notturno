@@ -15,8 +15,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/zofe/notturno/internal/index"
+	"github.com/zofe/notturno/internal/memory"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -35,25 +35,15 @@ const (
 	memForget     = 180 * 24 * time.Hour // a dismissed note is remembered this long
 	memTitleMax   = 100
 	memFieldMax   = 300
-	memKeyMax     = 60
-	memDateLayout = "2006-01-02"
+	memDateLayout = memory.DateLayout
 )
 
-var memKinds = map[string]bool{"decision": true, "rejected": true, "block": true, "learned": true, "pending": true}
+var memKinds = memory.Kinds
 
-// MemNote: one note of the file.
-type MemNote struct {
-	Key     string
-	Kind    string
-	Title   string
-	Body    string
-	Updated time.Time
-	Run     int
-}
+// MemNote: one note (internal/memory: the format, shared with the agents' commands).
+type MemNote = memory.Note
 
 var (
-	reMemRun   = regexp.MustCompile(`run #(\d+)`)
-	reMemKey   = regexp.MustCompile(`[^a-z0-9/_-]+`)
 	memMu      sync.Mutex
 	memLocks   = map[string]*sync.Mutex{}
 	memPending sync.WaitGroup // asks for notes still going on (a test waits for them before it ends)
@@ -70,87 +60,18 @@ func memLockOf(project string) *sync.Mutex {
 	return memLocks[project]
 }
 
-// memKey: a key as it is kept: lower case, words joined by dashes, slashes allowed ("decision/one-per-person").
-func memKey(s string) string {
-	s = reMemKey.ReplaceAllString(strings.ToLower(strings.TrimSpace(s)), "-")
-	for strings.Contains(s, "--") {
-		s = strings.ReplaceAll(s, "--", "-")
-	}
-	s = strings.Trim(s, "-/")
-	if r := []rune(s); len(r) > memKeyMax {
-		s = strings.Trim(string(r[:memKeyMax]), "-/")
-	}
-	return s
-}
+// memKey: a key as it is kept (memory.Key).
+func memKey(s string) string { return memory.Key(s) }
 
-// parseMemory: the notes of a memory file. Anything before the first "## " (the header comment) is not a note.
-func parseMemory(text string) []MemNote {
-	var out []MemNote
-	var cur *MemNote
-	var body []string
-	flush := func() {
-		if cur != nil {
-			cur.Body = strings.TrimSpace(strings.Join(body, "\n"))
-			out = append(out, *cur)
-		}
-		cur, body = nil, nil
-	}
-	for _, l := range strings.Split(text, "\n") {
-		if strings.HasPrefix(l, "## ") {
-			flush()
-			key, title := strings.TrimSpace(l[3:]), ""
-			if i := strings.Index(key, " — "); i >= 0 {
-				key, title = strings.TrimSpace(key[:i]), strings.TrimSpace(key[i+len(" — "):])
-			}
-			if title == "" {
-				title = key
-			}
-			if key = memKey(key); key == "" {
-				key = memKey(title)
-			}
-			cur = &MemNote{Key: key, Title: title}
-			continue
-		}
-		if cur == nil {
-			continue
-		}
-		if len(body) == 0 {
-			if v, ok := strings.CutPrefix(l, "- kind: "); ok {
-				cur.Kind = strings.TrimSpace(v)
-				continue
-			}
-			if v, ok := strings.CutPrefix(l, "- updated: "); ok {
-				if len(v) >= 10 {
-					cur.Updated, _ = time.ParseInLocation(memDateLayout, v[:10], time.Local)
-				}
-				if m := reMemRun.FindStringSubmatch(v); m != nil {
-					fmt.Sscan(m[1], &cur.Run)
-				}
-				continue
-			}
-		}
-		body = append(body, l)
-	}
-	flush()
-	return out
-}
-
-func (n MemNote) render() string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "## %s — %s\n- kind: %s\n- updated: %s", n.Key, n.Title, n.Kind, n.Updated.Format(memDateLayout))
-	if n.Run > 0 {
-		fmt.Fprintf(&b, " (run #%d)", n.Run)
-	}
-	b.WriteString("\n\n" + n.Body + "\n")
-	return b.String()
-}
+// parseMemory: the notes of a memory file (memory.Parse).
+func parseMemory(text string) []MemNote { return memory.Parse(text) }
 
 // renderMemory: the whole file: a header comment (header, already worded) and the notes.
 func renderMemory(header string, notes []MemNote) string {
 	var b strings.Builder
 	b.WriteString("<!-- " + strings.ReplaceAll(header, "-->", "") + " -->\n")
 	for _, n := range notes {
-		b.WriteString("\n" + n.render())
+		b.WriteString("\n" + n.Render())
 	}
 	return b.String()
 }
@@ -473,7 +394,7 @@ func (a *App) appendHistory(p *Project, replaced []MemNote, now time.Time, runID
 	var b strings.Builder
 	b.Write(old)
 	for _, n := range replaced {
-		fmt.Fprintf(&b, "\n%s- %s: %s", strings.TrimRight(n.render(), "\n")+"\n", why, now.Format(memDateLayout))
+		fmt.Fprintf(&b, "\n%s- %s: %s", strings.TrimRight(n.Render(), "\n")+"\n", why, now.Format(memDateLayout))
 		if runID > 0 {
 			fmt.Fprintf(&b, " (run #%d)", runID)
 		}

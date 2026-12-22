@@ -110,7 +110,7 @@ func (a *App) storeMemory(p *Project, notes []MemNote) error {
 	for _, n := range notes {
 		rel := n.Key + ".md"
 		keep[rel] = true
-		text := n.render()
+		text := n.Render()
 		if old[rel] == text {
 			continue
 		}
@@ -178,7 +178,7 @@ func (a *App) moveMemoryToRepo(p *Project) {
 			if _, ok := have[n.Key+".md"]; ok { // already there: the repository's wins
 				continue
 			}
-			if err := a.writeProjectFile(p, filepath.Join(repoMemDir, n.Key+".md"), n.render()); err != nil {
+			if err := a.writeProjectFile(p, filepath.Join(repoMemDir, n.Key+".md"), n.Render()); err != nil {
 				return
 			}
 			a.memEdited(p.Name, filepath.Join(repoMemDir, n.Key+".md"))
