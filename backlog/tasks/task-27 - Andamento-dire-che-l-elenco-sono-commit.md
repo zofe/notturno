@@ -3,10 +3,11 @@ id: TASK-27
 title: 'Andamento: dire che l''elenco sono commit'
 status: Done
 created_date: '2026-12-21T14:09:29Z'
-updated_date: '2026-12-21T20:49:48Z'
+updated_date: '2026-12-22T16:03:57Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 10000
 ---
 
 ## Description

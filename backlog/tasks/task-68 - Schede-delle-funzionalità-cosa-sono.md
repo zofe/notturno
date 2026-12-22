@@ -3,7 +3,7 @@ id: TASK-68
 title: 'Schede delle funzionalità: cosa sono'
 status: In Progress
 created_date: '2026-12-22T15:53:57Z'
-updated_date: '2026-12-22T16:03:07Z'
+updated_date: '2026-12-22T16:09:12Z'
 labels:
   - question
 dependencies: []
@@ -29,4 +29,6 @@ Felice, 22/12: una memoria utile ai programmatori. Una scheda per funzionalità,
 22/12, commit 3690e9f: proposta in docs/feature-cards.md (dove, formato con collegamenti in testa e due parti, regole per gli agenti, esempio vero del catch-up, come diventa un grafo a tre viste). Da approvare.
 
 22/12, Felice: nomi delle cartelle e testi standard nei file .md in inglese (backlog/docs/features/, titoli e righe di testa in inglese); quello che si vede a video si traduce, tranne termini d'uso comune come task e milestone. Proposta aggiornata.
+
+22/12, Felice precisa: l'inglese solo per le cose di sistema (cartelle, titoli e righe standard, id come TASK-12); il testo che scrivono gli agenti nella lingua dello sviluppatore (italiano per lui); nel pannello resta «Attività».
 <!-- SECTION:NOTES:END -->

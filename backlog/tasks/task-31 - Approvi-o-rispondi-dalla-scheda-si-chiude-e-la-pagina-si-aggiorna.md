@@ -3,10 +3,11 @@ id: TASK-31
 title: 'Approvi o rispondi dalla scheda: si chiude e la pagina si aggiorna'
 status: Done
 created_date: '2026-12-21T16:26:54Z'
-updated_date: '2026-12-21T21:25:48Z'
+updated_date: '2026-12-22T16:03:57Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 13000
 ---
 
 ## Description

@@ -1,12 +1,13 @@
 ---
 id: TASK-72
 title: 'Panoramica: Ti aspettano al massimo dieci righe'
-status: To Check
+status: Done
 created_date: '2026-12-22T16:00:33Z'
-updated_date: '2026-12-22T16:02:45Z'
+updated_date: '2026-12-22T16:03:57Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 18000
 ---
 
 ## Description
@@ -24,4 +25,6 @@ Felice, 22/12: nella Panoramica Ti aspettano mostra al massimo una decina di att
 
 <!-- SECTION:NOTES:BEGIN -->
 22/12, commit fe80111: al massimo 10 righe (le più trattenenti e le più vecchie prima), poi +N che porta alla pagina Attività. Test TestTheOverviewShowsAtMostTenWaits; visto sul pannello locale.
+
+Confermato: 22/12
 <!-- SECTION:NOTES:END -->

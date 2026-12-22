@@ -3,10 +3,11 @@ id: TASK-25
 title: Aggiornamento automatico delle copie sul server
 status: Done
 created_date: '2026-12-21T14:05:45Z'
-updated_date: '2026-12-21T16:18:52Z'
+updated_date: '2026-12-22T16:03:56Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 8000
 ---
 
 ## Description

@@ -3,10 +3,11 @@ id: TASK-28
 title: La scheda di un'attività si apre sopra la Panoramica
 status: Done
 created_date: '2026-12-21T14:17:33Z'
-updated_date: '2026-12-21T20:50:59Z'
+updated_date: '2026-12-22T16:03:57Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 11000
 ---
 
 ## Description

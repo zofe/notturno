@@ -3,10 +3,11 @@ id: TASK-24
 title: Sessione indietro rispetto al repository
 status: Done
 created_date: '2026-12-21T14:05:45Z'
-updated_date: '2026-12-21T15:42:14Z'
+updated_date: '2026-12-22T16:03:56Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 7000
 ---
 
 ## Description

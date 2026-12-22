@@ -3,9 +3,10 @@ id: TASK-3
 title: 'Telegram: `/goals` mostra gli obiettivi aperti del progetto: i primi 5, ognuno tagliato a…'
 status: Done
 created_date: '2026-12-21T10:23:53Z'
+updated_date: '2026-12-22T16:03:57Z'
 labels: []
 dependencies: []
-ordinal: 3000
+ordinal: 17000
 ---
 
 ## Description

@@ -3,10 +3,11 @@ id: TASK-32
 title: 'Scheda: le dipendenze con il loro titolo'
 status: Done
 created_date: '2026-12-21T16:26:54Z'
-updated_date: '2026-12-21T21:25:56Z'
+updated_date: '2026-12-22T16:03:57Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 14000
 ---
 
 ## Description

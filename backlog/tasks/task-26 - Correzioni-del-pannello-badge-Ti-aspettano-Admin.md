@@ -3,10 +3,11 @@ id: TASK-26
 title: 'Correzioni del pannello: badge, Ti aspettano, Admin'
 status: Done
 created_date: '2026-12-21T14:05:45Z'
-updated_date: '2026-12-21T20:48:32Z'
+updated_date: '2026-12-22T16:03:57Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 9000
 ---
 
 ## Description

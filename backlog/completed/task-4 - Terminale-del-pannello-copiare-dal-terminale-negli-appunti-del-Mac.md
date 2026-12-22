@@ -3,9 +3,10 @@ id: TASK-4
 title: 'Terminale del pannello: copiare dal terminale negli appunti del Mac'
 status: Done
 created_date: '2026-12-21T10:23:53Z'
+updated_date: '2026-12-22T16:04:03Z'
 labels: []
 dependencies: []
-ordinal: 4000
+ordinal: 19000
 ---
 
 ## Description

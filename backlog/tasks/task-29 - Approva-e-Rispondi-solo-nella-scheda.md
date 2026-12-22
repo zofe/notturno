@@ -3,10 +3,11 @@ id: TASK-29
 title: Approva e Rispondi solo nella scheda
 status: Done
 created_date: '2026-12-21T14:30:23Z'
-updated_date: '2026-12-21T21:25:40Z'
+updated_date: '2026-12-22T16:03:57Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 12000
 ---
 
 ## Description

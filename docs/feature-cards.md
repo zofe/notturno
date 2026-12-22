@@ -109,9 +109,9 @@ memory's nodes. One graph, three views: **Users** (the default: only cards and `
 (cards with `uses`, their files and goals), **Memory** (the notes, as today).
 
 ## Decided (Felice, 22 Dec)
-- Folder names and the standard texts in the files (the headings above, the header lines) are in English:
-  `backlog/docs/features/`. What the panel shows is translated, except terms of common use such as task and
-  milestone.
+- English is for system things only: folder names (`backlog/docs/features/`), the standard headings and header
+  lines above, ids such as TASK-12. What the agents write in a card is in the developer's language (Italian for an
+  Italian developer), and what the panel shows is translated.
 
 ## To decide
 - Read only in the panel: yes?

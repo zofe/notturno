@@ -3,10 +3,11 @@ id: TASK-23
 title: Recupero del VPS dopo il calo di corrente
 status: Done
 created_date: '2026-12-21T14:05:45Z'
-updated_date: '2026-12-21T14:13:21Z'
+updated_date: '2026-12-22T16:03:56Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 6000
 ---
 
 ## Description
