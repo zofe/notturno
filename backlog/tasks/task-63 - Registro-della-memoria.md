@@ -1,8 +1,9 @@
 ---
 id: TASK-63
 title: Registro della memoria
-status: To Do
+status: To Check
 created_date: '2026-12-22T13:57:07Z'
+updated_date: '2026-12-22T14:30:21Z'
 labels: []
 dependencies: []
 milestone: m-4
@@ -16,5 +17,11 @@ Ogni salvataggio, ricerca e compattazione lascia una riga (chi, quando, cosa), p
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 salvataggi, ricerche e compattazioni lasciano una riga nel registro
+- [x] #1 salvataggi, ricerche e compattazioni lasciano una riga nel registro
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+22/12, commit baa9185: ~/.cache/notturno/memory/<hash>.log accanto all'indice, una riga JSON per evento (search, related, context, read, save, start, compact, precompact) con ora, cosa, risultati e macchina; oltre 1 MB si tiene la metà recente. Non in git: ogni macchina registra quello che succede su di lei. I salvataggi della chiamata di fine run del pannello non passano di qui: la pagina li vede dalla data delle note. Test TestTheMemoryLogsWhatTheAgentsDo.
+<!-- SECTION:NOTES:END -->
