@@ -32,7 +32,9 @@ This project keeps its goals in ` + "`backlog/`" + `, one per file, in Backlog.m
   (` + "`notturno goal milestones`" + `, ▶). A goal with the label question waits for the owner's answer.
 - ` + "`notturno goal status ID \"In Progress\"`" + ` when you start; ` + "`notturno goal plan ID \"…\"`" + ` before a big change.
 - ` + "`notturno goal check ID N`" + ` for each acceptance criterion you verified, and ` + "`notturno goal note ID \"…\"`" + ` with how.
-- When it is done: ` + "`notturno goal status ID \"To Check\"`" + ` if it has criteria (the owner approves it), else ` + "`Done`" + `.
+- When it is done: ` + "`notturno goal status ID Done`" + ` if you verified every criterion yourself and wrote how;
+  ` + "`\"To Check\"`" + ` only when a criterion is marked 👁 (the owner must look: a page, a wording, a choice) or one you could
+  not verify (say why). Adding a goal, mark with 👁 the criteria only the owner can judge.
 - If a goal needs another first: ` + "`notturno goal dep ID +OTHER`" + `, with an id that exists (a dependency on a
   missing goal blocks it). Write the dependencies you see: they tell which goals to unblock first.
 - A question for the owner: the label question (` + "`notturno goal label ID +question`" + `) and the question in the

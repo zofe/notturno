@@ -56,7 +56,7 @@ with `-ldflags "-X main.version=…"`). If `~/sdk/go/bin/go` is missing, say so 
 ## Working alone
 
 - Goals are in `backlog/` (see the Goals section below): take the first ready goal of the current milestone, do only
-  that, check its criteria and put it in To Check when done.
+  that, check its criteria; when done, Done if you verified them all, To Check only for 👁 criteria (see Goals below).
 - One goal at a time, in small steps. After each step run `~/sdk/go/bin/go vet ./...` and `~/sdk/go/bin/go test ./...`.
 - Commit when the checks pass: `git add <the files you changed>` (not `git add -A`), a short imperative message
   that says what changed, then `git push origin main`. If the checks fail and you cannot fix them, do not commit:
@@ -111,7 +111,9 @@ This project keeps its goals in `backlog/`, one per file, in Backlog.md's format
   (`notturno goal milestones`, ▶). A goal with the label question waits for the owner's answer.
 - `notturno goal status ID "In Progress"` when you start; `notturno goal plan ID "…"` before a big change.
 - `notturno goal check ID N` for each acceptance criterion you verified, and `notturno goal note ID "…"` with how.
-- When it is done: `notturno goal status ID "To Check"` if it has criteria (the owner approves it), else `Done`.
+- When it is done: `notturno goal status ID Done` if you verified every criterion yourself and wrote how;
+  `"To Check"` only when a criterion is marked 👁 (the owner must look: a page, a wording, a choice) or one you could
+  not verify (say why). Adding a goal, mark with 👁 the criteria only the owner can judge.
 - If a goal needs another first: `notturno goal dep ID +OTHER`, with an id that exists (a dependency on a
   missing goal blocks it). Write the dependencies you see: they tell which goals to unblock first.
 - A question for the owner: the label question (`notturno goal label ID +question`) and the question in the
