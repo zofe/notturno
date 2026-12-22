@@ -6,8 +6,8 @@
 {{if .Open}}<ul class="goallist">{{range .Open}}{{template "goal" .}}{{end}}</ul>{{end}}
 {{if .Done}}<details class="goalsdone"><summary class="small mute">{{tf "p.goalsdonelist" (len .Done)}}</summary><ul class="goallist">{{range .Done}}{{template "goal" .}}{{end}}</ul></details>{{end}}{{end}}</div>
 {{else}}<div class="card doc"><div class="report" id="dtext">{{.DocHTML}}</div></div>{{end}}</div>
-<aside class="dtoc"><div id="dtoc" hidden><div class="gslabel">{{t "On this page"}}</div><nav></nav></div>
-<div class="gslabel">{{t "Documents"}}</div><nav class="dnav" aria-label="{{t "Documents"}}">{{$cur := .Doc}}{{$dir := "-"}}{{range .Docs}}{{$d := docdir .}}{{if ne $d $dir}}{{$dir = $d}}<div class="dnd">{{if $d}}{{$d}}/{{else}}{{t "Top of the repository"}}{{end}}</div>{{end}}<a href="/p/{{$p.Name}}/doc?f={{.}}" title="{{.}}"{{if eq . $cur}} aria-current="page"{{end}}>{{docname .}}</a>{{end}}</nav></aside></div>
+<aside class="dtoc dcol" id="dtoc" hidden><div class="gslabel">{{t "On this page"}}</div><nav></nav></aside>
+<aside class="dfiles dcol"><div class="gslabel">{{t "Documents"}}</div><nav class="dnav" aria-label="{{t "Documents"}}">{{$cur := .Doc}}{{$dir := "-"}}{{range .Docs}}{{$d := docdir .}}{{if ne $d $dir}}{{$dir = $d}}<div class="dnd">{{if $d}}{{$d}}/{{else}}{{t "Top of the repository"}}{{end}}</div>{{end}}<a href="/p/{{$p.Name}}/doc?f={{.}}" title="{{.}}"{{if eq . $cur}} aria-current="page"{{end}}>{{docname .}}</a>{{end}}</nav></aside></div>
 <script>
 {const hs=[...document.querySelectorAll('#dtext h2[id],#dtext h3[id]')],toc=document.getElementById('dtoc');
 if(hs.length>1){const nav=toc.querySelector('nav');hs.forEach(h=>{const a=document.createElement('a');a.href='#'+h.id;a.textContent=h.textContent;if(h.tagName==='H3')a.className='sub';nav.appendChild(a)});toc.hidden=false}}

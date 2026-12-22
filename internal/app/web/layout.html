@@ -175,13 +175,15 @@ details.gsq>summary::-webkit-details-marker{display:none}details.gsq[open]>summa
 .drow{display:flex;align-items:center;gap:10px;padding:7px 18px;text-decoration:none;color:var(--ink)}.drow:hover{background:var(--card2)}
 .drow svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--mute);stroke-width:1.7;stroke-linejoin:round}
 .drow .dt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dp{font:12px ui-monospace,Menlo,monospace;color:var(--dim)}
-.dread{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:20px;align-items:start}
+.dread{display:flex;gap:22px;align-items:flex-start}.dread>:first-child{flex:1;min-width:0}.dread .card.doc{max-width:none}
+/* the text, then two columns: the page's index and the project's documents (Felice, 22 Dec: the space used) */
+.dcol{flex:0 0 230px;position:sticky;top:0;max-height:calc(100vh - 70px);overflow:auto}.dcol[hidden]{display:none}
 .dtoc{position:sticky;top:16px}.dtoc nav{display:flex;flex-direction:column;gap:2px}.dtoc a{font-size:13px;color:var(--mute);text-decoration:none;padding:3px 0}
 .dtoc a:hover{color:var(--ink)}.dtoc a.sub{padding-left:12px;font-size:12.5px}
-.dtoc{max-height:calc(100vh - 120px);overflow:auto}.dtoc .gslabel:first-child,.dtoc>.gslabel:first-child{margin-top:0}
+.dcol>.gslabel:first-child{margin-top:0}.dfiles nav{display:flex;flex-direction:column;gap:2px}.dfiles a{font-size:13px;color:var(--mute);text-decoration:none;padding:3px 0}.dfiles a:hover{color:var(--ink)}
 .dnav{display:flex;flex-direction:column;gap:1px}.dnav .dnd{font:600 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);margin:10px 0 3px}
 .dnav a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dnav a[aria-current]{color:var(--ink);font-weight:600}
-@media(max-width:900px){.dread{grid-template-columns:1fr}.dtoc{position:static;max-height:none}.dtoc #dtoc{display:none}.dsearch{width:100%}}
+@media(max-width:900px){.dread{flex-direction:column}.dcol{position:static;max-height:none;flex:none;width:100%}.dtoc{display:none}.dsearch{width:100%}}
 .dedit{display:flex;flex-direction:column;gap:10px}.dedit label{display:flex;flex-direction:column;gap:4px}
 .dtabs{display:flex;gap:4px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:6px}.dtabs .sp{flex:1}
 .dtabs button{border:0;background:none;color:var(--mute);font:inherit;font-size:13px;padding:4px 10px;border-radius:7px;cursor:pointer}

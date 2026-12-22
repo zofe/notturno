@@ -158,6 +158,9 @@ func TestADocumentsPageHasTheOtherDocumentsOnTheRight(t *testing.T) {
 	if l := do("GET", "/p/game/docs", "it", "").Body.String(); strings.Count(l, `<div class="dgrp">docs/</div>`) != 1 {
 		t.Fatal("the Documents page shows each folder once too")
 	}
+	if !strings.Contains(b, `<aside class="dtoc dcol" id="dtoc" hidden>`) || !strings.Contains(b, `<aside class="dfiles dcol">`) {
+		t.Error("two columns beside the text: the page's index, then the documents (Felice, 22 Dec)")
+	}
 	if !strings.Contains(b, `id="dtoc" hidden`) || !strings.Contains(b, "In questa pagina") {
 		t.Fatal("the headings of the page above the documents, shown by the script when there are two or more")
 	}
