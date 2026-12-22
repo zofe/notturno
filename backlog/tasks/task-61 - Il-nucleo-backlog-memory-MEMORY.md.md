@@ -1,13 +1,14 @@
 ---
 id: TASK-61
 title: 'Il nucleo: backlog/memory/MEMORY.md'
-status: To Check
+status: Done
 created_date: '2026-12-22T13:57:07Z'
-updated_date: '2026-12-22T14:20:26Z'
+updated_date: '2026-12-22T16:14:49Z'
 labels: []
 dependencies:
   - TASK-58
 milestone: m-4
+ordinal: 1699.5849609375
 ---
 
 ## Description
@@ -27,4 +28,6 @@ Un indice corto, una riga per nota, in git, tenuto aggiornato da Notturno quando
 
 <!-- SECTION:NOTES:BEGIN -->
 22/12, commit c1e0422: MEMORY.md (una riga per nota, per tipo, ordinata per chiave, con le attività collegate) scritto dal pannello quando salva le note e da ogni comando notturno memory (così segue anche le note scritte a mano); notturno memory save --kind --title [--goals --files --supersedes] TESTO. backlog/memory/.gitattributes: MEMORY.md merge=union. Il prompt delle run (memoria nel repository) porta il nucleo intero, fino a 200 righe, al posto delle 8 note più recenti. Provato con git: due copie salvano note vicine, il merge non ha conflitti (TestTheNucleusListsEveryNoteAndMergesWithoutConflicts). Su notturno: 95 righe, ~8 KB. L'avvio di una sessione (non run) lo riceverà con l'hook di TASK-43.
+
+Confermato: 22/12
 <!-- SECTION:NOTES:END -->

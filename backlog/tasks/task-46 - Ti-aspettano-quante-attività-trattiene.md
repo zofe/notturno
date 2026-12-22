@@ -3,10 +3,11 @@ id: TASK-46
 title: 'Ti aspettano: quante attività trattiene'
 status: To Check
 created_date: '2026-12-22T08:14:47Z'
-updated_date: '2026-12-22T11:09:13Z'
+updated_date: '2026-12-22T16:14:26Z'
 labels: []
 dependencies: []
 milestone: m-3
+ordinal: 2000
 ---
 
 ## Description

@@ -1,12 +1,13 @@
 ---
 id: TASK-37
 title: Memoria e diario nel repository (backlog/memory)
-status: To Check
+status: Done
 created_date: '2026-12-21T17:03:31Z'
-updated_date: '2026-12-21T17:14:55Z'
+updated_date: '2026-12-22T16:14:20Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 1687.5
 ---
 
 ## Description
@@ -28,4 +29,6 @@ Le note di memoria di un progetto (decisioni, cose da ricordare, ricavate da run
 
 <!-- SECTION:NOTES:BEGIN -->
 Fatto il 21/12, commit df1be46 (memstore.go). Note in backlog/memory/<chiave>.md, diario in backlog/memory/diary/<giorno>.md; il file vecchio passa da solo alla prima lettura (resta come .moved); il run successivo le mette nel suo commit, altrimenti dopo 30 minuti un commit di Notturno solo di quei file, con push; l'indice del supervisore le legge da lì; il pannello locale mostra note e diario del repository. Test: memstore_test.go. Da vedere sul VPS dopo la release: lo spostamento delle 48 KB di note di notturno.
+
+Confermato: 22/12
 <!-- SECTION:NOTES:END -->

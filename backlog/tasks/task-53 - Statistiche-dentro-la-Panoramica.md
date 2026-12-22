@@ -1,12 +1,13 @@
 ---
 id: TASK-53
 title: Statistiche dentro la Panoramica
-status: To Check
+status: Done
 created_date: '2026-12-22T11:32:32Z'
-updated_date: '2026-12-22T11:40:33Z'
+updated_date: '2026-12-22T16:14:29Z'
 labels: []
 dependencies: []
 milestone: m-3
+ordinal: 2625
 ---
 
 ## Description
@@ -28,4 +29,6 @@ Felice, 22/12: Panoramica e Statistiche si somigliano: una pagina sola. Nella Pa
 
 <!-- SECTION:NOTES:BEGIN -->
 22/12, commit fd0f9c2: nella Panoramica la riga Pronte ora / Bloccate / Lavoro fermo / Dipendenze sbagliate (Pronte apre le attività pronte, Bloccate il Flusso; le ferme e le dipendenze sbagliate compaiono come righe solo quando ci sono); Ti aspettano dalle statistiche, con «ne trattiene N» e in quell'ordine; in Prossimo «prima questa» per il primo sbloccante che non aspetta altre; in Andamento la griglia Ritmo attività (16 settimane; chiuse contano anche le Da approvare) e i commit chiusi sotto «Ultimi commit · N». Tolta la pagina Statistiche e la voce del menu (/p/x/stats porta alla Panoramica). Verificato: test TestTheOverviewHasTheStatistics e il pannello locale.
+
+Confermato: 22/12
 <!-- SECTION:NOTES:END -->

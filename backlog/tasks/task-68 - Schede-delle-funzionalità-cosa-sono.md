@@ -1,12 +1,13 @@
 ---
 id: TASK-68
 title: 'Schede delle funzionalità: cosa sono'
-status: To Check
+status: Done
 created_date: '2026-12-22T15:53:57Z'
-updated_date: '2026-12-22T16:09:37Z'
+updated_date: '2026-12-22T16:14:40Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 4312.5
 ---
 
 ## Description
@@ -32,4 +33,6 @@ Felice, 22/12: una memoria utile ai programmatori. Una scheda per funzionalità,
 22/12, Felice precisa: l'inglese solo per le cose di sistema (cartelle, titoli e righe standard, id come TASK-12); il testo che scrivono gli agenti nella lingua dello sviluppatore (italiano per lui); nel pannello resta «Attività».
 
 22/12: Felice approva il formato; nel pannello in sola lettura. docs/feature-cards.md aggiornato («Approved»).
+
+Confermato: 22/12
 <!-- SECTION:NOTES:END -->

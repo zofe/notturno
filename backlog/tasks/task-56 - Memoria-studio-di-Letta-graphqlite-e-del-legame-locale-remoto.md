@@ -3,10 +3,11 @@ id: TASK-56
 title: 'Memoria: studio di Letta, graphqlite e del legame locale/remoto'
 status: To Check
 created_date: '2026-12-22T13:37:37Z'
-updated_date: '2026-12-22T13:49:57Z'
+updated_date: '2026-12-22T16:15:13Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 3000
 ---
 
 ## Description

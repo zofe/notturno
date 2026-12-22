@@ -3,11 +3,12 @@ id: TASK-43
 title: Note prima della compattazione
 status: To Check
 created_date: '2026-12-21T21:59:54Z'
-updated_date: '2026-12-22T14:25:35Z'
+updated_date: '2026-12-22T16:14:26Z'
 labels: []
 dependencies:
   - TASK-61
 milestone: m-4
+ordinal: 1000
 ---
 
 ## Description

@@ -1,12 +1,13 @@
 ---
 id: TASK-51
 title: Panoramica senza card dentro card, righe più strette
-status: To Check
+status: Done
 created_date: '2026-12-22T10:55:32Z'
-updated_date: '2026-12-22T10:58:05Z'
+updated_date: '2026-12-22T16:14:36Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 1699.21875
 ---
 
 ## Description
@@ -25,4 +26,6 @@ Felice, 22/12: nella Panoramica del progetto togliere la card esterna che contie
 
 <!-- SECTION:NOTES:BEGIN -->
 22/12, commit 0792366: sul riquadro centrale (schermi larghi) Attività e Andamento non hanno più la loro card; righe delle attività da 34 a 28 pixel. Verificato nel pannello locale e nel test del riquadro centrale (rail_test).
+
+Confermato: 22/12
 <!-- SECTION:NOTES:END -->
