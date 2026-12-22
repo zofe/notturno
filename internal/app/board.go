@@ -38,7 +38,8 @@ const (
 	boardAddMax = 400
 	recentHours = 24
 	recentShown = 4
-	boxRows     = 3 // rows of in progress and next in a project's short box of its goals
+	boxRows     = 3  // rows of in progress and next in a project's short box of its goals
+	waitRows    = 10 // rows of "Waiting for you" in that box (Felice, 22 Dec), then +N
 )
 
 // boardGoal: a goal of the file, with where it is (Line: its line; End: after its indented lines).
@@ -77,9 +78,10 @@ type board struct {
 	InProg, NextUp []boardGoal
 	NextMore       int
 	// with backlog/, its statistics (Felice, 22 Dec: on the project's page, no Statistics page of their own)
-	Stats *backlog.Stats
-	Rev            string // the file's version: an action on an older one is refused
-	File           string // the goals file, when it is among the documents (its page)
+	Stats     *backlog.Stats
+	WaitsMore int    // what waits for the owner beyond the rows shown
+	Rev       string // the file's version: an action on an older one is refused
+	File      string // the goals file, when it is among the documents (its page)
 	// Recent: the subjects of the commits of the last recentHours, newest first (at most recentShown), RecentN of them:
 	// what is really moving, planned or not (Felice, 18 Dec: a day of work on the panel was in no goal, and the goal
 	// "in progress" looked stuck). Deduced from git, no tokens.
@@ -158,6 +160,10 @@ func (a *App) boardOf(p *Project, working int, session bool, docs []string) *boa
 	if fromBacklog {
 		bd.Milestone, bd.MsClosed, bd.MsTotal, _ = a.backlogMilestone(p)
 		bd.Stats = a.backlogStats(p)
+		if bd.Stats != nil && len(bd.Stats.Waits) > waitRows { // those that hold the most others first: the rest behind +N
+			bd.WaitsMore = len(bd.Stats.Waits) - waitRows
+			bd.Stats.Waits = bd.Stats.Waits[:waitRows]
+		}
 		if _, ids, err := a.backlogGoals(p); err == nil && len(ids) == len(gs) {
 			for i := range gs {
 				gs[i].ID = ids[i]

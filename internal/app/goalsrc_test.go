@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -371,5 +372,20 @@ func TestTheOverviewShowsTheProjectInShort(t *testing.T) {
 	b := do("GET", "/p/game", "en", "").Body.String()
 	if !strings.Contains(b, "A sled game.") || !strings.Contains(b, "The menu, then the snow.") || strings.Contains(b, "The supervisor's diary") {
 		t.Error("the summary on the project's page, the diary not")
+	}
+}
+
+// Waiting for you on the overview: at most ten rows, then +N (Felice, 22 Dec).
+func TestTheOverviewShowsAtMostTenWaits(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	cmds := [][]string{{"init"}}
+	for i := 1; i <= 12; i++ {
+		cmds = append(cmds, []string{"add", "Question " + strconv.Itoa(i)}, []string{"label", strconv.Itoa(i), "+question"})
+	}
+	backlogOf(t, e.proj, cmds...)
+	b := do("GET", "/p/game", "en", "").Body.String()
+	if n := strings.Count(b, `<span class="gk">question</span>`); n != 10 || !strings.Contains(b, `<a class="gsmore" href="/p/game/goals">+2</a>`) {
+		t.Errorf("ten rows and +2: %d rows", n)
 	}
 }
