@@ -1,0 +1,27 @@
+---
+id: TASK-56
+title: 'Memoria: studio di Letta, graphqlite e del legame locale/remoto'
+status: To Check
+created_date: '2026-12-22T13:37:37Z'
+updated_date: '2026-12-22T13:39:15Z'
+labels: []
+dependencies: []
+milestone: m-4
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Felice, 22/12: ripensare la memoria di Notturno partendo da progetti esistenti e usati. Letta Code scartato come adozione, ma da studiarne i concetti (MemFS, memoria sempre nel contesto, dreaming/sleeptime, skill learning). Valutare graphqlite (grafo dentro SQLite). Non precludere un collegamento fra locale e remoto per evitare conflitti e sincronizzare. Solo studio: un documento in docs/, nessun codice.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 docs/ ha un documento con i concetti di Letta utili a Notturno, la valutazione di graphqlite e le possibilità di legame locale/remoto, verificato vs ipotesi separati
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+22/12, commit 22b76e4: docs/memory-research.md. Letta: MemFS (indice MEMORY.md, file in radice sempre nel contesto, cartelle a richiesta, ogni modifica un commit), dreaming alla compattazione, skill, nessuna logica di merge documentata. graphqlite: estensione C, solo Python/Rust; il nostro SQLite (modernc, senza cgo) non carica estensioni: idea presa (grafo con due tabelle e WITH ricorsivo). Legame locale/remoto: chi lavora su cosa, file piccoli e indici non committati, pull immediato. Fonti lette indicate; i due post del blog Letta hanno dato 403.
+<!-- SECTION:NOTES:END -->
