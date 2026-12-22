@@ -1,0 +1,250 @@
+package memory
+
+// The memory's index of one repository (TASK-59): an SQLite file rebuilt from the repository, never committed, kept in
+// the person's cache folder (~/.cache/notturno/memory on Linux), so the Mac and the box each have theirs, made from
+// the same files. It holds:
+//
+//	pieces   the notes (one piece each) and the documents (cut at their headings), for the search (FTS5, BM25)
+//	nodes    notes, goals and files
+//	edges    note → goal and note → file (what the note is about), note → note (supersedes), goal → goal (depends on)
+//
+// The edges make the memory a graph (Felice, 22 Dec): "the notes about TASK-14" or "about pull.go" is one exact query,
+// whatever language the note is written in.
+
+import (
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"github.com/zofe/notturno/internal/backlog"
+	_ "modernc.org/sqlite"
+)
+
+const (
+	pieceMax = 1200    // characters of a document's piece, more or less
+	fileMax  = 1 << 20 // a bigger file is not a note nor a document
+)
+
+// IndexPath: where the index of the repository repo is kept (its absolute path, hashed).
+func IndexPath(repo string) string {
+	abs, _ := filepath.Abs(repo)
+	sum := sha256.Sum256([]byte(abs))
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		dir = os.TempDir()
+	}
+	return filepath.Join(dir, "notturno", "memory", hex.EncodeToString(sum[:8])+".db")
+}
+
+// source: a file the index is made from, with what tells it changed.
+type source struct {
+	rel   string
+	size  int64
+	mtime int64
+}
+
+// sources: the notes, the documents and the goals of the repository, in order.
+func sources(repo string) []source {
+	var out []source
+	add := func(rel string) {
+		if fi, err := os.Stat(filepath.Join(repo, filepath.FromSlash(rel))); err == nil && !fi.IsDir() && fi.Size() <= fileMax {
+			out = append(out, source{rel, fi.Size(), fi.ModTime().UnixNano()})
+		}
+	}
+	for _, dir := range []string{Dir, backlog.Folder + "/tasks"} {
+		_ = filepath.WalkDir(filepath.Join(repo, filepath.FromSlash(dir)), func(p string, d fs.DirEntry, err error) error {
+			if err == nil && !d.IsDir() && strings.HasSuffix(p, ".md") {
+				if rel, err := filepath.Rel(repo, p); err == nil {
+					add(filepath.ToSlash(rel))
+				}
+			}
+			return nil
+		})
+	}
+	for _, d := range backlog.LocalDocs(repo) {
+		if !strings.HasPrefix(d, Dir+"/") {
+			add(d)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].rel < out[j].rel })
+	return out
+}
+
+// stamp: one string that changes when any source changes, is added or goes.
+func stamp(ss []source) string {
+	h := sha256.New()
+	for _, s := range ss {
+		fmt.Fprintf(h, "%s\x00%d\x00%d\n", s.rel, s.size, s.mtime)
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// Ensure: the index of repo, rebuilt when it is missing or its sources changed; its path.
+func Ensure(repo string) (string, error) {
+	path := IndexPath(repo)
+	ss := sources(repo)
+	st := stamp(ss)
+	if db, err := sql.Open("sqlite", "file:"+path+"?mode=ro"); err == nil {
+		var have string
+		_ = db.QueryRow(`SELECT value FROM meta WHERE key = 'stamp'`).Scan(&have)
+		db.Close()
+		if have == st {
+			return path, nil
+		}
+	}
+	return path, build(repo, path, ss, st)
+}
+
+// build: the whole index again, in a new file that replaces the old one in one step.
+func build(repo, path string, ss []source, st string) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	tmp := path + ".new"
+	_ = os.Remove(tmp)
+	defer os.Remove(tmp)
+	db, err := sql.Open("sqlite", tmp)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	for _, q := range []string{
+		`CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT)`,
+		`CREATE VIRTUAL TABLE pieces USING fts5(kind UNINDEXED, path UNINDEXED, key UNINDEXED, heading, body, tokenize='porter unicode61 remove_diacritics 2')`,
+		`CREATE TABLE nodes(id TEXT PRIMARY KEY, type TEXT, label TEXT, path TEXT)`,
+		`CREATE TABLE edges(src TEXT, dst TEXT, rel TEXT, PRIMARY KEY(src, dst, rel))`,
+		`CREATE INDEX edges_dst ON edges(dst)`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			return err
+		}
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	fail := func(err error) error { _ = tx.Rollback(); return err }
+	node := func(id, typ, label, path string) error {
+		_, err := tx.Exec(`INSERT INTO nodes(id, type, label, path) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET
+			label = CASE WHEN excluded.label != '' THEN excluded.label ELSE nodes.label END,
+			path = CASE WHEN excluded.path != '' THEN excluded.path ELSE nodes.path END`, id, typ, label, path)
+		return err
+	}
+	edge := func(src, dst, rel string) error {
+		_, err := tx.Exec(`INSERT OR IGNORE INTO edges(src, dst, rel) VALUES (?,?,?)`, src, dst, rel)
+		return err
+	}
+	// the goals and their dependencies
+	if b, err := backlog.Load(repo); err == nil {
+		for _, r := range b.Tasks {
+			id := strings.ToUpper(r.Get("id"))
+			rel, _ := filepath.Rel(repo, r.Path)
+			if err := node("goal:"+id, "goal", id+" "+r.Get("title"), filepath.ToSlash(rel)); err != nil {
+				return fail(err)
+			}
+			for _, d := range r.List("dependencies") {
+				if err := edge("goal:"+id, "goal:"+strings.ToUpper(d), "depends"); err != nil {
+					return fail(err)
+				}
+			}
+		}
+	}
+	for _, s := range ss {
+		b, err := os.ReadFile(filepath.Join(repo, filepath.FromSlash(s.rel)))
+		if err != nil {
+			continue
+		}
+		switch {
+		case strings.HasPrefix(s.rel, Dir+"/") && !strings.HasPrefix(s.rel, DiaryDir+"/"): // a note
+			for _, n := range Parse(string(b)) {
+				id := "note:" + n.Key
+				if err := node(id, "note", n.Title, s.rel); err != nil {
+					return fail(err)
+				}
+				if _, err := tx.Exec(`INSERT INTO pieces(kind, path, key, heading, body) VALUES ('note',?,?,?,?)`, s.rel, n.Key, n.Title, n.Body); err != nil {
+					return fail(err)
+				}
+				l := n.Links()
+				for _, g := range l.Goals {
+					if err := node("goal:"+g, "goal", "", ""); err != nil {
+						return fail(err)
+					}
+					if err := edge(id, "goal:"+g, "about"); err != nil {
+						return fail(err)
+					}
+				}
+				for _, f := range l.Files {
+					if err := node("file:"+f, "file", f, f); err != nil {
+						return fail(err)
+					}
+					if err := edge(id, "file:"+f, "about"); err != nil {
+						return fail(err)
+					}
+				}
+				for _, k := range l.Supersedes {
+					if err := edge(id, "note:"+Key(k), "supersedes"); err != nil {
+						return fail(err)
+					}
+				}
+			}
+		case strings.HasPrefix(s.rel, backlog.Folder+"/tasks/"): // a goal: its node is made above
+		default: // a document, or a diary page
+			kind := "doc"
+			if strings.HasPrefix(s.rel, DiaryDir+"/") {
+				kind = "diary"
+			}
+			for _, p := range chunk(string(b)) {
+				if _, err := tx.Exec(`INSERT INTO pieces(kind, path, key, heading, body) VALUES (?,?,'',?,?)`, kind, s.rel, p.heading, p.body); err != nil {
+					return fail(err)
+				}
+			}
+		}
+	}
+	if _, err := tx.Exec(`INSERT INTO meta(key, value) VALUES ('stamp', ?)`, st); err != nil {
+		return fail(err)
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	if err := db.Close(); err != nil {
+		return err
+	}
+	_ = os.Chmod(tmp, 0o600)
+	return os.Rename(tmp, path)
+}
+
+type docPiece struct{ heading, body string }
+
+// chunk: a document cut at its headings, and at a blank line once a piece is long.
+func chunk(text string) []docPiece {
+	var out []docPiece
+	var heading string
+	var cur []string
+	size := 0
+	flush := func() {
+		if b := strings.TrimSpace(strings.Join(cur, "\n")); b != "" {
+			out = append(out, docPiece{heading, b})
+		}
+		cur, size = nil, 0
+	}
+	for _, l := range strings.Split(text, "\n") {
+		switch {
+		case strings.HasPrefix(l, "#"):
+			flush()
+			heading = strings.TrimSpace(strings.TrimLeft(l, "#"))
+		case strings.TrimSpace(l) == "" && size >= pieceMax:
+			flush()
+		default:
+			cur = append(cur, l)
+			size += len(l) + 1
+		}
+	}
+	flush()
+	return out
+}
