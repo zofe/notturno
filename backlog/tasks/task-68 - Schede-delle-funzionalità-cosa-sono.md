@@ -1,9 +1,9 @@
 ---
 id: TASK-68
 title: 'Schede delle funzionalità: cosa sono'
-status: To Do
+status: In Progress
 created_date: '2026-12-22T15:53:57Z'
-updated_date: '2026-12-22T15:58:22Z'
+updated_date: '2026-12-22T15:59:58Z'
 labels:
   - question
 dependencies: []
@@ -25,4 +25,6 @@ Felice, 22/12: una memoria utile ai programmatori. Una scheda per funzionalità,
 
 <!-- SECTION:NOTES:BEGIN -->
 22/12, Felice: la scheda deve servire anche alla vista Utenti (predefinita): una parte per chi usa il software, senza codice (cosa fa, per chi, da dove ci si arriva), separata dalla parte tecnica (dove sta, perché, come si prova).
+
+22/12, commit 3690e9f: proposta in docs/feature-cards.md (dove, formato con collegamenti in testa e due parti, regole per gli agenti, esempio vero del catch-up, come diventa un grafo a tre viste). Da approvare.
 <!-- SECTION:NOTES:END -->
