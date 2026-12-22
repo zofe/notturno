@@ -3,8 +3,10 @@ id: TASK-43
 title: Note prima della compattazione
 status: To Do
 created_date: '2026-12-21T21:59:54Z'
+updated_date: '2026-12-22T13:57:13Z'
 labels: []
-dependencies: []
+dependencies:
+  - TASK-61
 milestone: m-4
 ---
 
@@ -18,3 +20,9 @@ Chiedere le note di memoria anche subito prima che Claude Code compatti una conv
 <!-- AC:BEGIN -->
 - [ ] #1 verificato l'aggancio di Claude Code prima della compattazione; le note si chiedono anche in quel momento
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+22/12, Felice: sì agli hook nel .claude/settings.json del repository (PreCompact: salva le note; SessionStart con compact: rimette il nucleo MEMORY.md e summary.md). Dopo TASK-61.
+<!-- SECTION:NOTES:END -->
