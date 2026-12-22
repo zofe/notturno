@@ -14,8 +14,8 @@ it, as one does when gathering requirements, so the default view of the graph bu
 
 ## Where
 
-One file per feature in `backlog/docs/schede/` (the folder name in Italian like the project's backlog; open to
-change). They are documents like the others: listed in Documents, in the repository on every machine. The panel shows
+One file per feature in `backlog/docs/features/` (folder names and the standard texts Notturno writes are in English,
+Felice 22 Dec; what an agent writes inside follows the project's language). They are documents like the others: listed in Documents, in the repository on every machine. The panel shows
 them **read only** (no ✎ Edit), with a line saying the agents write them: to correct one, ask an agent or open a
 goal. Editing by hand in an IDE stays possible: it is a file in git.
 
@@ -27,7 +27,7 @@ who develop it.
 
 ```
 # <the feature's name, as a user would say it>
-- id: <short-key>                      the card's key: schede/<short-key>.md
+- id: <short-key>                      the card's key: features/<short-key>.md
 - part-of: <key>, …                    a bigger feature it belongs to
 - leads-to: <key>, …                   features a user reaches from this one
 - uses: <key>, …                       features it relies on (for developers)
@@ -108,8 +108,10 @@ Each card is a node; `part-of`, `leads-to` and `uses` link cards; `files`, `goal
 memory's nodes. One graph, three views: **Users** (the default: only cards and `part-of` / `leads-to`), **Developers**
 (cards with `uses`, their files and goals), **Memory** (the notes, as today).
 
+## Decided (Felice, 22 Dec)
+- Folder names and the standard texts in the files (the headings above, the header lines) are in English:
+  `backlog/docs/features/`. What the panel shows is translated, except terms of common use such as task and
+  milestone.
+
 ## To decide
-- The folder: `backlog/docs/schede/`, or another name (`features/`)?
-- The headings in English (as above, like the notes' "What / Why / Where") or in Italian ("Per chi lo usa",
-  "Per chi lo sviluppa")? The text inside follows the project's language either way.
 - Read only in the panel: yes?
