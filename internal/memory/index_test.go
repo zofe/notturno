@@ -103,3 +103,44 @@ func TestTheIndexIsMadeFromTheRepository(t *testing.T) {
 		t.Error("gone: made again")
 	}
 }
+
+// The search in three steps (TASK-60): a short list, what is around a result, its whole text; and the notes about a goal.
+func TestTheMemoryIsSearchedInThreeSteps(t *testing.T) {
+	repo := testRepo(t)
+	var out bytes.Buffer
+	run := func(args ...string) string {
+		t.Helper()
+		out.Reset()
+		if err := CmdMemory(append(args, "--repo", repo), "", &out); err != nil {
+			t.Fatalf("memory %v: %v", args, err)
+		}
+		return out.String()
+	}
+	if s := run("search", "password", "hashed"); !strings.Contains(s, "note:decision/passwords  Passwords are hashed") {
+		t.Errorf("search:\n%s", s)
+	}
+	if s := run("search", "pulls", "minute"); !strings.Contains(s, "doc:README.md#Deploy") {
+		t.Errorf("search finds a document's piece:\n%s", s)
+	}
+	s := run("context", "note:decision/passwords")
+	for _, want := range []string{"about", "goal:TASK-1  TASK-1 Login", "file:internal/app/users.go"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("context has %q:\n%s", want, s)
+		}
+	}
+	if s := run("context", "TASK-2"); !strings.Contains(s, "depends") || !strings.Contains(s, "<-about") || !strings.Contains(s, "note:learned/sled") {
+		t.Errorf("a goal's context: what it depends on and the notes about it:\n%s", s)
+	}
+	if s := run("read", "note:learned/sled"); !strings.HasPrefix(s, "## learned/sled — La slitta") {
+		t.Errorf("read a note:\n%s", s)
+	}
+	if s := run("related", "task-1"); !strings.Contains(s, "note:decision/passwords") || strings.Contains(s, "learned/sled") {
+		t.Errorf("the notes about TASK-1, in any language:\n%s", s)
+	}
+	if s := run("related", "internal/app/users.go"); !strings.Contains(s, "note:decision/passwords") {
+		t.Errorf("the notes about a file:\n%s", s)
+	}
+	if s := run("search", "nothing-like-this", "--json"); strings.TrimSpace(s) != "[]" {
+		t.Errorf("JSON, nothing found: %q", s)
+	}
+}

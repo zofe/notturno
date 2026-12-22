@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"github.com/zofe/notturno/internal/backlog"
 	"github.com/zofe/notturno/internal/index"
+	"github.com/zofe/notturno/internal/memory"
 	"io/fs"
 	"net/http"
 	"os"
@@ -73,6 +74,18 @@ func Main(v string) {
 		}
 	case "search":
 		if err := index.CmdSearch(os.Args[2:], os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	case "memory": // the project's memory, searched in three steps (internal/memory); "mcp": the same as MCP tools
+		wd, _ := os.Getwd()
+		var err error
+		if len(os.Args) > 2 && os.Args[2] == "mcp" {
+			err = CmdMemoryMCP(os.Args[3:], wd)
+		} else {
+			err = memory.CmdMemory(os.Args[2:], wd, os.Stdout)
+		}
+		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}

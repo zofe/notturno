@@ -1,0 +1,138 @@
+package memory
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+)
+
+const usage = `notturno memory: the project's memory (backlog/memory/), its documents and goals, searched in three steps
+
+  notturno memory search WORDS... [-n N]   a short list of the best notes and pieces of documents
+  notturno memory context ID               what is linked to it: goals, files, notes that share them
+  notturno memory read ID                  its whole text
+  notturno memory related TASK-N|FILE      the notes about a goal or a file
+
+  ID: note:<key>, TASK-N, a file's path, or doc:<path>#<heading> as search gives it
+  --json       the answer as JSON
+  --repo DIR   the repository (default: this folder or the nearest one above with backlog/)
+`
+
+// repoOf: dir, or the nearest folder above it with backlog/ (or .git).
+func repoOf(dir string) (string, error) {
+	for d := dir; ; d = filepath.Dir(d) {
+		for _, m := range []string{"backlog", ".git"} {
+			if fi, err := os.Stat(filepath.Join(d, m)); err == nil && fi.IsDir() {
+				return d, nil
+			}
+		}
+		if filepath.Dir(d) == d {
+			return "", errors.New("not in a repository: no backlog/ or .git above " + dir)
+		}
+	}
+}
+
+// CmdMemory: `notturno memory …`, run by an agent in its project (or by the panel, as the project's owner).
+func CmdMemory(args []string, cwd string, out io.Writer) error {
+	var words []string
+	asJSON, n, repo := false, 0, ""
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; {
+		case a == "--json":
+			asJSON = true
+		case a == "-n" && i+1 < len(args):
+			n, _ = strconv.Atoi(args[i+1])
+			i++
+		case a == "--repo" && i+1 < len(args):
+			repo = args[i+1]
+			i++
+		default:
+			words = append(words, a)
+		}
+	}
+	if len(words) == 0 || words[0] == "help" || words[0] == "-h" || words[0] == "--help" {
+		fmt.Fprint(out, usage)
+		return nil
+	}
+	if repo == "" {
+		r, err := repoOf(cwd)
+		if err != nil {
+			return err
+		}
+		repo = r
+	}
+	cmd, rest := words[0], words[1:]
+	if cmd != "search" && len(rest) != 1 {
+		return fmt.Errorf("usage: notturno memory %s ID", cmd)
+	}
+	emit := func(v any, plain func()) error {
+		if asJSON {
+			return json.NewEncoder(out).Encode(v)
+		}
+		plain()
+		return nil
+	}
+	switch cmd {
+	case "search":
+		hits, err := Search(repo, strings.Join(rest, " "), n)
+		if err != nil {
+			return err
+		}
+		if hits == nil {
+			hits = []Hit{}
+		}
+		return emit(hits, func() {
+			if len(hits) == 0 {
+				fmt.Fprintln(out, "nothing found")
+			}
+			for _, h := range hits {
+				fmt.Fprintf(out, "%s  %s\n    %s\n", h.ID, h.Title, h.Snippet)
+			}
+		})
+	case "context":
+		c, err := Around(repo, rest[0])
+		if err != nil {
+			return err
+		}
+		return emit(c, func() {
+			fmt.Fprintf(out, "%s  %s\n", c.Node.ID, c.Node.Label)
+			for _, l := range c.Links {
+				fmt.Fprintf(out, "  %-14s %s  %s\n", l.Rel, l.ID, l.Label)
+			}
+			for _, l := range c.Related {
+				fmt.Fprintf(out, "  %-14s %s  %s\n", "also", l.ID, l.Label)
+			}
+			if len(c.Links)+len(c.Related) == 0 {
+				fmt.Fprintln(out, "  nothing linked")
+			}
+		})
+	case "read":
+		text, err := Read(repo, rest[0])
+		if err != nil {
+			return err
+		}
+		return emit(map[string]string{"id": NodeID(repo, rest[0]), "text": text}, func() { fmt.Fprint(out, text) })
+	case "related":
+		ls, err := Related(repo, rest[0])
+		if err != nil {
+			return err
+		}
+		if ls == nil {
+			ls = []Link{}
+		}
+		return emit(ls, func() {
+			if len(ls) == 0 {
+				fmt.Fprintln(out, "no note about it")
+			}
+			for _, l := range ls {
+				fmt.Fprintf(out, "%s  %s\n", l.ID, l.Label)
+			}
+		})
+	}
+	return fmt.Errorf("unknown: notturno memory %s (notturno memory help)", cmd)
+}

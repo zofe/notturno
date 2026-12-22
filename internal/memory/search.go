@@ -1,0 +1,218 @@
+package memory
+
+// The search of the memory in three steps (TASK-60; Engram's way, docs/memory-research.md): Search gives a short list,
+// Around what is linked to one result (the graph), Read its whole text. Related is Around from a goal or a file: the
+// notes about it. Ids: note:<key>, goal:TASK-N (or TASK-N), file:<path> (or a path), doc:<path>#<heading>.
+
+import (
+	"database/sql"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/zofe/notturno/internal/index"
+)
+
+const (
+	searchTop = 8
+	searchMax = 30
+	readMax   = 20000 // characters of a document returned by Read
+)
+
+// Hit: a result of Search.
+type Hit struct {
+	ID      string  `json:"id"`
+	Kind    string  `json:"kind"` // note, doc, diary
+	Path    string  `json:"path"`
+	Title   string  `json:"title"`
+	Snippet string  `json:"snippet"`
+	Score   float64 `json:"score"` // BM25: lower is better
+}
+
+// Node: a note, a goal or a file of the graph.
+type Node struct {
+	ID    string `json:"id"`
+	Type  string `json:"type"`
+	Label string `json:"label"`
+	Path  string `json:"path,omitempty"`
+}
+
+// Link: a node linked to another, and how ("about", "depends", "supersedes"; "<-" before it: the other way).
+type Link struct {
+	Node
+	Rel string `json:"rel"`
+}
+
+// Context: a node and what is around it: what it links to, and the notes that share a goal or a file with it.
+type Context struct {
+	Node    Node   `json:"node"`
+	Links   []Link `json:"links"`
+	Related []Link `json:"related"` // notes one step away through a shared goal or file
+}
+
+func open(repo string) (*sql.DB, error) {
+	path, err := Ensure(repo)
+	if err != nil {
+		return nil, err
+	}
+	return sql.Open("sqlite", "file:"+path+"?mode=ro")
+}
+
+// Search: the best pieces for a question, as a short list.
+func Search(repo, q string, n int) ([]Hit, error) {
+	m := index.MatchQuery(q)
+	if m == "" {
+		return nil, nil
+	}
+	db, err := open(repo)
+	if err != nil {
+		return nil, err
+	}
+	defer db.Close()
+	if n < 1 || n > searchMax {
+		n = searchTop
+	}
+	rows, err := db.Query(`SELECT kind, path, key, heading, snippet(pieces, 4, '[', ']', '…', 18), bm25(pieces, 0, 0, 0, 3, 1)
+		FROM pieces WHERE pieces MATCH ? ORDER BY bm25(pieces, 0, 0, 0, 3, 1) LIMIT ?`, m, n)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Hit
+	for rows.Next() {
+		var h Hit
+		var key string
+		if err := rows.Scan(&h.Kind, &h.Path, &key, &h.Title, &h.Snippet, &h.Score); err != nil {
+			return nil, err
+		}
+		h.Snippet = strings.Join(strings.Fields(h.Snippet), " ")
+		if h.Kind == "note" {
+			h.ID = "note:" + key
+		} else {
+			h.ID = "doc:" + h.Path + "#" + h.Title
+		}
+		out = append(out, h)
+	}
+	return out, rows.Err()
+}
+
+// NodeID: an id as the graph has it, from what a person or an agent writes: TASK-14, a path, a note's key.
+func NodeID(repo, s string) string {
+	s = strings.TrimSpace(s)
+	switch {
+	case strings.HasPrefix(s, "note:"), strings.HasPrefix(s, "goal:"), strings.HasPrefix(s, "file:"), strings.HasPrefix(s, "doc:"):
+		if strings.HasPrefix(s, "goal:") {
+			return "goal:" + strings.ToUpper(s[5:])
+		}
+		return s
+	case reGoal.MatchString(s) && reGoal.FindString(s) == s:
+		return "goal:" + strings.ToUpper(s)
+	}
+	if db, err := open(repo); err == nil { // a note's key?
+		defer db.Close()
+		var n int
+		if db.QueryRow(`SELECT count(*) FROM nodes WHERE id = ?`, "note:"+Key(s)).Scan(&n) == nil && n > 0 {
+			return "note:" + Key(s)
+		}
+	}
+	return "file:" + strings.TrimPrefix(filepath.ToSlash(s), "./")
+}
+
+func nodeOf(db *sql.DB, id string) Node {
+	n := Node{ID: id}
+	if db.QueryRow(`SELECT type, label, path FROM nodes WHERE id = ?`, id).Scan(&n.Type, &n.Label, &n.Path) != nil {
+		n.Type, _, _ = strings.Cut(id, ":")
+		_, n.Label, _ = strings.Cut(id, ":")
+	}
+	if n.Label == "" {
+		_, n.Label, _ = strings.Cut(id, ":")
+	}
+	return n
+}
+
+func links(db *sql.DB, q string, args ...any) []Link {
+	rows, err := db.Query(q, args...)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var ids, rels []string
+	for rows.Next() {
+		var id, rel string
+		if rows.Scan(&id, &rel) == nil {
+			ids, rels = append(ids, id), append(rels, rel)
+		}
+	}
+	rows.Close()
+	var out []Link
+	for i, id := range ids {
+		out = append(out, Link{Node: nodeOf(db, id), Rel: rels[i]})
+	}
+	return out
+}
+
+// Around: a node and what is around it in the graph.
+func Around(repo, id string) (Context, error) {
+	id = NodeID(repo, id)
+	db, err := open(repo)
+	if err != nil {
+		return Context{}, err
+	}
+	defer db.Close()
+	c := Context{Node: nodeOf(db, id)}
+	c.Links = append(links(db, `SELECT dst, rel FROM edges WHERE src = ? ORDER BY rel, dst`, id),
+		links(db, `SELECT src, '<-' || rel FROM edges WHERE dst = ? ORDER BY rel, src`, id)...)
+	if strings.HasPrefix(id, "note:") { // the notes that share a goal or a file with it
+		c.Related = links(db, `SELECT DISTINCT e2.src, 'shares ' || e1.dst FROM edges e1 JOIN edges e2 ON e1.dst = e2.dst AND e2.src != e1.src
+			WHERE e1.src = ? AND e1.rel = 'about' AND e2.rel = 'about' ORDER BY e2.src LIMIT 20`, id)
+	}
+	return c, nil
+}
+
+// Related: the notes about a goal or a file.
+func Related(repo, target string) ([]Link, error) {
+	id := NodeID(repo, target)
+	db, err := open(repo)
+	if err != nil {
+		return nil, err
+	}
+	defer db.Close()
+	return links(db, `SELECT src, rel FROM edges WHERE dst = ? AND src LIKE 'note:%' ORDER BY src`, id), nil
+}
+
+// Read: the whole text of a node: a note as its file has it, a goal's file, a document (cut at readMax).
+func Read(repo, id string) (string, error) {
+	id = NodeID(repo, id)
+	db, err := open(repo)
+	if err != nil {
+		return "", err
+	}
+	n := nodeOf(db, id)
+	db.Close()
+	path := n.Path
+	if strings.HasPrefix(id, "doc:") {
+		path, _, _ = strings.Cut(id[4:], "#")
+	} else if strings.HasPrefix(id, "file:") && path == "" {
+		path = id[5:]
+	}
+	if path == "" || strings.Contains(path, "..") || filepath.IsAbs(path) {
+		return "", fmt.Errorf("%s: nothing to read", id)
+	}
+	b, err := os.ReadFile(filepath.Join(repo, filepath.FromSlash(path)))
+	if err != nil {
+		return "", err
+	}
+	if strings.HasPrefix(id, "note:") { // the note alone, in a file that may hold others
+		for _, x := range Parse(string(b)) {
+			if "note:"+x.Key == id {
+				return x.Render(), nil
+			}
+		}
+	}
+	text := string(b)
+	if r := []rune(text); len(r) > readMax {
+		text = string(r[:readMax]) + fmt.Sprintf("\n[cut: %d more characters]", len(r)-readMax)
+	}
+	return text, nil
+}

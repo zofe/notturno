@@ -257,6 +257,9 @@ func matchQuery(q string) string {
 	return strings.Join(w, " OR ")
 }
 
+// MatchQuery: matchQuery, for the memory's search (internal/memory).
+func MatchQuery(q string) string { return matchQuery(q) }
+
 // stopWords: the small words of English and Italian, which say nothing about what a question is for.
 var stopWords = func() map[string]bool {
 	m := map[string]bool{}
