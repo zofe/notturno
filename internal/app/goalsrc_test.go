@@ -314,3 +314,34 @@ func TestTheNextGoalComesFromTheFirstMilestoneNotDone(t *testing.T) {
 		t.Fatalf("the milestones' order, those with none last: %v\n%s", ids, text)
 	}
 }
+
+// The statistics on the project's page (Felice, 22 Dec: no Statistics page of their own): the health line, what each
+// thing waiting for the owner holds, the goal to do first, the rhythm; the commits folded.
+func TestTheOverviewHasTheStatistics(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	backlogOf(t, e.proj,
+		[]string{"init"},
+		[]string{"add", "Login"},  // 1: a question that holds 2
+		[]string{"add", "Signup"}, // 2
+		[]string{"add", "Base"},   // 3: makes 4 ready at once
+		[]string{"add", "Page"},   // 4
+		[]string{"label", "1", "+question"},
+		[]string{"dep", "2", "+1"},
+		[]string{"dep", "4", "+3"},
+	)
+	for _, args := range [][]string{{"init", "-q"}, {"add", "-A"}, {"commit", "-q", "-m", "Start"}} { // a repository: Progress
+		c := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...)
+		c.Dir = e.proj
+		if out, err := c.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	b := do("GET", "/p/game", "en", "").Body.String()
+	for _, want := range []string{`<div class="gshealth">`, `href="/p/game/goals?ready=1">Ready now <b>2</b>`, `Blocked <b>2</b>`,
+		`<span class="gk hold">holds 1</span>`, `first: 1 ready at once`, `<div class="rgrid"`, `<details class="changesd">`} {
+		if !strings.Contains(b, want) {
+			t.Errorf("the overview has %q", want)
+		}
+	}
+}

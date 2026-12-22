@@ -121,7 +121,7 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	if view != "list" && view != "flow" && view != "milestones" && view != "stats" {
+	if view != "list" && view != "flow" && view != "milestones" {
 		view = "board"
 	}
 	shown := b.FindMilestone(filter) // nil: all the goals
@@ -269,7 +269,6 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 		"Rev": revOfBacklog(b), "Token": s.token, "Lang": lang, "Msg": msg, "View": view, "ReadyOnly": ready,
 		"Independent": independent, "Next": next, "Groups": groups, "DoneGroups": doneGroups, "None": none,
 		"LinkMilestones": link("milestones", "", false),
-		"Stats":          b.Stats(s.now()), // the Statistics page (stats.go)
 		"Statuses":       b.Config.Statuses, "Closed": closed, "Total": total, "Pct": pct, "Fonts": s.assets != nil,
 		"NReady": nReady, "NDoing": nDoing, "NWaiting": nWaiting, "IDs": ids, "Titles": titles,
 		"Milestones": b.MilestoneList(), "Current": current(b), "Shown": shownID(shown),
@@ -298,12 +297,6 @@ var boardFuncs = template.FuncMap{
 	"inc": func(i int) int { return i + 1 },
 	"md":  mdhtml.Card,                                                             // a goal's description, plan and notes, as Markdown (the panel's way)
 	"mdi": func(s string) template.HTML { return template.HTML(mdhtml.Inline(s)) }, // a box's line
-	"age": func(lang string, d time.Duration) string { // "5 h", "3 d": how long something waits
-		if d < 48*time.Hour {
-			return fmt.Sprintf(i18n.T(lang, "age.hours"), int(d.Hours()))
-		}
-		return fmt.Sprintf(i18n.T(lang, "age.days"), int(d.Hours()/24))
-	},
 	"list": func(s ...string) []string { return s },
 	"pct": func(a, b int) int {
 		if b == 0 {

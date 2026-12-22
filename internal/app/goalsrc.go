@@ -126,6 +126,22 @@ func (a *App) backlogMilestone(p *Project) (title string, closed, total int, ok 
 	return "", 0, 0, false
 }
 
+// backlogStats: the statistics of the project's backlog/ (what waits for the owner and what it holds, the unblockers,
+// the rhythm: internal/backlog/stats.go), read with its goals; nil without them.
+func (a *App) backlogStats(p *Project) *backlog.Stats {
+	if _, _, err := a.backlogGoals(p); err != nil {
+		return nil
+	}
+	goalsCacheMu.Lock()
+	raw := goalsCache[goalsKey(p)].raw
+	goalsCacheMu.Unlock()
+	var l struct{ Stats *backlog.Stats }
+	if json.Unmarshal(raw, &l) != nil {
+		return nil
+	}
+	return l.Stats
+}
+
 // goalsChanged: what was read of the project's backlog/ is old.
 func goalsChanged(p *Project) {
 	goalsCacheMu.Lock()

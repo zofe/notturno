@@ -225,6 +225,7 @@ func (a *App) tmpl() *template.Template {
 		"chatreport": renderChatReport,
 		"doctree":    docTree,
 		"base":       path.Base,
+		"join":       strings.Join,
 		"dict": func(kv ...any) map[string]any { // several values for a template that calls itself (the documents' tree)
 			m := map[string]any{}
 			for i := 0; i+1 < len(kv); i += 2 {
@@ -267,9 +268,15 @@ func (a *App) tmpl() *template.Template {
 // langFuncs: the template functions that speak, in one language.
 func (a *App) langFuncs(l string) template.FuncMap {
 	return template.FuncMap{
-		"t":          func(key string) string { return tr(l, key) },
-		"tf":         func(key string, args ...any) string { return fmt.Sprintf(tr(l, key), args...) },
-		"ago":        func(t time.Time) string { return a.agoL(l, t) },
+		"t":   func(key string) string { return tr(l, key) },
+		"tf":  func(key string, args ...any) string { return fmt.Sprintf(tr(l, key), args...) },
+		"ago": func(t time.Time) string { return a.agoL(l, t) },
+		"age": func(d time.Duration) string { // "5 h", "3 d": how long something waits or stands still
+			if d < 48*time.Hour {
+				return fmt.Sprintf(tr(l, "age.hours"), int(d.Hours()))
+			}
+			return fmt.Sprintf(tr(l, "age.days"), int(d.Hours()/24))
+		},
 		"diagram":    func(v viewProject) template.HTML { return a.diagram(v, l) },
 		"diagramAll": func(ps []viewProject) template.HTML { return a.diagramAll(ps, l) },
 		"warns":      func(v viewProject) []string { return a.warns(v, l) },
@@ -922,7 +929,7 @@ func (a *App) Handler() http.Handler {
 		if th := reqTheme(r); th != "" {
 			v.GoalsSrc += "&theme=" + th
 		}
-		for _, k := range []string{"v", "m"} { // a view and a milestone asked for (the Milestones page's Board and Flow)
+		for _, k := range []string{"v", "m", "ready"} { // a view, a milestone, the ready ones (the Milestones page, the Overview)
 			if x := r.URL.Query().Get(k); x != "" && x != "milestones" {
 				v.GoalsSrc += "&" + k + "=" + url.QueryEscape(x)
 			}
@@ -932,9 +939,13 @@ func (a *App) Handler() http.Handler {
 		}
 		render(w, r, "goals.html", v)
 	}))
-	// the Milestones and the Statistics pages, as Backlog.md's (Felice, 21 Dec): views of the project's goals page, each
-	// with its own item in the project's menu; backlog/'s only
-	for path, page := range map[string][2]string{"milestones": {"milestones", "Milestones"}, "stats": {"stats", "Statistics"}} {
+	// the Statistics page is gone: its numbers are on the project's page (Felice, 22 Dec); an old link goes there
+	mux.HandleFunc("GET /p/{name}/stats", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/p/"+url.PathEscape(r.PathValue("name")), http.StatusSeeOther)
+	})
+	// the Milestones page, as Backlog.md's (Felice, 21 Dec): a view of the project's goals page, with its own item in the
+	// project's menu; backlog/'s only
+	for path, page := range map[string][2]string{"milestones": {"milestones", "Milestones"}} {
 		pageView, title := page[0], page[1]
 		mux.HandleFunc("GET /p/{name}/"+path, guard(func(w http.ResponseWriter, r *http.Request) {
 			vp := project(w, r)

@@ -44,7 +44,7 @@ func TestTheProjectPageShowsHowItMovesFromGit(t *testing.T) {
 	_ = os.WriteFile(goals, []byte("- [x] menu\n- [x] snow\n- [ ] sled\n- [ ] music\n"), 0o644)
 	git("commit", "-q", "-am", "Snow falls; music is a goal")
 	b := do("GET", "/p/game", "it", "").Body.String()
-	for _, want := range []string{"Andamento", "ultimi 7 giorni", ">Ultimi commit</h3>", `<b class="pnum">2</b> <span class="small mute">attività chiuse`, `<b class="pnum">4</b> <span class="small mute">attività aggiunte`,
+	for _, want := range []string{"Andamento", "ultimi 7 giorni", "<summary class=\"small mute\">Ultimi commit · 2</summary>", `<b class="pnum">2</b> <span class="small mute">attività chiuse`, `<b class="pnum">4</b> <span class="small mute">attività aggiunte`,
 		`<b class="pnum">2</b> <span class="small mute">commit`, "Snow falls; music is a goal"} {
 		if !strings.Contains(b, want) {
 			t.Fatalf("missing %q", want)

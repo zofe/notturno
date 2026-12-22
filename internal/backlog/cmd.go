@@ -345,7 +345,11 @@ func goalList(b *Backlog, g goalArgs, out io.Writer) error {
 		if c := b.Current(); c != nil {
 			cur = c.ID
 		}
-		return json.NewEncoder(out).Encode(map[string]any{"statuses": b.Config.Statuses, "goals": items, "milestones": ms, "current_milestone": cur})
+		res := map[string]any{"statuses": b.Config.Statuses, "goals": items, "milestones": ms, "current_milestone": cur}
+		if g.full {
+			res["stats"] = b.Stats(time.Now()) // the project's page shows them (stats.go)
+		}
+		return json.NewEncoder(out).Encode(res)
 	}
 	if len(items) == 0 {
 		fmt.Fprintln(out, "no goals")

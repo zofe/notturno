@@ -30,6 +30,18 @@ type Stats struct {
 	Unblockers                                  []StatItem // the open goals that free others, in Backlog.md's order
 	Stale                                       []StatItem // In Progress, unchanged for staleAfter
 	BadDeps                                     []StatItem // open goals with a dependency that matches no goal: blocked
+	ReadyN, BlockedN                            int        // the open goals ready now; those that wait for another (or a missing one)
+	Days                                        []Day      // the rhythm: rhythmWeeks weeks, a Monday first, up to today
+}
+
+const rhythmWeeks = 16
+
+// Day: a day of the rhythm (as Backlog.md's activity rhythm): the goals made, closed (Done or To Check: for Notturno
+// a goal to approve is finished work) and changed otherwise that day, by their dates.
+type Day struct {
+	Date                     string // 2006-01-02
+	Created, Closed, Updated int
+	Level                    int // 0 nothing … 4 the busiest days
 }
 
 // changed: when the goal last changed (else when it was made); zero when unknown.
@@ -65,8 +77,32 @@ func (b *Backlog) Stats(now time.Time) Stats {
 		}
 		return it
 	}
+	day := map[string]*Day{}
+	start := now.AddDate(0, 0, -7*(rhythmWeeks-1))
+	start = time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, now.Location())
+	start = start.AddDate(0, 0, -((int(start.Weekday()) + 6) % 7)) // the Monday
+	for d := start; !d.After(now); d = d.AddDate(0, 0, 1) {
+		s.Days = append(s.Days, Day{Date: d.Format("2006-01-02")})
+	}
+	for i := range s.Days {
+		day[s.Days[i].Date] = &s.Days[i]
+	}
 	for _, r := range b.Tasks {
 		s.Total++
+		if c := parseWhen(r.Get("created_date")); !c.IsZero() {
+			if d := day[c.Format("2006-01-02")]; d != nil {
+				d.Created++
+			}
+		}
+		if u := parseWhen(r.Get("updated_date")); !u.IsZero() {
+			if d := day[u.Format("2006-01-02")]; d != nil {
+				if closedStatus(r.Get("status"), b.Config.Statuses) {
+					d.Closed++
+				} else if u.Format("2006-01-02") != parseWhen(r.Get("created_date")).Format("2006-01-02") {
+					d.Updated++
+				}
+			}
+		}
 		closed := closedStatus(r.Get("status"), b.Config.Statuses)
 		if c := parseWhen(r.Get("created_date")); c.After(week) {
 			s.Created7++
@@ -78,6 +114,11 @@ func (b *Backlog) Stats(now time.Time) Stats {
 			}
 		} else {
 			s.Open++
+			if b.Ready(r) {
+				s.ReadyN++
+			} else {
+				s.BlockedN++
+			}
 		}
 		switch {
 		case strings.EqualFold(r.Get("status"), "To Check"), !closed && hasLabel(r, "question"):
@@ -117,6 +158,15 @@ func (b *Backlog) Stats(now time.Time) Stats {
 		}
 		sort.Slice(ages, func(i, j int) bool { return ages[i] < ages[j] })
 		s.WaitMedian = ages[n/2]
+	}
+	most := 0
+	for _, d := range s.Days {
+		most = max(most, d.Created+d.Closed+d.Updated)
+	}
+	for i := range s.Days {
+		if n := s.Days[i].Created + s.Days[i].Closed + s.Days[i].Updated; n > 0 {
+			s.Days[i].Level = 1 + 3*(n-1)/max(most-1, 1)
+		}
 	}
 	sort.SliceStable(s.Unblockers, func(i, j int) bool { return unblocksFirst(s.Unblockers[i], s.Unblockers[j]) })
 	if len(s.Unblockers) > 5 {

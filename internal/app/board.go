@@ -28,6 +28,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/zofe/notturno/internal/backlog"
 )
 
 const (
@@ -74,6 +76,8 @@ type board struct {
 	// more), the first being the one the next run takes
 	InProg, NextUp []boardGoal
 	NextMore       int
+	// with backlog/, its statistics (Felice, 22 Dec: on the project's page, no Statistics page of their own)
+	Stats *backlog.Stats
 	Rev            string // the file's version: an action on an older one is refused
 	File           string // the goals file, when it is among the documents (its page)
 	// Recent: the subjects of the commits of the last recentHours, newest first (at most recentShown), RecentN of them:
@@ -153,6 +157,7 @@ func (a *App) boardOf(p *Project, working int, session bool, docs []string) *boa
 	bd := &board{Working: working, Session: session, Backlog: fromBacklog, Rev: revOf(b), Total: len(gs)}
 	if fromBacklog {
 		bd.Milestone, bd.MsClosed, bd.MsTotal, _ = a.backlogMilestone(p)
+		bd.Stats = a.backlogStats(p)
 		if _, ids, err := a.backlogGoals(p); err == nil && len(ids) == len(gs) {
 			for i := range gs {
 				gs[i].ID = ids[i]

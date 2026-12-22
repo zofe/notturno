@@ -141,7 +141,7 @@ func TestTheMemoryPageSortsTheNotesAndMakesTasks(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(e.proj, repoMemDir, "pending/site.md")); err == nil {
 		t.Fatal("the note left the memory")
 	}
-	if !strings.Contains(do("GET", "/p/game", "en", "").Body.String(), `href="/p/game/stats"`) {
-		t.Fatal("Statistics in the project's menu")
+	if strings.Contains(do("GET", "/p/game", "en", "").Body.String(), `href="/p/game/stats"`) || do("GET", "/p/game/stats", "en", "").Code != 303 {
+		t.Fatal("no Statistics page: its numbers are on the project's page (Felice, 22 Dec)")
 	}
 }
