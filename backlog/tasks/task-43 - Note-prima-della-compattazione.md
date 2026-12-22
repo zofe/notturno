@@ -1,9 +1,9 @@
 ---
 id: TASK-43
 title: Note prima della compattazione
-status: To Do
+status: To Check
 created_date: '2026-12-21T21:59:54Z'
-updated_date: '2026-12-22T13:57:13Z'
+updated_date: '2026-12-22T14:25:35Z'
 labels: []
 dependencies:
   - TASK-61
@@ -25,4 +25,6 @@ Chiedere le note di memoria anche subito prima che Claude Code compatti una conv
 
 <!-- SECTION:NOTES:BEGIN -->
 22/12, Felice: sì agli hook nel .claude/settings.json del repository (PreCompact: salva le note; SessionStart con compact: rimette il nucleo MEMORY.md e summary.md). Dopo TASK-61.
+
+22/12, commit e5b3572: hook nel .claude/settings.json del repository, scritti insieme alla sezione di AGENTS.md (goal init, e ogni notturno goal/memory dove la sezione c'è), senza toccare le impostazioni e gli hook del progetto; il comando gira solo se notturno è installato (sul Mac di Felice oggi non fa nulla). SessionStart (startup|resume|compact) → notturno memory hook start: «dove siamo» e il nucleo nel contesto (verificato nella guida ufficiale: l'output di SessionStart entra nel contesto); dopo una compattazione chiede di salvare ciò che il riassunto segna NOT SAVED. PreCompact → notturno memory hook precompact: cosa il riassunto deve tenere (attività, chiavi delle note, file, cose non salvate). Questo copre anche TASK-44 (istruzioni di compattazione). NON verificato dal vivo: che Claude Code usi l'output di PreCompact come istruzioni del riassunto (l'ho trovato solo nel riassunto della pagina) e una compattazione vera con gli hook; da provare sul VPS dopo la release. La casella resta vuota per questo.
 <!-- SECTION:NOTES:END -->
