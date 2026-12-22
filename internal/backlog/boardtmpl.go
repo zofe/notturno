@@ -12,7 +12,7 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 {{if .Fonts}}<link rel="icon" href="{{.Base}}/static/icon-64.png">{{end}}
 <script>if(new URLSearchParams(location.search).has("card"))document.documentElement.classList.add("cardonly")</script>
 {{if not .Theme}}<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>{{end}}
-` + boardStyle + `</head><body>
+` + boardStyle + `</head><body{{if .Frame}} class="framed"{{end}}>
 <div class="shell">
 <div class="top">
 {{if not .Frame}}<div class="crumb">{{if .Fonts}}<img src="{{.Base}}/static/icon-64.png" alt="">{{end}}<span>{{.Name}}</span><span class="pfx">{{.Prefix}}</span><span class="path">{{t .Lang "Local kanban"}} · {{.Repo}}</span><span class="sp"></span><nav class="seg"><a href="{{.Base}}/?lang={{.Lang}}" class="on">{{t .Lang "Goals"}}</a><a href="{{.Base}}/docs?lang={{.Lang}}">{{t .Lang "Documents"}}</a></nav><button class="icon" id="theme" title="{{t .Lang "Theme"}}" aria-label="{{t .Lang "Theme"}}">◐</button></div>{{end}}
@@ -358,7 +358,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 html,body{height:100%}body{box-sizing:border-box;padding:8px;overflow:hidden}
 .shell{height:100%;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .shell>.top{position:static;flex:none;background:transparent}.shell>main{flex:1;min-height:0;overflow:auto;padding-top:0}.shell>main>:first-child{margin-top:16px}.shell>main .kcols{margin-top:0;padding-top:16px}
-html.cardonly body{padding:0}html.cardonly .shell{background:transparent;border:0}
+body.framed{background:transparent}html.cardonly body{padding:0}html.cardonly .shell{background:transparent;border:0}
 html.cardonly .top,html.cardonly main{display:none}html.cardonly,html.cardonly body{background:transparent}html.cardonly dialog::backdrop{background:transparent}
 .dh{position:sticky;top:0;background:var(--card);padding:16px 20px 10px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;z-index:1}
 .dh h3{margin:2px 0 0;font-size:17px;color:var(--ink);font-weight:600}
