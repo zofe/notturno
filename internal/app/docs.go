@@ -180,3 +180,21 @@ func docName(f string) string {
 	n = reBacklogDoc.ReplaceAllString(n, "")
 	return strings.NewReplacer("-", " ", "_", " ").Replace(n)
 }
+
+// byFolder: the documents grouped by their folder (the top of the repository first, then the folders by name), each
+// folder's files by path, so a list that shows a folder's heading when it changes shows each folder once
+// ("docs/a.md", "docs/api/x.md", "docs/b.md" → docs/a.md, docs/b.md, then docs/api/x.md). A copy: the list's order is kept.
+func byFolder(docs []string) []string {
+	out := append([]string(nil), docs...)
+	sort.SliceStable(out, func(i, j int) bool {
+		di, dj := path.Dir(out[i]), path.Dir(out[j])
+		if (di == ".") != (dj == ".") {
+			return di == "."
+		}
+		if di != dj {
+			return di < dj
+		}
+		return out[i] < out[j]
+	})
+	return out
+}

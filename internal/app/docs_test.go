@@ -133,3 +133,32 @@ func TestTheDocumentsAreATreeOfFolders(t *testing.T) {
 		t.Fatal("the tree beside the chat: a closed folder, and the filter with many documents")
 	}
 }
+
+func TestADocumentsPageHasTheOtherDocumentsOnTheRight(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	var root string
+	e.a.S.View(func(d *data) { root = d.Project("game").Path })
+	_ = os.MkdirAll(filepath.Join(root, "docs"), 0o755)
+	_ = os.WriteFile(filepath.Join(root, "README.md"), []byte("# Game\n\n## Start\n\n## Play\n"), 0o644)
+	_ = os.MkdirAll(filepath.Join(root, "docs", "api"), 0o755)
+	for _, f := range []string{"docs/rules.md", "docs/api/auth.md", "docs/about.md"} {
+		_ = os.WriteFile(filepath.Join(root, f), []byte("# Rules"), 0o644)
+	}
+	b := do("GET", "/p/game/doc?f=docs/rules.md", "it", "").Body.String()
+	nav := b[strings.Index(b, `<nav class="dnav"`):]
+	nav = nav[:strings.Index(nav, "</nav>")]
+	if !strings.Contains(nav, `href="/p/game/doc?f=README.md"`) || !strings.Contains(nav, `<div class="dnd">docs/</div>`) ||
+		!strings.Contains(nav, `title="docs/rules.md" aria-current="page">`) || strings.Count(nav, "aria-current") != 1 {
+		t.Fatalf("the documents on the right, by folder, the open one marked: %s", nav)
+	}
+	if strings.Count(nav, `<div class="dnd">docs/</div>`) != 1 || strings.Index(nav, "f=docs/rules.md") > strings.Index(nav, "docs/api/") {
+		t.Fatalf("each folder once: docs/about.md and docs/rules.md, then docs/api/: %s", nav)
+	}
+	if l := do("GET", "/p/game/docs", "it", "").Body.String(); strings.Count(l, `<div class="dgrp">docs/</div>`) != 1 {
+		t.Fatal("the Documents page shows each folder once too")
+	}
+	if !strings.Contains(b, `id="dtoc" hidden`) || !strings.Contains(b, "In questa pagina") {
+		t.Fatal("the headings of the page above the documents, shown by the script when there are two or more")
+	}
+}

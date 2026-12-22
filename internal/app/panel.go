@@ -792,7 +792,7 @@ func (a *App) Handler() http.Handler {
 		var proj Project
 		a.S.View(func(d *data) { proj = *d.Project(vp.Name) })
 		v := view{P: vp, Title: tr(reqLang(r), "Documents") + " · " + vp.Name}
-		v.Docs = a.projectDocs(&proj)
+		v.Docs = byFolder(a.projectDocs(&proj))
 		render(w, r, "docs.html", v)
 	}))
 	docEdit := func(w http.ResponseWriter, r *http.Request, vp *viewProject, f, title, text, rev, flash string) {
@@ -863,7 +863,7 @@ func (a *App) Handler() http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		v := view{P: vp, Title: name + " · " + vp.Name, Doc: name}
+		v := view{P: vp, Title: name + " · " + vp.Name, Doc: name, Docs: byFolder(a.projectDocs(&proj))} // Docs: the navigation on the right
 		if g := readGoals(text, 0); name == proj.GoalsFile && g.Total > 0 {
 			v.GoalsDoc = g
 		} else {
