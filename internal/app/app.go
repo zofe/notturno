@@ -222,6 +222,7 @@ func (a *App) Loop(stop <-chan struct{}) {
 		a.autoDiary()
 		a.autoUpdate(a.now())
 		a.syncRepos(a.now())
+		a.watchCompactions(a.now()) // a compaction in an open session: its notes now (compactwatch.go)
 		a.lookForRelease()
 		a.remindTokens(a.now())
 		a.restartIfDue(func() {

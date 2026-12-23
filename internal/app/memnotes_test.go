@@ -751,6 +751,27 @@ func TestADisconnectedWindowAsksTheNotesButKeepsTheSession(t *testing.T) {
 		t.Fatal("what is skipped stays for later")
 	}
 
+	// a compaction (TASK-43): the PreCompact hook writes its line in the memory's log; Notturno writes the notes of
+	// what the session said, at once and with nobody asking, whatever the gap
+	compactMu.Lock()
+	compactLast, compactStart, compactSince = time.Time{}, time.Time{}, map[string]time.Time{}
+	compactMu.Unlock()
+	start := time.Now()
+	e.a.watchCompactions(start) // the service: from now on
+	logp := memory.LogPathIn(e.a.cacheDirOf("felice"), e.proj)
+	_ = os.MkdirAll(filepath.Dir(logp), 0o700)
+	_ = os.WriteFile(logp, []byte(`{"at":"`+start.Add(time.Second).Format(time.RFC3339Nano)+`","what":"precompact","of":"auto"}`+"\n"), 0o600)
+	e.a.watchCompactions(start.Add(compactEvery + 2*time.Second))
+	e.waitMemory(3)
+	if _, from := mark(); from != size() {
+		t.Fatalf("after the compaction the mark moves: %d (size %d)", from, size())
+	}
+	e.a.watchCompactions(start.Add(2*compactEvery + 4*time.Second)) // the same compaction: not twice
+	time.Sleep(200 * time.Millisecond)
+	if n, _ := e.memoryCalls(); n != 3 {
+		t.Fatalf("one ask for one compaction: %d calls", n)
+	}
+
 	e.a.now = func() time.Time { return time.Now().Add(memDetachGap + time.Minute) }
 	e.a.RememberDetached("game") // later: it is asked
 	e.waitMemory(3)

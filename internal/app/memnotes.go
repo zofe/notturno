@@ -572,7 +572,11 @@ var (
 // stays open, so its work is not lost, but the notes of what was said so far are asked now, and the session's mark
 // moves on, so its real closing does not ask them again. At most one every memDetachGap for a project; what is skipped
 // is not lost: the next disconnection or the closing takes it.
-func (a *App) RememberDetached(name string) {
+func (a *App) RememberDetached(name string) { a.rememberSoFar(name, false) }
+
+// rememberSoFar: the notes of what an open session said since the last time; force: whatever the gap (a compaction is
+// about to cut the conversation: what it said must be read now, TASK-43).
+func (a *App) rememberSoFar(name string, force bool) {
 	if !a.Cfg.AutoMemory || !sessionOpen(name) {
 		return
 	}
@@ -580,7 +584,7 @@ func (a *App) RememberDetached(name string) {
 	memDetachMu.Lock()
 	last, seen := memDetachLast[name]
 	memDetachMu.Unlock()
-	if seen && now.Sub(last) < memDetachGap {
+	if seen && now.Sub(last) < memDetachGap && !force {
 		return
 	}
 	var owner, conv string
@@ -594,7 +598,7 @@ func (a *App) RememberDetached(name string) {
 	}
 	to := a.conversationSize(owner, conv)
 	memDetachMu.Lock()
-	if last, seen := memDetachLast[name]; seen && now.Sub(last) < memDetachGap { // another window, at the same time
+	if last, seen := memDetachLast[name]; seen && now.Sub(last) < memDetachGap && !force { // another window, at the same time
 		memDetachMu.Unlock()
 		return
 	}
