@@ -135,10 +135,17 @@ func TestTheMemoryPageSortsTheNotesAndMakesTasks(t *testing.T) {
 	}
 	do := e.panelDo(t)
 	page := do("GET", "/p/game/memory", "en", "").Body.String()
-	groups := page[strings.Index(page, `class="card mgroup"`):] // the notes' groups (the nucleus above lists them by kind)
-	pend, dec := strings.Index(groups, "The site waits"), strings.Index(groups, "One file per note")
-	if pend < 0 || dec < 0 || pend > dec || !strings.Contains(page, `value="memory_task"`) || !strings.Contains(page, `href="/p/game/memory" class="on"`) {
-		t.Fatal("the notes by kind, pending first, with Make it a task; the menu marks Memory")
+	// TASK-79: search and presets on top (the head stays), one row per note with its kind, Make it a task on a pending one
+	for _, want := range []string{`<div class="phead">`, `id="mq"`, `data-preset="pending"`, `data-kind="pending"`, `data-kind="decision"`, `value="memory_task"`, `href="/p/game/memory" class="on"`} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("the Memory page has %q", want)
+		}
+	}
+	if strings.Contains(page, `class="card mgroup"`) {
+		t.Fatal("no box per kind any more: presets instead")
+	}
+	if b := do("GET", "/p/game/memory/search?q=site", "en", "").Body.String(); !strings.Contains(b, `"id":"note:pending/site"`) {
+		t.Fatalf("the page's search, through the memory's index: %s", b)
 	}
 	if strings.Contains(do("GET", "/p/game", "en", "").Body.String(), `id="memnotes"`) {
 		t.Fatal("the memory is not on the overview any more")

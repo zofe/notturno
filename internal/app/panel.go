@@ -92,7 +92,8 @@ type viewMemNote struct {
 	Key, Kind, Title, Body string
 	Updated                time.Time
 	Run                    int
-	Raw                    string // the kind as the file has it (pending, decision…)
+	Raw                    string   // the kind as the file has it (pending, decision…)
+	Goals                  []string // the goals it is about (declared or named)
 }
 
 // memGroup: the notes of one kind, on the Memory page.
@@ -141,7 +142,7 @@ func (a *App) viewMemory(p *Project, lang string) viewMemory {
 	notes := a.loadMemory(p)
 	for i := len(notes) - 1; i >= 0; i-- {
 		n := notes[i]
-		v.Notes = append(v.Notes, viewMemNote{n.Key, tr(lang, "memkind."+n.Kind), n.Title, n.Body, n.Updated, n.Run, n.Kind})
+		v.Notes = append(v.Notes, viewMemNote{n.Key, tr(lang, "memkind."+n.Kind), n.Title, n.Body, n.Updated, n.Run, n.Kind, n.Links().Goals})
 	}
 	v.Show = len(v.Notes) > 0 || v.Calls > 0
 	if a.memInRepo(p) { // run as the project's owner: the index and the log are in their cache folder
@@ -911,6 +912,24 @@ func (a *App) Handler() http.Handler {
 		a.S.View(func(d *data) { v.Props = proposalsOf(d, Me(r), vp.Name, true) })
 		v.ChatP = &chatPage{Project: vp.Name, URL: v.Props.Page} // where the proposals' buttons come back
 		render(w, r, "proposals.html", v)
+	}))
+	mux.HandleFunc("GET /p/{name}/memory/search", guard(func(w http.ResponseWriter, r *http.Request) { // the Memory page's search (TASK-79)
+		vp := project(w, r)
+		if vp == nil {
+			return
+		}
+		q := strings.TrimSpace(r.URL.Query().Get("q"))
+		w.Header().Set("Content-Type", "application/json")
+		if q == "" || !a.memInRepo(vp.Project) {
+			_, _ = w.Write([]byte("[]"))
+			return
+		}
+		out, err := indexOut(a, vp.Project.Owner, "memory", "search", "--json", "-n", "25", "--repo", vp.Project.Path, q)
+		if err != nil || !json.Valid(out) {
+			_, _ = w.Write([]byte("[]"))
+			return
+		}
+		_, _ = w.Write(out)
 	}))
 	mux.HandleFunc("GET /p/{name}/memory", guard(func(w http.ResponseWriter, r *http.Request) { // a page of its own (Felice, 21 Dec)
 		vp := project(w, r)

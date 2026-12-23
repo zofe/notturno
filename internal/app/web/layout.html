@@ -192,6 +192,26 @@ details.gsq>summary::-webkit-details-marker{display:none}details.gsq[open]>summa
 .rgrid i{display:block;aspect-ratio:1;border-radius:3px;background:var(--card2)}.rleg i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--card2)}.rleg{display:flex;align-items:center;gap:3px;margin-top:8px}
 .rgrid .l1,.rleg .l1{background:color-mix(in srgb,var(--yours) 30%,var(--card2))}.rgrid .l2,.rleg .l2{background:color-mix(in srgb,var(--yours) 55%,var(--card2))}.rgrid .l3,.rleg .l3{background:color-mix(in srgb,var(--yours) 78%,var(--card2))}.rgrid .l4,.rleg .l4{background:var(--yours)}
 .changesd>summary{cursor:pointer;margin:4px 0}
+/* a page's head that stays on top while its body scrolls, in the central card (Felice, 23 Dec: as the Goals page) */
+@media(min-width:901px){.frame>.main>main .phead{position:sticky;top:-24px;z-index:6;margin:-24px -32px 14px;padding:20px 32px 10px;background:var(--card);border-bottom:1px solid var(--line)}}
+.phead .h1row{display:flex;align-items:center;gap:12px;margin:0 0 10px}.phead .h1row h1{margin:0}
+/* the Memory page (TASK-79): presets and search on top, one row per note */
+.minfo{margin-left:auto;position:relative}.minfo>summary{cursor:pointer;list-style:none}.minfo>summary::-webkit-details-marker{display:none}
+.minfobox{position:absolute;right:0;top:24px;width:min(460px,80vw);background:var(--card);border:1px solid var(--line2);border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:7}
+.mtools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.mq{flex:1;min-width:220px;max-width:520px}
+.mseg{display:inline-flex;background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:2px;flex-wrap:wrap}
+.mseg button{border:0;background:none;font:inherit;font-size:13px;color:var(--mute);padding:5px 11px;border-radius:7px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.mseg button span{font-size:11.5px;color:var(--dim)}.mseg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.mactive{margin:8px 0 0;display:flex;gap:8px;align-items:center}
+.mlist{margin-bottom:18px}.mrow{border-top:1px solid var(--line)}.mrow:last-of-type{border-bottom:1px solid var(--line)}
+.mrow>summary,.mhit{display:grid;grid-template-columns:92px minmax(0,1fr) auto 48px;gap:10px;align-items:center;padding:7px 4px;cursor:pointer;list-style:none;color:var(--ink);text-decoration:none}
+.mrow>summary::-webkit-details-marker{display:none}.mrow>summary:hover,.mhit:hover{background:var(--card2)}.mrow[open]>summary{background:var(--card2)}
+.mhit{grid-template-columns:92px minmax(0,1fr);border-top:1px solid var(--line)}.mhit .ms{grid-column:2;margin-top:-4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mg{display:flex;gap:4px}.mg .chip{font-size:11px;padding:0 6px;border:1px solid var(--line2);border-radius:6px;color:var(--fg2);text-decoration:none}.md{text-align:right}
+.mk{font-size:11px;font-weight:600;padding:1px 7px;border-radius:9px;border:1px solid var(--line2);color:var(--mute);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk.k-decision{color:var(--acc);border-color:var(--acc)}.mk.k-learned{color:var(--yours);border-color:var(--yours)}.mk.k-pending{color:var(--or);border-color:var(--or)}.mk.k-block{color:var(--warn);border-color:var(--warn)}.mk.k-doc,.mk.k-diary{color:var(--fg2)}.mk.k-goal{color:var(--or)}
+.mbody{padding:4px 8px 12px 106px}details.card>summary{cursor:pointer;list-style:none}details.card>summary::-webkit-details-marker{display:none}details.card>summary::before{content:"▸ ";color:var(--dim)}details.card[open]>summary::before{content:"▾ "}
+@media(max-width:600px){.mrow>summary{grid-template-columns:80px minmax(0,1fr)}.mrow>summary .mg,.mrow>summary .md{display:none}.mbody{padding-left:8px}.mq{min-width:0;width:100%}}
 /* the Memory page (milestone Memoria): what an agent gets first, the graph, the log */
 .mstartpre{white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,monospace;background:var(--pre);border:1px solid var(--line);border-radius:8px;padding:10px 12px;max-height:420px;overflow:auto;margin:8px 0 0}
 .mgwrap{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px}#mg{width:100%;height:520px;background:var(--card2);border-radius:10px}.mgbox{position:relative}.mgreset{position:absolute;top:8px;right:8px}#mg{cursor:grab;touch-action:none;user-select:none}#mg.grab{cursor:grabbing}#mgside{max-height:520px;overflow:auto;font-size:13px}
