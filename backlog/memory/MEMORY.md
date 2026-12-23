@@ -42,6 +42,7 @@
 - learned/comandi-bash-bloccati-nei-run — Nei run i comandi Bash composti vengono bloccati
 - learned/contatore-fermo-e-chat — Il ⛔ Fermo contava anche le risposte della chat
 - learned/controllo-token-nei-processi — Come controllare i token nei processi senza mostrarli
+- learned/elenchi-di-documenti-per-cartella-usare-byfolder — Elenchi di documenti per cartella: usare byFolder · TASK-34
 - learned/file-conversazioni-non-leggibili — I file delle conversazioni non si possono leggere dai run
 - learned/formato-file-conversazione — Nel file della conversazione ogni riga ha un pezzo della risposta
 - learned/foto-pagina-da-test-temporaneo — Fotografare una pagina del pannello con un test temporaneo
