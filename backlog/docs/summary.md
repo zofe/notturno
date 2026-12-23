@@ -6,4 +6,4 @@ Notturno fa lavorare agenti Claude Code sui progetti da una macchina sempre acce
 
 ## Where we are
 
-Milestone corrente: «Memoria». Fatti: note collegate ad attività e file, indice con il grafo, ricerca in tre passi (notturno memory), nucleo MEMORY.md, hook di avvio e compattazione. Restano le regole in AGENTS.md, il registro della memoria e la pagina Memoria con il grafo. Poi si torna a «Locale e server allineati» (19/25).
+Milestone corrente: «Memoria». La memoria nuova è fatta e rilasciata nella v0.3.82 (note collegate, indice con il grafo, ricerca in tre passi, nucleo MEMORY.md, hook di avvio e compattazione, regole in AGENTS.md, registro, pagina Memoria con il grafo), con l'archiviazione delle milestone chiuse e la regola 👁. Ora si prova sul server; poi le schede delle funzionalità (TASK-70, 71, 69).
