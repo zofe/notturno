@@ -212,7 +212,13 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 		if err := need(1, "STATUS [--force]"); err != nil {
 			return err
 		}
-		return b.SetStatus(r, strings.Join(rest, " "), g.force, out)
+		if err := b.SetStatus(r, strings.Join(rest, " "), g.force, out); err != nil {
+			return err
+		}
+		if closedStatus(r.Get("status"), b.Config.Statuses) && !g.json { // the goal is closed: what to remember (remind.go)
+			remindToRemember(repo, strings.ToUpper(r.Get("id")), out)
+		}
+		return nil
 	case "move":
 		if err := need(1, "first|up|down"); err != nil {
 			return err
