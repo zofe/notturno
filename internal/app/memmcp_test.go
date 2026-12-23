@@ -63,7 +63,19 @@ func TestTheMemoryPageShowsWhatTheMemoryDoes(t *testing.T) {
 	_ = os.WriteFile(note, []byte("## decision/passwords — Passwords are hashed\n- kind: decision\n- updated: 2026-12-20\n- goals: TASK-1\n\n**What**: bcrypt, in internal/app/users.go.\n"), 0o644)
 	var out bytes.Buffer
 	_ = memory.CmdMemory([]string{"search", "passwords", "--repo", e.proj}, "", &out)
+	if b := e.panelDo(t)("GET", "/p/game/memory", "en", "").Body.String(); strings.Contains(b, `data-view="man"`) || strings.Contains(b, `<div id="mnotes" hidden>`) {
+		t.Error("no topics yet: no Manual view, the notes shown")
+	}
+	// the map (TASK-84): with a topic the page opens on the Manual, with the views
+	topic := filepath.Join(e.proj, "backlog", "memory", "topics", "access.md")
+	_ = os.MkdirAll(filepath.Dir(topic), 0o755)
+	_ = os.WriteFile(topic, []byte("# Access\n- id: access\n- category: Using it\n\n## Summary\nHow one gets in.\n\n## Notes\n- decision/passwords\n\n## Goals\n- TASK-1\n\n## To fix\n- No document about access.\n"), 0o644)
 	b := e.panelDo(t)("GET", "/p/game/memory", "en", "").Body.String()
+	for _, want := range []string{`data-view="man"`, `data-view="map"`, `data-view="fix">To fix <span>1</span>`, `<div id="mnotes" hidden>`, `"title":"Access"`, `"summary":"How one gets in."`, `"title":"Passwords are hashed"`} {
+		if !strings.Contains(b, want) {
+			t.Errorf("with a topic the Memory page has %q", want)
+		}
+	}
 	for _, want := range []string{"What every agent gets first", "about ", "- decision/passwords — Passwords are hashed · TASK-1",
 		`"id":"note:decision/passwords"`, `"dst":"goal:TASK-1"`, "The memory as a graph", "What the memory did", "<b>search</b>", `id="note-decision/passwords"`,
 		`>1 notes (~`, `tokens at the start`, "<strong>What</strong>"} { // TASK-81: the head's numbers; What as a heading of its own

@@ -133,9 +133,11 @@ type viewMemory struct {
 	Log        []memory.Event // the newest first
 	Graph      template.JS    // {nodes, edges} for the page's drawing
 	// the head's numbers (TASK-81)
-	Linked, GoalsN int       // notes linked to a goal or a file; goals some note is about
-	Last           time.Time // the newest note
-	NotesTok       int       // about how many tokens all the notes are (characters / 4)
+	Linked, GoalsN int         // notes linked to a goal or a file; goals some note is about
+	Last           time.Time   // the newest note
+	NotesTok       int         // about how many tokens all the notes are (characters / 4)
+	Map            template.JS // the memory's map (internal/memory/topics.go), "" when the project has no topics yet
+	MapFix         int         // what there is to fix: the agents' "To fix" and the citations that match nothing
 }
 
 // memBodyView: a note's text as the Memory page shows it: its "**What**:", "**Why**:", "**Where**:" become headings of
@@ -184,6 +186,16 @@ func (a *App) viewMemory(p *Project, lang string) (v viewMemory) {
 		}
 		if out, err := indexOut(a, p.Owner, "memory", "graph", "--repo", p.Path); err == nil && json.Valid(out) {
 			v.Graph = template.JS(out)
+		}
+		if out, err := indexOut(a, p.Owner, "memory", "topics", "--repo", p.Path); err == nil {
+			var m memory.Map
+			if json.Unmarshal(out, &m) == nil && len(m.Topics) > 0 {
+				v.Map = template.JS(out)
+				v.MapFix = len(m.Problems)
+				for _, t := range m.Topics {
+					v.MapFix += len(t.Fix)
+				}
+			}
 		}
 	}
 	return v

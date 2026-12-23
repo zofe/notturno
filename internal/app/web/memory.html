@@ -3,10 +3,11 @@
 <div class="h1row"><h1 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg>{{t "Memory"}}</h1>
 <details class="minfo"><summary class="small mute" title="{{t "What is the memory"}}">ⓘ</summary><div class="minfobox"><p class="small" style="margin:0">{{t "What the agents learned working on this project, kept as short notes: what waits, what blocked, what was decided, learned or dropped. The next runs read them; you can turn a pending note into a task, or dismiss a note."}} <code class="small">{{$m.File}}</code></p></div></details>
 <div class="mstats"><span title="{{t "The notes and how much text they are, in tokens: the unit Claude measures text in"}}">{{tf "%d notes" (len $m.Notes)}} (~{{$m.NotesTok}} {{t "tokens"}})</span>{{if $m.StartTok}} · <span title="{{t "What every agent reads when it starts and after a compaction: the summary and one line per note"}}">{{tf "~%d tokens at the start" $m.StartTok}}</span>{{end}}</div></div>
-<div class="mtools"><nav class="mseg" aria-label="{{t "Memory"}}"><button type="button" data-preset="all" class="on">{{t "All"}} <span>{{len $m.Notes}}</span></button><button type="button" data-preset="decision">{{t "Decisions"}} <span></span></button><button type="button" data-preset="learned">{{t "Learned"}} <span></span></button><button type="button" data-preset="pending">{{t "Pending"}} <span></span></button><button type="button" data-preset="recent">{{t "Last 7 days"}} <span></span></button></nav>
+<div class="mtools">{{if $m.Map}}<nav class="mseg mviews" aria-label="{{t "View"}}"><button type="button" data-view="man" class="on">{{t "Manual"}}</button><button type="button" data-view="map">{{t "Map"}}</button><button type="button" data-view="fix">{{t "To fix"}} <span>{{$m.MapFix}}</span></button><button type="button" data-view="notes">{{t "Notes"}} <span>{{len $m.Notes}}</span></button></nav>{{end}}<nav class="mseg mpresets" aria-label="{{t "Memory"}}"><button type="button" data-preset="all" class="on">{{t "All"}} <span>{{len $m.Notes}}</span></button><button type="button" data-preset="decision">{{t "Decisions"}} <span></span></button><button type="button" data-preset="learned">{{t "Learned"}} <span></span></button><button type="button" data-preset="pending">{{t "Pending"}} <span></span></button><button type="button" data-preset="recent">{{t "Last 7 days"}} <span></span></button></nav>
 <input class="search mq" id="mq" type="search" placeholder="{{t "Search notes, documents and goals…"}}" aria-label="{{t "Search notes, documents and goals…"}}"></div>
 <p class="mactive small mute" id="mactive" hidden></p></div>
-<div class="mduo{{if not $m.Graph}} solo{{end}}"><div class="mleft"><div id="mres" class="mlist" hidden></div>
+{{if $m.Map}}<div id="mman" class="mman"><nav id="mmnav"></nav><div id="mmbody"></div></div>{{end}}
+<div id="mnotes"{{if $m.Map}} hidden{{end}}><div class="mduo{{if not $m.Graph}} solo{{end}}"><div class="mleft"><div id="mres" class="mlist" hidden></div>
 <div id="mlist" class="mlist">{{range $m.Notes}}<details class="mrow" id="note-{{.Key}}" data-kind="{{.Raw}}" data-day="{{if not .Updated.IsZero}}{{.Updated.Format "2006-01-02"}}{{end}}" data-text="{{.Title}} {{.Body}} {{.Key}}"><summary><span class="mdot k-{{.Raw}}" title="{{.Kind}}"></span><span class="mt">{{.Title}}</span><span class="md small mute">{{if not .Updated.IsZero}}{{.Updated.Format "02/01"}}{{end}}</span></summary>
 <div class="mbody"><div class="small mute" style="margin-bottom:4px">{{.Kind}}{{range .Goals}} · <a href="/p/{{$p.Name}}/goals?id={{.}}">{{.}}</a>{{end}}</div><div class="small report">{{md .Body}}</div>
 <div class="row small" style="gap:6px;margin-top:6px"><code class="mute">{{.Key}}</code>{{if .Run}}<span class="mute">· run #{{.Run}}</span>{{end}}<span style="flex:1"></span>
@@ -23,11 +24,11 @@
 
 {{if $m.Start}}<details class="card mlog"><summary><b>{{t "What the memory did"}}</b> <span class="small mute">{{len $m.Log}}</span></summary>
 {{range $m.Log}}<div class="mlrow small"><span class="mute">{{ago .At}}</span><b>{{t (printf "mlog.%s" .What)}}</b><span class="mlof">{{.Of}}</span><span class="mute">{{if .N}}{{.N}}{{end}}</span><span class="mute">{{.Host}}</span></div>{{else}}<p class="small mute">{{t "Nothing yet: the agents' searches, saves and compactions will show here."}}</p>{{end}}</details>{{end}}
-{{if .Diary}}<details class="card mdiary"><summary><b>{{t "The supervisor's diary"}}</b></summary>{{template "diary" .}}</details>{{end}}
+{{if .Diary}}<details class="card mdiary"><summary><b>{{t "The supervisor's diary"}}</b></summary>{{template "diary" .}}</details>{{end}}</div>
 <script>
 // the Memory page's presets and search (TASK-79): a preset filters the notes here; words search notes, documents and
 // goals through the memory's index (the server, as the project's owner)
-{const P={{$p.Name}},rows=[...document.querySelectorAll('.mrow')],seg=[...document.querySelectorAll('.mseg button')],q=document.getElementById('mq'),
+{const P={{$p.Name}},rows=[...document.querySelectorAll('.mrow')],seg=[...document.querySelectorAll('.mpresets button')],q=document.getElementById('mq'),
  list=document.getElementById('mlist'),res=document.getElementById('mres'),act=document.getElementById('mactive'),none=document.getElementById('mnone');
 const week=new Date(Date.now()-7*864e5).toISOString().slice(0,10);
 const fits={all:r=>true,decision:r=>r.dataset.kind==='decision',learned:r=>r.dataset.kind==='learned',pending:r=>r.dataset.kind==='pending',recent:r=>r.dataset.day>=week};
@@ -43,16 +44,17 @@ async function search(w){let hits=[];try{hits=await (await fetch('/p/'+P+'/memor
  if(q.value.trim()!==w)return;res.textContent='';if(!hits.length){const p=document.createElement('p');p.className='mute small';p.textContent={{t "Nothing found."}};res.append(p);return}
  if(preset!=='all')hits=hits.filter(h=>{const r=h.kind==='note'&&document.getElementById(h.id.replace(':','-'));return r&&fits[preset](r)}); // a preset holds for the search too: only its notes
  if(!hits.length){const p=document.createElement('p');p.className='mute small';p.textContent={{t "Nothing found."}};res.append(p);return}
- hits.sort((a,b)=>(a.kind==='note'?0:1)-(b.kind==='note'?0:1));window.memGraph&&memGraph.light(new Set(hits.filter(h=>h.kind==='note').map(h=>h.id)),true);
- hits.forEach(h=>{const a=document.createElement('a');a.className='mhit';const kind={note:{{t "note"}},doc:{{t "document"}},goal:{{t "goal"}},diary:{{t "diary"}}}[h.kind]||h.kind;
+ const rank={topic:0,note:1};hits.sort((a,b)=>(rank[a.kind]??2)-(rank[b.kind]??2));window.memGraph&&memGraph.light(new Set(hits.filter(h=>h.kind==='note').map(h=>h.id)),true);
+ hits.forEach(h=>{const a=document.createElement('a');a.className='mhit';const kind={note:{{t "note"}},doc:{{t "document"}},goal:{{t "goal"}},diary:{{t "diary"}},topic:{{t "topic"}}}[h.kind]||h.kind;
   a.innerHTML='<span class="mk"></span><span class="mt"></span><span class="ms small mute"></span>';a.querySelector('.mk').textContent=kind;a.querySelector('.mk').classList.add('k-'+h.kind);
   a.querySelector('.mt').textContent=h.kind==='doc'?h.path+(h.title?' › '+h.title:''):h.title;a.querySelector('.ms').textContent=h.snippet.replace(/[\[\]]/g,'');
   if(h.kind==='note'){a.href='#'+h.id.replace(':','-');a.onclick=ev=>{ev.preventDefault();q.value='';preset='all';seg.forEach(s=>s.classList.toggle('on',s.dataset.preset==='all'));apply();const r=document.getElementById(h.id.replace(':','-'));if(r){r.open=true;r.scrollIntoView({block:'center'})}}}
   else if(h.kind==='goal')a.href='/p/'+P+'/goals?id='+encodeURIComponent(h.id.slice(5));
+  else if(h.kind==='topic'){a.href='#topic-'+h.id.slice(6);a.onclick=ev=>{ev.preventDefault();q.value='';apply();window.memManual&&memManual.open(h.id.slice(6))}}
   else a.href='/p/'+P+'/doc?f='+encodeURIComponent(h.path);
   res.append(a)})}
 seg.forEach(b=>b.addEventListener('click',()=>{preset=b.dataset.preset;seg.forEach(s=>s.classList.toggle('on',s===b));if(q.value.trim()){q.value=''}apply()}));
-q.addEventListener('input',apply);
+q.addEventListener('input',()=>{if(q.value.trim()&&window.memManual)memManual.notes();apply()});
  rows.forEach(r=>r.addEventListener('toggle',()=>{if(r.open&&window.memGraph)memGraph.focus('note:'+r.id.slice(5))}));
  window.memList={byNode(label,ids){node=ids?{label,ids}:null;q.value='';apply()}};apply()}
 </script>
@@ -105,5 +107,62 @@ function pick(n){const near=new Set([n.id]);E.forEach(e=>{if(e.s===n)near.add(e.
 window.memGraph={light(ids,on){N.forEach(m=>m.el.classList.toggle('dim',on&&m.type==='note'&&!ids.has(m.id)));E.forEach(e=>e.el.classList.toggle('dim',on&&!(ids.has(e.s.id)||ids.has(e.t.id))))},
  focus(id){const n=by[id];if(!n)return;N.forEach(m=>m.el.classList.toggle('hot',m===n));view.x=n.x-view.w/2;view.y=n.y-view.h/2;show()}};
 }
+</script>{{end}}
+{{if $m.Map}}<script>
+// the manual (TASK-84): the memory's map, topic by topic; the views Manual, Map, To fix, Notes
+{const M={{$m.Map}},P={{$p.Name}},by={};M.topics.forEach(t=>by[t.id]=t);
+const $=s=>document.querySelector(s),h=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const L={docs:{{t "Documents"}},notes:{{t "What the agents learned"}},goals:{{t "Open goals"}},links:{{t "Linked to"}},fix:{{t "To fix"}},none:{{t "None."}},nodoc:{{t "No document on this topic."}},missing:{{t "not found"}},unplaced:{{t "Notes in no topic"}},checks:{{t "Citations that match nothing"}},
+ mapHelp:{{t "The project's topics and how they depend on each other: the links are written by the agent, with a verb. A bigger circle has more documents and notes; an orange border: something to fix. Hover: its links and their verbs. Click: its page."}},fixHelp:{{t "What the agent noticed reading the documents, and what Notturno found checking the map: what is missing, outdated, too long."}}};
+const kinds={decision:{{t "memkind.decision"}},learned:{{t "memkind.learned"}},pending:{{t "memkind.pending"}},block:{{t "memkind.block"}},rejected:{{t "memkind.rejected"}}};
+let view='man',cur=(location.hash.match(/^#topic-(.+)/)||[])[1];if(!by[cur])cur=M.topics[0].id;
+const body=$('#mmbody'),nav=$('#mmnav'),views=[...document.querySelectorAll('.mviews button')];
+function row(href,kcls,k,text,right){const a=h(href?'a':'div','mmrow');if(href)a.href=href;a.append(h('span','mk '+kcls,k),h('span','mt',text),h('span','small mute',right||''));return a}
+function drawNav(){nav.textContent='';M.categories.forEach(c=>{nav.append(h('div','gslabel',c));M.topics.filter(t=>t.category===c).forEach(t=>{const a=h('a',t.id===cur&&view==='man'?'on':'');a.href='#topic-'+t.id;a.append(h('span','',t.title));if(t.fix.length)a.append(h('span','mmw','●'));a.onclick=e=>{e.preventDefault();cur=t.id;show('man')};nav.append(a)})})}
+function topic(t){const b=h('div','mmtopic');b.append(h('div','small mute',t.category+(t.tags.length?'  ·  '+t.tags.map(x=>'#'+x).join(' '):'')),h('h2','',t.title),h('p','mmsum',t.summary));
+ if(t.fix.length){b.append(h('div','gslabel',L.fix));t.fix.forEach(x=>b.append(h('div','mmfix',x)))}
+ b.append(h('div','gslabel',L.docs+' '+t.docs.length));if(!t.docs.length)b.append(h('p','small mute',L.nodoc));
+ t.docs.forEach(d=>b.append(row(d.missing?'':'/p/'+P+'/doc?f='+encodeURIComponent(d.path),'k-doc'+(d.missing?' k-block':''),d.missing?L.missing:{{t "document"}},d.path+(d.heading?' › '+d.heading:''),d.role)));
+ b.append(h('div','gslabel',L.notes+' '+t.notes.length));if(!t.notes.length)b.append(h('p','small mute',L.none));
+ ['decision','learned','block','pending','rejected',''].forEach(k=>t.notes.filter(n=>(kinds[n.kind]?n.kind:'')===k).forEach(n=>{const a=row(n.missing?'':'#note-'+n.key,'k-'+n.kind,n.missing?L.missing:(kinds[n.kind]||{{t "note"}}),n.title);if(!n.missing)a.onclick=e=>{e.preventDefault();openNote(n.key)};b.append(a)}));
+ b.append(h('div','gslabel',L.goals+' '+t.goals.length));if(!t.goals.length)b.append(h('p','small mute',L.none));
+ t.goals.forEach(g=>b.append(row(g.missing?'':'/p/'+P+'/goals?id='+g.id,'k-goal',g.id,g.missing?L.missing:g.title,g.status)));
+ const inn=M.topics.filter(o=>o.links.some(l=>l.to===t.id));
+ if(t.links.length||inn.length){b.append(h('div','gslabel',L.links));const w=h('div','mmlinks');
+  t.links.forEach(k=>{const c=h('button','btn mini');c.type='button';c.append(h('i','',k.verb+' '),by[k.to].title);c.onclick=()=>{cur=k.to;show('man')};w.append(c)});
+  inn.forEach(o=>{const k=o.links.find(l=>l.to===t.id),c=h('button','btn mini');c.type='button';c.append(o.title+' ',h('i','','→ '+k.verb));c.onclick=()=>{cur=o.id;show('man')};w.append(c)});b.append(w)}
+ return b}
+function openNote(key){show('notes');const r=document.getElementById('note-'+key);if(r){r.hidden=false;r.open=true;r.scrollIntoView({block:'center'})}}
+function drawMap(){const NS='http://www.w3.org/2000/svg',W=1000,H=600,svg=document.createElementNS(NS,'svg');svg.setAttribute('class','mmsvg');svg.setAttribute('viewBox','0 0 '+W+' '+H);
+ const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+ const hash=s=>{let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return(x>>>0)/4294967296};
+ const pal=['#5e6ad2','#23935f','#b07a10','#0e9fbf','#8a5cf6','#69707c'],col={};M.categories.forEach((c,i)=>col[c]=pal[i%pal.length]);
+ const N=M.topics.map(t=>({t,r:10+Math.min(14,t.docs.length+t.notes.length),x:W*(.15+.7*hash(t.id)),y:H*(.15+.7*hash(t.id+'y'))})),nb={};N.forEach(n=>nb[n.t.id]=n);
+ const E=M.topics.flatMap(t=>t.links.map(l=>({s:nb[t.id],d:nb[l.to],verb:l.verb})));
+ const k=Math.sqrt(W*H/Math.max(N.length,1))*.72;let temp=W/8;for(let it=0;it<500;it++){N.forEach(n=>{n.dx=0;n.dy=0});
+  for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i],b=N[j];let dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy)||.01,f=k*k/d;a.dx+=dx/d*f;a.dy+=dy/d*f;b.dx-=dx/d*f;b.dy-=dy/d*f}
+  E.forEach(e=>{const dx=e.s.x-e.d.x,dy=e.s.y-e.d.y,d=Math.hypot(dx,dy)||.01,f=d*d/k;e.s.dx-=dx/d*f;e.s.dy-=dy/d*f;e.d.dx+=dx/d*f;e.d.dy+=dy/d*f});
+  N.forEach(n=>{n.dx+=(W/2-n.x)*.04;n.dy+=(H/2-n.y)*.06;const d=Math.hypot(n.dx,n.dy)||.01;n.x=Math.max(100,Math.min(W-100,n.x+n.dx/d*Math.min(d,temp)));n.y=Math.max(34,Math.min(H-44,n.y+n.dy/d*Math.min(d,temp)))});temp*=.985}
+ const defs=el('defs',{});defs.innerHTML='<marker id="mmar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" opacity=".45"/></marker>';svg.append(defs);
+ E.forEach(e=>{const dx=e.d.x-e.s.x,dy=e.d.y-e.s.y,d=Math.hypot(dx,dy)||1;e.el=el('line',{x1:e.s.x,y1:e.s.y,x2:e.d.x-dx/d*(e.d.r+3),y2:e.d.y-dy/d*(e.d.r+3),class:'mme','marker-end':'url(#mmar)'});
+  e.tx=el('text',{x:(e.s.x+e.d.x)/2,y:(e.s.y+e.d.y)/2-3,class:'mmv','text-anchor':'middle'});e.tx.textContent=e.verb;svg.append(e.el,e.tx)});
+ N.forEach(n=>{n.el=el('circle',{cx:n.x,cy:n.y,r:n.r,fill:col[n.t.category]||pal[5],class:'mmn'+(n.t.fix.length?' warn':'')});const ti=el('title',{});ti.textContent=n.t.summary;n.el.append(ti);
+  n.el.onclick=()=>{cur=n.t.id;show('man')};
+  n.el.onmouseenter=()=>{N.forEach(m=>m.el.classList.toggle('dim',m!==n&&!E.some(e=>(e.s===n&&e.d===m)||(e.d===n&&e.s===m))));E.forEach(e=>{const on=e.s===n||e.d===n;e.el.classList.toggle('dim',!on);e.tx.classList.toggle('hot',on)})};
+  n.el.onmouseleave=()=>{N.forEach(m=>m.el.classList.remove('dim'));E.forEach(e=>{e.el.classList.remove('dim');e.tx.classList.remove('hot')})};
+  const tx=el('text',{x:n.x,y:n.y+n.r+14,class:'mmt','text-anchor':'middle'});tx.textContent=n.t.title;svg.append(n.el,tx)});
+ const w=h('div','mmtopic wide');w.append(h('p','small mute',L.mapHelp),svg);const lg=h('div','mmlinks');M.categories.forEach(c=>{const s=h('span','small mute');const d=h('i','mmdot');d.style.background=col[c];s.append(d,' '+c);lg.append(s)});w.append(lg);return w}
+function drawFix(){const w=h('div','mmtopic');w.append(h('p','mmsum',L.fixHelp));
+ M.topics.forEach(t=>t.fix.forEach(x=>{const d=h('div','mmfix'),a=h('a','',t.title);a.href='#topic-'+t.id;a.onclick=e=>{e.preventDefault();cur=t.id;show('man')};d.append(a,': '+x);w.append(d)}));
+ if(M.problems.length){w.append(h('div','gslabel',L.checks+' '+M.problems.length));M.problems.forEach(x=>w.append(h('div','mmfix',x)))}
+ if(M.unplaced.length){w.append(h('div','gslabel',L.unplaced+' '+M.unplaced.length));M.unplaced.forEach(n=>{const a=row('#note-'+n.key,'k-'+n.kind,kinds[n.kind]||{{t "note"}},n.title);a.onclick=e=>{e.preventDefault();openNote(n.key)};w.append(a)})}
+ return w}
+function show(v){view=v;views.forEach(b=>b.classList.toggle('on',b.dataset.view===v));const notes=v==='notes';$('#mnotes').hidden=!notes;$('#mman').hidden=notes;document.querySelector('.mpresets').hidden=!notes;
+ $('#mman').classList.toggle('full',v!=='man');
+ if(notes){window.dispatchEvent(new Event('resize'));return}
+ drawNav();body.textContent='';body.append(v==='man'?topic(by[cur]):v==='map'?drawMap():drawFix());if(v==='man')history.replaceState(null,'','#topic-'+cur);const sc=document.querySelector('.frame>.main>main');if(sc)sc.scrollTop=0}
+views.forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
+window.memManual={open(id){if(by[id]){cur=id;show('man')}},notes(){show('notes')}};
+show(/^#note-/.test(location.hash)?'notes':'man')}
 </script>{{end}}
 {{template "foot" .}}

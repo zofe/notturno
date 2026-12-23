@@ -165,3 +165,66 @@ func TestArchivedGoalsAreStillSearched(t *testing.T) {
 		t.Errorf("an archived goal's notes are found:\n%s", out.String())
 	}
 }
+
+// The map (TASK-84): a topic's file is read, its citations checked with no AI, the notes in no topic listed; a topic
+// is not a note, and the search finds it.
+func TestTheMapIsReadAndChecked(t *testing.T) {
+	repo := testRepo(t)
+	write(t, filepath.Join(repo, TopicsDir, "accesso.md"), `# Accesso e password
+- id: accesso
+- category: Usare il gioco
+- tags: sicurezza, base
+- updated: 2026-12-23
+
+## Summary
+Come si entra e come sono tenute le password.
+
+## Documents
+- README.md › Deploy — read first
+- README.md › Nothing — reference
+- docs/gone.md — history
+
+## Notes
+- decision/passwords
+- decision/none
+
+## Goals
+- TASK-1
+- TASK-99
+
+## Links
+- slitta — porta a
+- nowhere — x
+
+## To fix
+- Manca un documento sull'accesso.
+`)
+	write(t, filepath.Join(repo, TopicsDir, "slitta.md"), "# La slitta\n- id: slitta\n- category: Usare il gioco\n\n## Summary\nFrena.\n")
+	m := LoadMap(repo)
+	if len(m.Topics) != 2 || len(m.Categories) != 1 {
+		t.Fatalf("two topics, one category: %+v", m)
+	}
+	a := m.Topics[0]
+	if a.ID != "accesso" || a.Title != "Accesso e password" || len(a.Tags) != 2 || a.Summary != "Come si entra e come sono tenute le password." || len(a.Fix) != 1 {
+		t.Errorf("the topic: %+v", a)
+	}
+	if len(a.Docs) != 3 || a.Docs[0].Missing || a.Docs[0].Heading != "Deploy" || a.Docs[0].Role != "read first" || !a.Docs[1].Missing || !a.Docs[2].Missing {
+		t.Errorf("documents, the missing ones marked: %+v", a.Docs)
+	}
+	if a.Notes[0].Title != "Passwords are hashed" || a.Notes[0].Kind != "decision" || !a.Notes[1].Missing || a.Goals[0].Title != "Login" || !a.Goals[1].Missing {
+		t.Errorf("notes and goals with their titles: %+v %+v", a.Notes, a.Goals)
+	}
+	if len(a.Links) != 1 || a.Links[0].To != "slitta" || a.Links[0].Verb != "porta a" {
+		t.Errorf("links to topics that exist: %+v", a.Links)
+	}
+	if len(m.Problems) != 5 || len(m.Unplaced) != 1 || m.Unplaced[0].Key != "learned/sled" {
+		t.Errorf("five citations that match nothing, one note in no topic: %v %+v", m.Problems, m.Unplaced)
+	}
+	if n := len(LoadNotes(repo)); n != 2 {
+		t.Errorf("a topic is not a note: %d notes", n)
+	}
+	var out bytes.Buffer
+	if err := CmdMemory([]string{"search", "password", "entra", "--repo", repo}, "", &out); err != nil || !strings.Contains(out.String(), "topic:accesso  Accesso e password") {
+		t.Errorf("the search finds the topic: %v\n%s", err, out.String())
+	}
+}

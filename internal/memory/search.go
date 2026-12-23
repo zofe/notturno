@@ -92,6 +92,8 @@ func Search(repo, q string, n int) ([]Hit, error) {
 			h.ID = "note:" + key
 		} else if h.Kind == "goal" {
 			h.ID = "goal:" + key
+		} else if h.Kind == "topic" {
+			h.ID = "topic:" + key
 		} else {
 			h.ID = "doc:" + h.Path + "#" + h.Title
 		}

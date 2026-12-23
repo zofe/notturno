@@ -117,6 +117,8 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 			return err
 		}
 		return json.NewEncoder(out).Encode(map[string]any{"nodes": nonNilNodes(nodes), "edges": nonNilEdges(edges)})
+	case "topics": // the map, checked (topics.go)
+		return json.NewEncoder(out).Encode(LoadMap(repo))
 	case "log":
 		b, _ := os.ReadFile(LogPath(repo))
 		if n <= 0 {

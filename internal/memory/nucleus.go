@@ -34,7 +34,7 @@ func LoadNotes(repo string) []Note {
 		rel, _ := filepath.Rel(dir, p)
 		rel = filepath.ToSlash(rel)
 		if d.IsDir() {
-			if rel == "diary" || rel != "." && strings.HasPrefix(d.Name(), ".") {
+			if rel == "diary" || rel == "topics" || rel != "." && strings.HasPrefix(d.Name(), ".") {
 				return filepath.SkipDir
 			}
 			return nil

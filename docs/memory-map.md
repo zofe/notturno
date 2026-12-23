@@ -24,6 +24,7 @@ Header lines and headings in English (system things); the text in the owner's la
 ```
 # <the topic, as a person who uses the project would name it>
 - id: <short-key>
+- order: <a number: its place in the manual; optional>
 - category: <a few categories for the whole project, named as chapters of a manual>
 - tags: <tag>, <tag>
 - updated: YYYY-MM-DD
@@ -68,6 +69,7 @@ and rarely reads the code. Work only by reading; change nothing but the files yo
 
    # <topic>
    - id: <short-key>
+   - order: <10, 20, 30…: its place in the manual>
    - category: <category>
    - tags: <tag>, <tag>
    - updated: <today>
@@ -90,10 +92,22 @@ and rarely reads the code. Work only by reading; change nothing but the files yo
    ## To fix
    - <what is missing, outdated, contradictory or too long, and what would fix it>
 
-4. Rules: cite only documents, headings, notes and goals that exist, exactly as written. Every document should be
+4. Rules: cite only documents, headings, notes and goals that exist, exactly as written (a heading alone, without
+   its parent headings; goals in backlog/completed/ count; a milestone is cited under Goals' topic as a document with
+   the heading Description). A document's role is "outdated" when it says something no longer true, "history" when
+   it only explains how a decision was reached. Every document should be
    cited by at least one topic; say in your report which you left out and why. A summary states what the documents
    state: when you infer, write "(inferred)". "To fix" is where you say that a subject has no document, that a
    document contradicts another or the goals, or that it is too long to be read: be specific.
 5. End with a short report: the categories and topics, the documents left out, and the three most useful things to
    fix.
 ```
+
+## The trial (23 Dec, verified)
+
+A fresh agent, given only the prompt above, on a copy of uania-web-2 (17 documents, 14 goals, no notes; it did not
+know the project): 18 topics in 5 categories, 135 document citations, 74 links, 64 things to fix; about 113,000
+tokens and 4 minutes. Checked with `notturno memory topics` (not with its own report): every cited document, heading
+and goal exists, every document is cited at least once. What it found unclear went into the prompt (milestones,
+nested headings, outdated vs history, completed goals) and the format (order). Not verified: whether its summaries
+and its "to fix" are right — that is the owner's to judge.

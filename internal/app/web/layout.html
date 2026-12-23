@@ -213,6 +213,17 @@ details.gsq>summary::-webkit-details-marker{display:none}details.gsq[open]>summa
 .mk.k-decision{color:var(--acc);border-color:var(--acc)}.mk.k-learned{color:var(--yours);border-color:var(--yours)}.mk.k-pending{color:var(--or);border-color:var(--or)}.mk.k-block{color:var(--warn);border-color:var(--warn)}.mk.k-doc,.mk.k-diary{color:var(--fg2)}.mk.k-goal{color:var(--or)}
 .mbody{padding:4px 8px 12px 106px}details.card>summary{cursor:pointer;list-style:none}details.card>summary::-webkit-details-marker{display:none}details.card>summary::before{content:"▸ ";color:var(--dim)}details.card[open]>summary::before{content:"▾ "}
 @media(max-width:600px){.mrow>summary{grid-template-columns:80px minmax(0,1fr)}.mrow>summary .mg,.mrow>summary .md{display:none}.mbody{padding-left:8px}.mq{min-width:0;width:100%}}
+/* the Memory page's manual (TASK-84): the topics' index on the left, a topic on the right */
+.mman{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;align-items:start;margin-bottom:18px}.mman.full{grid-template-columns:minmax(0,1fr)}.mman.full #mmnav{display:none}
+#mmnav{position:sticky;top:96px;max-height:calc(100vh - 130px);overflow:auto}#mmnav .gslabel{margin:14px 6px 4px}#mmnav .gslabel:first-child{margin-top:0}
+#mmnav a{display:flex;gap:6px;align-items:center;padding:4px 8px;border-radius:7px;color:var(--fg2);text-decoration:none;font-size:13px}#mmnav a:hover{background:var(--card2)}#mmnav a.on{background:var(--card2);color:var(--ink);font-weight:600}.mmw{color:var(--or);font-size:10px;margin-left:auto}
+.mmtopic{max-width:860px}.mmtopic.wide{max-width:none}.mmtopic h2{margin:2px 0 6px;font-size:20px}.mmsum{font-size:14.5px;color:var(--fg2);margin:0 0 14px;white-space:pre-line}.mmtopic .gslabel{margin:20px 0 6px}
+.mmrow{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:6px 4px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:13.5px}a.mmrow:hover{background:var(--card2)}
+.mmfix{border:1px solid var(--or);border-left-width:4px;border-radius:9px;padding:8px 12px;margin:6px 0;background:color-mix(in srgb,var(--or) 7%,transparent);color:var(--ink);font-size:13.5px}
+.mmlinks{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mmlinks i{font-style:normal;color:var(--mute);font-size:12px}.mmdot{display:inline-block;width:9px;height:9px;border-radius:50%}
+.mmsvg{width:100%;height:calc(100vh - 260px);min-height:380px;background:var(--card2);border-radius:10px}.mmn{cursor:pointer;stroke:var(--card);stroke-width:2}.mmn.warn{stroke:var(--or);stroke-width:3}.mmt{font-size:12px;font-weight:600;fill:var(--ink);pointer-events:none}
+.mme{stroke:var(--line2);stroke-width:1.4;color:var(--mute)}.mmv{font-size:11px;fill:var(--ink);pointer-events:none;opacity:0;paint-order:stroke;stroke:var(--card2);stroke-width:4px}.mmv.hot{opacity:1}.mmsvg .dim{opacity:.15}.mseg[hidden]{display:none}.mviews{margin-right:2px}
+@media(max-width:900px){.mman{grid-template-columns:1fr}#mmnav{position:static;max-height:none}}
 /* the Memory page, list and graph side by side (Felice, 23 Dec): a compact list on the left, the graph on the right
    staying in view while the list scrolls */
 .mduo{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:20px;align-items:start;margin-bottom:18px}.mduo.solo{grid-template-columns:minmax(0,1fr)}

@@ -184,5 +184,5 @@ const NucleusFile = "MEMORY.md"
 // IsNoteFile: whether rel (a path under Dir, slashes) holds notes: not the index, the diary or a hidden file.
 func IsNoteFile(rel string) bool {
 	base := rel[strings.LastIndex(rel, "/")+1:]
-	return strings.HasSuffix(rel, ".md") && rel != NucleusFile && !strings.HasPrefix(rel, "diary/") && !strings.HasPrefix(base, ".")
+	return strings.HasSuffix(rel, ".md") && rel != NucleusFile && !strings.HasPrefix(rel, "diary/") && !strings.HasPrefix(rel, "topics/") && !strings.HasPrefix(base, ".")
 }

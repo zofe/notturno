@@ -167,6 +167,12 @@ func build(repo, path string, ss []source, st string) error {
 		}
 		switch {
 		case s.rel == Dir+"/"+NucleusFile: // the index of the notes: made from them
+		case strings.HasPrefix(s.rel, TopicsDir+"/"): // a topic of the map: found by its title and summary
+			if t := parseTopic(string(b)); t != nil {
+				if _, err := tx.Exec(`INSERT INTO pieces(kind, path, key, heading, body) VALUES ('topic',?,?,?,?)`, s.rel, t.ID, t.Title, t.Summary); err != nil {
+					return fail(err)
+				}
+			}
 		case strings.HasPrefix(s.rel, Dir+"/") && !strings.HasPrefix(s.rel, DiaryDir+"/"): // a note
 			for _, n := range Parse(string(b)) {
 				id := "note:" + n.Key
