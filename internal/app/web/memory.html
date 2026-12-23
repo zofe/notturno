@@ -5,20 +5,21 @@
 <div class="mtools"><nav class="mseg" aria-label="{{t "Memory"}}"><button type="button" data-preset="all" class="on">{{t "All"}} <span>{{len $m.Notes}}</span></button><button type="button" data-preset="decision">{{t "Decisions"}} <span></span></button><button type="button" data-preset="learned">{{t "Learned"}} <span></span></button><button type="button" data-preset="pending">{{t "Pending"}} <span></span></button><button type="button" data-preset="recent">{{t "Last 7 days"}} <span></span></button></nav>
 <input class="search mq" id="mq" type="search" placeholder="{{t "Search notes, documents and goals…"}}" aria-label="{{t "Search notes, documents and goals…"}}"></div>
 <p class="mactive small mute" id="mactive" hidden></p></div>
-<div id="mres" class="mlist" hidden></div>
-<div id="mlist" class="mlist">{{range $m.Notes}}<details class="mrow" id="note-{{.Key}}" data-kind="{{.Raw}}" data-day="{{if not .Updated.IsZero}}{{.Updated.Format "2006-01-02"}}{{end}}" data-text="{{.Title}} {{.Body}} {{.Key}}"><summary><span class="mk k-{{.Raw}}">{{.Kind}}</span><span class="mt">{{.Title}}</span><span class="mg">{{range .Goals}}<a class="chip" href="/p/{{$p.Name}}/goals?id={{.}}" onclick="event.stopPropagation()">{{.}}</a>{{end}}</span><span class="md small mute">{{if not .Updated.IsZero}}{{.Updated.Format "02/01"}}{{end}}</span></summary>
-<div class="mbody"><div class="small report">{{md .Body}}</div>
+<div class="mduo{{if not $m.Graph}} solo{{end}}"><div class="mleft"><div id="mres" class="mlist" hidden></div>
+<div id="mlist" class="mlist">{{range $m.Notes}}<details class="mrow" id="note-{{.Key}}" data-kind="{{.Raw}}" data-day="{{if not .Updated.IsZero}}{{.Updated.Format "2006-01-02"}}{{end}}" data-text="{{.Title}} {{.Body}} {{.Key}}"><summary><span class="mdot k-{{.Raw}}" title="{{.Kind}}"></span><span class="mt">{{.Title}}</span><span class="md small mute">{{if not .Updated.IsZero}}{{.Updated.Format "02/01"}}{{end}}</span></summary>
+<div class="mbody"><div class="small mute" style="margin-bottom:4px">{{.Kind}}{{range .Goals}} · <a href="/p/{{$p.Name}}/goals?id={{.}}">{{.}}</a>{{end}}</div><div class="small report">{{md .Body}}</div>
 <div class="row small" style="gap:6px;margin-top:6px"><code class="mute">{{.Key}}</code>{{if .Run}}<span class="mute">· run #{{.Run}}</span>{{end}}<span style="flex:1"></span>
 {{if and (eq .Raw "pending") (index $.Settings "repo")}}<form method="post" action="/act" class="in"><input type="hidden" name="action" value="memory_task"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="key" value="{{.Key}}"><input type="hidden" name="back" value="/p/{{$p.Name}}/memory"><button class="btn mini go">{{t "Make it a task"}}</button></form>{{end}}
 <form method="post" action="/act" class="in" title="{{t "Remove it from the memory; it will not be written again"}}" onsubmit="return confirm({{t "Dismiss this note? It leaves the memory and will not be written again."}})"><input type="hidden" name="action" value="memory_dismiss"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="key" value="{{.Key}}"><input type="hidden" name="back" value="/p/{{$p.Name}}/memory"><button class="btn mini">{{t "Dismiss"}}</button></form></div></div></details>{{else}}<p class="mute">{{t "No notes yet: they come at the end of the runs and of the Terminal sessions."}}</p>{{end}}
-<p class="mute small" id="mnone" hidden>{{t "No note matches."}}</p></div>
+<p class="mute small" id="mnone" hidden>{{t "No note matches."}}</p></div></div>
+{{if $m.Graph}}<aside class="mright"><div class="mgsticky"><div class="mghead small mute"><b>{{t "The memory as a graph"}}</b><span class="mgleg"><i class="note"></i>{{t "note"}} <i class="goal"></i>{{t "goal"}} <i class="file"></i>{{t "file"}}</span></div>
+<div class="mgbox"><svg id="mg" role="img" aria-label="{{t "The memory as a graph"}}"></svg><button type="button" class="btn mini mgreset" id="mgreset">{{t "Fit"}}</button></div>
+<p class="small mute mghint">{{t "Click a node: the list shows its notes."}} {{t "Zoom with the wheel, drag to move, double click to center"}}</p></div></aside>{{end}}</div>
 {{if $m.Calls}}<p class="small mute">{{t "Asked to Claude:"}} {{if not $m.At.IsZero}}{{ago $m.At}} · {{end}}{{$m.Calls}} {{t "times"}} · {{$m.Tokens}} {{t "tokens"}}{{if $m.Err}} · ⚠️ {{$m.Err}}{{end}}</p>{{end}}
 {{if $m.Start}}<details class="card mstart"><summary><b>{{t "What every agent gets first"}}</b> <span class="small mute">{{tf "%d lines · about %d tokens" $m.StartLines $m.StartTok}}</span></summary>
 <p class="small mute" style="margin:8px 0 0">{{t "At the start of every run and session, and right after a compaction (Claude Code's hook): the summary and one line per note. The rest is searched when it is needed."}}</p>
 <pre class="mstartpre">{{$m.Start}}</pre></details>{{end}}
-{{if $m.Graph}}<section class="card mgraph"><h2 class="ih" style="margin:0 0 4px">{{t "The memory as a graph"}}</h2>
-<p class="small mute" style="margin:0 0 8px">{{t "The notes, and the goals and files they are about. Click a node: what is linked to it."}} <span class="mgleg mute">{{t "Zoom with the wheel, drag to move, double click to center"}} · </span><span class="mgleg"><i class="note"></i>{{t "note"}} <i class="goal"></i>{{t "goal"}} <i class="file"></i>{{t "file"}}</span></p>
-<div class="mgwrap"><div class="mgbox"><svg id="mg" role="img" aria-label="{{t "The memory as a graph"}}"></svg><button type="button" class="btn mini mgreset" id="mgreset" title="{{t "Zoom with the wheel, drag to move, double click to center"}}">{{t "Fit"}}</button></div><aside id="mgside"><p class="small mute">{{t "Click a node"}}</p></aside></div></section>{{end}}
+
 {{if $m.Start}}<details class="card mlog"><summary><b>{{t "What the memory did"}}</b> <span class="small mute">{{len $m.Log}}</span></summary>
 {{range $m.Log}}<div class="mlrow small"><span class="mute">{{ago .At}}</span><b>{{t (printf "mlog.%s" .What)}}</b><span class="mlof">{{.Of}}</span><span class="mute">{{if .N}}{{.N}}{{end}}</span><span class="mute">{{.Host}}</span></div>{{else}}<p class="small mute">{{t "Nothing yet: the agents' searches, saves and compactions will show here."}}</p>{{end}}</details>{{end}}
 {{if .Diary}}<details class="card mdiary"><summary><b>{{t "The supervisor's diary"}}</b></summary>{{template "diary" .}}</details>{{end}}
@@ -30,18 +31,18 @@
 const week=new Date(Date.now()-7*864e5).toISOString().slice(0,10);
 const fits={all:r=>true,decision:r=>r.dataset.kind==='decision',learned:r=>r.dataset.kind==='learned',pending:r=>r.dataset.kind==='pending',recent:r=>r.dataset.day>=week};
 seg.forEach(b=>{const s=b.querySelector('span');if(b.dataset.preset!=='all')s.textContent=rows.filter(fits[b.dataset.preset]).length});
-let preset='all',timer=0;
+let preset='all',timer=0,node=null; // node: {label, ids} when a node of the graph was clicked
 const names={all:'',decision:{{t "Decisions"}},learned:{{t "Learned"}},pending:{{t "Pending"}},recent:{{t "Last 7 days"}}};
 function apply(){const w=q.value.trim();let shown=0;
- rows.forEach(r=>{const ok=fits[preset](r);r.hidden=!ok;if(ok)shown++});none.hidden=shown>0||!rows.length;
- const parts=[names[preset],w&&('«'+w+'»')].filter(Boolean);act.hidden=!parts.length;act.textContent=parts.length?{{t "Filter"}}+': '+parts.join(' · '):'';
- if(parts.length){const x=document.createElement('button');x.type='button';x.className='btn mini';x.textContent='✕ '+{{t "Clear"}};x.onclick=()=>{q.value='';preset='all';seg.forEach(s=>s.classList.toggle('on',s.dataset.preset==='all'));apply()};act.append(' ',x)}
- list.hidden=!!w;res.hidden=!w;if(w){clearTimeout(timer);timer=setTimeout(()=>search(w),250)}}
+ rows.forEach(r=>{const ok=fits[preset](r)&&(!node||node.ids.has(r.id.slice(5)));r.hidden=!ok;if(ok)shown++});none.hidden=shown>0||!rows.length;
+ const parts=[names[preset],node&&node.label,w&&('«'+w+'»')].filter(Boolean);act.hidden=!parts.length;act.textContent=parts.length?{{t "Filter"}}+': '+parts.join(' · '):'';
+ if(parts.length){const x=document.createElement('button');x.type='button';x.className='btn mini';x.textContent='✕ '+{{t "Clear"}};x.onclick=()=>{q.value='';preset='all';node=null;seg.forEach(s=>s.classList.toggle('on',s.dataset.preset==='all'));apply()};act.append(' ',x)}
+ list.hidden=!!w;res.hidden=!w;if(w){clearTimeout(timer);timer=setTimeout(()=>search(w),250)}else if(!node)window.memGraph&&memGraph.light(new Set(rows.filter(r=>!r.hidden).map(r=>'note:'+r.id.slice(5))),preset!=='all')} // a node's own dimming stays while its filter is on
 async function search(w){let hits=[];try{hits=await (await fetch('/p/'+P+'/memory/search?q='+encodeURIComponent(w))).json()}catch(e){}
  if(q.value.trim()!==w)return;res.textContent='';if(!hits.length){const p=document.createElement('p');p.className='mute small';p.textContent={{t "Nothing found."}};res.append(p);return}
  if(preset!=='all')hits=hits.filter(h=>{const r=h.kind==='note'&&document.getElementById(h.id.replace(':','-'));return r&&fits[preset](r)}); // a preset holds for the search too: only its notes
  if(!hits.length){const p=document.createElement('p');p.className='mute small';p.textContent={{t "Nothing found."}};res.append(p);return}
- hits.sort((a,b)=>(a.kind==='note'?0:1)-(b.kind==='note'?0:1));
+ hits.sort((a,b)=>(a.kind==='note'?0:1)-(b.kind==='note'?0:1));window.memGraph&&memGraph.light(new Set(hits.filter(h=>h.kind==='note').map(h=>h.id)),true);
  hits.forEach(h=>{const a=document.createElement('a');a.className='mhit';const kind={note:{{t "note"}},doc:{{t "document"}},goal:{{t "goal"}},diary:{{t "diary"}}}[h.kind]||h.kind;
   a.innerHTML='<span class="mk"></span><span class="mt"></span><span class="ms small mute"></span>';a.querySelector('.mk').textContent=kind;a.querySelector('.mk').classList.add('k-'+h.kind);
   a.querySelector('.mt').textContent=h.kind==='doc'?h.path+(h.title?' › '+h.title:''):h.title;a.querySelector('.ms').textContent=h.snippet.replace(/[\[\]]/g,'');
@@ -50,16 +51,18 @@ async function search(w){let hits=[];try{hits=await (await fetch('/p/'+P+'/memor
   else a.href='/p/'+P+'/doc?f='+encodeURIComponent(h.path);
   res.append(a)})}
 seg.forEach(b=>b.addEventListener('click',()=>{preset=b.dataset.preset;seg.forEach(s=>s.classList.toggle('on',s===b));if(q.value.trim()){q.value=''}apply()}));
-q.addEventListener('input',apply);apply()}
+q.addEventListener('input',apply);
+ rows.forEach(r=>r.addEventListener('toggle',()=>{if(r.open&&window.memGraph)memGraph.focus('note:'+r.id.slice(5))}));
+ window.memList={byNode(label,ids){node=ids?{label,ids}:null;q.value='';apply()}};apply()}
 </script>
 {{if $m.Graph}}<script>
 // the memory's graph (TASK-65, TASK-78): a force layout with no library; the same graph always gives the same drawing
 // (each node starts where its id says, not at random); zoom with the wheel, move the view by dragging the background,
 // drag a node, double click to center it
-{const G={{$m.Graph}},svg=document.getElementById('mg'),side=document.getElementById('mgside'),NS='http://www.w3.org/2000/svg',P={{$.P.Name}};
-const W=1000,H=600;
+{const G={{$m.Graph}},svg=document.getElementById('mg'),NS='http://www.w3.org/2000/svg',P={{$.P.Name}};
+const W=700,H=760;
 const linked=new Set();G.edges.forEach(e=>{linked.add(e.src);linked.add(e.dst)});const alone=G.nodes.filter(n=>!linked.has(n.id)).length;G.nodes=G.nodes.filter(n=>linked.has(n.id));
-if(alone){const p=document.createElement('p');p.className='small mute';p.style.margin='8px 0 0';p.textContent={{t "Not drawn: notes linked to no goal or file"}}+': '+alone;svg.closest('.mgwrap').after(p)}
+if(alone){const p=document.createElement('p');p.className='small mute';p.style.margin='8px 0 0';p.textContent={{t "Not drawn: notes linked to no goal or file"}}+': '+alone;svg.closest('.mgsticky').append(p)}
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
 const rnd=s=>{let a=hash(s);return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 G.nodes.sort((a,b)=>a.id<b.id?-1:1);
@@ -95,8 +98,9 @@ const reset=document.getElementById('mgreset');if(reset)reset.addEventListener('
 const href=n=>n.type==='note'?'#note-'+n.id.slice(5):n.type==='goal'?'/p/'+P+'/goals?id='+n.id.slice(5):(/\.md$/.test(n.path||'')?'/p/'+P+'/doc?f='+encodeURIComponent(n.path):'');
 function pick(n){const near=new Set([n.id]);E.forEach(e=>{if(e.s===n)near.add(e.t.id);if(e.t===n)near.add(e.s.id)});
  N.forEach(m=>m.el.classList.toggle('dim',!near.has(m.id)));E.forEach(e=>e.el.classList.toggle('dim',!(e.s===n||e.t===n)));
- side.textContent='';const h=document.createElement('div');h.className='mgh';const a0=document.createElement(href(n)?'a':'span');a0.textContent=n.label;if(href(n))a0.href=href(n);h.append(a0);side.append(h);
- E.filter(e=>e.s===n||e.t===n).map(e=>e.s===n?e.t:e.s).forEach(m=>{const d=document.createElement('div');d.className='mgi '+m.type;const a=document.createElement(href(m)?'a':'span');a.textContent=m.label;if(href(m))a.href=href(m);a.addEventListener('click',ev=>{if(m.type==='note'){ev.preventDefault();pick(m);const x=document.getElementById('note-'+m.id.slice(5));if(x)x.scrollIntoView({block:'center'})}});d.append(a);side.append(d)})}
+ const notes=new Set([...near].filter(id=>id.startsWith('note:')).map(id=>id.slice(5)));window.memList&&memList.byNode(n.type==='note'?n.label:n.label.split('/').pop(),notes)}
+window.memGraph={light(ids,on){N.forEach(m=>m.el.classList.toggle('dim',on&&m.type==='note'&&!ids.has(m.id)));E.forEach(e=>e.el.classList.toggle('dim',on&&!(ids.has(e.s.id)||ids.has(e.t.id))))},
+ focus(id){const n=by[id];if(!n)return;N.forEach(m=>m.el.classList.toggle('hot',m===n));view.x=n.x-view.w/2;view.y=n.y-view.h/2;show()}};
 }
 </script>{{end}}
 {{template "foot" .}}
