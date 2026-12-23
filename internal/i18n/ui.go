@@ -336,6 +336,8 @@ var uiIT = map[string]string{
 	"goal": "attività",
 	"file": "file",
 	"Not drawn: notes linked to no goal or file": "Non disegnate: note non collegate ad attività o file",
+	"Fit": "Adatta",
+	"Zoom with the wheel, drag to move, double click to center": "Zoom: ⌘ o Ctrl + rotella (o pizzico); trascina per spostare; doppio clic per centrare",
 	"Click a node":        "Clic su un nodo",
 	"What the memory did": "Cosa ha fatto la memoria",
 	"Nothing yet: the agents' searches, saves and compactions will show here.": "Ancora niente: qui compariranno le ricerche, i salvataggi e le compattazioni degli agenti.",
