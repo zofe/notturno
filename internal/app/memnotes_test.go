@@ -90,18 +90,18 @@ func TestANoteWithTheSameKeyReplacesTheOldOne(t *testing.T) {
 	d1, d2 := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC)
 	a := memIn{Key: "decision/db", Kind: "decision", Title: "Use SQLite", What: "Chose SQLite."}
 	b := memIn{Key: "rejected/orm", Kind: "rejected", Title: "No ORM", What: "Dropped it."}
-	notes, replaced := mergeMemory(nil, []memIn{a, b}, 1, d1)
+	notes, replaced := mergeMemory(nil, []memIn{a, b}, 1, d1, memFileMax)
 	if len(notes) != 2 || len(replaced) != 0 {
 		t.Fatalf("%+v %+v", notes, replaced)
 	}
 	// the same note again: nothing changes, nothing goes to the history
-	notes2, replaced := mergeMemory(notes, []memIn{a}, 2, d2)
+	notes2, replaced := mergeMemory(notes, []memIn{a}, 2, d2, memFileMax)
 	if len(replaced) != 0 || notes2[0].Run != 1 || !notes2[0].Updated.Equal(d1) {
 		t.Fatalf("the same thing said again: %+v %+v", notes2, replaced)
 	}
 	// changed: the new one replaces the old, at the end (the most recent); the old one is returned
 	a.Title, a.What = "Use Postgres", "Switched."
-	notes3, replaced := mergeMemory(notes, []memIn{a}, 3, d2)
+	notes3, replaced := mergeMemory(notes, []memIn{a}, 3, d2, memFileMax)
 	if len(notes3) != 2 || notes3[1].Key != "decision/db" || notes3[1].Title != "Use Postgres" || notes3[1].Run != 3 ||
 		len(replaced) != 1 || replaced[0].Title != "Use SQLite" {
 		t.Fatalf("%+v %+v", notes3, replaced)
@@ -114,9 +114,13 @@ func TestANoteWithTheSameKeyReplacesTheOldOne(t *testing.T) {
 	for i := 0; i < memFileMax; i++ {
 		many = append(many, MemNote{Key: "k" + string(rune('a'+i%26)) + string(rune('a'+i/26)), Title: "t", Body: "b", Updated: d2.Add(time.Duration(i) * time.Hour)})
 	}
-	out, replaced := mergeMemory(many, []memIn{{Key: "new", Kind: "learned", Title: "n", What: "w"}}, 9, d2.Add(1000*time.Hour))
+	out, replaced := mergeMemory(many, []memIn{{Key: "new", Kind: "learned", Title: "n", What: "w"}}, 9, d2.Add(1000*time.Hour), memFileMax)
 	if len(out) != memFileMax || len(replaced) != 1 || replaced[0].Key != many[0].Key || out[len(out)-1].Key != "new" {
 		t.Fatalf("%d notes, replaced %+v", len(out), replaced)
+	}
+	// no limit (the memory in the repository, TASK-77): nothing goes
+	if out, replaced := mergeMemory(many, []memIn{{Key: "new", Kind: "learned", Title: "n", What: "w"}}, 9, d2.Add(1000*time.Hour), 0); len(out) != memFileMax+1 || len(replaced) != 0 {
+		t.Fatalf("no limit: %d notes, %d gone", len(out), len(replaced))
 	}
 }
 
@@ -843,5 +847,35 @@ func TestTheProjectPageKeepsTheSecondaryCardsClosedAndHidesPrepareOnceDone(t *te
 	// the small buttons stay on one line: the diagram's rule is for the diagram only
 	if !strings.Contains(b, "svg.mini{width:100%") || strings.Contains(b, "}.mini{width:100%") || strings.Contains(b, "\n.mini{width:100%") {
 		t.Fatal("a rule for .mini would make every small button a block")
+	}
+}
+
+// Notes written by Notturno into a repository's memory (TASK-77): no note is dropped to make room, and each one is in
+// the memory's log, which the Memory page shows.
+func TestNotturnosNotesInTheRepositoryAreLoggedAndNotCapped(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	e := newEnv(t)
+	e.a.Cfg.AutoMemory = true
+	backlogOf(t, e.proj, []string{"init"})
+	if err := e.a.EnsureSupervisor("felice"); err != nil {
+		t.Fatal(err)
+	}
+	var p Project
+	e.a.S.View(func(d *data) { p = *d.Project("game") })
+	var many []MemNote
+	for i := 0; i < memFileMax; i++ {
+		many = append(many, MemNote{Key: fmt.Sprintf("learned/n%03d", i), Kind: "learned", Title: "t", Body: "b", Updated: time.Date(2026, 1, 1, 0, 0, 0, 0, time.Local)})
+	}
+	if err := e.a.storeMemory(&p, many); err != nil {
+		t.Fatal(err)
+	}
+	e.a.Remember(&p, 99, []string{"MEMFIRST " + strings.Repeat("x", 400)}, "")
+	e.waitMemory(1)
+	if n := len(e.a.loadMemory(&p)); n <= memFileMax {
+		t.Fatalf("over %d notes, none dropped: %d", memFileMax, n)
+	}
+	b, err := os.ReadFile(memory.LogPathIn(e.a.cacheDirOf("felice"), e.proj))
+	if err != nil || !strings.Contains(string(b), `"what":"save"`) || !strings.Contains(string(b), `"host":"notturno"`) {
+		t.Fatalf("the memory's log has Notturno's saves: %v\n%s", err, b)
 	}
 }

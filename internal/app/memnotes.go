@@ -12,6 +12,7 @@ package app
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"fmt"
 	"github.com/zofe/notturno/internal/index"
@@ -130,9 +131,9 @@ func parseMemoryAnswer(result string) ([]memIn, error) {
 }
 
 // mergeMemory: the notes with the new ones in. A note with a key already there replaces it (and moves to the end, the
-// most recent); one that says the same again changes nothing. The replaced ones, and the oldest when the file is
-// over its size, are returned to go to the history.
-func mergeMemory(notes []MemNote, in []memIn, run int, now time.Time) (out, replaced []MemNote) {
+// most recent); one that says the same again changes nothing. The replaced ones, and the oldest when there are more
+// than max (0: no limit), are returned to go to the history.
+func mergeMemory(notes []MemNote, in []memIn, run int, now time.Time, max int) (out, replaced []MemNote) {
 	out = append(out, notes...)
 	for _, m := range in {
 		n := MemNote{Key: m.Key, Kind: m.Kind, Title: m.Title, Body: m.body(), Updated: now, Run: run}
@@ -151,9 +152,9 @@ func mergeMemory(notes []MemNote, in []memIn, run int, now time.Time) (out, repl
 		}
 		out = append(out, n)
 	}
-	if len(out) > memFileMax {
+	if max > 0 && len(out) > max {
 		// the oldest by date (a stable pick: the first of equals)
-		for len(out) > memFileMax {
+		for len(out) > max {
 			oldest := 0
 			for i, o := range out {
 				if o.Updated.Before(out[oldest].Updated) {
@@ -361,13 +362,26 @@ func (a *App) Remember(p *Project, runID int, requests []string, runLog string) 
 	if failure == "" && len(in) > 0 {
 		memFileMu.Lock()
 		cur := a.loadMemory(p) // as it is now: it may have changed while Claude answered
-		merged, replaced := mergeMemory(cur, in, runID, now)
+		max := memFileMax      // memory in the repository: no limit (Felice, 23 Dec: the nucleus, the search and git hold it)
+		if a.memInRepo(p) {
+			max = 0
+		}
+		merged, replaced := mergeMemory(cur, in, runID, now, max)
 		err := a.storeMemory(p, merged)
 		memFileMu.Unlock()
 		if err != nil {
 			failure = "cannot write the memory: " + err.Error()
-		} else if len(replaced) > 0 {
-			a.appendHistory(p, replaced, now, runID, "replaced")
+		} else {
+			if len(replaced) > 0 {
+				a.appendHistory(p, replaced, now, runID, "replaced")
+			}
+			if a.memInRepo(p) { // the memory's log: notes written by Notturno too (TASK-77)
+				var ev []memory.Event
+				for _, m := range in {
+					ev = append(ev, memory.Event{At: now, What: "save", Of: memKey(m.Key), Host: "notturno"})
+				}
+				a.appendMemoryLog(p, ev)
+			}
 		}
 	}
 	_ = a.S.Do(func(d *data) error {
@@ -620,4 +634,22 @@ func (a *App) rememberSoFar(name string, force bool) {
 		return
 	}
 	a.Remember(&p, 0, nil, text)
+}
+
+// appendMemoryLog: lines added to the memory's log of the project, as its owner (the log is in their cache folder).
+func (a *App) appendMemoryLog(p *Project, ev []memory.Event) {
+	if len(ev) == 0 {
+		return
+	}
+	var b strings.Builder
+	for _, e := range ev {
+		j, _ := json.Marshal(e)
+		b.Write(append(j, '\n'))
+	}
+	path := memory.LogPathIn(a.cacheDirOf(p.Owner), p.Path)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	cmd := a.commandAs(ctx, p.Owner, "", nil, "sh", "-c", `umask 077; mkdir -p "$(dirname "$1")"; cat >> "$1"`, "sh", path)
+	cmd.Stdin = strings.NewReader(b.String())
+	_ = cmd.Run()
 }
