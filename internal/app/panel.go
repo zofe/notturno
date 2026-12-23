@@ -135,6 +135,7 @@ type viewMemory struct {
 	// the head's numbers (TASK-81)
 	Linked, GoalsN int       // notes linked to a goal or a file; goals some note is about
 	Last           time.Time // the newest note
+	NotesTok       int       // about how many tokens all the notes are (characters / 4)
 }
 
 // memBodyView: a note's text as the Memory page shows it: its "**What**:", "**Why**:", "**Where**:" become headings of
@@ -169,6 +170,7 @@ func (a *App) viewMemory(p *Project, lang string) (v viewMemory) {
 		if n.Updated.After(v.Last) {
 			v.Last = n.Updated
 		}
+		v.NotesTok += (len(n.Title) + len(n.Body)) / 4
 	}
 	v.Show = len(v.Notes) > 0 || v.Calls > 0
 	if a.memInRepo(p) { // run as the project's owner: the index and the log are in their cache folder

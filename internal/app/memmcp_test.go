@@ -66,7 +66,7 @@ func TestTheMemoryPageShowsWhatTheMemoryDoes(t *testing.T) {
 	b := e.panelDo(t)("GET", "/p/game/memory", "en", "").Body.String()
 	for _, want := range []string{"What every agent gets first", "about ", "- decision/passwords — Passwords are hashed · TASK-1",
 		`"id":"note:decision/passwords"`, `"dst":"goal:TASK-1"`, "The memory as a graph", "What the memory did", "<b>search</b>", `id="note-decision/passwords"`,
-		`<div class="mstats">1 notes · 1 linked · 1 goals touched`, "<strong>What</strong>"} { // TASK-81: the head's numbers; What as a heading of its own
+		`>1 notes (~`, `tokens at the start`, "<strong>What</strong>"} { // TASK-81: the head's numbers; What as a heading of its own
 		if !strings.Contains(b, want) {
 			t.Errorf("the Memory page has %q", want)
 		}
