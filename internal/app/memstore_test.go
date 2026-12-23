@@ -136,7 +136,7 @@ func TestTheMemoryPageSortsTheNotesAndMakesTasks(t *testing.T) {
 	do := e.panelDo(t)
 	page := do("GET", "/p/game/memory", "en", "").Body.String()
 	// TASK-79: search and presets on top (the head stays), one row per note with its kind, Make it a task on a pending one
-	for _, want := range []string{`<div class="phead">`, `id="mq"`, `data-preset="pending"`, `data-kind="pending"`, `data-kind="decision"`, `value="memory_task"`, `href="/p/game/memory" class="on"`} {
+	for _, want := range []string{`<div class="phead mhead">`, `id="mq"`, `data-preset="pending"`, `data-kind="pending"`, `data-kind="decision"`, `value="memory_task"`, `href="/p/game/memory" class="on"`} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("the Memory page has %q", want)
 		}

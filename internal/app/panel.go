@@ -132,17 +132,43 @@ type viewMemory struct {
 	StartTok   int            // about how many tokens (characters / 4)
 	Log        []memory.Event // the newest first
 	Graph      template.JS    // {nodes, edges} for the page's drawing
+	// the head's numbers (TASK-81)
+	Linked, GoalsN int       // notes linked to a goal or a file; goals some note is about
+	Last           time.Time // the newest note
 }
 
-func (a *App) viewMemory(p *Project, lang string) viewMemory {
+// memBodyView: a note's text as the Memory page shows it: its "**What**:", "**Why**:", "**Where**:" become headings of
+// their own paragraphs, in the reader's language (TASK-81); the file keeps them as they are.
+func memBodyView(body, lang string) string {
+	return reMemField.ReplaceAllStringFunc(body, func(m string) string {
+		f := reMemField.FindStringSubmatch(m)[1]
+		return "\n\n**" + tr(lang, f) + "**\n\n"
+	})
+}
+
+var reMemField = regexp.MustCompile(`(?m)^\*\*(What|Why|Where|Learned)\*\*:[ \t]*`)
+
+func (a *App) viewMemory(p *Project, lang string) (v viewMemory) {
 	if p.Special != "" || !a.hasSupervisor(p.Owner) && !a.memInRepo(p) { // notes in the repository: shown with or without a supervisor
 		return viewMemory{}
 	}
-	v := viewMemory{File: a.memoryWhere(p), At: p.MemoryAt, Err: p.MemoryErr, Calls: p.MemoryCalls, Tokens: p.MemoryTokens}
+	v = viewMemory{File: a.memoryWhere(p), At: p.MemoryAt, Err: p.MemoryErr, Calls: p.MemoryCalls, Tokens: p.MemoryTokens}
 	notes := a.loadMemory(p)
+	goals := map[string]bool{}
+	defer func() { v.GoalsN = len(goals) }()
 	for i := len(notes) - 1; i >= 0; i-- {
 		n := notes[i]
-		v.Notes = append(v.Notes, viewMemNote{n.Key, tr(lang, "memkind."+n.Kind), n.Title, n.Body, n.Updated, n.Run, n.Kind, n.Links().Goals})
+		l := n.Links()
+		v.Notes = append(v.Notes, viewMemNote{n.Key, tr(lang, "memkind."+n.Kind), n.Title, memBodyView(n.Body, lang), n.Updated, n.Run, n.Kind, l.Goals})
+		if len(l.Goals)+len(l.Files) > 0 {
+			v.Linked++
+		}
+		for _, g := range l.Goals {
+			goals[g] = true
+		}
+		if n.Updated.After(v.Last) {
+			v.Last = n.Updated
+		}
 	}
 	v.Show = len(v.Notes) > 0 || v.Calls > 0
 	if a.memInRepo(p) { // run as the project's owner: the index and the log are in their cache folder

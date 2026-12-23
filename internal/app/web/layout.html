@@ -193,11 +193,12 @@ details.gsq>summary::-webkit-details-marker{display:none}details.gsq[open]>summa
 .rgrid .l1,.rleg .l1{background:color-mix(in srgb,var(--yours) 30%,var(--card2))}.rgrid .l2,.rleg .l2{background:color-mix(in srgb,var(--yours) 55%,var(--card2))}.rgrid .l3,.rleg .l3{background:color-mix(in srgb,var(--yours) 78%,var(--card2))}.rgrid .l4,.rleg .l4{background:var(--yours)}
 .changesd>summary{cursor:pointer;margin:4px 0}
 /* a page's head that stays on top while its body scrolls, in the central card (Felice, 23 Dec: as the Goals page) */
-@media(min-width:901px){.frame>.main>main .phead{position:sticky;top:-24px;z-index:6;margin:-24px -32px 14px;padding:20px 32px 10px;background:var(--card);border-bottom:1px solid var(--line)}}
-.phead .h1row{display:flex;align-items:center;gap:12px;margin:0 0 10px}.phead .h1row h1{margin:0}
+@media(min-width:901px){.frame>.main>main .phead{position:sticky;top:-24px;z-index:6;margin:-24px -32px 12px;padding:14px 32px 10px;background:var(--card);border-bottom:1px solid var(--line)}}
+.phead .h1row{display:flex;align-items:center;gap:10px;margin:0 0 8px}.phead .h1row h1{margin:0;font-size:22px;letter-spacing:-.3px}.phead .h1row h1.ih svg{width:20px;height:20px}
+.phead.mhead{display:block}.mhead .h1row{width:100%}.mstats{margin-left:auto;font:12px ui-monospace,Menlo,monospace;color:var(--mute);text-align:right}
 /* the Memory page (TASK-79): presets and search on top, one row per note */
-.minfo{margin-left:auto;position:relative}.minfo>summary{cursor:pointer;list-style:none}.minfo>summary::-webkit-details-marker{display:none}
-.minfobox{position:absolute;right:0;top:24px;width:min(460px,80vw);background:var(--card);border:1px solid var(--line2);border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:7}
+.minfo{position:relative}.minfo>summary{font-size:14px}.minfo>summary{cursor:pointer;list-style:none}.minfo>summary::-webkit-details-marker{display:none}
+.minfobox{position:absolute;left:0;top:24px;width:min(460px,80vw);background:var(--card);border:1px solid var(--line2);border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:7}
 .mtools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.mq{flex:1;min-width:220px;max-width:520px}
 .mseg{display:inline-flex;background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:2px;flex-wrap:wrap}
 .mseg button{border:0;background:none;font:inherit;font-size:13px;color:var(--mute);padding:5px 11px;border-radius:7px;cursor:pointer;display:flex;gap:6px;align-items:center}
@@ -217,7 +218,7 @@ details.gsq>summary::-webkit-details-marker{display:none}details.gsq[open]>summa
 .mduo{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:20px;align-items:start;margin-bottom:18px}.mduo.solo{grid-template-columns:minmax(0,1fr)}
 .mduo .mlist{margin:0}.mduo .mrow>summary{grid-template-columns:10px minmax(0,1fr) 40px;gap:8px;padding:5px 4px;font-size:12.5px}.mduo .mrow>summary .md{font-size:11px}.mduo .mhit{grid-template-columns:72px minmax(0,1fr)}
 .mdot{width:8px;height:8px;border-radius:50%;background:var(--mute)}.mdot.k-decision{background:var(--acc)}.mdot.k-learned{background:var(--yours)}.mdot.k-pending{background:var(--or)}.mdot.k-block{background:var(--warn)}
-.mduo .mbody{padding:4px 6px 12px 22px}
+.mduo .mbody{padding:4px 6px 12px 22px}.mduo .mbody .report{font-size:12.5px}.mbody .report p>strong:only-child{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:8px 0 -2px}.mbody .report p:first-child>strong:only-child{margin-top:0}
 .mright{position:sticky;top:96px}.mgsticky{display:flex;flex-direction:column;gap:6px}.mghead{display:flex;gap:10px;align-items:center}
 .mright #mg{width:100%;height:calc(100vh - 230px);min-height:360px;background:var(--card2);border-radius:10px}.mghint{margin:0}.mgn.hot{stroke:var(--ink);stroke-width:3}
 @media(max-width:900px){.mduo{grid-template-columns:1fr}.mright{position:static}.mright #mg{height:420px}}
