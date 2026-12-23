@@ -352,6 +352,8 @@ var uiIT = map[string]string{
 	"document":         "documento",
 	"diary":            "diario",
 	"Click a node: the list shows its notes.": "Clic su un nodo: l'elenco mostra le sue note.",
+	"Zoom in":             "Ingrandisci",
+	"Zoom out":            "Rimpicciolisci",
 	"Click a node":        "Clic su un nodo",
 	"What the memory did": "Cosa ha fatto la memoria",
 	"Nothing yet: the agents' searches, saves and compactions will show here.": "Ancora niente: qui compariranno le ricerche, i salvataggi e le compattazioni degli agenti.",

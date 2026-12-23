@@ -13,7 +13,7 @@
 <form method="post" action="/act" class="in" title="{{t "Remove it from the memory; it will not be written again"}}" onsubmit="return confirm({{t "Dismiss this note? It leaves the memory and will not be written again."}})"><input type="hidden" name="action" value="memory_dismiss"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="key" value="{{.Key}}"><input type="hidden" name="back" value="/p/{{$p.Name}}/memory"><button class="btn mini">{{t "Dismiss"}}</button></form></div></div></details>{{else}}<p class="mute">{{t "No notes yet: they come at the end of the runs and of the Terminal sessions."}}</p>{{end}}
 <p class="mute small" id="mnone" hidden>{{t "No note matches."}}</p></div></div>
 {{if $m.Graph}}<aside class="mright"><div class="mgsticky"><div class="mghead small mute"><b>{{t "The memory as a graph"}}</b><span class="mgleg"><i class="note"></i>{{t "note"}} <i class="goal"></i>{{t "goal"}} <i class="file"></i>{{t "file"}}</span></div>
-<div class="mgbox"><svg id="mg" role="img" aria-label="{{t "The memory as a graph"}}"></svg><button type="button" class="btn mini mgreset" id="mgreset">{{t "Fit"}}</button></div>
+<div class="mgbox"><svg id="mg" role="img" aria-label="{{t "The memory as a graph"}}"></svg><div class="mgzoom"><button type="button" class="btn mini" id="mgin" aria-label="{{t "Zoom in"}}" title="{{t "Zoom in"}}">+</button><button type="button" class="btn mini" id="mgout" aria-label="{{t "Zoom out"}}" title="{{t "Zoom out"}}">−</button><button type="button" class="btn mini" id="mgreset">{{t "Fit"}}</button></div></div>
 <p class="small mute mghint">{{t "Click a node: the list shows its notes."}} {{t "Zoom with the wheel, drag to move, double click to center"}}</p></div></aside>{{end}}</div>
 {{if $m.Calls}}<p class="small mute">{{t "Asked to Claude:"}} {{if not $m.At.IsZero}}{{ago $m.At}} · {{end}}{{$m.Calls}} {{t "times"}} · {{$m.Tokens}} {{t "tokens"}}{{if $m.Err}} · ⚠️ {{$m.Err}}{{end}}</p>{{end}}
 {{if $m.Start}}<details class="card mstart"><summary><b>{{t "What every agent gets first"}}</b> <span class="small mute">{{tf "%d lines · about %d tokens" $m.StartLines $m.StartTok}}</span></summary>
@@ -94,6 +94,8 @@ svg.addEventListener('pointermove',ev=>{if(!drag)return;if(Math.abs(ev.clientX-d
  if(drag.n){const p=pt(ev);drag.n.x=p.x;drag.n.y=p.y;place(drag.n)}else{const b=svg.getBoundingClientRect();view.x=drag.v.x-(ev.clientX-drag.cx)*view.w/b.width;view.y=drag.v.y-(ev.clientY-drag.cy)*view.h/b.height;show()}});
 svg.addEventListener('pointerup',ev=>{if(drag&&drag.n&&!drag.moved)pick(drag.n);drag=null;svg.classList.remove('grab')});
 svg.addEventListener('dblclick',ev=>{const n=by[ev.target.dataset&&ev.target.dataset.id];if(!n)return;view.x=n.x-view.w/2;view.y=n.y-view.h/2;show()});
+const zoom=f=>{const cx=view.x+view.w/2,cy=view.y+view.h/2,w=Math.min(Math.max(view.w*f,60),home.w*4),r=w/view.w;view={x:cx-(cx-view.x)*r,y:cy-(cy-view.y)*r,w,h:view.h*r};show()};
+document.getElementById('mgin').addEventListener('click',()=>zoom(0.75));document.getElementById('mgout').addEventListener('click',()=>zoom(1/0.75));
 const reset=document.getElementById('mgreset');if(reset)reset.addEventListener('click',()=>{view={...home};show()});
 const href=n=>n.type==='note'?'#note-'+n.id.slice(5):n.type==='goal'?'/p/'+P+'/goals?id='+n.id.slice(5):(/\.md$/.test(n.path||'')?'/p/'+P+'/doc?f='+encodeURIComponent(n.path):'');
 function pick(n){const near=new Set([n.id]);E.forEach(e=>{if(e.s===n)near.add(e.t.id);if(e.t===n)near.add(e.s.id)});
