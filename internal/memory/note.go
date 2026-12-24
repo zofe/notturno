@@ -21,6 +21,13 @@ const (
 // Kinds: the kinds of note.
 var Kinds = map[string]bool{"decision": true, "rejected": true, "block": true, "learned": true, "pending": true}
 
+// Savable: the kinds a new note can have. "pending" is read (old notes have it) and not written any more: a thing left
+// to do is a goal, with a state and an end, not a note (Felice, 24 Dec 2026, TASK-93).
+var Savable = map[string]bool{"decision": true, "rejected": true, "block": true, "learned": true}
+
+// WhatANoteIs: said wherever an agent is asked for a note, in the same words.
+const WhatANoteIs = "A note is for what the code and the commits do not show and a later session would pay to find out again: a decision and its reason, a way tried and dropped, a trap, how to check something. Not what you did (the commit and the goal say it), not how the code works (the code says it). Save only what you verified. A thing left to do is a goal: notturno goal add."
+
 // Note: one note. Goals, Files and Supersedes are the links it declares (its header lines); Links adds the ones its
 // text names.
 type Note struct {

@@ -23,7 +23,9 @@ const usage = `notturno memory: the project's memory (backlog/memory/), its docu
   notturno memory related TASK-N|FILE      the notes about a goal or a file
   notturno memory save --kind K --title T [--key K] [--goals TASK-1,TASK-2] [--files a.go,b.md] [--supersedes KEY] TEXT...
                                            a note in backlog/memory/ (the same key replaces it); commit it with your work
-                                           K: decision, learned, block, pending, rejected
+                                           K: decision, learned, block, rejected. What the code does not show; a thing
+                                           left to do is a goal (notturno goal add). Prints the notes that look like it
+  notturno memory check                    the notes to look at: about a file gone or much changed, old pending ones
 
   notturno memory hook start|precompact     what Claude Code's hooks print (.claude/settings.json)
   notturno memory start | graph | log [-n N]   for the Memory page: what an agent gets first; the graph; the log (JSON)
@@ -98,8 +100,11 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 		return Hook(repo, rest[0], os.Stdin, out) // Hook logs it
 	}
 	if cmd == "save" {
-		if !Kinds[flags["kind"]] || strings.TrimSpace(flags["title"]) == "" || len(rest) == 0 {
-			return errors.New("usage: notturno memory save --kind decision|learned|block|pending|rejected --title TITLE [--goals …] [--files …] TEXT")
+		if flags["kind"] == "pending" {
+			return errors.New("a thing left to do is a goal, not a note: notturno goal add \"TITLE\" --desc \"…\" (a note is for what the code does not show: a decision and its reason, a way tried and dropped, a trap, how to check something)")
+		}
+		if !Savable[flags["kind"]] || strings.TrimSpace(flags["title"]) == "" || len(rest) == 0 {
+			return errors.New("usage: notturno memory save --kind decision|learned|block|rejected --title TITLE [--goals …] [--files …] TEXT")
 		}
 		note := Note{Key: flags["key"], Kind: flags["kind"], Title: strings.TrimSpace(flags["title"]), Body: strings.Join(rest, " "),
 			Goals: list(strings.ToUpper(flags["goals"])), Files: list(flags["files"]), Supersedes: list(flags["supersedes"])}
@@ -124,8 +129,19 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
-		logEvent(repo, Event{What: "save", Of: Key(firstNonEmpty(note.Key, note.Kind+"/"+note.Title))})
-		return emit(files, func() { fmt.Fprintf(out, "saved: %s (commit it with your work)\n", strings.Join(files, ", ")) })
+		note.Key = Key(firstNonEmpty(note.Key, note.Kind+"/"+note.Title))
+		logEvent(repo, Event{What: "save", Of: note.Key})
+		return emit(files, func() {
+			fmt.Fprintf(out, "saved: %s (commit it with your work)\n", strings.Join(files, ", "))
+			// the notes most like it: the new one should replace an old one, not stand beside it (TASK-93)
+			if sim := Similar(repo, note, 3); len(sim) > 0 {
+				fmt.Fprintln(out, "\nNotes already there that look like it:")
+				for _, h := range sim {
+					fmt.Fprintf(out, "  %s  %s\n", h.ID, h.Title)
+				}
+				fmt.Fprintf(out, "If yours says one of them again or corrects it, keep one: save again with --supersedes KEY (the old one is marked replaced), or delete the file of the one that is wrong.\n")
+			}
+		})
 	}
 	switch cmd { // the Memory page's reads (not logged: nobody's work)
 	case "graph":
@@ -134,6 +150,26 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 			return err
 		}
 		return json.NewEncoder(out).Encode(map[string]any{"nodes": nonNilNodes(nodes), "edges": nonNilEdges(edges)})
+	case "check": // the notes with something to fix (stale.go)
+		notes := LoadNotes(repo)
+		pr := Problems(repo, notes)
+		return emit(pr, func() {
+			if len(pr) == 0 {
+				fmt.Fprintln(out, "nothing to fix")
+			}
+			for _, n := range notes {
+				for _, p := range pr[n.Key] {
+					switch p.Code {
+					case "pending":
+						fmt.Fprintf(out, "%s  a thing to do kept as a note: make it a goal (notturno goal add) and delete the note, or delete it if it is done\n", n.Key)
+					case "gone":
+						fmt.Fprintf(out, "%s  %s is not in the repository any more: correct the note or delete it\n", n.Key, p.File)
+					case "changed":
+						fmt.Fprintf(out, "%s  %s changed in %d commits since the note was written: read it again, correct or delete it\n", n.Key, p.File, p.N)
+					}
+				}
+			}
+		})
 	case "topics": // the map, checked (topics.go)
 		return json.NewEncoder(out).Encode(LoadMap(repo))
 	case "log":

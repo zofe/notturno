@@ -123,20 +123,20 @@ func TestTheMemoryPageSortsTheNotesAndMakesTasks(t *testing.T) {
 		t.Fatal(err)
 	}
 	nuc, err := os.ReadFile(filepath.Join(e.proj, "backlog", "memory", "MEMORY.md"))
-	if err != nil || !strings.Contains(string(nuc), "- decision/one-file — One file per note\n") || !strings.Contains(string(nuc), "- pending/site — The site waits") {
+	if err != nil || !strings.Contains(string(nuc), "- decision/one-file — One file per note\n") || strings.Contains(string(nuc), "pending/site") || !strings.Contains(string(nuc), "1 old notes of the kind pending are not listed") { // an old thing to do is not handed to every session (TASK-93)
 		t.Fatalf("the panel writes the nucleus with the notes (TASK-61): %v\n%s", err, nuc)
 	}
 	if ns := e.a.loadMemory(&p); len(ns) != 2 {
 		t.Fatalf("MEMORY.md is not read as notes: %d", len(ns))
 	}
 	e.a.Cfg.AutoMemory = true
-	if idx := e.a.memoryIndex(&p); !strings.Contains(idx, "one line per note") || !strings.Contains(idx, "- pending/site — The site waits") || !strings.Contains(idx, "notturno memory related TASK-N") {
+	if idx := e.a.memoryIndex(&p); !strings.Contains(idx, "one line per note") || !strings.Contains(idx, "- decision/one-file — One file per note") || strings.Contains(idx, "pending/site") || !strings.Contains(idx, "notturno memory related TASK-N") {
 		t.Fatalf("the run's prompt has the nucleus, every note:\n%s", idx)
 	}
 	do := e.panelDo(t)
 	page := do("GET", "/p/game/memory", "en", "").Body.String()
 	// TASK-79: search and presets on top (the head stays), one row per note with its kind, Make it a task on a pending one
-	for _, want := range []string{`<div class="phead mhead">`, `id="mq"`, `data-preset="pending"`, `data-kind="pending"`, `data-kind="decision"`, `value="memory_task"`, `href="/p/game/memory" class="on"`} {
+	for _, want := range []string{`<div class="phead mhead">`, `id="mq"`, `data-preset="fix"`, `data-fix="1"`, `data-kind="pending"`, `data-kind="decision"`, `value="memory_task"`, `href="/p/game/memory" class="on"`} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("the Memory page has %q", want)
 		}

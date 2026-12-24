@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -196,5 +197,59 @@ func TestTheGraphIsFilledByTheToolItself(t *testing.T) {
 	}
 	if s := mem("context", "internal/app/sled.go"); !strings.Contains(s, "<-touched") || !strings.Contains(s, "goal:TASK-1") || !strings.Contains(s, "goal:TASK-2") || !strings.Contains(s, "<-about") {
 		t.Errorf("a file's context: the goals that touched it and the notes about it:\n%s", s)
+	}
+}
+
+// A note is a short record of what the code does not show (TASK-93): a thing to do is refused and sent to the goals;
+// saving prints the notes that look like the new one; the notes about a file gone or much changed, and the old
+// pending ones, are found without AI and left out of what every session receives.
+func TestNotesAreAShortRecordKeptClean(t *testing.T) {
+	repo := testRepo(t)
+	t.Setenv("NOTTURNO_REMIND", "off")
+	mem := func(args ...string) (string, error) {
+		var out bytes.Buffer
+		err := CmdMemory(append(args, "--repo", repo), "", &out)
+		return out.String(), err
+	}
+	if _, err := mem("save", "--kind", "pending", "--title", "Finish the sled", "The brakes are missing."); err == nil || !strings.Contains(err.Error(), "notturno goal add") {
+		t.Fatalf("a thing to do is a goal, not a note: %v", err)
+	}
+	git(t, repo, "init", "-q")
+	write(t, filepath.Join(repo, "internal/app/sled.go"), "package app\n")
+	git(t, repo, "add", "-A")
+	git(t, repo, "commit", "-q", "-m", "start")
+	if s, err := mem("save", "--kind", "decision", "--title", "The sled brakes with the left pedal", "--files", "internal/app/sled.go,internal/app/gone.go", "Chosen by the owner: the right pedal steers."); err != nil || strings.Contains(s, "look like it") {
+		t.Fatalf("the first note, nothing like it yet: %v\n%s", err, s)
+	}
+	s, err := mem("save", "--kind", "learned", "--title", "Sled brakes: the left pedal, not the right", "The right pedal steers the sled, the owner chose the left pedal for the brakes.")
+	if err != nil || !strings.Contains(s, "look like it") || !strings.Contains(s, "note:decision/the-sled-brakes-with-the-left-pedal") || !strings.Contains(s, "--supersedes") {
+		t.Errorf("saving prints the notes that look like the new one: %v\n%s", err, s)
+	}
+	// an old pending note, written before the rule; a file much changed since a note about it
+	write(t, filepath.Join(repo, Dir, "pending/old-thing.md"), "## pending/old-thing — An old thing to do\n- kind: pending\n- updated: 2026-01-01\n\nDo it.\n")
+	old := filepath.Join(repo, Dir, "decision/the-sled-brakes-with-the-left-pedal.md")
+	b, _ := os.ReadFile(old)
+	write(t, old, regexp.MustCompile(`- updated: \S+`).ReplaceAllString(string(b), "- updated: 2020-01-01"))
+	for i := 0; i < staleCommits; i++ {
+		write(t, filepath.Join(repo, "internal/app/sled.go"), "package app\n\n// "+strings.Repeat("x", i+1)+"\n")
+		git(t, repo, "add", "-A")
+		git(t, repo, "commit", "-q", "-m", "faster")
+	}
+	s, _ = mem("check")
+	for _, want := range []string{"pending/old-thing  a thing to do kept as a note", "internal/app/gone.go is not in the repository any more", "internal/app/sled.go changed in 6 commits"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("check says %q:\n%s", want, s)
+		}
+	}
+	if strings.Contains(s, "learned/sled-brakes") {
+		t.Errorf("a note with nothing wrong is not listed:\n%s", s)
+	}
+	if n := Nucleus(LoadNotes(repo)); strings.Contains(n, "old-thing") || !strings.Contains(n, "1 old notes of the kind pending are not listed") || !strings.Contains(n, "the-sled-brakes-with-the-left-pedal") {
+		t.Errorf("what every session receives: the notes, not the old things to do:\n%s", n)
+	}
+	var hook bytes.Buffer
+	_ = hookText(repo, "start", hookInput{Source: "startup"}, &hook)
+	if !strings.Contains(hook.String(), "what the code and the commits do not show") || strings.Contains(hook.String(), "learned|pending") {
+		t.Errorf("the start says what a note is:\n%s", hook.String())
 	}
 }

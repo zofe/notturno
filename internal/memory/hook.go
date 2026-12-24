@@ -75,13 +75,14 @@ func hookText(repo, what string, h hookInput, out io.Writer) error {
 			}
 		}
 		b.WriteString("\nSearch the notes and documents: `notturno memory search WORDS`; the notes about a goal or a file: " +
-			"`notturno memory related TASK-N`; save what a later session will need: `notturno memory save --kind decision|learned|pending --title T --goals TASK-N --files F TEXT`.\n")
+			"`notturno memory related TASK-N`; save a note with `notturno memory save --kind decision|learned --title T TEXT` (it prints the notes that look like it).\n" +
+			WhatANoteIs + "\n")
 		if h.Source == "compact" {
-			b.WriteString("\nThe conversation was just compacted. If its summary lists decisions, things learned or work left pending marked NOT SAVED, save each now with `notturno memory save` (one note each, with its goals and files), then go on.\n")
+			b.WriteString("\nThe conversation was just compacted. If its summary lists decisions or things learned marked NOT SAVED, save each now with `notturno memory save` (one note each); work left to do marked NOT SAVED becomes a goal (`notturno goal add`). Then go on.\n")
 		}
 	case "precompact":
 		b.WriteString("For Notturno's memory, the summary must keep: the ids of the goals worked on (TASK-N); the keys of the memory notes read or written; the files changed; " +
-			"and every decision, thing learned or work left pending that is not yet a note in " + Dir + "/, each marked NOT SAVED with its goal ids and files, so it can be saved right after.\n")
+			"and every decision or thing learned that is not yet a note in " + Dir + "/, and every thing left to do that is not yet a goal, each marked NOT SAVED with its goal ids and files, so it can be saved right after.\n")
 	default:
 		return fmt.Errorf("notturno memory hook start|precompact")
 	}

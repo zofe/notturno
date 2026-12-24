@@ -140,7 +140,7 @@ func TestTheMemoryIsSearchedInThreeSteps(t *testing.T) {
 	if s := run("related", "internal/app/users.go"); !strings.Contains(s, "note:decision/passwords") {
 		t.Errorf("the notes about a file:\n%s", s)
 	}
-	if s := run("search", "nothing-like-this", "--json"); strings.TrimSpace(s) != "[]" {
+	if s := run("search", "zzqxv-kjwq", "--json"); strings.TrimSpace(s) != "[]" {
 		t.Errorf("JSON, nothing found: %q", s)
 	}
 }

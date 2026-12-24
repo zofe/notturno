@@ -94,6 +94,7 @@ type viewMemNote struct {
 	Run                    int
 	Raw                    string   // the kind as the file has it (pending, decision…)
 	Goals                  []string // the goals it is about (declared or named)
+	Fix                    []string // what is to look at in it, found without AI (memory.Problems): its file gone, much changed…
 }
 
 // memGroup: the notes of one kind, on the Memory page.
@@ -103,6 +104,17 @@ type memGroup struct {
 }
 
 // memGroups: the notes by kind, in the order a developer needs them: what waits first (Felice, 21 Dec).
+// FixN: the notes with something to look at.
+func (v viewMemory) FixN() int {
+	n := 0
+	for _, x := range v.Notes {
+		if len(x.Fix) > 0 {
+			n++
+		}
+	}
+	return n
+}
+
 func (v viewMemory) Groups(lang string) []memGroup {
 	var out []memGroup
 	for _, k := range []string{"pending", "block", "decision", "learned", "rejected"} {
@@ -157,12 +169,28 @@ func (a *App) viewMemory(p *Project, lang string) (v viewMemory) {
 	}
 	v = viewMemory{File: a.memoryWhere(p), At: p.MemoryAt, Err: p.MemoryErr, Calls: p.MemoryCalls, Tokens: p.MemoryTokens}
 	notes := a.loadMemory(p)
+	repo := "" // the checks on a note's files need the repository; without it only the old things to do are found
+	if a.memInRepo(p) {
+		repo = p.Path
+	}
+	problems := memory.Problems(repo, notes)
 	goals := map[string]bool{}
 	defer func() { v.GoalsN = len(goals) }()
 	for i := len(notes) - 1; i >= 0; i-- {
 		n := notes[i]
 		l := n.Links()
-		v.Notes = append(v.Notes, viewMemNote{n.Key, tr(lang, "memkind."+n.Kind), n.Title, memBodyView(n.Body, lang), n.Updated, n.Run, n.Kind, l.Goals})
+		var fix []string
+		for _, pr := range problems[n.Key] {
+			switch pr.Code {
+			case "pending":
+				fix = append(fix, tr(lang, "memfix.pending"))
+			case "gone":
+				fix = append(fix, fmt.Sprintf(tr(lang, "memfix.gone"), pr.File))
+			case "changed":
+				fix = append(fix, fmt.Sprintf(tr(lang, "memfix.changed"), pr.File, pr.N))
+			}
+		}
+		v.Notes = append(v.Notes, viewMemNote{n.Key, tr(lang, "memkind."+n.Kind), n.Title, memBodyView(n.Body, lang), n.Updated, n.Run, n.Kind, l.Goals, fix})
 		if len(l.Goals)+len(l.Files) > 0 {
 			v.Linked++
 		}

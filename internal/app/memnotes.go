@@ -120,6 +120,9 @@ func parseMemoryAnswer(result string) ([]memIn, error) {
 		if m.Key == "" {
 			m.Key = memKey(m.Title)
 		}
+		if m.Kind == "pending" { // a thing left to do is a goal, not a note (TASK-93): asked not to write it, dropped if it comes
+			continue
+		}
 		if !memKinds[m.Kind] {
 			m.Kind = "learned"
 		}

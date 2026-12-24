@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -68,7 +69,7 @@ func Nucleus(notes []Note) string {
 	}
 	sort.Strings(other)
 	for _, k := range append(kinds, other...) {
-		if len(by[k]) == 0 {
+		if len(by[k]) == 0 || k == "pending" { // pending: the old kind, a thing to do; it is not handed to every session
 			continue
 		}
 		label := k
@@ -83,6 +84,9 @@ func Nucleus(notes []Note) string {
 			}
 			b.WriteString("\n")
 		}
+	}
+	if n := len(by["pending"]); n > 0 {
+		b.WriteString("\n<!-- " + strconv.Itoa(n) + " old notes of the kind pending are not listed: each is to become a goal or be deleted (notturno memory check). -->\n")
 	}
 	return b.String()
 }

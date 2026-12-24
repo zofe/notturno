@@ -49,9 +49,11 @@ reaches you at the start and after a compaction):
 
 - Before reading many files, search it: ` + "`notturno memory search WORDS`" + `; the notes about your goal or a file:
   ` + "`notturno memory related TASK-N`" + `; then ` + "`notturno memory read ID`" + `.
-- When you decide something, learn something a later session will need (a trap, a constraint, how to check), or
-  leave work pending, save it at once: ` + "`notturno memory save --kind decision|learned|pending --title T --goals TASK-N --files F TEXT`" + `
-  (what, why, where; the same key replaces a note). Commit ` + "`backlog/memory/`" + ` with your work.
+- A note is for what the code and the commits do not show: a decision and its reason, a way tried and dropped, a
+  trap, how to check something. Not what you did, not how the code works. Save it once you verified it:
+  ` + "`notturno memory save --kind decision|learned --title T TEXT`" + ` (what, why, where; it links the note to your goal
+  and files, and prints the notes that look like it: replace one rather than add a double). A thing left to do is
+  a goal (` + "`notturno goal add`" + `), not a note. Commit ` + "`backlog/memory/`" + ` with your work.
 
 Without ` + "`notturno`" + `, edit the files by hand and keep their format.
 ` + agentsEnd + "\n"

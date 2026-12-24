@@ -89,7 +89,7 @@ func TestClosingAGoalRemindsToSaveWhatWasLearned(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(repo, Folder, "memory", "learned", "menu.md"), []byte("## learned/menu — Menu\n- kind: learned\n- goals: TASK-1\n\nx\n"), 0o644)
 	out := goal(t, repo, "status", "1", "Done", "--force")
 	for _, want := range []string{"TASK-1: Done", "Changed for TASK-1: draft.txt, menu.go", "Memory notes about TASK-1 so far: 1",
-		`notturno memory save --kind decision|learned|pending --title "…" --goals TASK-1 --files draft.txt,menu.go`} {
+		`notturno memory save --kind decision|learned --title "…" --goals TASK-1 --files draft.txt,menu.go`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("closing a goal says %q:\n%s", want, out)
 		}

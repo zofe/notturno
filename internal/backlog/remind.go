@@ -141,9 +141,9 @@ func remindToRemember(repo, id string, out io.Writer) {
 		}
 		flag = " --files " + strings.Join(f, ",")
 	}
-	fmt.Fprintf(out, "Before you go on: what did you decide or learn on this goal that a later session will need (a trap, a constraint, a choice and its reason, work left pending)? Save each as a note, linked:\n"+
-		"  notturno memory save --kind decision|learned|pending --title \"…\" --goals %s%s \"what, and why\"\n"+
-		"Then commit %s/memory/ with your work. Nothing worth keeping: go on.\n", id, flag, Folder)
+	fmt.Fprintf(out, "Before you go on: is there something on this goal that the code and the commit do not show and a later session would pay to find out again (a choice and its reason, a way tried and dropped, a trap, how to check it)? Save it, once verified, as a note:\n"+
+		"  notturno memory save --kind decision|learned --title \"…\" --goals %s%s \"what, and why\"\n"+
+		"Work left to do is a goal (notturno goal add), not a note. Then commit %s/memory/ with your work. Nothing of that kind: go on, no note is better than one that repeats the code.\n", id, flag, Folder)
 }
 
 // GoalFiles: for each goal, the files of the commits that name it ("(TASK-N)" in the subject or the body), not
