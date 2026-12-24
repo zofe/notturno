@@ -1,0 +1,68 @@
+package backlog
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// The guard (TASK-101): closing a goal from the command line runs the project's check; red, the goal stays open with
+// the output's last lines; green, it closes and the goal says who checked. Existing tests changed for the goal are
+// written on it, and it goes to To Check, not to Done. A new test file is the work, not a warning.
+func TestClosingAGoalRunsTheProjectsCheck(t *testing.T) {
+	fixedClock(t)
+	t.Setenv("NOTTURNO_REMIND", "off")
+	repo := t.TempDir()
+	goal(t, repo, "init", "--name", "Game")
+	goal(t, repo, "add", "Menu")
+	goal(t, repo, "add", "Music")
+	write(t, filepath.Join(repo, "menu_test.go"), "package game\n")
+	gitIn(t, repo, "init", "-q")
+	gitIn(t, repo, "add", "-A")
+	gitIn(t, repo, "commit", "-q", "-m", "start")
+	write(t, filepath.Join(repo, ".notturno.json"), `{"check": "echo checking; test -f ok.txt || { echo 'menu: FAIL'; exit 1; }"}`)
+
+	goal(t, repo, "status", "1", "In Progress")
+	if e := goalErr(t, repo, "status", "1", "Done", "--force"); !strings.Contains(e, "the check failed") || !strings.Contains(e, "menu: FAIL") || !strings.Contains(e, "TASK-1 stays In Progress") {
+		t.Fatalf("a red check keeps the goal open and gives the output, --force or not: %s", e)
+	}
+	if s := goal(t, repo, "show", "1"); !strings.Contains(s, "status: In Progress") {
+		t.Fatalf("still in progress:\n%s", s)
+	}
+	write(t, filepath.Join(repo, "ok.txt"), "ok")
+	write(t, filepath.Join(repo, "music_test.go"), "package game\n") // a new test: no warning
+	if s := goal(t, repo, "status", "1", "Done"); !strings.Contains(s, "The check passed.") || !strings.Contains(s, "TASK-1: Done") || strings.Contains(s, "Existing tests") {
+		t.Fatalf("a green check closes it:\n%s", s)
+	}
+	if s := goal(t, repo, "show", "1"); !strings.Contains(s, "Check passed, run by Notturno") {
+		t.Errorf("the goal says who checked:\n%s", s)
+	}
+
+	// an existing test changed for the goal: written on the goal, which goes to To Check
+	goal(t, repo, "status", "2", "In Progress")
+	write(t, filepath.Join(repo, "menu_test.go"), "package game\n\n// weaker\n")
+	s := goal(t, repo, "status", "2", "Done")
+	if !strings.Contains(s, "Existing tests were changed or removed for TASK-2 (menu_test.go)") || !strings.Contains(s, "TASK-2: To Check") || strings.Contains(s, "TASK-2: Done") {
+		t.Fatalf("existing tests changed: to the owner:\n%s", s)
+	}
+	if s := goal(t, repo, "show", "2"); !strings.Contains(s, "⚠ Existing tests changed or removed for this goal: menu_test.go") {
+		t.Errorf("it is written on the goal:\n%s", s)
+	}
+	// no check in the project: closing goes on as before
+	_ = os.Remove(filepath.Join(repo, ".notturno.json"))
+	gitIn(t, repo, "add", "-A")
+	gitIn(t, repo, "commit", "-q", "-m", "all")
+	goal(t, repo, "add", "Save")
+	if s := goal(t, repo, "status", "3", "Done"); !strings.Contains(s, "TASK-3: Done") || strings.Contains(s, "check") {
+		t.Errorf("no check configured, nothing run:\n%s", s)
+	}
+	for f, want := range map[string]bool{"internal/app/docs_test.go": true, "tests/Feature/LoginTest.php": true, "src/app.spec.ts": true, "internal/app/docs.go": false, "docs/testing.md": false} {
+		if isTest(f, nil) != want {
+			t.Errorf("isTest(%s) = %v", f, !want)
+		}
+	}
+	if !isTest("checks/a.txt", []string{"checks/**"}) || isTest("a_test.go", []string{"checks/**"}) {
+		t.Error("the project's own globs replace the usual names")
+	}
+}

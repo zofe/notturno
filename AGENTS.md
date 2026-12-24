@@ -115,6 +115,9 @@ This project keeps its goals in `backlog/`, one per file, in Backlog.md's format
 - When it is done: `notturno goal status ID Done` if you verified every criterion yourself and wrote how;
   `"To Check"` only when a criterion is marked 👁 (the owner must look: a page, a wording, a choice) or one you could
   not verify (say why). Adding a goal, mark with 👁 the criteria only the owner can judge.
+- Closing a goal (`notturno goal status ID Done` or `"To Check"`) makes Notturno run the project's check itself
+  (`.notturno.json`, "check"): if it fails the goal stays open and you get the output. Fix what broke, never the
+  tests that caught it: existing tests you change are written on the goal for the owner.
 - If a goal needs another first: `notturno goal dep ID +OTHER`, with an id that exists (a dependency on a
   missing goal blocks it). Write the dependencies you see: they tell which goals to unblock first.
 - A question for the owner: the label question (`notturno goal label ID +question`) and the question in the

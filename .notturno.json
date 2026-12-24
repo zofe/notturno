@@ -1,5 +1,7 @@
 {
-  "_about": "Documents the Notturno panel shows beside the project's chat",
+  "_about": "What Notturno needs to know about this project: the documents its panel shows beside the chat, and the check it runs itself when a goal is closed",
+  "check": "sh check.sh",
+  "check_minutes": 30,
   "docs": [
     "README.md",
     "docs/design.md",

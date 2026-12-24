@@ -92,6 +92,11 @@ What else is there:
   `notturno prepare`, in a repository, makes `backlog/` if it is missing and prints the text to paste into your agent
   (Claude Code, OpenCode…) to write the rules (`AGENTS.md`) and the goals with you: the same text as the panel's
   *Prepare with Claude*.
+- **The check at closing**: when an agent closes a goal (`notturno goal status ID Done`), Notturno itself runs the
+  project's check, the command in `.notturno.json` (`{"check": "sh check.sh", "check_minutes": 30}`): if it fails the
+  goal stays open and the agent gets the last lines of the output. Existing tests changed or removed for the goal are
+  written on it, and it goes to *To check* for you to look (`"tests": ["*_test.go"]` says what a test file is here,
+  when the usual names do not fit). Your own moves on the board do not run it.
 - **The supervisor's diary**: once a day, when a project has new commits, the supervisor writes a few lines on where
   it is going, what was added or fixed and the problems that come back, on the project's page beside its *Progress*;
   the last entry goes in the next runs' prompt. It reads only short things (commit subjects, `git diff --stat`, the

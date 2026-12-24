@@ -212,7 +212,20 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 		if err := need(1, "STATUS [--force]"); err != nil {
 			return err
 		}
-		if err := b.SetStatus(r, strings.Join(rest, " "), g.force, out); err != nil {
+		to := strings.Join(rest, " ")
+		// closing from the command line: first the cheap refusals, then Notturno runs the project's check itself
+		// (guard.go). --force does not skip it.
+		if canon := b.status(to); canon != "" && closedStatus(canon, b.Config.Statuses) && !closedStatus(r.Get("status"), b.Config.Statuses) {
+			if err := b.mayGo(r, canon, g.force); err != nil {
+				return err
+			}
+			guarded, err := b.guardClose(repo, r, canon, out)
+			if err != nil {
+				return err
+			}
+			to = guarded
+		}
+		if err := b.SetStatus(r, to, g.force, out); err != nil {
 			return err
 		}
 		// the goal is closed: the step's guide (remind.go). NOTTURNO_REMIND=off: none, for the trials that compare
