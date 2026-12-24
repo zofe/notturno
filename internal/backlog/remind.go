@@ -81,6 +81,41 @@ func notesAbout(repo, id string) int {
 	return n
 }
 
+// remindDone: the project's Definition of Done at a goal's closing (TASK-87: the guide of the step, inside the command,
+// so it reaches any agent, on a server or on a person's computer). The goal's own boxes when it has them (new goals
+// get the project's list), else the project's list as it is; nothing when the project has none.
+func remindDone(b *Backlog, r *Record, out io.Writer) {
+	checks := r.Checks("Definition of Done")
+	if len(checks) == 0 {
+		for _, c := range b.Config.DefinitionOfDone {
+			checks = append(checks, Check{Text: c})
+		}
+		if len(checks) == 0 {
+			return
+		}
+		fmt.Fprintf(out, "\nThis project's Definition of Done (this goal was made before it: no boxes to check, but it holds):\n")
+		for _, c := range checks {
+			fmt.Fprintf(out, "  - %s\n", c.Text)
+		}
+		fmt.Fprintln(out, "Not done for this goal? Do it now, or say which and why in your report.")
+		return
+	}
+	open := 0
+	fmt.Fprintf(out, "\nDefinition of Done:\n")
+	for i, c := range checks {
+		mark := " "
+		if c.Done {
+			mark = "x"
+		} else {
+			open++
+		}
+		fmt.Fprintf(out, "  [%s] #%d %s\n", mark, i+1, c.Text)
+	}
+	if open > 0 {
+		fmt.Fprintf(out, "%d not checked: do it now and check it (notturno goal check %s N --dod), or say which and why in your report.\n", open, strings.ToUpper(r.Get("id")))
+	}
+}
+
 // remindToRemember: what a goal's closing prints after its new status.
 func remindToRemember(repo, id string, out io.Writer) {
 	files := changedFor(repo, id)

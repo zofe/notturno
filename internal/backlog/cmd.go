@@ -216,6 +216,7 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 			return err
 		}
 		if closedStatus(r.Get("status"), b.Config.Statuses) && !g.json { // the goal is closed: what to remember (remind.go)
+			remindDone(b, r, out)
 			remindToRemember(repo, strings.ToUpper(r.Get("id")), out)
 		}
 		return nil

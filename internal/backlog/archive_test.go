@@ -95,3 +95,33 @@ func TestClosingAGoalRemindsToSaveWhatWasLearned(t *testing.T) {
 		}
 	}
 }
+
+// Closing a goal shows the project's Definition of Done (TASK-87): the goal's boxes with what is not checked, or the
+// project's list for a goal made before it; nothing when the project has none.
+func TestClosingAGoalShowsTheDefinitionOfDone(t *testing.T) {
+	fixedClock(t)
+	repo := t.TempDir()
+	goal(t, repo, "init")
+	goal(t, repo, "add", "Old")
+	if out := goal(t, repo, "status", "1", "To Check"); strings.Contains(out, "Definition of Done") {
+		t.Errorf("no list, nothing said:\n%s", out)
+	}
+	cfg := filepath.Join(repo, Folder, "config.yml")
+	b, _ := os.ReadFile(cfg)
+	_ = os.WriteFile(cfg, []byte(strings.Replace(string(b), "definition_of_done: []", "definition_of_done:\n  - tests pass on Linux\n  - a test for the change", 1)), 0o644)
+	out := goal(t, repo, "status", "1", "Done", "--force")
+	if !strings.Contains(out, "This project's Definition of Done") || !strings.Contains(out, "  - tests pass on Linux") {
+		t.Errorf("a goal made before the list: the list as a reminder:\n%s", out)
+	}
+	goal(t, repo, "add", "New")
+	goal(t, repo, "check", "2", "1", "--dod")
+	out = goal(t, repo, "status", "2", "To Check")
+	for _, want := range []string{"[x] #1 tests pass on Linux", "[ ] #2 a test for the change", "1 not checked", "notturno goal check TASK-2 N --dod"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("a new goal: its boxes, and what is open: %q\n%s", want, out)
+		}
+	}
+	if msg := goalErr(t, repo, "status", "2", "Done"); !strings.Contains(msg, "Definition of Done") {
+		t.Errorf("Done still needs the boxes: %s", msg)
+	}
+}
