@@ -199,7 +199,8 @@ details.gsq>summary::-webkit-details-marker{display:none}details.gsq[open]>summa
 /* the Memory page (TASK-79): presets and search on top, one row per note */
 .minfo{position:relative}.minfo>summary{font-size:14px}.minfo>summary{cursor:pointer;list-style:none}.minfo>summary::-webkit-details-marker{display:none}
 .minfobox{position:absolute;left:0;top:24px;width:min(460px,80vw);background:var(--card);border:1px solid var(--line2);border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:7}
-.mtools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.mq{flex:1;min-width:220px;max-width:520px}
+.mtools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.mqwrap{flex:1;min-width:220px;max-width:520px;position:relative;display:flex}.mq{flex:1;min-width:0;padding-right:28px}.mq::-webkit-search-cancel-button{display:none}
+.mqx{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);cursor:pointer;font-size:12px;padding:4px;line-height:1}.mqx:hover{color:var(--ink)}.mqx[hidden]{display:none}
 .mseg{display:inline-flex;background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:2px;flex-wrap:wrap}
 .mseg button{border:0;background:none;font:inherit;font-size:13px;color:var(--mute);padding:5px 11px;border-radius:7px;cursor:pointer;display:flex;gap:6px;align-items:center}
 .mseg button span{font-size:11.5px;color:var(--dim)}.mseg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.25)}
@@ -212,7 +213,7 @@ details.gsq>summary::-webkit-details-marker{display:none}details.gsq[open]>summa
 .mk{font-size:11px;font-weight:600;padding:1px 7px;border-radius:9px;border:1px solid var(--line2);color:var(--mute);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mk.k-decision{color:var(--acc);border-color:var(--acc)}.mk.k-learned{color:var(--yours);border-color:var(--yours)}.mk.k-pending{color:var(--or);border-color:var(--or)}.mk.k-block{color:var(--warn);border-color:var(--warn)}.mk.k-doc,.mk.k-diary{color:var(--fg2)}.mk.k-goal{color:var(--or)}
 .mbody{padding:4px 8px 12px 106px}details.card>summary{cursor:pointer;list-style:none}details.card>summary::-webkit-details-marker{display:none}details.card>summary::before{content:"▸ ";color:var(--dim)}details.card[open]>summary::before{content:"▾ "}
-@media(max-width:600px){.mrow>summary{grid-template-columns:80px minmax(0,1fr)}.mrow>summary .mg,.mrow>summary .md{display:none}.mbody{padding-left:8px}.mq{min-width:0;width:100%}}
+@media(max-width:600px){.mrow>summary{grid-template-columns:80px minmax(0,1fr)}.mrow>summary .mg,.mrow>summary .md{display:none}.mbody{padding-left:8px}.mqwrap{min-width:0;width:100%}}
 /* the Memory page's manual (TASK-84): the topics' index on the left, a topic on the right */
 .mman{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;align-items:start;margin-bottom:18px}.mman.full{grid-template-columns:minmax(0,1fr)}.mman.full #mmnav{display:none}
 #mmnav{position:sticky;top:96px;max-height:calc(100vh - 130px);overflow:auto}#mmnav .gslabel{margin:14px 6px 4px}#mmnav .gslabel:first-child{margin-top:0}
