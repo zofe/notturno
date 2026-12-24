@@ -64,6 +64,7 @@ func TestAClosedMilestoneIsArchived(t *testing.T) {
 // Closing a goal ends with what to remember (TASK-86): the files changed for it and the command for a note linked to it;
 // starting it does not.
 func TestClosingAGoalRemindsToSaveWhatWasLearned(t *testing.T) {
+	t.Setenv("NOTTURNO_REMIND", "") // the test is about the reminders: not switched off by who runs the suite
 	fixedClock(t)
 	repo := t.TempDir()
 	goal(t, repo, "init")
@@ -99,6 +100,7 @@ func TestClosingAGoalRemindsToSaveWhatWasLearned(t *testing.T) {
 // Closing a goal shows the project's Definition of Done (TASK-87): the goal's boxes with what is not checked, or the
 // project's list for a goal made before it; nothing when the project has none.
 func TestClosingAGoalShowsTheDefinitionOfDone(t *testing.T) {
+	t.Setenv("NOTTURNO_REMIND", "") // the test is about the reminders: not switched off by who runs the suite
 	fixedClock(t)
 	repo := t.TempDir()
 	goal(t, repo, "init")
