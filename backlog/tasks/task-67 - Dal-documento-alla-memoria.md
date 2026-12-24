@@ -3,9 +3,10 @@ id: TASK-67
 title: Dal documento alla memoria
 status: To Do
 created_date: '2026-12-22T15:44:32Z'
+updated_date: '2026-12-24T20:24:45Z'
 labels: []
 dependencies: []
-milestone: m-4
+milestone: m-5
 ---
 
 ## Description

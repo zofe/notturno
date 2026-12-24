@@ -1,9 +1,9 @@
 ---
 id: TASK-43
 title: Note prima della compattazione
-status: In Progress
+status: Done
 created_date: '2026-12-21T21:59:54Z'
-updated_date: '2026-12-23T11:25:02Z'
+updated_date: '2026-12-24T20:24:45Z'
 labels: []
 dependencies:
   - TASK-61
@@ -34,4 +34,6 @@ Chiedere le note di memoria anche subito prima che Claude Code compatti una conv
 23/12, Felice: «non sta funzionando»: dopo la compattazione l'agente non ha salvato da solo, solo quando gli è stato chiesto. Riaperta: alla compattazione deve essere Notturno a estrarre le note dalla conversazione (come alla chiusura della sessione), senza dipendere dall'agente.
 
 23/12, commit e9de02a: il servizio guarda ogni 10 s il registro della memoria dei progetti con una sessione aperta; a una compattazione nuova (riga precompact scritta dall'hook) chiede subito le note di quello che la sessione ha detto dall'ultima volta, come alla chiusura della sessione, senza aspettare l'agente. Trovato e corretto un errore grazie al test: un registro nato dopo l'avvio del servizio faceva perdere la prima compattazione. Verificato nel test (TestADisconnectedWindowAsksTheNotesButKeepsTheSession, Linux). NON verificato dal vivo: serve una release e una compattazione vera sul VPS. Limiti: solo sessioni del Terminale aperte da Notturno; non le run (le loro note si scrivono a fine run) né le sessioni nell'IDE.
+
+24/12: chiusa. Verificato il 23/12 sul server con la v0.3.83: alla compattazione Notturno scrive le note da solo (compactwatch.go).
 <!-- SECTION:NOTES:END -->

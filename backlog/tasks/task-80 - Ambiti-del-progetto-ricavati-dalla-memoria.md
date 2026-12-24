@@ -3,11 +3,11 @@ id: TASK-80
 title: Ambiti del progetto ricavati dalla memoria
 status: To Do
 created_date: '2026-12-23T11:45:20Z'
-updated_date: '2026-12-23T11:45:20Z'
+updated_date: '2026-12-24T20:24:45Z'
 labels:
   - question
 dependencies: []
-milestone: m-4
+milestone: m-5
 ---
 
 ## Description

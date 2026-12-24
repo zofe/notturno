@@ -1,12 +1,12 @@
 ---
 id: TASK-82
 title: 'Memoria come manuale del progetto: anteprima'
-status: In Progress
+status: To Do
 created_date: '2026-12-23T15:34:56Z'
-updated_date: '2026-12-23T15:38:26Z'
+updated_date: '2026-12-24T20:24:45Z'
 labels: []
 dependencies: []
-milestone: m-4
+milestone: m-5
 ---
 
 ## Description
@@ -24,4 +24,6 @@ Felice, 23/12: la pagina Memoria deve servire a chi vuole una visione del proget
 
 <!-- SECTION:NOTES:BEGIN -->
 23/12: anteprima fuori dal pannello (http://127.0.0.1:6498/index.html, file nella cartella temporanea della sessione): una mappa scritta leggendo i documenti e le note di notturno come farebbe l'agente: 17 argomenti in 6 categorie, tag, per ogni argomento riassunto, documenti (con il ruolo: da leggere per primo, storico…), note per tipo, attività aperte, collegamenti con un verbo, e «Da sistemare» (12 voci: documenti mancanti, superati, troppo lunghi). Viste: Manuale, Grafo degli argomenti, Da sistemare, Note non collocate (5 su 81). In cima i due livelli misurati: caricato all'avvio ~4.500 token, tutto il contesto ~82.000. La mappa è controllata contro i file veri (documenti, sezioni, note, attività esistono). Da decidere con Felice.
+
+24/12: accantonata con la mappa per argomenti (Felice: meglio fare bene la documentazione e chiedere supporto su quella che aspettarsi che venga costruita in automatico).
 <!-- SECTION:NOTES:END -->

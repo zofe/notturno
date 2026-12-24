@@ -3,10 +3,10 @@ id: TASK-84
 title: 'Pagina Memoria: la vista Manuale dagli argomenti'
 status: To Check
 created_date: '2026-12-23T15:50:54Z'
-updated_date: '2026-12-23T15:57:11Z'
+updated_date: '2026-12-24T20:24:45Z'
 labels: []
 dependencies: []
-milestone: m-4
+milestone: m-5
 ---
 
 ## Description

@@ -3,11 +3,11 @@ id: TASK-85
 title: 'Manuale e mappa: le osservazioni di Felice'
 status: To Do
 created_date: '2026-12-23T17:35:01Z'
-updated_date: '2026-12-24T10:59:30Z'
+updated_date: '2026-12-24T20:24:45Z'
 labels:
   - question
 dependencies: []
-milestone: m-4
+milestone: m-5
 ---
 
 ## Description

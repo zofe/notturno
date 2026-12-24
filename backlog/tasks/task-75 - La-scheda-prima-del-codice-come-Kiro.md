@@ -3,12 +3,12 @@ id: TASK-75
 title: La scheda prima del codice (come Kiro)
 status: To Do
 created_date: '2026-12-22T16:33:54Z'
-updated_date: '2026-12-22T16:33:54Z'
+updated_date: '2026-12-24T20:24:45Z'
 labels:
   - question
 dependencies:
   - TASK-69
-milestone: m-4
+milestone: m-5
 ---
 
 ## Description

@@ -22,6 +22,7 @@
 - decision/markdown-con-goldmark — Markdown trasformato con goldmark
 - decision/mermaid-incluso-nel-binario — Mermaid incluso nel programma, compresso
 - decision/obiettivi-dedotti-nella-lingua-del-proprietario — Obiettivi dedotti scritti nella lingua del proprietario
+- decision/prima-il-locale-fatto-bene-il-server-remoto-resta-u — Prima il locale fatto bene; il server remoto resta un collegamento opzionale · TASK-38, TASK-90
 - decision/proposte-scartate-nascoste — Proposte scartate nascoste, con Recupera
 - decision/prove-interfaccia-con-browser-vero — Pannello da provare con un browser vero
 - decision/pull-sicuro-prima-dei-run — Pull sicuro prima di ogni run
@@ -64,5 +65,3 @@
 ## rejected
 
 - rejected/non-analizzare-openbot — Non fare catture di openbot.run
-
-<!-- 31 old notes of the kind pending are not listed: each is to become a goal or be deleted (notturno memory check). -->

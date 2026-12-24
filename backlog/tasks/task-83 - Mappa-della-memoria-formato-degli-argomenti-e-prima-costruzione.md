@@ -3,10 +3,10 @@ id: TASK-83
 title: 'Mappa della memoria: formato degli argomenti e prima costruzione'
 status: To Check
 created_date: '2026-12-23T15:47:30Z'
-updated_date: '2026-12-23T15:57:11Z'
+updated_date: '2026-12-24T20:24:45Z'
 labels: []
 dependencies: []
-milestone: m-4
+milestone: m-5
 ---
 
 ## Description

@@ -3,11 +3,11 @@ id: TASK-71
 title: Schede nel grafo e nella ricerca della memoria
 status: To Do
 created_date: '2026-12-22T15:53:57Z'
-updated_date: '2026-12-22T15:58:22Z'
+updated_date: '2026-12-24T20:24:45Z'
 labels: []
 dependencies:
   - TASK-68
-milestone: m-4
+milestone: m-5
 ---
 
 ## Description
