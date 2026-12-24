@@ -29,6 +29,7 @@
 - decision/supervisore-sistema-lavagna — Il Supervisore sistema la lavagna da solo, agganciato al diario
 - decision/terminale-contato-per-messaggio — Nel Terminale si contano i messaggi del proprietario
 - decision/token-sessione-da-file — Token passati alla sessione del Terminale tramite file
+- decision/uso-locale-su-mac-linux-e-windows-il-server-solo-su — Uso locale su Mac, Linux e Windows; il server solo su Linux · TASK-90
 - pending/mini-lavagna-terminale-chat — Kanban vera nella colonna laterale di Terminale e chat (v0.3.70)
 
 ## learned
