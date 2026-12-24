@@ -215,7 +215,9 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 		if err := b.SetStatus(r, strings.Join(rest, " "), g.force, out); err != nil {
 			return err
 		}
-		if closedStatus(r.Get("status"), b.Config.Statuses) && !g.json { // the goal is closed: what to remember (remind.go)
+		// the goal is closed: the step's guide (remind.go). NOTTURNO_REMIND=off: none, for the trials that compare
+		// agents with and without it (trials/memory)
+		if closedStatus(r.Get("status"), b.Config.Statuses) && !g.json && os.Getenv("NOTTURNO_REMIND") != "off" {
 			remindDone(b, r, out)
 			remindToRemember(repo, strings.ToUpper(r.Get("id")), out)
 		}

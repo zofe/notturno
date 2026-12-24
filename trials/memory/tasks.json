@@ -1,0 +1,23 @@
+[
+  {
+    "id": "docs-count",
+    "area": "panel, documents (the memory has a lesson on lists by folder)",
+    "title": "Documenti: accanto a ogni cartella il numero dei suoi documenti",
+    "desc": "Nella pagina Documenti e nella colonna Documenti a destra nella pagina di un documento, accanto al nome di ogni cartella il numero dei documenti che contiene.",
+    "ac": ["ogni cartella mostra il numero dei suoi documenti, nelle due pagine", "un test lo verifica"]
+  },
+  {
+    "id": "search-kind",
+    "area": "command line, internal/memory",
+    "title": "notturno memory search: limitare a un tipo",
+    "desc": "notturno memory search accetta --kind note|doc|goal|topic e restituisce solo i risultati di quel tipo; un tipo sconosciuto è un errore che dice quelli validi.",
+    "ac": ["--kind limita i risultati a un tipo", "un tipo sconosciuto dà un errore con i tipi validi", "un test lo verifica"]
+  },
+  {
+    "id": "goal-holds",
+    "area": "command line, internal/backlog",
+    "title": "notturno goal list --json: quante attività trattiene ciascuna",
+    "desc": "In notturno goal list --json ogni attività aperta ha il campo holds: quante altre attività aperte aspettano lei, direttamente o a catena (lo stesso numero delle statistiche).",
+    "ac": ["ogni attività aperta ha holds nel JSON, contando anche la catena", "un test lo verifica"]
+  }
+]
