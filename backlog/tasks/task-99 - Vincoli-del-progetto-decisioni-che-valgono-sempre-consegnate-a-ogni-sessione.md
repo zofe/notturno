@@ -1,9 +1,9 @@
 ---
 id: TASK-99
 title: 'Vincoli del progetto: decisioni che valgono sempre, consegnate a ogni sessione'
-status: To Do
+status: In Progress
 created_date: '2026-12-24T20:38:29Z'
-updated_date: '2026-12-24T20:38:29Z'
+updated_date: '2026-12-24T21:14:09Z'
 labels: []
 dependencies:
   - TASK-101

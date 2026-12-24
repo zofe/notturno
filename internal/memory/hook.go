@@ -11,6 +11,7 @@ package memory
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/zofe/notturno/internal/backlog"
 	"io"
 	"os"
 	"path/filepath"
@@ -57,6 +58,17 @@ func hookText(repo, what string, h hookInput, out io.Writer) error {
 	switch what {
 	case "start":
 		b.WriteString("# The project's memory (Notturno)\n")
+		// the constraints in force, whole and first: what must always hold is not left to a title to open (TASK-99)
+		if in, _ := backlog.LoadConstraints(repo); len(in) > 0 {
+			b.WriteString("\n## Constraints: they always hold (" + backlog.ConstraintsFile + "; only the owner changes them)\n")
+			for i, c := range in {
+				if i == backlog.ConstraintsMax {
+					fmt.Fprintf(&b, "[%d more are in the file: over the %d delivered, tell the owner]\n", len(in)-i, backlog.ConstraintsMax)
+					break
+				}
+				b.WriteString("- " + c.Text + "\n")
+			}
+		}
 		if s, err := os.ReadFile(filepath.Join(repo, filepath.FromSlash(summaryFile))); err == nil {
 			b.WriteString("\n## In short (" + summaryFile + ")\n")
 			for _, l := range strings.Split(strings.TrimSpace(string(s)), "\n") {

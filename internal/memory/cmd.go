@@ -25,6 +25,9 @@ const usage = `notturno memory: the project's memory (backlog/memory/), its docu
                                            a note in backlog/memory/ (the same key replaces it); commit it with your work
                                            K: decision, learned, block, rejected. What the code does not show; a thing
                                            left to do is a goal (notturno goal add). Prints the notes that look like it
+  notturno memory constraint [TEXT [--from KEY] [--check CMD]]
+                                           the project's constraints; with TEXT, propose one to the owner (what must
+                                           always hold, written as what not to do)
   notturno memory check                    the notes to look at: about a file gone or much changed, old pending ones
 
   notturno memory hook start|precompact     what Claude Code's hooks print (.claude/settings.json)
@@ -56,7 +59,7 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 	flags := map[string]string{}
 	for i := 0; i < len(args); i++ {
 		switch a := args[i]; {
-		case (a == "--kind" || a == "--title" || a == "--key" || a == "--goals" || a == "--files" || a == "--supersedes") && i+1 < len(args):
+		case (a == "--kind" || a == "--title" || a == "--key" || a == "--goals" || a == "--files" || a == "--supersedes" || a == "--from" || a == "--check") && i+1 < len(args):
 			flags[a[2:]] = args[i+1]
 			i++
 		case a == "--json":
@@ -150,6 +153,27 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 			return err
 		}
 		return json.NewEncoder(out).Encode(map[string]any{"nodes": nonNilNodes(nodes), "edges": nonNilEdges(edges)})
+	case "constraint": // an agent proposes a constraint; the owner approves it in the file (backlog/constraints.go)
+		if len(rest) == 0 {
+			in, prop := backlog.LoadConstraints(repo)
+			return emit(map[string]any{"in_force": in, "proposed": prop}, func() {
+				fmt.Fprintf(out, "In force (%s):\n", backlog.ConstraintsFile)
+				for _, c := range in {
+					fmt.Fprintln(out, "- "+c.Text)
+				}
+				fmt.Fprintln(out, "Proposed, waiting for the owner:")
+				for _, c := range prop {
+					fmt.Fprintln(out, "- "+c.Text)
+				}
+			})
+		}
+		file, err := backlog.ProposeConstraint(repo, backlog.Constraint{Text: strings.Join(rest, " "), From: flags["from"], Check: flags["check"]})
+		if err != nil {
+			return err
+		}
+		return emit(file, func() {
+			fmt.Fprintf(out, "proposed in %s: it is in force only when the owner moves it under \"In force\". Tell the owner in your report; commit the file with your work.\n", file)
+		})
 	case "check": // the notes with something to fix (stale.go)
 		notes := LoadNotes(repo)
 		pr := Problems(repo, notes)

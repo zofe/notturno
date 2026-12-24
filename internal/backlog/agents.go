@@ -52,6 +52,9 @@ reaches you at the start and after a compaction):
 
 - Before reading many files, search it: ` + "`notturno memory search WORDS`" + `; the notes about your goal or a file:
   ` + "`notturno memory related TASK-N`" + `; then ` + "`notturno memory read ID`" + `.
+- The constraints you receive at the start (` + "`backlog/docs/constraints.md`" + `) always hold: do not work around one, ask.
+  When a decision of the owner must hold from now on, propose it: ` + "`notturno memory constraint \"Never …\" --from KEY`" + `;
+  only the owner puts it in force.
 - A note is for what the code and the commits do not show: a decision and its reason, a way tried and dropped, a
   trap, how to check something. Not what you did, not how the code works. Save it once you verified it:
   ` + "`notturno memory save --kind decision|learned --title T TEXT`" + ` (what, why, where; it links the note to your goal

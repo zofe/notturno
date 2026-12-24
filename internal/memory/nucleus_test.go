@@ -253,3 +253,59 @@ func TestNotesAreAShortRecordKeptClean(t *testing.T) {
 		t.Errorf("the start says what a note is:\n%s", hook.String())
 	}
 }
+
+// The constraints (TASK-99): what the owner put in force reaches a session whole and first, at the start and after a
+// compaction; an agent can only propose; a constraint with a check keeps a goal open when it does not hold.
+func TestConstraintsReachEverySessionAndTheOwnerPutsThemInForce(t *testing.T) {
+	repo := testRepo(t)
+	t.Setenv("NOTTURNO_REMIND", "off")
+	mem := func(args ...string) string {
+		t.Helper()
+		var out bytes.Buffer
+		if err := CmdMemory(append(args, "--repo", repo), "", &out); err != nil {
+			t.Fatalf("memory %v: %v", args, err)
+		}
+		return out.String()
+	}
+	start := func(source string) string {
+		var out bytes.Buffer
+		_ = hookText(repo, "start", hookInput{Source: source}, &out)
+		return out.String()
+	}
+	if strings.Contains(start("startup"), "Constraints") {
+		t.Fatal("no constraints, nothing said")
+	}
+	if s := mem("constraint", "Never open a file outside the project's list.", "--from", "decision/passwords", "--check", "test -f list.txt"); !strings.Contains(s, "only when the owner moves it") {
+		t.Fatalf("an agent proposes:\n%s", s)
+	}
+	file := filepath.Join(repo, filepath.FromSlash(backlog.ConstraintsFile))
+	b, _ := os.ReadFile(file)
+	if !strings.Contains(string(b), "## Proposed\n- Never open a file outside the project's list. (from: decision/passwords) (check: `test -f list.txt`)\n") {
+		t.Fatalf("the proposal, under Proposed:\n%s", b)
+	}
+	if strings.Contains(start("startup"), "Never open a file") {
+		t.Error("a proposed constraint is not delivered")
+	}
+	// the owner moves it up
+	write(t, file, "# Constraints\n\n## In force\n- Never open a file outside the project's list. (from: decision/passwords) (check: `test -f list.txt`)\n- Never write a token in a file.\n\n## Proposed\n")
+	for _, source := range []string{"startup", "compact"} {
+		s := start(source)
+		i, j := strings.Index(s, "## Constraints: they always hold"), strings.Index(s, "## Notes, one line each")
+		if i < 0 || j < i || !strings.Contains(s, "- Never open a file outside the project's list.\n- Never write a token in a file.\n") || strings.Contains(s, "test -f list.txt") {
+			t.Errorf("%s: the constraints in force, whole, before the notes, without their commands:\n%s", source, s)
+		}
+	}
+	// the guard: a constraint whose check fails keeps the goal open
+	goalCmd := func(args ...string) (string, error) {
+		var out bytes.Buffer
+		err := backlog.CmdGoal(append(args, "--repo", repo), "", &out)
+		return out.String(), err
+	}
+	if _, err := goalCmd("status", "1", "Done", "--force"); err == nil || !strings.Contains(err.Error(), "a constraint of the project does not hold: Never open a file outside the project's list.") {
+		t.Fatalf("a constraint that does not hold keeps the goal open: %v", err)
+	}
+	write(t, filepath.Join(repo, "list.txt"), "x")
+	if s, err := goalCmd("status", "1", "Done", "--force"); err != nil || !strings.Contains(s, "TASK-1: Done") {
+		t.Errorf("it holds: the goal closes: %v\n%s", err, s)
+	}
+}

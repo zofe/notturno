@@ -156,6 +156,16 @@ func (b *Backlog) guardClose(repo string, r *Record, canon string, out io.Writer
 		note(r, fmt.Sprintf("Check passed, run by Notturno (`%s`), %s.", c.Check, now().Format("2006-01-02 15:04")))
 		fmt.Fprintln(out, "The check passed.")
 	}
+	// the constraints in force that have a check (constraints.go): each one run, the first that fails keeps the goal open
+	inForce, _ := LoadConstraints(repo)
+	for _, k := range inForce {
+		if k.Check == "" {
+			continue
+		}
+		if tail, ok := runCheck(repo, guardConfig{Check: k.Check, Minutes: c.Minutes}); !ok {
+			return "", fmt.Errorf("a constraint of the project does not hold: %s\n(%s, check: %s)\n%s stays %s. Fix what broke it; a constraint changes only with the owner.\n\n%s", k.Text, ConstraintsFile, k.Check, id, r.Get("status"), tail)
+		}
+	}
 	if tests := TestsChangedFor(repo, id, c.Tests); len(tests) > 0 {
 		shown := tests
 		more := ""
