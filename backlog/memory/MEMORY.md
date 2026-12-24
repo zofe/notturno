@@ -48,6 +48,7 @@
 - learned/formato-file-conversazione — Nel file della conversazione ogni riga ha un pezzo della risposta
 - learned/foto-pagina-da-test-temporaneo — Fotografare una pagina del pannello con un test temporaneo
 - learned/goldmark-rawwrite-escapa-gia — In goldmark RawWrite escapa già da solo
+- learned/il-grafo-delle-note-non-ha-mostrato-utilit-nelle-pro — Il grafo delle note non ha mostrato utilità nelle prove; le note sì, trovate dall'elenco di avvio · TASK-89
 - learned/la-definition-of-done-del-formato-backlog-md-c-era-g — La Definition of Done del formato Backlog.md c'era già: bastava riempirla e dirla al momento giusto · TASK-87
 - learned/menu-account-nella-fascia — Il menu account nella fascia va con position:fixed
 - learned/messaggi-in-coda-nel-file-conversazione — I messaggi scritti mentre Claude lavora sono righe speciali "in coda"

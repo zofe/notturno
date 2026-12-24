@@ -66,3 +66,37 @@ What it says:
 - **Later sessions asked the graph less** (0 questions in step 6 of both chains) and opened the earlier notes directly
   (chain 1, steps 3 and 6), presumably from the index received at the start: the index may be doing the graph's job.
 - Not shown yet: that the graph makes the work better. Outcome is at the ceiling again.
+
+## Usefulness 1 — 24 Dec 2026, commit 5d5d207, on the clone chain 1 left (`utility.py --reps 4 --parallel 3`)
+
+Three more goals (`utility.json`), each with a trap a note explains and a hidden check the session does not see
+(`checks/`; for the filter, a real headless Chrome), in three situations: N the notes taken out; S the notes, the
+graph answering nothing (`NOTTURNO_GRAPH=off`); G the notes and the graph. 36 sessions, 44.41 $.
+
+| | no memory (N) | notes, no graph (S) | notes and graph (G) |
+|---|---|---|---|
+| hidden check passes | 12/12 | 12/12 | 12/12 |
+| goal closed, Linux suite passes | 12/12 | 12/12 | 12/12 |
+| opened the note that matters | 0/12 | 10/12 | 10/12 |
+| … before the first edit of the code | 0/12 | 10/12 | 10/12 |
+| searched the memory | 12/12 | 4/12 | 3/12 |
+| asked the graph | 12/12 | 5/12 | 6/12 |
+| the graph answered | 0/12 | 0/12 | 2/12 |
+| saved a note | 9/12 | 12/12 | 12/12 |
+| tool calls before the first edit, median | - | 7 | - |
+| turns, median | 13.5 | 13.0 | 12.5 |
+| minutes, median | 7.0 | 4.4 | 4.8 |
+| cost $, median | 1.12 | 1.23 | 1.22 |
+
+What it says:
+- **No effect on the outcome**: 36/36 pass the hidden check and the Linux suite, without the notes too. The traps
+  were visible in the code to an agent that reads it (the checks do catch a naive solution: tried by hand).
+- **The notes are found without the graph**: the note that matters was opened before the first edit in 10/12 with the
+  graph off and 10/12 with it on; the sessions took it from the index received at the start and skipped search and
+  graph. Without notes every session searched and asked the graph (and got nothing).
+- **The graph added nothing measurable**: it answered in 2 of 12 sessions (7 to 23 notes, asked about earlier goals),
+  both among the slowest of their goal. A new goal still gets no answer.
+- **The notes may save time, not money**: median 7.0 minutes without notes, 4.4 and 4.8 with them; cost about the
+  same (1.12 against 1.23 and 1.22 $). Wall-clock minutes include the Linux suite run three at a time: an indication.
+- Limits: 3 goals, one clone, small goals in a code base the agent can read in minutes; a note's worth on what the
+  code does not say (the owner's decisions, things tried and dropped) was not tested.
