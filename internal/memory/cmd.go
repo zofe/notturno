@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/zofe/notturno/internal/backlog"
 	"io"
 	"os"
 	"path/filepath"
@@ -11,6 +12,8 @@ import (
 	"strings"
 	"time"
 )
+
+const autoFilesMax = 6 // more files changed than this: the note is about the goal, not about each of them
 
 const usage = `notturno memory: the project's memory (backlog/memory/), its documents and goals, searched in three steps
 
@@ -102,6 +105,20 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 			Goals: list(strings.ToUpper(flags["goals"])), Files: list(flags["files"]), Supersedes: list(flags["supersedes"])}
 		if note.Key != "" && !strings.Contains(note.Key, "/") {
 			note.Key = note.Kind + "/" + note.Key
+		}
+		// the links nobody has to write (TASK-89): the goal in progress, when there is one alone, and the files changed
+		// for the note's goal
+		if len(note.Goals) == 0 {
+			if b, err := backlog.Load(repo); err == nil {
+				if ip := b.InProgress(); len(ip) == 1 {
+					note.Goals = ip
+				}
+			}
+		}
+		if len(note.Files) == 0 && len(note.Goals) == 1 {
+			if fs := backlog.ChangedFor(repo, note.Goals[0]); len(fs) <= autoFilesMax {
+				note.Files = fs
+			}
 		}
 		files, err := Save(repo, note, time.Now())
 		if err != nil {

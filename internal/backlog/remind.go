@@ -11,15 +11,16 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 )
 
 const remindFilesMax = 8 // files named in the reminder
 
-// changedFor: the files changed for the goal id: those not committed yet, and those of the commits that name the id
+// ChangedFor: the files changed for the goal id: those not committed yet, and those of the commits that name the id
 // (the project's commits say "(TASK-N)"); not backlog/ itself. Nothing when the folder is not a git repository.
-func changedFor(repo, id string) []string {
+func ChangedFor(repo, id string) []string {
 	seen := map[string]bool{}
 	git := func(args ...string) []string {
 		c := exec.Command("git", args...)
@@ -36,7 +37,7 @@ func changedFor(repo, id string) []string {
 			seen[f] = true
 		}
 	}
-	for _, l := range git("status", "--porcelain") {
+	for _, l := range git("status", "--porcelain", "-uall") { // -uall: new files one by one, not their folder
 		if len(l) > 3 {
 			f := l[3:]
 			if i := strings.Index(f, " -> "); i >= 0 {
@@ -118,7 +119,7 @@ func remindDone(b *Backlog, r *Record, out io.Writer) {
 
 // remindToRemember: what a goal's closing prints after its new status.
 func remindToRemember(repo, id string, out io.Writer) {
-	files := changedFor(repo, id)
+	files := ChangedFor(repo, id)
 	fmt.Fprintln(out)
 	if len(files) > 0 {
 		shown := files
@@ -143,4 +144,65 @@ func remindToRemember(repo, id string, out io.Writer) {
 	fmt.Fprintf(out, "Before you go on: what did you decide or learn on this goal that a later session will need (a trap, a constraint, a choice and its reason, work left pending)? Save each as a note, linked:\n"+
 		"  notturno memory save --kind decision|learned|pending --title \"…\" --goals %s%s \"what, and why\"\n"+
 		"Then commit %s/memory/ with your work. Nothing worth keeping: go on.\n", id, flag, Folder)
+}
+
+// GoalFiles: for each goal, the files of the commits that name it ("(TASK-N)" in the subject or the body), not
+// backlog/ itself: what the history says a goal touched, for the memory's graph. Empty outside a git repository.
+func GoalFiles(repo string) map[string][]string {
+	c := exec.Command("git", "log", "-400", "--name-only", "--format=%x01%s %b")
+	c.Dir = repo
+	out, err := c.Output()
+	if err != nil {
+		return nil
+	}
+	res := map[string]map[string]bool{}
+	for _, commit := range strings.Split(string(out), "\x01")[1:] {
+		head, files, _ := strings.Cut(commit, "\n")
+		ids := map[string]bool{}
+		for _, m := range reGoalID.FindAllString(head, -1) {
+			ids[strings.ToUpper(m)] = true
+		}
+		// the body may run over several lines before the files: ids there count too
+		lines := strings.Split(files, "\n")
+		for _, l := range lines {
+			for _, m := range reGoalID.FindAllString(l, -1) {
+				if !strings.Contains(l, "/") {
+					ids[strings.ToUpper(m)] = true
+				}
+			}
+		}
+		for _, f := range lines {
+			f = strings.TrimSpace(f)
+			if f == "" || strings.Contains(f, " ") || strings.HasPrefix(f, Folder+"/") || !strings.Contains(f, ".") {
+				continue
+			}
+			for id := range ids {
+				if res[id] == nil {
+					res[id] = map[string]bool{}
+				}
+				res[id][f] = true
+			}
+		}
+	}
+	final := map[string][]string{}
+	for id, fs := range res {
+		for f := range fs {
+			final[id] = append(final[id], f)
+		}
+		sort.Strings(final[id])
+	}
+	return final
+}
+
+var reGoalID = regexp.MustCompile(`(?i)\b[a-z]+-\d+\b`)
+
+// InProgress: the ids of the goals In Progress.
+func (b *Backlog) InProgress() []string {
+	var out []string
+	for _, r := range b.Tasks {
+		if strings.EqualFold(r.Get("status"), "In Progress") {
+			out = append(out, strings.ToUpper(r.Get("id")))
+		}
+	}
+	return out
 }

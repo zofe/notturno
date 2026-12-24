@@ -7,6 +7,7 @@ package memory
 import (
 	"database/sql"
 	"fmt"
+	"github.com/zofe/notturno/internal/backlog"
 	"os"
 	"path/filepath"
 	"sort"
@@ -183,7 +184,33 @@ func Related(repo, target string) ([]Link, error) {
 		return nil, err
 	}
 	defer db.Close()
-	return links(db, `SELECT src, rel FROM edges WHERE dst = ? AND src LIKE 'note:%' ORDER BY src`, id), nil
+	out := links(db, `SELECT src, rel FROM edges WHERE dst = ? AND src LIKE 'note:%' ORDER BY src`, id)
+	if strings.HasPrefix(id, "goal:") { // and the notes about the files the goal touched (TASK-89), once each
+		seen := map[string]bool{}
+		for _, l := range out {
+			seen[l.ID] = true
+		}
+		for _, l := range links(db, `SELECT DISTINCT n.src, 'via ' || substr(t.dst, 6) FROM edges t JOIN edges n ON n.dst = t.dst AND n.rel = 'about' AND n.src LIKE 'note:%'
+			WHERE t.src = ? AND t.rel = 'touched' ORDER BY n.src LIMIT 30`, id) {
+			if !seen[l.ID] {
+				seen[l.ID] = true
+				out = append(out, l)
+			}
+		}
+		// a goal in progress: the files changed and not committed yet count too, so the notes about a file come as
+		// soon as the agent has touched it
+		if b, err := backlog.Load(repo); err == nil && containsStr(b.InProgress(), id[5:]) {
+			for _, f := range backlog.ChangedFor(repo, id[5:]) {
+				for _, l := range links(db, `SELECT src, 'via ' || ? FROM edges WHERE dst = ? AND rel = 'about' AND src LIKE 'note:%' ORDER BY src`, f, "file:"+f) {
+					if !seen[l.ID] {
+						seen[l.ID] = true
+						out = append(out, l)
+					}
+				}
+			}
+		}
+	}
+	return out, nil
 }
 
 // Read: the whole text of a node: a note as its file has it, a goal's file, a document (cut at readMax).

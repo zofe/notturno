@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -89,7 +90,7 @@ func stamp(ss []source) string {
 func Ensure(repo string) (string, error) {
 	path := IndexPath(repo)
 	ss := sources(repo)
-	st := stamp(ss)
+	st := stamp(ss) + ":" + headOf(repo) // new commits: new goal → file links
 	if db, err := sql.Open("sqlite", "file:"+path+"?mode=ro"); err == nil {
 		var have string
 		_ = db.QueryRow(`SELECT value FROM meta WHERE key = 'stamp'`).Scan(&have)
@@ -155,6 +156,24 @@ func build(repo, path string, ss []source, st string) error {
 			}
 			for _, d := range r.List("dependencies") {
 				if err := edge("goal:"+id, "goal:"+strings.ToUpper(d), "depends"); err != nil {
+					return fail(err)
+				}
+			}
+		}
+		// what each goal touched, from the commits that name it (TASK-89): the links nobody has to write
+		prefix := strings.ToUpper(b.Config.TaskPrefix) + "-"
+		for id, files := range backlog.GoalFiles(repo) {
+			if !strings.HasPrefix(id, prefix) {
+				continue
+			}
+			if _, err := b.Find(id); err != nil {
+				continue
+			}
+			for _, f := range files {
+				if err := node("file:"+f, "file", f, f); err != nil {
+					return fail(err)
+				}
+				if err := edge("goal:"+id, "file:"+f, "touched"); err != nil {
 					return fail(err)
 				}
 			}
@@ -259,4 +278,15 @@ func chunk(text string) []docPiece {
 	}
 	flush()
 	return out
+}
+
+// headOf: the repository's current commit ("" outside git).
+func headOf(repo string) string {
+	c := exec.Command("git", "rev-parse", "HEAD")
+	c.Dir = repo
+	out, err := c.Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
 }

@@ -2,6 +2,7 @@ package memory
 
 import (
 	"bytes"
+	"github.com/zofe/notturno/internal/backlog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -142,5 +143,58 @@ func TestTheMemoryLogsWhatTheAgentsDo(t *testing.T) {
 	}
 	if ev[5].N != 1 || ev[4].N != 1 || ev[0].Host == "" {
 		t.Errorf("results counted, the machine named: %+v", ev)
+	}
+}
+
+// The links nobody writes (TASK-89): a note saved while a goal is in progress is linked to it and to the files changed
+// for it; the index knows what each goal touched from the commits that name it; and the notes of a later goal include
+// those about the files it touched.
+func TestTheGraphIsFilledByTheToolItself(t *testing.T) {
+	repo := testRepo(t)
+	t.Setenv("NOTTURNO_REMIND", "off")
+	goalCmd := func(args ...string) {
+		t.Helper()
+		var out bytes.Buffer
+		if err := backlog.CmdGoal(append(args, "--repo", repo), "", &out); err != nil {
+			t.Fatalf("goal %v: %v", args, err)
+		}
+	}
+	mem := func(args ...string) string {
+		t.Helper()
+		var out bytes.Buffer
+		if err := CmdMemory(append(args, "--repo", repo), "", &out); err != nil {
+			t.Fatalf("memory %v: %v", args, err)
+		}
+		return out.String()
+	}
+	git(t, repo, "init", "-q")
+	git(t, repo, "add", "-A")
+	git(t, repo, "commit", "-q", "-m", "start")
+	goalCmd("status", "1", "In Progress")
+	write(t, filepath.Join(repo, "internal/app/sled.go"), "package app\n")
+	mem("save", "--kind", "learned", "--title", "The sled brakes late", "Brake before the curve.")
+	b, _ := os.ReadFile(filepath.Join(repo, Dir, "learned/the-sled-brakes-late.md"))
+	if !strings.Contains(string(b), "- goals: TASK-1\n") || !strings.Contains(string(b), "- files: internal/app/sled.go\n") {
+		t.Fatalf("saved with no flags: linked to the goal in progress and to the file changed for it:\n%s", b)
+	}
+	git(t, repo, "add", "-A")
+	git(t, repo, "commit", "-q", "-m", "The sled (TASK-1)")
+	goalCmd("status", "1", "Done", "--force")
+	// a later goal that touches the same file
+	if s := mem("related", "TASK-2"); strings.Contains(s, "the-sled-brakes-late") {
+		t.Fatalf("TASK-2 has touched nothing yet:\n%s", s)
+	}
+	write(t, filepath.Join(repo, "internal/app/sled.go"), "package app\n\n// faster\n")
+	goalCmd("status", "2", "In Progress")
+	if s := mem("related", "TASK-2"); !strings.Contains(s, "note:learned/the-sled-brakes-late") {
+		t.Errorf("in progress, the file touched and not committed yet: its notes already:\n%s", s)
+	}
+	git(t, repo, "add", "-A")
+	git(t, repo, "commit", "-q", "-m", "A faster sled (TASK-2)")
+	if s := mem("related", "TASK-2"); !strings.Contains(s, "note:learned/the-sled-brakes-late") {
+		t.Errorf("the notes about the files TASK-2 touched:\n%s", s)
+	}
+	if s := mem("context", "internal/app/sled.go"); !strings.Contains(s, "<-touched") || !strings.Contains(s, "goal:TASK-1") || !strings.Contains(s, "goal:TASK-2") || !strings.Contains(s, "<-about") {
+		t.Errorf("a file's context: the goals that touched it and the notes about it:\n%s", s)
 	}
 }
