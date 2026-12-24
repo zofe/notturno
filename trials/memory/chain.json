@@ -1,0 +1,20 @@
+[
+  {"id": "c1-folder-count", "title": "Documenti: accanto a ogni cartella il numero dei suoi documenti",
+   "desc": "Nella pagina Documenti e nella colonna Documenti a destra nella pagina di un documento, accanto al nome di ogni cartella il numero dei documenti che contiene.",
+   "ac": ["ogni cartella mostra il numero dei suoi documenti, nelle due pagine", "un test lo verifica"]},
+  {"id": "c2-total", "title": "Documenti: il numero totale accanto al titolo",
+   "desc": "Accanto al titolo «Documenti», nella pagina Documenti e nella colonna a destra di un documento, il numero totale dei documenti del progetto.",
+   "ac": ["il titolo mostra il totale nelle due pagine", "un test lo verifica"]},
+  {"id": "c3-filter-count", "title": "Documenti: quanti ne restano mentre si filtra",
+   "desc": "Nella pagina Documenti, mentre si scrive nella casella che filtra per nome, accanto al titolo si legge «N di M» (quanti documenti restano visibili sul totale), e le cartelle rimaste senza documenti visibili spariscono.",
+   "ac": ["filtrando si legge N di M", "le cartelle senza documenti visibili non si vedono", "un test lo verifica"]},
+  {"id": "c4-modified", "title": "Documento: quando è stato modificato l'ultima volta",
+   "desc": "Nella pagina di un documento, sotto il percorso, la data dell'ultima modifica del file (dal file system; da git se il file non ha modifiche locali va bene uguale: la più semplice).",
+   "ac": ["la pagina di un documento mostra la data dell'ultima modifica", "un test lo verifica"]},
+  {"id": "c5-recent", "title": "Documenti: i tre modificati più di recente in cima",
+   "desc": "In cima alla pagina Documenti, prima dell'elenco per cartella, una riga «Modificati di recente» con i tre documenti cambiati per ultimi, ognuno con la sua data.",
+   "ac": ["la pagina Documenti mostra i tre documenti modificati più di recente, con la data", "un test lo verifica"]},
+  {"id": "c6-column-recent", "title": "Documento: nella colonna Documenti un segno su quelli modificati negli ultimi sette giorni",
+   "desc": "Nella colonna Documenti a destra nella pagina di un documento, un piccolo segno accanto ai documenti modificati negli ultimi sette giorni; l'elenco resta ordinato per cartella come adesso.",
+   "ac": ["i documenti modificati negli ultimi sette giorni hanno un segno nella colonna", "l'ordine per cartella non cambia", "un test lo verifica"]}
+]
