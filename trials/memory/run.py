@@ -54,6 +54,13 @@ def prepare(run_dir, commit, task):
         args += ["--milestone", cur]
     out = sh(args, cwd=repo, env=dict(os.environ, NOTTURNO_REMIND="off"))
     gid = re.search(r"(\S+-\d+) added", out).group(1)
+    # the hooks come only from the command line (conditions B and C): Claude Code runs a project's hooks even in a
+    # folder it does not trust (seen on 24 Dec: condition A got the start hook), so they are taken out of the clone
+    sp = os.path.join(repo, ".claude", "settings.json")
+    if os.path.exists(sp):
+        st = json.load(open(sp))
+        st.pop("hooks", None)
+        json.dump(st, open(sp, "w"), indent=2)
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "trial goal")
     return repo, gid, git(repo, "rev-parse", "HEAD").strip()
@@ -80,7 +87,7 @@ def transcript_tools(config_dir, repo):
 
 
 def measure(run_dir, repo, gid, base, config_dir, session, grade):
-    r = {"cost": session.get("total_cost_usd"), "minutes": round((session.get("duration_ms") or 0) / 60000, 1), "error": session.get("is_error")}
+    r = {"cost": session.get("total_cost_usd"), "error": session.get("is_error")}  # minutes: the wall clock (the session's own duration_ms is not the whole run)
     env = dict(os.environ, NOTTURNO_REMIND="off")
     # what the memory's log says (only the memory commands the agent ran: reads of the files do not go there)
     try:
@@ -162,7 +169,7 @@ def trial(out, commit, task, cond, rep, a):
         except Exception:
             session = {"is_error": True}
         res["report"] = (session.get("result") or "")[-1500:]
-        res["wall_minutes"] = round((datetime.datetime.now() - started).total_seconds() / 60, 1)
+        res["minutes"] = round((datetime.datetime.now() - started).total_seconds() / 60, 1)
         res.update(measure(run_dir, repo, gid, base, a.config, session, a.grade))
     except Exception as e:  # a trial that breaks is a result too
         res["failed"] = str(e)[:500]
