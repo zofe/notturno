@@ -5,6 +5,7 @@
 ## decision
 
 - block/obiettivi-aperti-attendono-decisione — Decisi MemPalace e condivisione in team
+- decision/alla-chiusura-di-un-attivit-notturno-a-lanciare-i-c — Alla chiusura di un'attività è Notturno a lanciare i controlli del progetto · TASK-101
 - decision/campo-ricerca-documenti-sempre-visibile — Campo di ricerca dei documenti sempre visibile
 - decision/carta-dedotta-dai-commit — Lavoro non pianificato mostrato come carta dedotta dai commit
 - decision/chat-incolla-nel-terminale — Chat e Terminale: una sola sessione vista in due modi (v0.3.63)
