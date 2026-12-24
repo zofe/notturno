@@ -20,8 +20,10 @@ On the box always use `~/sdk/go/bin/go` (`go` is not in the PATH there); on anot
 
 The code builds on Linux, macOS and Windows: what only Linux (or Unix) has stays in files with a build tag
 (`restart_linux.go`, `proc_unix.go`) beside a plain version for the others (`*_other.go`). The service itself runs
-only on Linux. Outside Linux some tests of `internal/app` fail (tmux, Unix sockets, paths): run them on the box or in a
-Linux container (`docker run --rm -v "$PWD":/src -w /src golang:1.26 go test ./...`, with tmux installed).
+only on Linux. The tests of what only the server does (tmux sessions, the terminal's sockets) are in
+`internal/app/server_linux_test.go`, compiled on Linux only: on a Mac or Windows `go test ./...` passes with Go alone,
+no container, and CI on Linux runs them all. A new test that needs tmux or a Unix socket goes in that file.
+`sh check.sh` is the project's check: Notturno runs it when a goal is closed.
 
 To see a panel page in a real browser (interactive sessions on this box): `. ~/tools/browser/env.sh`, then Python with
 Playwright (headless Chromium; its libraries are extracted under `~/tools/browser/root`, nothing is installed in the

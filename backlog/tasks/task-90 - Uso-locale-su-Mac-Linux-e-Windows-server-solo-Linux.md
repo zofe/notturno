@@ -3,6 +3,7 @@ id: TASK-90
 title: Uso locale su Mac, Linux e Windows; server solo Linux
 status: To Do
 created_date: '2026-12-24T10:47:09Z'
+updated_date: '2026-12-24T21:12:30Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -26,3 +27,9 @@ Felice, 24/12: l'uso locale di Notturno (pannello locale, notturno goal, notturn
 - [ ] #1 vet e test verdi su Linux (il server, o il contenitore golang:1.26 con tmux)
 - [ ] #2 un test aggiunto o aggiornato per il comportamento cambiato
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+24/12: primo passo. I 7 test delle parti solo-server (tmux, socket del terminale, file delle conversazioni) sono in internal/app/server_linux_test.go, compilato solo su Linux: su Mac go test ./... passa con il solo Go (verificato: tutti ok, internal/app in circa 4 minuti e 45 la prima volta, poi dalla cache). check.sh non usa più Docker. Resta: Windows mai provato, hook della memoria in sintassi Unix, CI su macOS e Windows.
+<!-- SECTION:NOTES:END -->
