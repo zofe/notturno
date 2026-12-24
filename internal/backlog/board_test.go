@@ -62,6 +62,9 @@ func TestTheLocalKanbanShowsAndChangesBacklog(t *testing.T) {
 			t.Errorf("page lacks %q", want)
 		}
 	}
+	if strings.Count(page, `data-copy="TASK-1" title="Copia l&#39;id"`) != 2 { // on the card and in its window (TASK-97)
+		t.Errorf("a button copies a goal's id, on the card and in its window: %d", strings.Count(page, `data-copy="TASK-1"`))
+	}
 	if !strings.Contains(c.get("/?lang=en", ""), `<span>To do</span><span class="pill">3</span>`) {
 		t.Error("English")
 	}

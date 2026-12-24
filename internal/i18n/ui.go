@@ -238,6 +238,7 @@ var uiIT = map[string]string{
 	"a session is open in the Terminal":    "c'è una sessione aperta nel Terminale",
 	"Finished, to approve":                 "Finito, da approvare",
 	"Approve":                              "Approva",
+	"Copy the id":                          "Copia l'id",
 	"Approve it: it goes to Done?":         "Lo approvi? Passa in Fatto.",
 	"It does not work":                     "Non va",
 	"Search the documents…":                "Cerca nei documenti…",

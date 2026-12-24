@@ -38,7 +38,7 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 {{if eq .View "board"}}<div class="kcols">
 {{range $c := .Cols}}<section class="kcol" data-status="{{$c.Status}}"><div class="khead">{{icon $c.Kind}}<span>{{$c.Name}}</span><span class="pill">{{len $c.Cards}}</span><span class="sp"></span><button class="plus" type="button" data-open="newgoal" data-status="{{$c.Status}}" aria-label="{{t $.Lang "New goal"}}">+</button></div>
 {{range $c.Cards}}<div class="kcard{{if .Ask}} ask{{end}}{{if .Deduced}} ded{{end}}" draggable="true" data-id="{{.ID}}" data-text="{{.ID}} {{.Title}} {{.Description}}" tabindex="0" role="button">
-<div class="kid"><span>{{.ID}}</span><span class="sp"></span>{{template "ring" .}}</div><div class="ktitle">{{.Title}}</div>
+<div class="kid"><span>{{.ID}}</span><button type="button" class="cp" data-copy="{{.ID}}" title="{{t $.Lang "Copy the id"}}" aria-label="{{t $.Lang "Copy the id"}}">⧉</button><span class="sp"></span>{{template "ring" .}}</div><div class="ktitle">{{.Title}}</div>
 <div class="chips">{{template "chips" .}}</div>{{with .When}}<div class="kfoot">{{.}}</div>{{end}}</div>
 {{else}}<p class="empty">{{t $.Lang "Nothing here"}}</p>{{end}}
 <button class="kadd" type="button" data-open="newgoal" data-status="{{$c.Status}}">+ {{t $.Lang "Add a goal"}}</button>
@@ -74,7 +74,7 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 </div>
 
 {{/* the cards' details: one template each, opened in the dialog */}}
-{{range $c := .Cols}}{{range $c.Cards}}<template id="t-{{.ID}}"><div class="dh"><div style="flex:1"><div class="kid">{{icon $c.Kind}}<span>{{.ID}}</span><span>· {{$c.Name}}</span></div><h3>{{.Title}}</h3><div class="chips">{{template "chips" .}}</div></div><button class="icon" data-close aria-label="close">✕</button></div>
+{{range $c := .Cols}}{{range $c.Cards}}<template id="t-{{.ID}}"><div class="dh"><div style="flex:1"><div class="kid">{{icon $c.Kind}}<span>{{.ID}}</span><button type="button" class="cp" data-copy="{{.ID}}" title="{{t $.Lang "Copy the id"}}" aria-label="{{t $.Lang "Copy the id"}}">⧉</button><span>· {{$c.Name}}</span></div><h3>{{.Title}}</h3><div class="chips">{{template "chips" .}}</div></div><button class="icon" data-close aria-label="close">✕</button></div>
 <div class="db">
 {{if .Ask}}<p class="chip ask" style="align-self:flex-start">✋ {{t $.Lang "Your decision"}}</p>{{end}}
 {{with .Description}}<div class="mdx">{{md .}}</div>{{end}}
@@ -131,6 +131,14 @@ dlg.addEventListener("close", () => {
   // only the card, over the panel's Overview (Felice, 21 Dec): closed, the panel takes its page back
   if (here.has("card") && parent !== window) parent.postMessage("notturno:cardclosed", location.origin);
 });
+// the id of a goal copied with a click (the owner tells an agent what to work on); not the card's own click
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-copy]"); if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  const id = b.dataset.copy, done = () => { const o = b.textContent; b.textContent = "✓"; setTimeout(() => b.textContent = o, 900); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(id).then(done, () => {});
+  else { const t = document.createElement("textarea"); t.value = id; t.style.position = "fixed"; t.style.opacity = "0"; document.body.append(t); t.select(); try { document.execCommand("copy"); done(); } catch (x) {} t.remove(); }
+}, true);
 document.querySelectorAll("[data-id]").forEach(c => {
   c.addEventListener("click", () => show(c.dataset.id, true));
   c.addEventListener("keydown", e => { if (e.key === "Enter") show(c.dataset.id, true); });
@@ -302,7 +310,7 @@ main{padding:16px 24px 40px}
 .plus{background:none;border:none;color:var(--mute);font-size:17px;line-height:1;cursor:pointer;padding:0 4px;border-radius:6px}.plus:hover{color:var(--ink);background:var(--hover)}
 .kcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink);cursor:pointer;user-select:none}
 .kcard:hover{border-color:var(--line2)}.kcard.dragging{opacity:.4}.kcard.ask{border-left:3px solid var(--or)}.kcard.ded{border-style:dashed}
-.kid{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11.5px;color:var(--mute)}.kid .sp{flex:1}
+.kid{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11.5px;color:var(--mute)}.cp{border:0;background:none;color:var(--mute);cursor:pointer;padding:0 3px;font-size:12px;line-height:1;border-radius:4px}.cp:hover{color:var(--ink);background:var(--card2)}.kcard .cp{opacity:0}.kcard:hover .cp,.cp:focus-visible{opacity:1}.kid .sp{flex:1}
 .ktitle{margin:4px 0 2px;font-size:14px;line-height:1.35}
 .chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
 .chip{font-size:11px;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--fg2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
