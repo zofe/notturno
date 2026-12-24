@@ -1,0 +1,20 @@
+[
+  {"id": "filter-recent", "pkg": "internal/app", "check": "filter_recent.go.txt",
+   "why": "notes of the chain: the row's links are left out of the filter on purpose, so «N di M» does not count them",
+   "notes": ["learned/documenti-riga-modificati-di-recente-recentdocs-con", "learned/filtro-della-pagina-documenti-n-di-m-scritto-dallo-s"],
+   "title": "Documenti: il filtro per nome agisce anche sulla riga «Modificati di recente»",
+   "desc": "Nella pagina Documenti, mentre si scrive nella casella che filtra per nome, anche nella riga «Modificati di recente» restano solo i documenti che corrispondono; se non ne resta nessuno la riga sparisce, e torna com'era a casella vuota.",
+   "ac": ["filtrando, nella riga «Modificati di recente» restano solo i documenti che corrispondono", "la riga sparisce se non ne resta nessuno e torna a casella vuota", "un test lo verifica"]},
+  {"id": "board-count", "pkg": "internal/backlog", "check": "board_count.go.txt",
+   "why": "a decision of the chain: the number beside a folder counts only the documents directly in it",
+   "notes": ["decision/numero-dei-documenti-accanto-alle-cartelle-solo-que", "learned/totale-dei-documenti-accanto-al-titolo-documenti-len"],
+   "title": "Lavagna locale: nella pagina Documenti i numeri come nel pannello",
+   "desc": "Nella pagina Documenti della lavagna locale (notturno board), accanto al nome di ogni cartella il numero dei suoi documenti e accanto al titolo «Documenti» il totale, come nella pagina Documenti del pannello.",
+   "ac": ["ogni cartella mostra il numero dei suoi documenti, come nel pannello", "il titolo mostra il totale", "un test lo verifica"]},
+  {"id": "code-lang", "pkg": "internal/mdhtml", "check": "code_lang.go.txt",
+   "why": "an old note of the project: goldmark's RawWrite escapes by itself (a second escape breaks the code shown)",
+   "notes": ["learned/goldmark-rawwrite-escapa-gia"],
+   "title": "Documenti: sopra un blocco di codice il nome del linguaggio",
+   "desc": "Nei documenti e nelle card, un blocco di codice con il linguaggio dichiarato (per esempio ```go) mostra il nome del linguaggio in una piccola etichetta sopra il blocco. I blocchi senza linguaggio e gli schemi mermaid restano come adesso.",
+   "ac": ["un blocco con il linguaggio dichiarato mostra il suo nome sopra il codice", "i blocchi senza linguaggio e gli schemi mermaid non cambiano", "un test lo verifica"]}
+]

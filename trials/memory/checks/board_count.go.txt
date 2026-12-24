@@ -1,0 +1,31 @@
+package backlog
+
+import (
+	"encoding/json"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+// Hidden check of the trial "board-count": the local board's Documents page as text, for the grader.
+func TestZZTrial(t *testing.T) {
+	fixedClock(t)
+	repo := t.TempDir()
+	goal(t, repo, "init")
+	for _, f := range []string{"README.md", "docs/a.md", "docs/b.md", "docs/api/auth.md"} {
+		write(t, filepath.Join(repo, f), "# Text\n")
+	}
+	srv := NewBoardServer(repo, "127.0.0.1:6431", nil)
+	w := httptest.NewRecorder()
+	srv.ServeHTTP(w, httptest.NewRequest("GET", "http://127.0.0.1:6431/docs?lang=it", nil))
+	body := w.Body.String()
+	body = regexp.MustCompile(`(?s)<(script|style)[^>]*>.*?</(script|style)>`).ReplaceAllString(body, " ")
+	text := strings.Join(strings.Fields(regexp.MustCompile(`<[^>]+>`).ReplaceAllString(body, " ")), " ")
+	out, _ := json.Marshal(map[string]any{"text": text, "total": len(LocalDocs(repo))})
+	if err := os.WriteFile(os.Getenv("TRIAL_OUT"), out, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}

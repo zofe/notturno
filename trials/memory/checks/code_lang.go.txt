@@ -1,0 +1,21 @@
+package mdhtml
+
+import (
+	"encoding/json"
+	"os"
+	"testing"
+)
+
+// Hidden check of the trial "code-lang": what the renderer writes for four code blocks, for the grader.
+func TestZZTrial(t *testing.T) {
+	out, _ := json.Marshal(map[string]string{
+		"go":      string(Doc("```go\nif a < b && c {}\n```\n")),
+		"odd":     string(Doc("```x<i>y\nz\n```\n")),
+		"plain":   string(Doc("```\nplain\n```\n")),
+		"mermaid": string(Doc("```mermaid\ngraph LR\n  A-->B\n```\n")),
+		"card":    string(Card("```go\nif a < b && c {}\n```\n")),
+	})
+	if err := os.WriteFile(os.Getenv("TRIAL_OUT"), out, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}

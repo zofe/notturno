@@ -175,6 +175,9 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
+		if graphOff() {
+			c.Links, c.Related = nil, nil
+		}
 		logEvent(repo, Event{What: "context", Of: c.Node.ID, N: len(c.Links) + len(c.Related)})
 		return emit(c, func() {
 			fmt.Fprintf(out, "%s  %s\n", c.Node.ID, c.Node.Label)
@@ -199,6 +202,9 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 		ls, err := Related(repo, rest[0])
 		if err != nil {
 			return err
+		}
+		if graphOff() {
+			ls = nil
 		}
 		logEvent(repo, Event{What: "related", Of: NodeID(repo, rest[0]), N: len(ls)})
 		if ls == nil {
@@ -236,3 +242,7 @@ func nonNilEdges(e []Edge) []Edge {
 	}
 	return e
 }
+
+// graphOff: NOTTURNO_GRAPH=off makes related and context answer nothing, for the trials that compare the notes with
+// and without their links (trials/memory/utility.py). Not a setting for real use.
+func graphOff() bool { return os.Getenv("NOTTURNO_GRAPH") == "off" }

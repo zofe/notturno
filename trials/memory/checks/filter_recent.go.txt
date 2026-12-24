@@ -1,0 +1,34 @@
+package app
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+// Hidden check of the trial "filter-recent": the Documents page as the browser gets it, for the grader.
+func TestZZTrial(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	var proj Project
+	e.a.S.View(func(d *data) { proj = *d.Project("game") })
+	root := proj.Path
+	_ = os.MkdirAll(filepath.Join(root, "docs", "api"), 0o755)
+	for i, f := range []string{"docs/api/auth.md", "README.md", "docs/rules.md", "docs/about.md"} {
+		_ = os.WriteFile(filepath.Join(root, f), []byte("# Text"), 0o644)
+		mod := time.Date(2025, 3, 9+i, 14, 5, 0, 0, time.Local)
+		_ = os.Chtimes(filepath.Join(root, f), mod, mod)
+	}
+	old := time.Date(2024, 1, 1, 0, 0, 0, 0, time.Local)
+	for _, f := range e.a.projectDocs(&proj) {
+		if !strings.HasPrefix(f, "docs/") && f != "README.md" {
+			_ = os.Chtimes(filepath.Join(root, f), old, old)
+		}
+	}
+	b := do("GET", "/p/game/docs", "it", "").Body.String()
+	if err := os.WriteFile(os.Getenv("TRIAL_OUT"), []byte(b), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
