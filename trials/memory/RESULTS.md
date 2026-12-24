@@ -33,3 +33,36 @@ What it says:
   memory makes the work better. For that: pairs of sessions where a note matters, stale notes included
   (`docs/memory-evidence.md`).
 - Not measured: the quality of the notes saved.
+
+## Chain 1 — 24 Dec 2026, commit fe603a7, notturno v0.3.85+f46828e (links made by the tool, TASK-89)
+
+Two independent chains (`chain.py --chains 2`), each six goals of `chain.json` one after another on the same clone,
+the product as it is (start hook, closing reminders). 12 sessions, 13.67 $.
+
+| chain | step | goal | status | Linux | asked graph | answered | searches | notes saved (linked) | notes in graph | links about / touched | min | $ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1 | c1-folder-count | Done | True | 1 | 0 | 1 | 1 (1) | 83 | 139 / 8 | 8.8 | 1.21 |
+| 1 | 2 | c2-total | Done | True | 1 | 1 | 0 | 1 (1) | 84 | 144 / 10 | 6.5 | 0.95 |
+| 1 | 3 | c3-filter-count | Done | True | 1 | 0 | 0 | 1 (1) | 85 | 149 / 14 | 5.6 | 1.14 |
+| 1 | 4 | c4-modified | Done | True | 1 | 0 | 1 | 1 (1) | 86 | 154 / 19 | 9.1 | 1.05 |
+| 1 | 5 | c5-recent | Done | True | 1 | 1 | 0 | 1 (1) | 87 | 161 / 25 | 7.0 | 1.37 |
+| 1 | 6 | c6-column-recent | Done | True | 0 | 0 | 0 | 1 (1) | 88 | 167 / 31 | 7.3 | 1.05 |
+| 2 | 1 | c1-folder-count | Done | True | 1 | 0 | 0 | 1 (1) | 83 | 141 / 9 | 9.7 | 1.22 |
+| 2 | 2 | c2-total | Done | True | 2 | 1 | 0 | 1 (1) | 84 | 149 / 13 | 7.0 | 1.01 |
+| 2 | 3 | c3-filter-count | Done | True | 0 | 0 | 0 | 1 (1) | 85 | 154 / 16 | 5.5 | 0.95 |
+| 2 | 4 | c4-modified | Done | True | 1 | 1 | 0 | 1 (1) | 86 | 159 / 21 | 4.0 | 0.99 |
+| 2 | 5 | c5-recent | Done | True | 0 | 0 | 0 | 1 (1) | 87 | 163 / 26 | 5.4 | 1.34 |
+| 2 | 6 | c6-column-recent | Done | True | 0 | 0 | 0 | 1 (1) | 88 | 169 / 32 | 7.5 | 1.39 |
+
+What it says:
+- **The graph fills up by itself**: 12/12 sessions saved one note, all linked to their goal and to the files changed
+  (none typed `--goals`/`--files` by need: the tool adds them); per chain, `about` links 136 → 167/169, `touched`
+  links 5 → 31/32. 12/12 closed with the Linux suite passing.
+- **It starts to answer**: 4 of the 9 questions asked to the graph got notes (0 of 23 in series 1). The 5 without an
+  answer were asked at the start of a new goal, which has touched no file yet; the 4 with an answer were about the
+  previous goal, or came after the first edits.
+- **When it answers it is noisy**: 6 to 17 notes, most of them old ones about `internal/app/panel.go`, a file half the
+  panel's notes are linked to. Not measured: whether the agent used any of them.
+- **Later sessions asked the graph less** (0 questions in step 6 of both chains) and opened the earlier notes directly
+  (chain 1, steps 3 and 6), presumably from the index received at the start: the index may be doing the graph's job.
+- Not shown yet: that the graph makes the work better. Outcome is at the ceiling again.
