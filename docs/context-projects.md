@@ -1,91 +1,148 @@
-# Notturno — five projects on the agents' context, read in their code
+# Notturno — cinque progetti sul contesto degli agenti, letti nel codice
 
-*24 Dec 2026 (TASK-91), on Felice's request. Four subagents read the repositories (cloned, never run) and marked
-each claim as read in the code, said only by the docs, or guessed. **I did not re-read their sources**: what follows
-is their reports, shortened. Commits read: context-mode 3c6aebe, ai-memory 6e63c51 (v3.8.1), beads d021f43, plus the
-current lossless-claw and Engram. Our own measurements are in `trials/memory/RESULTS.md`.*
+*24 dicembre 2026 (TASK-91), su richiesta di Felice. Quattro agenti hanno letto i repository (clonati, mai eseguiti)
+e hanno segnato ogni affermazione come letta nel codice, detta solo dalla documentazione, o ipotizzata. **Le loro
+fonti non le ho rilette io**, tranne beads, che ho riletto in parte (README, il testo inserito all'avvio, la sezione
+per AGENTS.md, la documentazione dei concetti). Versioni lette: context-mode 3c6aebe, ai-memory 6e63c51 (v3.8.1),
+beads d021f43, più lossless-claw ed Engram com'erano quel giorno. Le nostre misure sono in
+`trials/memory/RESULTS.md`.*
 
-## What each one really does
+## Cosa fa davvero ciascuno
 
-**context-mode** (TypeScript, ELv2) — mainly shrinks large tool outputs; the journal is its second feature.
-- Hooks (UserPromptSubmit, PostToolUse, PostToolUseFailure, SessionStart; no PreCompact) write rows in one SQLite
-  table: prompts, edits (path), successful commands, failed tools, decisions (answers to a question). No AI. [code]
-- After a compaction, SessionStart(compact) injects a block of at most 2,048 bytes: the latest prompt (always), open
-  errors, edited files with counts, decisions, earlier prompts (first line). Score = weight by kind (error 900,
-  decision 700, prompt 500, edit 400) × a decay with a half-life of 4 turns × a bonus for repeats; lines are taken
-  greedily by score per byte, a line that does not fit is skipped whole and named in a final "more:" line. [code]
-- After a compaction every new prompt also gets journal rows ranked by text match against it (2,048 bytes). [code]
-- "An error closes when the same command succeeds": exact match of tool + command. In the hook path a failed Bash and
-  a successful Bash get different keys, so native Bash errors probably never close. [code + guess]
-- Across sessions: almost nothing (one hint line). The database is outside the repository. [code]
-- Its own numbers: with only a pointer to reopen, the model called the reopening tools **0 times in 50 sessions**
-  (why they push instead); the only result file in the tree has the plugin at 5.6% against 72.2% without; the ADR's
-  100% against 41.65% has no result files in the tree; +5.7% tokens and the same pass rate on small tasks. [doc/code]
+### context-mode (TypeScript, licenza ELv2)
 
-**ai-memory** (Rust, MIT) — a server (HTTP + MCP) with its own data folder, not files in the project's repository.
-- Every hook event becomes an "observation" row; at SessionEnd a page per session by rules (first prompt, prompts,
-  tool counts, last failed tool). LLM passes exist and are off by default. [code/doc]
-- The handoff is a database row (summary, open questions, next steps, state open/accepted/expired). Written by
-  itself at SessionEnd by heuristics: summary = first + last prompt, open question = the last prompt if it ends with
-  "?", next steps = the last failed tool; no real "done" list, files always empty. Or by the agent with an MCP tool.
-  Taken once: one conditional UPDATE. Handoffs are lost when the index is rebuilt. [code]
-- Their own design note: taking the handoff automatically gave it to unrelated sessions; "offer, do not claim" is the
-  fix, opt-in. [doc]
-- After a compaction: an "anchor" of 2,000 characters with the session's first and latest user prompts. [code]
-- Evaluation: retrieval only (LongMemEval). Nothing on whether agents work better, nothing on handoffs.
+Serve soprattutto ad accorciare i risultati lunghi degli strumenti; il diario è la sua seconda funzione.
 
-**beads** (Go, MIT) — tasks and dependencies in a Dolt database (no files, no SQLite mode any more).
-- One SessionStart hook runs `bd prime` (it fires again after a compaction): workflow rules, **all** the memories in
-  full, a "session close protocol" checklist, the command reference. Ready tasks are not injected. [code]
-- Memories are key/value rows (`bd remember`), no kinds, no links, no dates, no expiry; injected in full, with no
-  default cap. [code]
-- The closing checklist adapts to the repository (no remote, push disabled, a profile that waits for the owner).
-  `bd close --suggest-next` prints what the closed task unblocked. [code]
-- Claiming work between parallel agents: atomic, with a lease renewed by a heartbeat and a reclaim of dead workers. [code]
-- Evaluation of the effect on agents: none.
+- Gli hook (comandi che Claude Code esegue da solo a certi eventi) scrivono righe in una tabella SQLite: le richieste
+  dell'utente, i file modificati, i comandi riusciti, gli strumenti falliti, le decisioni (le risposte a una
+  domanda). Nessuna AI. Non usa l'hook di prima della compattazione. [codice]
+- Dopo una compattazione inserisce un blocco di al massimo 2.048 byte: l'ultima richiesta (sempre), gli errori
+  aperti, i file modificati con il numero di volte, le decisioni, le richieste precedenti (solo la prima riga). Il
+  punteggio di ogni voce = un peso per tipo (errore 900, decisione 700, richiesta 500, modifica 400) × un
+  decadimento che si dimezza ogni 4 turni × un premio per le ripetizioni. Le righe vengono prese in ordine di
+  punteggio per byte; una riga che non ci sta viene saltata intera e nominata in una riga finale «altro:». [codice]
+- Dopo una compattazione, ogni nuova richiesta riceve anche le righe del diario che le somigliano di più nel testo
+  (2.048 byte). [codice]
+- «Un errore si chiude quando lo stesso comando riesce»: confronto esatto di strumento + comando. Però un comando di
+  shell fallito e uno riuscito ricevono chiavi diverse, quindi gli errori dei comandi normali probabilmente non si
+  chiudono mai. [codice + ipotesi]
+- Tra una sessione e l'altra: quasi niente (una riga di suggerimento). Il database sta fuori dal repository.
+  [codice]
+- I suoi stessi numeri: lasciando solo un rimando per riaprire il testo, il modello ha chiamato gli strumenti per
+  riaprirlo **0 volte in 50 sessioni** (per questo inseriscono invece di aspettare che l'agente chieda); l'unico
+  file di risultati presente nel repository dà il plugin al 5,6% contro il 72,2% senza; il «100% contro 41,65%» del
+  loro documento di decisione non ha file di risultati nel repository; +5,7% di token e la stessa percentuale di
+  riuscita sui compiti piccoli. [documentazione/codice]
 
-**lossless-claw** (TypeScript, MIT, tied to OpenClaw) — replaces the host's compaction.
-- Keeps every message in SQLite; summaries by a model in levels (20,000 tokens of messages → one summary of at most
-  2,400; 8 summaries → one of the level above), the last 64 messages never summarized. Each summary ends with
-  "Expand for details about: …", a list of what was left out. [code]
-- Reopening down to the original text is done by a sub-agent (`lcm_expand_query`), not by the main session. [code]
-- Portable to Claude Code (guess): only the transcript indexed for search; the rest needs control of the prompt and
-  a model call. Evaluation of recall quality: none.
+### ai-memory (Rust, licenza MIT)
 
-**Engram** (Go, MIT) — already evaluated in `docs/memory-evaluation.md`; here the parts not looked at then.
-- After a compaction the hook tells the agent "MANDATORY": save the summary, then reload the context. No PreCompact.
-  A reminder on a prompt when 15 minutes passed without a save. [code]
-- Saving returns the **similar notes already there** and asks the agent to judge the relation (supersedes, conflicts,
-  compatible…); same topic key overwrites and keeps the old versions; a **review-after date** by kind of note
-  (3, 6, 12 months). [code]
-- Evaluation of the effect on agents: none.
+È un server (HTTP + MCP, il protocollo con cui un agente chiama strumenti esterni) con una sua cartella dati: non
+sono file nel repository del progetto.
 
-## Against what Notturno has and what we measured
+- Ogni evento degli hook diventa una riga di «osservazione»; a fine sessione nasce una pagina per sessione fatta a
+  regole (prima richiesta, elenco delle richieste, conteggio degli strumenti, ultimo strumento fallito). I passaggi
+  con un modello esistono e sono spenti di serie. [codice/documentazione]
+- La consegna tra sessioni è una riga del database (riassunto, domande aperte, prossimi passi, stato aperta/presa/
+  scaduta). La scrive da solo a fine sessione con delle euristiche: riassunto = prima + ultima richiesta; domanda
+  aperta = l'ultima richiesta se finisce con «?»; prossimi passi = l'ultimo strumento fallito; nessun vero elenco
+  del «fatto», file toccati sempre vuoti. Oppure la scrive l'agente con uno strumento MCP. Presa una volta sola: un
+  unico aggiornamento condizionato. Le consegne si perdono quando l'indice viene ricostruito. [codice]
+- Una loro nota di progetto: prendere la consegna in automatico la dava a sessioni che non c'entravano; «offrire,
+  non prendere» è la correzione, da attivare a mano. [documentazione]
+- Dopo una compattazione: un'«ancora» di 2.000 caratteri con la prima e l'ultima richiesta dell'utente. [codice]
+- Misure: solo sulla ricerca (LongMemEval). Niente sul fatto che gli agenti lavorino meglio, niente sulle consegne.
 
-| | Notturno today | the others |
+### beads (Go, licenza MIT)
+
+Un gestore di attività per agenti, più che una memoria: la «memoria strutturata» sono le attività stesse, un grafo di
+cose da fare con dipendenze. La verità sta in un database (Dolt); non c'è più una modalità a file né SQLite.
+
+- Un solo hook all'avvio esegue `bd prime` (riparte anche dopo una compattazione): le regole di lavoro, **tutte** le
+  memorie per intero, una lista di «chiusura della sessione», l'elenco dei comandi. Le attività pronte non vengono
+  inserite. [codice]
+- Le memorie sono coppie chiave/testo (`bd remember`): niente tipo, niente collegamenti, niente date, niente
+  scadenza; inserite per intero, senza limite di serie. [codice]
+- La lista di chiusura si adatta al repository (nessun remoto, push vietato, un profilo che aspetta il
+  proprietario; il profilo di serie è prudente: l'agente non fa commit né push, riferisce e aspetta).
+  `bd close --suggest-next` stampa cosa ha sbloccato l'attività chiusa. [codice]
+- La presa in carico tra agenti paralleli: atomica, con una scadenza rinnovata da un «sono vivo» e il recupero delle
+  attività degli agenti morti. [codice]
+- Il lavoro scoperto per strada: un collegamento «scoperta da» verso l'attività in corso. Altri tipi di
+  collegamento: collegata, causata da, verifica, sostituisce. [documentazione]
+- Le attese esterne come attività («cancelli»): si chiudono quando una persona decide, passa un tempo, una PR viene
+  unita, i controlli di GitHub passano. [documentazione]
+- Identificativi a prova di fusione (`bd-a1b2` invece di numeri progressivi): due agenti su due rami non creano la
+  stessa attività. [documentazione]
+- Pulizia: comandi per le attività ferme da tempo e per quelle citate nei commit ma ancora aperte. [codice]
+- Il peso: circa 380 file di comandi, più formule, «molecole», federazione tra repository, messaggi tra agenti.
+- Misure dell'effetto sugli agenti: nessuna (solo la velocità del database).
+
+### lossless-claw (TypeScript, licenza MIT, legato a OpenClaw)
+
+Sostituisce la compattazione dello strumento che lo ospita.
+
+- Conserva ogni messaggio in SQLite; riassunti fatti da un modello, a livelli (20.000 token di messaggi → un
+  riassunto di al massimo 2.400; 8 riassunti → uno del livello sopra); gli ultimi 64 messaggi non vengono mai
+  riassunti. Ogni riassunto finisce con «Espandi per i dettagli su: …», l'elenco di ciò che è stato lasciato fuori.
+  [codice]
+- Riaprire fino al testo originale lo fa un agente secondario, non la sessione principale. [codice]
+- Portabile su Claude Code (ipotesi): solo la trascrizione indicizzata per la ricerca; il resto richiede il
+  controllo del prompt e una chiamata a un modello. Misure sulla qualità del recupero: nessuna.
+
+### Engram (Go, licenza MIT)
+
+Già valutato in `docs/memory-evaluation.md`; qui le parti non guardate allora.
+
+- Dopo una compattazione l'hook dice all'agente «OBBLIGATORIO»: salva il riassunto, poi ricarica il contesto.
+  Nessun hook di prima della compattazione. Un promemoria a una richiesta quando sono passati 15 minuti senza un
+  salvataggio. [codice]
+- Il salvataggio restituisce **le note simili già presenti** e chiede all'agente di giudicare la relazione
+  (sostituisce, è in conflitto, è compatibile…); la stessa chiave di argomento sovrascrive e tiene le versioni
+  vecchie; una **data di revisione** per tipo di nota (3, 6, 12 mesi). [codice]
+- Misure dell'effetto sugli agenti: nessuna.
+
+## Chi costruisce davvero una memoria
+
+- **Engram**: la scrive l'agente, con note strutturate che crescono tra le sessioni. È il più vicino a Notturno.
+- **ai-memory**: la scrive il programma dagli hook; senza un modello acceso resta un diario di richieste e conteggi,
+  non conoscenza.
+- **beads**: frasi sciolte aggiunte dall'agente; il centro sono le attività.
+- **context-mode** e **lossless-claw**: il diario di una sessione e la storia di una conversazione, non la conoscenza
+  di un progetto.
+- Nessuno dei cinque fa una memoria **organizzata e leggibile da una persona** come manuale del progetto.
+
+## Rispetto a quello che Notturno ha e a quello che abbiamo misurato
+
+| | Notturno oggi | gli altri |
 |---|---|---|
-| where the memory lives | Markdown in the project's git, index rebuilt | outside the repository (all but beads' export) |
-| what the agent gets at the start | summary + one line per note | beads: all the memories in full; ai-memory: a brief; Engram: recent items |
-| after a compaction | the agent is asked to save what was lost; on the server Notturno writes the notes | a block built **without AI and pushed** (context-mode, ai-memory) |
-| who writes the notes | the agent (rules, reminder at closing) | the agent (Engram, beads); hooks by rules (context-mode, ai-memory) |
-| old or doubled notes | the same key replaces; nothing else | Engram: similar notes at saving, review date |
-| measured effect on the agents' work | 72 sessions, 24 Dec: outcome unchanged, notes found from the start index, graph of no use | none of the five shows a gain; context-mode's own data: agents do not pull |
+| dove vive la memoria | Markdown nel git del progetto, indice ricostruito | fuori dal repository (tutti, tranne l'esportazione di beads) |
+| cosa riceve l'agente all'avvio | riassunto + una riga per nota | beads: tutte le memorie per intero; ai-memory: un riepilogo; Engram: le voci recenti |
+| dopo una compattazione | si chiede all'agente di salvare ciò che è andato perso; sul server le note le scrive Notturno | un blocco costruito **senza AI e inserito** (context-mode, ai-memory) |
+| chi scrive le note | l'agente (regole, promemoria alla chiusura) | l'agente (Engram, beads); gli hook a regole (context-mode, ai-memory) |
+| note vecchie o doppie | la stessa chiave sostituisce; nient'altro | Engram: note simili al salvataggio, data di revisione |
+| effetto misurato sul lavoro degli agenti | 72 sessioni, 24 dicembre: esito invariato, note trovate dall'elenco di avvio, grafo senza utilità | nessuno dei cinque mostra un vantaggio; i dati di context-mode: gli agenti non vanno a cercare |
 
-Two things all agree on, with our trials: **what is pushed into the context is used, what must be fetched is not**;
-and **nobody has shown that a memory makes the work better** on ordinary tasks.
+Due cose su cui tutti concordano, insieme alle nostre prove: **ciò che viene messo nel contesto viene usato, ciò che
+va cercato no**; e **nessuno ha mostrato che una memoria migliori il lavoro** sui compiti ordinari.
 
-## Ideas worth taking (Felice chooses)
+## Idee che vale la pena prendere (sceglie Felice)
 
-1. **A block after the compaction built by Notturno, without AI** (context-mode, ai-memory): the owner's latest
-   request, the goal in progress with its unchecked criteria, the files changed and not committed, the last failed
-   command. Notturno already knows the goal and the files (git); the request and the failures can be read from the
-   transcript the hook receives. Within a fixed size. Today the hook only *asks* the agent to save.
-2. **At saving, the similar notes already there** (Engram): the command prints them and asks "does yours replace one
-   of these?". Against doubles and stale notes, which the research says do the harm. A review date by kind is a
-   cheap addition.
-3. **At closing, what comes next** (beads): the goals the closed one unblocked and the next ready one, in the same
-   message that already prints the Definition of Done.
-4. **A claim with an expiry on a goal** (beads, ai-memory): for the local/remote lock already noted on the goals.
-5. Not worth taking: a store of the whole transcript with summaries in levels (needs a model and control of the
-   prompt; agents do not reopen), a database instead of files (beads), a server (ai-memory), an automatic handoff by
-   heuristics (weak there; our pending notes and the goal's state do that job).
+1. **Un blocco dopo la compattazione costruito da Notturno, senza AI** (context-mode, ai-memory): l'ultima richiesta
+   del proprietario, l'attività in corso con i criteri non spuntati, i file modificati e non committati, l'ultimo
+   comando fallito. Notturno conosce già l'attività e i file (da git); la richiesta e i fallimenti si possono
+   leggere dalla trascrizione che l'hook riceve. Entro una misura fissa. Oggi l'hook *chiede* soltanto all'agente di
+   salvare.
+2. **Al salvataggio, le note simili già presenti** (Engram): il comando le stampa e chiede «la tua ne sostituisce
+   una?». Contro i doppioni e le note vecchie, che secondo la ricerca sono quelle che fanno danno. Una data di
+   revisione per tipo è un'aggiunta che costa poco.
+3. **Alla chiusura, cosa viene dopo** (beads): le attività che quella chiusa ha sbloccato e la prossima pronta,
+   nello stesso messaggio che già stampa la *Definition of Done*.
+4. **Una presa in carico con scadenza** (beads, ai-memory): per il blocco locale/remoto già annotato sulle attività.
+5. **Il lavoro scoperto per strada** (beads): un'attività nuova collegata con «scoperta da» a quella in corso,
+   invece di farlo subito o dimenticarlo.
+6. **Attività ferme e attività citate nei commit ma ancora aperte** (beads): una riga di salute nella Panoramica.
+7. Da valutare: **identificativi che non si scontrano** tra rami o macchine (beads); cambia il formato di
+   Backlog.md.
+8. Non vale la pena: l'archivio di tutta la trascrizione con riassunti a livelli (serve un modello e il controllo
+   del prompt; gli agenti non riaprono), un database al posto dei file (beads), un server (ai-memory), una consegna
+   automatica per euristiche (lì è debole; le nostre note «in sospeso» e lo stato dell'attività fanno quel lavoro).

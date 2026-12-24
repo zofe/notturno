@@ -41,7 +41,8 @@ with `-ldflags "-X main.version=…"`). If `~/sdk/go/bin/go` is missing, say so 
 - Use the same state words everywhere: *idle*, *working*, *in your hands* (yours), *usage limit*, *paused*.
 - Permissions for runs are in `.claude/settings.json` (versioned in the repository): keep the list short, nothing destructive.
 - Settings come from `NOTTURNO_*` environment variables (see `internal/app/main.go`); document new ones in the README.
-- Code, comments, commit messages and docs are in English.
+- Code, comments, commit messages and docs are in English. Research and analysis written for the owner to read
+  (`docs/*-evidence.md`, `docs/context-projects.md`) are in Italian: file names stay in English.
 - Keep changes small and in the style of the surrounding code. Add or update a test with every behavior change
   (`internal/app/*_test.go`).
 
