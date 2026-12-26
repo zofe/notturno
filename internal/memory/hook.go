@@ -30,14 +30,6 @@ type hookInput struct {
 	Trigger string `json:"trigger"` // PreCompact: manual, auto
 	// the conversation's file: after a compaction the owner's last requests are copied from it (state.go)
 	TranscriptPath string `json:"transcript_path"`
-	// PreToolUse (touch.go): the session and the file a tool is about to read or change
-	SessionID string `json:"session_id"`
-	Cwd       string `json:"cwd"`
-	ToolName  string `json:"tool_name"`
-	ToolInput struct {
-		FilePath string `json:"file_path"`
-		Command  string `json:"command"`
-	} `json:"tool_input"`
 }
 
 func readHookInput(in io.Reader) hookInput {
@@ -52,9 +44,6 @@ func readHookInput(in io.Reader) hookInput {
 // Hook: the output of the hook what for the repository repo, logged.
 func Hook(repo, what string, in io.Reader, out io.Writer) error {
 	h := readHookInput(in)
-	if what == "touch" { // an experiment, in no project's settings yet (touch.go)
-		return hookTouch(repo, h, out)
-	}
 	if what != "start" && what != "precompact" {
 		return fmt.Errorf("notturno memory hook start|precompact")
 	}

@@ -1,9 +1,9 @@
 ---
 id: TASK-120
 title: 'Esperimento: le note su un file consegnate quando l''agente lo tocca'
-status: To Check
+status: Done
 created_date: '2026-12-26T18:01:15Z'
-updated_date: '2026-12-26T20:58:39Z'
+updated_date: '2026-12-26T21:08:23Z'
 labels: []
 dependencies: []
 milestone: m-4
@@ -41,4 +41,6 @@ Felice, 26/12, quinto dei cinque punti (docs/memory-upkeep.md): è l'idea più p
 26/12 sera: prova finita (31 sessioni su 32, 26,49 $; l'ultima fermata a mano dopo 14 minuti). Esito in trials/memory/RESULTS.md, «Touch 1»: nessuna differenza misurabile, 15 su 16 senza il meccanismo contro 15 su 15 con. Il meccanismo è scattato in tutte le sessioni che lo avevano, ma in tutte e 31 l'agente aveva già trovato la nota da solo (ricerca nella memoria, poi lettura). L'unica violazione: una sessione che la nota l'aveva letta. Il comando resta nel codice, spento: non è scritto nei settings di nessun progetto. Tenerlo, accenderlo o toglierlo lo decide Felice.
 
 ⚠ Test esistenti modificati o tolti per questa attività: internal/memory/nucleus_test.go. Da guardare: un controllo che passa con i suoi test cambiati dimostra meno.
+
+26/12 sera: Felice: «togliamola». Tolti il comando notturno memory hook touch (internal/memory/touch.go), il suo test e lo script della prova (trials/memory/touch.py, touch.json, checks/md_out.go.txt). Restano i risultati in trials/memory/RESULTS.md («Touch 1») e la storia in git. Resta anche la correzione fatta per strada: le cartelle degli strumenti mai committate (.idea/) non contano come lavoro di un'attività.
 <!-- SECTION:NOTES:END -->

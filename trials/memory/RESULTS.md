@@ -129,6 +129,9 @@ after 14 minutes), 26.49 $.
 - **A first run measured nothing** (6 sessions, 5.55 $, `tocco1`): the hook was on Read, Edit and Write only, and
   sessions read and change files with the shell (181 Bash calls against 12 Read and 4 Edit), so it never fired. The
   hook now also takes the files a shell command names.
+- **Taken out** on the owner's decision the same evening: the command `notturno memory hook touch` and this trial's
+  script (`touch.py`, `touch.json`) were removed after these results; they are in the history
+  (`git log -- internal/memory/touch.go trials/memory/touch.py`).
 - Limits: two goals, decisions written for the trial so that the natural solution breaks them, a clone the agent
   reads in minutes, and a goal whose words match the note's (the search finds it). Not tested: a decision the
   goal's words do not lead to, a session long enough to have forgotten what it read at its start, a compaction
