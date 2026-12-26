@@ -1,12 +1,13 @@
 ---
 id: TASK-102
 title: 'Documenti: testata ferma e niente card dentro card'
-status: To Check
+status: Done
 created_date: '2026-12-26T10:41:00Z'
-updated_date: '2026-12-26T10:45:06Z'
+updated_date: '2026-12-26T15:18:05Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 31.31103515625
 ---
 
 ## Description
@@ -36,4 +37,6 @@ Felice, 25/12: nelle pagine Documenti (elenco, lettura, modifica) il layout di c
 Controllo superato, eseguito da Notturno (`sh check.sh`), 2026-12-26 11:45.
 
 ⚠ Test esistenti modificati o tolti per questa attività: internal/memory/nucleus_test.go. Da guardare: un controllo che passa con i suoi test cambiati dimostra meno.
+
+Confermato: 26/12
 <!-- SECTION:NOTES:END -->

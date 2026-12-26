@@ -1,12 +1,13 @@
 ---
 id: TASK-105
 title: 'Guardiano: l''avviso sui test solo quando righe esistenti cambiano'
-status: To Check
+status: Done
 created_date: '2026-12-26T11:17:19Z'
-updated_date: '2026-12-26T11:17:56Z'
+updated_date: '2026-12-26T15:18:10Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 31.25762939453125
 ---
 
 ## Description
@@ -33,4 +34,6 @@ Felice, 26/12: l'avviso «test esistenti modificati» guardava il file intero e 
 26/12: TestsChangedFor usa git numstat: conta solo i file di test con righe tolte (una riga cambiata è una tolta e una aggiunta). Test in guard_test.go; vet e test del pacchetto verdi. Per questa attività l'avviso scatta ed è giusto: ho cambiato righe del test esistente per provare il caso nuovo.
 
 ⚠ Test esistenti modificati o tolti per questa attività: internal/backlog/guard_test.go. Da guardare: un controllo che passa con i suoi test cambiati dimostra meno.
+
+Confermato: 26/12
 <!-- SECTION:NOTES:END -->

@@ -1,12 +1,13 @@
 ---
 id: TASK-106
 title: 'Revisione delle note: uniformare, togliere le vecchie, accorpare le sparse'
-status: To Check
+status: Done
 created_date: '2026-12-26T11:23:32Z'
-updated_date: '2026-12-26T11:24:39Z'
+updated_date: '2026-12-26T15:18:11Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 31.253814697265625
 ---
 
 ## Description
@@ -32,4 +33,6 @@ Felice, 26/12: rivedere tutte le note della memoria di notturno con il criterio 
 
 <!-- SECTION:NOTES:BEGIN -->
 26/12: da 56 a 18 note. Tolte 12: 7 diventate procedure (docs/procedures/), 5 superate o già fatte. Accorpate 33 in 7 note per tema (interfaccia del pannello; chat, Terminale e run; lavagna e Supervisore; librerie incluse; il server di Felice; run, chat e conversazioni; strade scartate), copiando il testo di ognuna con la sua data, senza riscriverlo. Corrette 2 (percorso di goldmark; la nota sul guardiano). Il testo che ogni sessione riceve all'avvio è sceso da circa 8.000 a circa 4.300 caratteri. Non ho verificato sul codice che ogni fatto delle note accorpate sia ancora vero: le ho solo raccolte.
+
+Confermato: 26/12
 <!-- SECTION:NOTES:END -->

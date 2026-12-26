@@ -1,12 +1,13 @@
 ---
 id: TASK-93
 title: 'Note: un registro corto di decisioni e trappole'
-status: To Check
+status: Done
 created_date: '2026-12-24T18:22:53Z'
-updated_date: '2026-12-24T18:37:26Z'
+updated_date: '2026-12-26T15:18:00Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 32.2265625
 ---
 
 ## Description
@@ -34,4 +35,6 @@ Felice, 24/12, dopo le prove e le ricerche: le note restano ma più strette. (1)
 
 <!-- SECTION:NOTES:BEGIN -->
 24/12: fatto. Regole (AGENTS.md), hook di avvio e promemoria alla chiusura dicono cosa è una nota (memory.WhatANoteIs) e che va verificata; save rifiuta pending e rimanda a goal add, il server scarta le pending che Claude scrivesse; save stampa le note simili (memory.Similar); notturno memory check e il filtro «Da sistemare» della pagina mostrano le note su file spariti o cambiati in 5+ commit e le vecchie pending (su notturno: 31, tutte pending); le pending non sono più nell'elenco di avvio (testo di avvio da circa 2.300 a circa 1.700 token). Test TestNotesAreAShortRecordKeptClean, suite Linux verde, pagina caricata in Chrome senza finestra (i conteggi dei filtri compaiono). Da guardare: la pagina /p/notturno/memory.
+
+Confermato: 26/12
 <!-- SECTION:NOTES:END -->

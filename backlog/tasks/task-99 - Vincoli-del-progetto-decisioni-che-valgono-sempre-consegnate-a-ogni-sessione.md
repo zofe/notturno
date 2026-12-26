@@ -1,13 +1,14 @@
 ---
 id: TASK-99
 title: 'Vincoli del progetto: decisioni che valgono sempre, consegnate a ogni sessione'
-status: To Check
+status: Done
 created_date: '2026-12-24T20:38:29Z'
-updated_date: '2026-12-24T21:26:03Z'
+updated_date: '2026-12-26T15:18:03Z'
 labels: []
 dependencies:
   - TASK-101
 milestone: m-4
+ordinal: 31.494140625
 ---
 
 ## Description
@@ -38,4 +39,6 @@ Felice, 24/12 (idea presa da neptune-memory, docs/context-projects.md): un file 
 Check passed, run by Notturno (`sh check.sh`), 2026-12-24 22:26.
 
 ⚠ Existing tests changed or removed for this goal: internal/memory/nucleus_test.go. For the owner to look: a check that passes with its tests changed proves less.
+
+Confermato: 26/12
 <!-- SECTION:NOTES:END -->

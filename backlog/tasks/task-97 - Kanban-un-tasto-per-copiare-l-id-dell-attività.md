@@ -1,12 +1,13 @@
 ---
 id: TASK-97
 title: 'Kanban: un tasto per copiare l''id dell''attività'
-status: To Check
+status: Done
 created_date: '2026-12-24T20:25:46Z'
-updated_date: '2026-12-24T20:30:09Z'
+updated_date: '2026-12-26T15:18:13Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 31.251907348632812
 ---
 
 ## Description
@@ -31,4 +32,6 @@ Felice, 24/12: un tasto copia sull'id del task, così è facile indicare all'age
 
 <!-- SECTION:NOTES:BEGIN -->
 24/12: tasto ⧉ accanto all'id, nella carta della kanban (compare al passaggio del mouse) e nella finestra dell'attività; con ripiego dove gli appunti del browser non sono disponibili (pannello su http non locale). Test in board_test.go, suite Linux verde, presente nella pagina vera caricata in Chrome senza finestra. Non ho potuto provare il clic e gli appunti: da provare.
+
+Confermato: 26/12
 <!-- SECTION:NOTES:END -->

@@ -1,12 +1,13 @@
 ---
 id: TASK-79
 title: 'Pagina Memoria utile al programmatore: ricerca, filtri, preset'
-status: To Check
+status: Done
 created_date: '2026-12-23T11:45:20Z'
-updated_date: '2026-12-23T12:09:12Z'
+updated_date: '2026-12-26T15:17:40Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 62.5
 ---
 
 ## Description
@@ -28,4 +29,6 @@ Felice, 23/12: in primo piano la ricerca libera, con filtri e preset (layout dei
 23/12, Felice: il grafo non deve finire sotto: affiancato all'elenco, che diventa compatto; filtri e ricerca accendono i nodi, un clic su un nodo filtra l'elenco.
 
 23/12, commit 6226a38: elenco compatto (pallino del tipo, titolo, data; tipo e attività dentro la nota) a sinistra, grafo a destra che resta in vista scorrendo l'elenco. Provato nel browser: clic su chat.html → l'elenco mostra le sue 11 note con «Filtro: chat.html ✕»; aprendo una nota il suo nodo si evidenzia e il grafo lo centra; «In sospeso» spegne nel grafo le altre note (33 su 55 disegnate). Sul telefono (375 px) una colonna, prima l'elenco poi il grafo, niente fuori dai bordi.
+
+Confermato: 26/12
 <!-- SECTION:NOTES:END -->

@@ -1,12 +1,13 @@
 ---
 id: TASK-73
 title: Archiviare le attività delle milestone chiuse
-status: To Check
+status: Done
 created_date: '2026-12-22T16:14:15Z'
-updated_date: '2026-12-22T16:17:41Z'
+updated_date: '2026-12-26T15:17:21Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 250
 ---
 
 ## Description
@@ -26,4 +27,6 @@ Felice, 22/12: quando tutte le attività di una milestone sono Fatte, si spostan
 
 <!-- SECTION:NOTES:BEGIN -->
 22/12, commit 295cf43: goal status ID Done sull'ultima attività di una milestone sposta tutte le sue attività in backlog/completed/ (solo se tutte Fatte: Da verificare non basta); le attività senza milestone restano. La kanban non mostra le archiviate (restano caricate, contate nelle milestone e nel grafo). notturno goal archive per le milestone già chiuse. La ricerca della memoria ora legge anche il testo delle attività (descrizione e note), archiviate comprese. Su notturno oggi nessuna milestone è tutta Fatta: niente da archiviare. Test: TestAClosedMilestoneIsArchived, TestArchivedGoalsAreStillSearched.
+
+Confermato: 26/12
 <!-- SECTION:NOTES:END -->

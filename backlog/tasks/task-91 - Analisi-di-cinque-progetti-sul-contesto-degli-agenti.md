@@ -1,12 +1,13 @@
 ---
 id: TASK-91
 title: Analisi di cinque progetti sul contesto degli agenti
-status: To Check
+status: Done
 created_date: '2026-12-24T15:40:16Z'
-updated_date: '2026-12-24T15:44:15Z'
+updated_date: '2026-12-26T15:17:58Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 35.15625
 ---
 
 ## Description
@@ -31,4 +32,6 @@ Felice, 24/12: analizzare meglio context-mode, ai-memory, Engram, beads, lossles
 
 <!-- SECTION:NOTES:BEGIN -->
 24/12: docs/context-projects.md, da quattro subagenti che hanno letto il codice (non riletto da me). Proposte da scegliere: blocco dopo la compattazione costruito senza AI; note simili al salvataggio; cosa viene dopo alla chiusura; presa in carico con scadenza.
+
+Confermato: 26/12
 <!-- SECTION:NOTES:END -->

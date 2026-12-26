@@ -1,12 +1,13 @@
 ---
 id: TASK-81
 title: 'Pagina Memoria: rifiniture'
-status: To Check
+status: Done
 created_date: '2026-12-23T14:54:54Z'
-updated_date: '2026-12-23T15:05:12Z'
+updated_date: '2026-12-26T15:17:45Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 31.25
 ---
 
 ## Description
@@ -29,4 +30,6 @@ Felice, 23/12: intestazione compatta come quella delle Attività; al posto del n
 23/12, commit f7245e2: intestazione come le Attività (titolo 22 px, meno spazio) con a destra, in carattere fisso, note · collegate · attività toccate · ultima · nucleo ~token; ⓘ accanto al titolo, il riquadro si apre verso destra (prima usciva a sinistra e il testo era tagliato); nelle note What/Why/Where diventano titoletti COSA/PERCHÉ/DOVE di paragrafi separati, carattere 12,5 px (il file resta com'è); «azzera» → «Reset» (l'unico pulsante di azzeramento filtri; «si azzera» dei limiti di Claude non è un filtro e resta). Visto nel browser. Nota: la testata della Panoramica usa la stessa classe ma non resta ferma (sta in un contenitore più corto): da fare a parte se serve. 👁 resta per Felice.
 
 23/12, commit d4a5c2d: su richiesta di Felice meno numeri: «81 note (~10206 token) · ~2308 token all'avvio», ognuno spiegato passandoci sopra.
+
+Confermato: 26/12
 <!-- SECTION:NOTES:END -->
