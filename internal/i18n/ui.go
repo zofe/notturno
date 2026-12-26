@@ -204,6 +204,7 @@ var uiIT = map[string]string{
 	"goals closed":       "attività chiuse",
 	"Where the work was": "Dove si è lavorato",
 	"Record of activity": "Registro delle attività",
+	"last commit":        "ultimo commit",
 	"26 weeks: commits and goals added, closed, changed": "26 settimane: commit e attività aggiunte, chiuse, cambiate",
 	"Mon": "lun",
 	"Wed": "mer",

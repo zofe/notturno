@@ -1,6 +1,7 @@
 package app
 
 import (
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -33,6 +34,7 @@ type month struct {
 	Months          []calMonth
 	Weeks           int
 	Commits, Closed int
+	Last            time.Time // the newest commit (zero: none, or not a git repository): the home lists the projects by it
 }
 
 var (
@@ -94,6 +96,11 @@ func (a *App) monthOf(p *Project, st *backlog.Stats) *month {
 				m.Days[i].Commits++
 				m.Commits++
 			}
+		}
+	}
+	if out, err := a.runAs(p.Owner, p.Path, nil, "git", "log", "-1", "--format=%ct"); err == nil {
+		if sec, err := strconv.ParseInt(strings.TrimSpace(out), 10, 64); err == nil {
+			m.Last = time.Unix(sec, 0)
 		}
 	}
 	if st != nil {

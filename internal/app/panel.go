@@ -29,6 +29,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -777,6 +778,14 @@ func (a *App) Handler() http.Handler {
 				p.Month = a.monthOf(p.Project, st)
 			}
 		}
+		// the project worked on last comes first (Felice, 26 Dec); those with no commit keep their order, after
+		sort.SliceStable(v.Projects, func(i, j int) bool {
+			a, b := v.Projects[i].Month, v.Projects[j].Month
+			if a == nil || b == nil {
+				return a != nil
+			}
+			return a.Last.After(b.Last)
+		})
 		l := reqLang(r)
 		a.S.View(func(d *data) { v.Lim = d.limitsOf(Me(r).Name) })
 		v.Box["headline"], v.Box["sub"] = homeLine(v.Projects, v.Counts2, a.when, func(k string) string { return tr(l, k) })

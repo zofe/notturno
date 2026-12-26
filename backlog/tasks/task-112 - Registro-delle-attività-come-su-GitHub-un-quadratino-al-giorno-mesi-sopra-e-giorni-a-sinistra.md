@@ -3,7 +3,7 @@ id: TASK-112
 title: 'Registro delle attività come su GitHub: un quadratino al giorno, mesi sopra e giorni a sinistra'
 status: To Check
 created_date: '2026-12-26T16:22:06Z'
-updated_date: '2026-12-26T16:29:51Z'
+updated_date: '2026-12-26T16:33:20Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -34,4 +34,6 @@ Felice, 26/12, anteprima approvata: nella home (un registro per progetto) e nell
 26/12: registro a sette righe (lunedì in alto), una colonna per settimana, 26 settimane, mesi sopra e lun/mer/ven/dom a sinistra; conta i commit del giorno e le attività aggiunte, chiuse, cambiate; stessa scala di colore per tutti i progetti. Nella home uno per progetto con i totali; nella Panoramica al posto del Ritmo. Test in month_test.go; viste in due schermate a 1400 px. Non provato: la larghezza da telefono (il registro scorre in orizzontale se non ci sta).
 
 ⚠ Test esistenti modificati o tolti per questa attività: internal/app/goalsrc_test.go, internal/app/month_test.go. Da guardare: un controllo che passa con i suoi test cambiati dimostra meno.
+
+26/12, su richiesta di Felice: nella home «Dove si è lavorato» non è più una sezione a parte. Il registro sta dentro la scheda di ogni progetto, a destra, con sotto attività chiuse, commit e «ultimo commit N fa»; i progetti sono elencati dal commit più recente. Vista in una schermata a 1400 px; sotto i 900 px il registro va sotto il resto (non provato).
 <!-- SECTION:NOTES:END -->
