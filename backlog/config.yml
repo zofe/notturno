@@ -4,3 +4,4 @@ definition_of_done:
   - "go vet e go test verdi (sh check.sh: lo esegue Notturno alla chiusura)"
   - "un test aggiunto o aggiornato per il comportamento cambiato"
 task_prefix: task
+language: it

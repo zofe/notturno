@@ -97,6 +97,11 @@ What else is there:
   goal stays open and the agent gets the last lines of the output. Existing tests changed or removed for the goal are
   written on it, and it goes to *To check* for you to look (`"tests": ["*_test.go"]` says what a test file is here,
   when the usual names do not fit). Your own moves on the board do not run it.
+- **Constraints**: `backlog/docs/constraints.md` holds what must always hold in the project, one line each. What is
+  in force reaches every agent session whole, at its start and after a compaction; agents can only propose
+  (`notturno memory constraint "Never …"`), you put a line in force by moving it up; a line's `(check: …)` command is
+  run at closing with the project's check. `language: it` in `backlog/config.yml` makes Notturno write what it adds to
+  the project's files (this document, its notes on a goal) in Italian instead of English.
 - **The supervisor's diary**: once a day, when a project has new commits, the supervisor writes a few lines on where
   it is going, what was added or fixed and the problems that come back, on the project's page beside its *Progress*;
   the last entry goes in the next runs' prompt. It reads only short things (commit subjects, `git diff --stat`, the

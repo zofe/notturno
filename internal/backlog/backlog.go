@@ -4,7 +4,7 @@
 //
 // The format, at the root of the repository:
 //
-//	backlog/config.yml     project_name, statuses (the board's columns), definition_of_done, task_prefix
+//	backlog/config.yml     project_name, statuses (the board's columns), definition_of_done, task_prefix, language
 //	backlog/tasks/         one goal per file: "<prefix>-<n> - <Title>.md"
 //	backlog/completed/     finished goals moved out of tasks/ (same format)
 //	backlog/decisions/     one decision per file: "decision-<n> - <Title>.md"
@@ -407,6 +407,7 @@ type Config struct {
 	Statuses         []string
 	DefinitionOfDone []string
 	TaskPrefix       string
+	Language         string // "language" in config.yml: the language of what Notturno itself writes in the project's files (en when missing)
 }
 
 // Backlog is a project's backlog/ folder.
@@ -440,6 +441,7 @@ func Load(repo string) (*Backlog, error) {
 			return nil, fmt.Errorf("config.yml: %w", err)
 		}
 		b.Config.ProjectName = c.Get("project_name")
+		b.Config.Language = strings.ToLower(strings.TrimSpace(c.Get("language")))
 		if s := c.List("statuses"); len(s) > 0 {
 			b.Config.Statuses = s
 		}

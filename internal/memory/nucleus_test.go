@@ -295,6 +295,13 @@ func TestConstraintsReachEverySessionAndTheOwnerPutsThemInForce(t *testing.T) {
 			t.Errorf("%s: the constraints in force, whole, before the notes, without their commands:\n%s", source, s)
 		}
 	}
+	// the same file with its headings in the project's language
+	en, _ := os.ReadFile(file)
+	write(t, file, strings.NewReplacer("## In force", "## In vigore", "## Proposed", "## Proposti\n- Mai due").Replace(string(en)))
+	if in, prop := backlog.LoadConstraints(repo); len(in) != 2 || len(prop) != 1 {
+		t.Errorf("Italian headings: %d in force, %d proposed", len(in), len(prop))
+	}
+	write(t, file, string(en))
 	// the guard: a constraint whose check fails keeps the goal open
 	goalCmd := func(args ...string) (string, error) {
 		var out bytes.Buffer

@@ -1,13 +1,10 @@
-# Constraints
+# Vincoli
 
-What must always hold in this project, one line each, written as what not to do. What is under "In force" reaches
-every agent session whole, at its start and after a compaction; a line can name where it comes from, (from: …), and
-the command that verifies it, (check: `…`), which Notturno runs when a goal is closed. Agents propose under
-"Proposed"; the owner approves by moving the line up. Keep it short: at most 20 are delivered.
+Ciò che in questo progetto deve valere sempre, una riga per vincolo, scritta come divieto. Le righe sotto il primo titolo arrivano per intero a ogni sessione di un agente, all'avvio e dopo una compattazione. Una riga può dire da dove viene, (from: …), e il comando che la verifica, (check: `…`), che Notturno esegue quando si chiude un'attività. Gli agenti propongono sotto il secondo titolo; il proprietario approva spostando la riga in alto. Ne vengono consegnati al massimo 20.
 
-## In force
+## In vigore
 
-## Proposed
+## Proposti
 - Mai aprire dal lettore dei documenti un file fuori dall'elenco dei documenti del progetto. (from: decision/lettore-documenti-solo-elenco)
 - Mai un token o una password sulla riga di comando di un processo, in un file del repository, in un test o in un commit. (from: decision/token-sessione-da-file) (check: `go test ./internal/app -run TestTheSessionsTokensAreNotOnACommandLine`)
 - Mai una dipendenza nuova senza l'ok di Felice: oltre alla libreria standard ci sono solo sqlite in puro Go, l'SDK MCP e goldmark. (from: AGENTS.md)

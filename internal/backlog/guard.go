@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/zofe/notturno/internal/i18n"
 	"io"
 	"os"
 	"os/exec"
@@ -153,7 +154,7 @@ func (b *Backlog) guardClose(repo string, r *Record, canon string, out io.Writer
 		if !ok {
 			return "", fmt.Errorf("the check failed: %s stays %s. Fix what broke (not the tests that caught it) and close again.\n\n%s", id, r.Get("status"), tail)
 		}
-		note(r, fmt.Sprintf("Check passed, run by Notturno (`%s`), %s.", c.Check, now().Format("2006-01-02 15:04")))
+		note(r, fmt.Sprintf(i18n.T(b.Config.Language, "Check passed, run by Notturno (`%s`), %s."), c.Check, now().Format("2006-01-02 15:04")))
 		fmt.Fprintln(out, "The check passed.")
 	}
 	// the constraints in force that have a check (constraints.go): each one run, the first that fails keeps the goal open
@@ -173,7 +174,7 @@ func (b *Backlog) guardClose(repo string, r *Record, canon string, out io.Writer
 			more = fmt.Sprintf(" (+%d)", len(shown)-8)
 			shown = shown[:8]
 		}
-		note(r, "⚠ Existing tests changed or removed for this goal: "+strings.Join(shown, ", ")+more+". For the owner to look: a check that passes with its tests changed proves less.")
+		note(r, "⚠ "+i18n.T(b.Config.Language, "Existing tests changed or removed for this goal:")+" "+strings.Join(shown, ", ")+more+". "+i18n.T(b.Config.Language, "For the owner to look: a check that passes with its tests changed proves less."))
 		fmt.Fprintf(out, "Existing tests were changed or removed for %s (%s%s): it is written on the goal.\n", id, strings.Join(shown, ", "), more)
 		if canon == b.Config.Statuses[len(b.Config.Statuses)-1] {
 			if tc := b.status("To Check"); tc != "" {

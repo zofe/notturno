@@ -2,6 +2,7 @@ package backlog
 
 import (
 	"fmt"
+	"github.com/zofe/notturno/internal/i18n"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -13,7 +14,7 @@ import (
 //
 //	backlog/docs/constraints.md
 //
-//	## In force
+//	## In force            (or the same heading in the project's language: In vigore)
 //	- The documents reader opens only the files of the project's list. (from: decision/reader-only-the-list) (check: `go test ./internal/app -run TestReader`)
 //
 //	## Proposed
@@ -69,7 +70,7 @@ func LoadConstraints(repo string) (inForce, proposed []Constraint) {
 		if c.Text == "" {
 			continue
 		}
-		if strings.HasPrefix(section, "proposed") {
+		if strings.HasPrefix(section, "propos") { // Proposed, Proposti
 			proposed = append(proposed, c)
 		} else {
 			inForce = append(inForce, c)
@@ -89,17 +90,20 @@ func (c Constraint) line() string {
 	return s
 }
 
-const constraintsHead = `# Constraints
+// constraintsHead: the new file, in the project's language (config.yml, language).
+func constraintsHead(lang string) string {
+	tr := func(en string) string { return i18n.T(lang, en) }
+	return "# " + tr("Constraints") + "\n\n" + tr("What must always hold in this project, one line each, written as what not to do. The lines under the first heading reach every agent session whole, at its start and after a compaction. A line can say where it comes from, (from: …), and the command that verifies it, (check: `…`), which Notturno runs when a goal is closed. Agents propose under the second heading; the owner approves by moving the line up. At most 20 are delivered.") +
+		"\n\n## " + tr("In force") + "\n\n## " + tr("Proposed") + "\n"
+}
 
-What must always hold in this project, one line each, written as what not to do. What is under "In force" reaches
-every agent session whole, at its start and after a compaction; a line can name where it comes from, (from: …), and
-the command that verifies it, (check: ` + "`…`" + `), which Notturno runs when a goal is closed. Agents propose under
-"Proposed"; the owner approves by moving the line up. Keep it short: at most 20 are delivered.
-
-## In force
-
-## Proposed
-`
+// projectLang: the language Notturno writes in for this project.
+func projectLang(repo string) string {
+	if b, err := Load(repo); err == nil && b.Config.Language != "" {
+		return b.Config.Language
+	}
+	return "en"
+}
 
 // ProposeConstraint adds a line under "Proposed", making the file when it is missing. It returns the file's path.
 func ProposeConstraint(repo string, c Constraint) (string, error) {
@@ -111,8 +115,9 @@ func ProposeConstraint(repo string, c Constraint) (string, error) {
 	path := filepath.Join(repo, rel)
 	b, err := os.ReadFile(path)
 	text := string(b)
+	lang := projectLang(repo)
 	if err != nil {
-		text = constraintsHead
+		text = constraintsHead(lang)
 	}
 	in, prop := LoadConstraints(repo)
 	for _, x := range append(in, prop...) {
@@ -121,8 +126,8 @@ func ProposeConstraint(repo string, c Constraint) (string, error) {
 		}
 	}
 	text = strings.TrimRight(text, "\n") + "\n"
-	if !regexp.MustCompile(`(?mi)^## proposed\s*$`).MatchString(text) {
-		text += "\n## Proposed\n"
+	if !regexp.MustCompile(`(?mi)^## propos\w*\s*$`).MatchString(text) {
+		text += "\n## " + i18n.T(lang, "Proposed") + "\n"
 	}
 	// the Proposed section is kept last: the new line goes at the end of the file
 	text += c.line() + "\n"
