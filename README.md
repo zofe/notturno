@@ -160,9 +160,12 @@ Linux and Windows; macOS and Linux are the ones tried so far.
 
 ## Install
 
-**On your computer**, for the board and the memory only: put the `notturno` binary in your PATH. The releases have
-it for Linux (x86-64 and ARM64); on macOS and Windows build it from source with Go 1.26:
-`go build -o notturno ./cmd/notturno`. Nothing else is installed: `notturno board` starts the panel when you want it.
+**On your computer**, for the board and the memory only: take the binary for your system from the
+[latest release](https://github.com/zofe/notturno/releases/latest) (`notturno_linux_*`, `notturno_darwin_*`,
+`notturno_windows_*.exe`, each for x86-64 `amd64` and ARM64 `arm64`; `checksums.txt` has their SHA-256), name it
+`notturno` and put it in your PATH. On macOS a downloaded binary is held back the first time: allow it in
+*System Settings → Privacy & Security*, or build from source with Go 1.26 (`go build -o notturno ./cmd/notturno`).
+Nothing else is installed: `notturno board` starts the panel when you want it.
 
 **On the box** (Linux, x86-64 or ARM64), for the always-on runner, from your own account:
 
