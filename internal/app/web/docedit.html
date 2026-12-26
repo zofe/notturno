@@ -1,6 +1,7 @@
 {{template "head" .}}{{$p := .P}}
 <div class="phead dhd"><div><div class="small"><a class="mute" href="{{if .DocNew}}/p/{{$p.Name}}/docs{{else}}/p/{{$p.Name}}/doc?f={{.Doc}}{{end}}">← {{if .DocNew}}{{t "Documents"}}{{else}}{{docname .Doc}}{{end}}</a></div>
-<h1>{{if .DocNew}}{{t "New document"}}{{else}}{{t "Edit"}} · {{docname .Doc}}{{end}}</h1>{{if not .DocNew}}<div class="dp">{{.Doc}}</div>{{end}}</div></div>
+<h1>{{if .DocNew}}{{t "New document"}}{{else}}{{t "Edit"}} · {{docname .Doc}}{{end}}</h1>{{if not .DocNew}}<div class="dp">{{.Doc}}</div>{{if ne (docuse .Doc) "agent"}}{{with docusetext .Doc}}<div class="small duseline">{{if eq (docuse $.Doc) "agent"}}<span class="duse a">{{t "the agent keeps it"}}</span>{{else if eq (docuse $.Doc) "owner"}}<span class="duse o">{{t "you write it"}}</span>{{end}} {{.}}</div>{{end}}{{end}}{{end}}</div></div>
+{{if eq (docuse .Doc) "agent"}}<p class="card warn small" style="margin:0 0 12px">⚠ {{t "An agent rewrites this file when it closes a goal that changes it: what you write here lasts until then. To change it for good, ask the agent or change the goal."}}</p>{{end}}
 <form method="post" action="/p/{{$p.Name}}/doc/save" class="card dedit" id="dedit">
 <input type="hidden" name="f" value="{{.Doc}}"><input type="hidden" name="rev" value="{{.DocRev}}">
 {{if .DocNew}}<label class="small mute">{{t "Title"}}<input name="title" required value="{{index .Settings "title"}}" placeholder="{{t "Title"}}" autofocus><span class="dp">docs/<span id="slug">…</span>.md</span></label>{{end}}

@@ -165,3 +165,33 @@ func TestADocumentsPageHasTheOtherDocumentsOnTheRight(t *testing.T) {
 		t.Fatal("the headings of the page above the documents, shown by the script when there are two or more")
 	}
 }
+
+// The documents' list says which files are the project's documentation and which Notturno and the agents use, and
+// who writes each (TASK-103); editing one an agent keeps warns that it will be rewritten.
+func TestTheDocumentsSayWhatNotturnoUses(t *testing.T) {
+	e := newEnv(t)
+	do := e.panelDo(t)
+	var root string
+	e.a.S.View(func(d *data) { root = d.Project("game").Path })
+	for f, s := range map[string]string{"README.md": "# Game", "docs/design.md": "# Design", "backlog/docs/summary.md": "# Game\n\n## What it is\n\nA game.", "backlog/docs/constraints.md": "# Constraints\n"} {
+		_ = os.MkdirAll(filepath.Dir(filepath.Join(root, f)), 0o755)
+		_ = os.WriteFile(filepath.Join(root, f), []byte(s), 0o644)
+	}
+	b := do("GET", "/p/game/docs", "it", "").Body.String()
+	i, j := strings.Index(b, "Documentazione del progetto"), strings.Index(b, "Usati da Notturno e dagli agenti")
+	if i < 0 || j < i || strings.Index(b, `data-text="docs/design.md"`) > j || strings.Index(b, `data-text="backlog/docs/summary.md"`) < j {
+		t.Fatal("two groups: the project's documentation, then what Notturno and the agents use")
+	}
+	if !strings.Contains(b, `summary <span class="duse a">lo aggiorna l&#39;agente</span>`) || !strings.Contains(b, `constraints <span class="duse o">lo scrivi tu</span>`) || strings.Contains(b, `design <span class="duse`) {
+		t.Error("each known file says who writes it; a document of the project says nothing")
+	}
+	if d := do("GET", "/p/game/doc?f=backlog/docs/summary.md", "it", "").Body.String(); !strings.Contains(d, "Il progetto in breve, mostrato nella Panoramica") {
+		t.Error("a document's page says what it is for")
+	}
+	if ed := do("GET", "/p/game/doc/edit?f=backlog/docs/summary.md", "it", "").Body.String(); !strings.Contains(ed, "Un agente riscrive questo file") {
+		t.Error("editing a file an agent keeps: the warning")
+	}
+	if ed := do("GET", "/p/game/doc/edit?f=docs/design.md", "it", "").Body.String(); strings.Contains(ed, "Un agente riscrive questo file") {
+		t.Error("no warning on a document of the project")
+	}
+}

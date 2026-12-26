@@ -1,14 +1,20 @@
 {{template "head" .}}{{$p := .P}}
 <div class="phead dhd"><h1>{{t "Documents"}} <span class="cnt">{{len .Docs}}</span></h1>
 <div class="row"><input class="dsearch" type="search" id="dfind" placeholder="{{t "Search documents"}}" aria-label="{{t "Search documents"}}"><a class="btn go" href="/p/{{$p.Name}}/doc/new">+ {{t "New document"}}</a></div></div>
-<section class="dlist">
-{{$dir := "-"}}{{range .Docs}}{{$d := docdir .}}{{if ne $d $dir}}{{$dir = $d}}<div class="dgrp">{{if $d}}{{$d}}/{{else}}{{t "Top of the repository"}}{{end}}</div>{{end}}
-<a class="drow" href="/p/{{$p.Name}}/doc?f={{.}}" data-text="{{.}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg><span class="dt">{{docname .}}</span><span class="dp">{{.}}</span></a>
-{{else}}<p class="mute">{{t "No documents yet."}}</p>{{end}}
+<section class="dlist">{{if not .Docs}}<p class="mute">{{t "No documents yet."}}</p>{{end}}
+{{$used := false}}{{range .Docs}}{{if docuse .}}{{$used = true}}{{end}}{{end}}
+{{if $used}}<div class="dsec"><b>{{t "The project's documentation"}}</b></div>{{end}}
+{{$dir := "-"}}{{range .Docs}}{{if not (docuse .)}}{{$d := docdir .}}{{if ne $d $dir}}{{$dir = $d}}<div class="dgrp">{{if $d}}{{$d}}/{{else}}{{t "Top of the repository"}}{{end}}</div>{{end}}
+<a class="drow" href="/p/{{$p.Name}}/doc?f={{.}}" data-text="{{.}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg><span class="dt">{{docname .}} {{if eq (docuse .) "agent"}}<span class="duse a">{{t "the agent keeps it"}}</span>{{else if eq (docuse .) "owner"}}<span class="duse o">{{t "you write it"}}</span>{{end}}</span><span class="dp">{{.}}</span></a>
+{{end}}{{end}}
+{{if $used}}<div class="dsec"><b>{{t "Used by Notturno and the agents"}}</b><span class="small mute">{{t "Files Notturno or the agents read to work on this project: some you write, some an agent keeps."}}</span></div>
+{{$dir = "-"}}{{range .Docs}}{{if docuse .}}{{$d := docdir .}}{{if ne $d $dir}}{{$dir = $d}}<div class="dgrp">{{if $d}}{{$d}}/{{else}}{{t "Top of the repository"}}{{end}}</div>{{end}}
+<a class="drow" href="/p/{{$p.Name}}/doc?f={{.}}" data-text="{{.}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg><span class="dt">{{docname .}} {{if eq (docuse .) "agent"}}<span class="duse a">{{t "the agent keeps it"}}</span>{{else if eq (docuse .) "owner"}}<span class="duse o">{{t "you write it"}}</span>{{end}}</span><span class="dp">{{.}}</span></a>
+{{end}}{{end}}{{end}}
 </section>
 <script>
 document.getElementById('dfind').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();
 document.querySelectorAll('.drow').forEach(r=>r.style.display=!q||r.dataset.text.toLowerCase().includes(q)?'':'none');
-document.querySelectorAll('.dgrp').forEach(g=>{let n=g.nextElementSibling,any=false;while(n&&!n.classList.contains('dgrp')){if(n.style.display!=='none')any=true;n=n.nextElementSibling}g.style.display=any?'':'none'})});
+document.querySelectorAll('.dgrp').forEach(g=>{let n=g.nextElementSibling,any=false;while(n&&!n.classList.contains('dgrp')&&!n.classList.contains('dsec')){if(n.classList.contains('drow')&&n.style.display!=='none')any=true;n=n.nextElementSibling}g.style.display=any?'':'none'})});
 </script>
 {{template "foot" .}}

@@ -381,8 +381,15 @@ func (a *App) langFuncs(l string) template.FuncMap {
 			return d
 		},
 		"docname": docName,
-		"review":  func(v viewProject) viewReview { return a.viewReview(v.Project, l) },
-		"memory":  func(v viewProject) viewMemory { return a.viewMemory(v.Project, l) },
+		"docuse":  docUse,
+		"docusetext": func(f string) string { // what the document is for, in the page's language
+			if k := docUseText(f); k != "" {
+				return tr(l, k)
+			}
+			return ""
+		},
+		"review": func(v viewProject) viewReview { return a.viewReview(v.Project, l) },
+		"memory": func(v viewProject) viewMemory { return a.viewMemory(v.Project, l) },
 		"signals": func(v viewProject) []string {
 			var out []string
 			for _, s := range a.Signals(v.Project, v.Hist) {

@@ -6,4 +6,4 @@ Notturno fa lavorare agenti Claude Code sui progetti da una macchina sempre acce
 
 ## Where we are
 
-Milestone corrente: «Memoria». La memoria nuova è fatta e rilasciata nella v0.3.82 (note collegate, indice con il grafo, ricerca in tre passi, nucleo MEMORY.md, hook di avvio e compattazione, regole in AGENTS.md, registro, pagina Memoria con il grafo), con l'archiviazione delle milestone chiuse e la regola 👁. Ora si prova sul server; poi le schede delle funzionalità (TASK-70, 71, 69).
+Si lavora in locale, con il server remoto come collegamento opzionale. Dopo le prove e le ricerche del 24 dicembre: note come registro corto di decisioni e trappole, vincoli consegnati a ogni sessione, e il guardiano che alla chiusura di un'attività esegue i controlli del progetto. Poi: le procedure (TASK-100), l'uso su Mac, Linux e Windows (TASK-90), una release.

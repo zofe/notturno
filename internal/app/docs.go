@@ -198,3 +198,35 @@ func byFolder(docs []string) []string {
 	})
 	return out
 }
+
+// docUse: what a document of the project's list is for (TASK-103). "" is the project's own documentation; "agent" a
+// file an agent keeps for Notturno (it is rewritten: editing it by hand does not last); "owner" a file the owner
+// writes and Notturno or the agents read; "notturno" another file of backlog/docs/, Notturno's folder in the project.
+func docUse(f string) string {
+	switch f {
+	case "backlog/docs/summary.md":
+		return "agent"
+	case "backlog/docs/constraints.md", "AGENTS.md", "CLAUDE.md":
+		return "owner"
+	}
+	if strings.HasPrefix(f, "backlog/docs/") {
+		return "notturno"
+	}
+	return ""
+}
+
+// docUseText: one line on what such a document is for, as an i18n key ("" when there is nothing to say).
+func docUseText(f string) string {
+	switch f {
+	case "backlog/docs/summary.md":
+		return "docuse.summary"
+	case "backlog/docs/constraints.md":
+		return "docuse.constraints"
+	case "AGENTS.md", "CLAUDE.md":
+		return "docuse.rules"
+	}
+	if strings.HasPrefix(f, "backlog/docs/") {
+		return "docuse.notturno"
+	}
+	return ""
+}
