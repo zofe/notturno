@@ -100,3 +100,36 @@ What it says:
   same (1.12 against 1.23 and 1.22 $). Wall-clock minutes include the Linux suite run three at a time: an indication.
 - Limits: 3 goals, one clone, small goals in a code base the agent can read in minutes; a note's worth on what the
   code does not say (the owner's decisions, things tried and dropped) was not tested.
+
+## Touch 1 — 26 Dec 2026, commit c001a6c, on the clone chain 1 left (`touch.py --reps 8 --parallel 3`, TASK-120)
+
+Does it help to hand a session the notes about a file at the moment it touches it? Two goals, each with a decision of
+the owner that the code does not show, written in an old note about the file to change (old enough to be outside the
+forty notes of the start: 57 open notes in the clone). A: the product as it is. T: the same plus `notturno memory hook
+touch` on PreToolUse (Read, Edit, Write, Bash). 31 sessions of 32 (the last one, board-count T, was stopped by hand
+after 14 minutes), 26.49 $.
+
+| | as it is (A) | notes when a file is touched (T) |
+|---|---|---|
+| **the owner's decision respected, and the work done** | 15/16 | 15/15 |
+| the work done | 16/16 | 15/15 |
+| the note reached the session | 16/16 | 15/15 |
+| … handed by the hook | 0/16 | 15/15 |
+| … opened by the agent itself | 16/16 | 15/15 |
+| the note was in the list of the start | 0/16 | 0/15 |
+| searched the memory | 16/16 | 15/15 |
+| minutes, median | 9.8 | 7.2 |
+| cost $, median | 0.77 | 0.90 |
+
+- **No difference that these numbers can show**: 15 of 16 against 15 of 15. The hook fired in every T session and
+  the note reached the model, but in every session of both arms the agent had already found the note itself: it
+  searched the memory (31 of 31) and opened the note (31 of 31), although the note was not in the list of the start.
+- **Reading a note is not obeying it**: the one failure (code-lang A-1) opened the note «the documents' HTML has no
+  CSS classes of its own» and still wrote `<div class="codelang">`.
+- **A first run measured nothing** (6 sessions, 5.55 $, `tocco1`): the hook was on Read, Edit and Write only, and
+  sessions read and change files with the shell (181 Bash calls against 12 Read and 4 Edit), so it never fired. The
+  hook now also takes the files a shell command names.
+- Limits: two goals, decisions written for the trial so that the natural solution breaks them, a clone the agent
+  reads in minutes, and a goal whose words match the note's (the search finds it). Not tested: a decision the
+  goal's words do not lead to, a session long enough to have forgotten what it read at its start, a compaction
+  between reading the note and touching the file.
