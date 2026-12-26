@@ -6,4 +6,4 @@ Notturno fa lavorare agenti Claude Code sui progetti da una macchina sempre acce
 
 ## Where we are
 
-Si lavora in locale, con il server remoto come collegamento opzionale. Dopo le prove e le ricerche del 24 dicembre: note come registro corto di decisioni e trappole, vincoli consegnati a ogni sessione, e il guardiano che alla chiusura di un'attività esegue i controlli del progetto. Poi: le procedure (TASK-100), l'uso su Mac, Linux e Windows (TASK-90), una release.
+Si lavora in locale, con il server remoto come collegamento opzionale. Fatti i cinque punti sulla manutenzione della memoria (stato dopo la compattazione, rifiuto al salvataggio, sostituire invece di riscrivere, tetto all'elenco di avvio; la nota al tocco del file provata e tolta) e due idee prese da varve: l'ambito di una nota e tre controlli in più. Poi: l'uso su Mac, Linux e Windows (TASK-90), una release.

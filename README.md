@@ -73,7 +73,10 @@ in the repository, where you can read it, correct it and review it like code:
   whoever works on those files, also the ones born later (without it, the files changed for the goal are taken).
   A note is never rewritten: one that changed is saved again with `--supersedes KEY` and the
   old one stays, marked as replaced; one that no longer holds is withdrawn with `notturno memory retire`. Both stay
-  in the repository to be read and are no longer handed to the sessions. Notes about a file that is gone or much changed are flagged, with no AI.
+  in the repository to be read and are no longer handed to the sessions. `notturno memory check` and the Memory page flag,
+  with no AI, a note about a file that is gone or much changed, two notes with the same text, a scope that takes in
+  no file and a commit that is not in the repository; they say too what they cannot see (the same thing said in
+  other words, two notes that contradict each other).
 - **Constraints** (`backlog/docs/constraints.md`): what must always hold, one line each, written as what not to do.
   The lines in force reach every session whole, at its start and after a compaction; an agent can only propose one
   (`notturno memory constraint "Never …"`), you put it in force.

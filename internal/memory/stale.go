@@ -17,7 +17,9 @@ import (
 
 // Problem: one thing to look at in a note. Code is "pending" (a thing to do kept as a note: it is a goal), "gone" (a
 // file it is about is not in the repository any more), "changed" (that file had N commits since the note was written)
-// or "long" (its text is N characters, over NoteMax).
+// "long" (its text is N characters, over NoteMax), "dup" (the open note File says the same, word for word), "empty"
+// (the pattern File of its scope takes in no file of the repository) or "dead" (it names the commit File, which the
+// repository does not have). The last three are TASK-122, after varve's lint.
 type Problem struct {
 	Code string `json:"code"`
 	File string `json:"file,omitempty"`
@@ -74,7 +76,85 @@ func Problems(repo string, notes []Note) map[string][]Problem {
 			}
 		}
 	}
+	if readable {
+		structural(repo, notes, out)
+	}
 	return out
+}
+
+// ProblemsNotSeen: what these checks cannot find, said with their result so that "nothing to fix" is not read as more
+// than it is.
+const ProblemsNotSeen = "not checked: two notes that say the same in other words, and notes that contradict each other: those are found by reading"
+
+var reSha = regexp.MustCompile(`\b[0-9a-f]{7,40}\b`)
+
+// structural: the same text twice, a scope that takes in no file, a commit that is not there.
+func structural(repo string, notes []Note, out map[string][]Problem) {
+	var open []Note
+	for _, n := range notes {
+		if !n.Closed() && n.Kind != "pending" {
+			open = append(open, n)
+		}
+	}
+	text := map[string]string{} // a text, and the first note that has it
+	for _, n := range open {
+		t := strings.ToLower(strings.Join(strings.Fields(n.Body), " "))
+		if t == "" {
+			continue
+		}
+		if first, ok := text[t]; ok {
+			out[n.Key] = append(out[n.Key], Problem{Code: "dup", File: first})
+			out[first] = append(out[first], Problem{Code: "dup", File: n.Key})
+			continue
+		}
+		text[t] = n.Key
+	}
+	tracked := trackedFiles(repo)
+	if len(tracked) == 0 { // not a git repository: nothing to compare a scope or a commit with
+		return
+	}
+	shas := map[string][]string{} // a commit named, and the notes that name it
+	for _, n := range open {
+		for _, p := range n.Scope {
+			hit := false
+			for _, f := range tracked {
+				if globMatch(p, f) {
+					hit = true
+					break
+				}
+			}
+			if !hit {
+				out[n.Key] = append(out[n.Key], Problem{Code: "empty", File: p})
+			}
+		}
+		for _, s := range reSha.FindAllString(n.Body, -1) {
+			if strings.ContainsAny(s, "0123456789") && strings.ContainsAny(s, "abcdef") { // not a number, not a word
+				shas[s] = append(shas[s], n.Key)
+			}
+		}
+	}
+	if len(shas) == 0 {
+		return
+	}
+	var ask []string
+	for s := range shas {
+		ask = append(ask, s)
+	}
+	sort.Strings(ask)
+	c := exec.Command("git", "cat-file", "--batch-check")
+	c.Dir = repo
+	c.Stdin = strings.NewReader(strings.Join(ask, "\n") + "\n")
+	b, err := c.Output()
+	if err != nil {
+		return
+	}
+	for _, l := range strings.Split(string(b), "\n") {
+		if s, ok := strings.CutSuffix(l, " missing"); ok {
+			for _, k := range shas[s] {
+				out[k] = append(out[k], Problem{Code: "dead", File: s})
+			}
+		}
+	}
 }
 
 // commitsByFile: for each file, the days of the commits that touched it since the day given (one git call).
@@ -165,4 +245,17 @@ func Similar(repo string, n Note, max int) []Hit {
 		out = keep
 	}
 	return out
+}
+
+// Says: the structural problems in words, for the commands (the panel has its own, in two languages).
+func (p Problem) Says() string {
+	switch p.Code {
+	case "dup":
+		return "says the same, word for word, as " + p.File + ": keep one (notturno memory retire KEY --why \"the same as …\")"
+	case "empty":
+		return "its scope " + p.File + " takes in no file of the repository: the folder was moved or the pattern is wrong; save it again with --supersedes and the right --scope"
+	case "dead":
+		return "names the commit " + p.File + ", which this repository does not have: correct the note (--supersedes) or retire it"
+	}
+	return ""
 }

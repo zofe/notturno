@@ -199,6 +199,13 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 		logEvent(repo, Event{What: "save", Of: note.Key})
 		return emit(files, func() {
 			fmt.Fprintf(out, "saved: %s (commit it with your work)\n", strings.Join(files, ", "))
+			// what is wrong in it that can be seen at once (TASK-122): the same text as another note, a scope that takes
+			// in no file, a commit that is not there
+			for _, p := range Problems(repo, LoadNotes(repo))[note.Key] {
+				if s := p.Says(); s != "" {
+					fmt.Fprintf(out, "\nto look at: %s\n", s)
+				}
+			}
 			// the notes most like it: the new one should replace an old one, not stand beside it (TASK-93)
 			if sim := Similar(repo, note, 3); len(sim) > 0 {
 				fmt.Fprintln(out, "\nNotes already there that look like it:")
@@ -258,6 +265,7 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 			if len(pr) == 0 {
 				fmt.Fprintln(out, "nothing to fix")
 			}
+			defer fmt.Fprintln(out, ProblemsNotSeen)
 			for _, n := range notes {
 				for _, p := range pr[n.Key] {
 					switch p.Code {
@@ -269,6 +277,8 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 						fmt.Fprintf(out, "%s  %s is not in the repository any more: correct the note or delete it\n", n.Key, p.File)
 					case "changed":
 						fmt.Fprintf(out, "%s  %s changed in %d commits since the note was written: read it again, correct or delete it\n", n.Key, p.File, p.N)
+					case "dup", "empty", "dead":
+						fmt.Fprintf(out, "%s  %s\n", n.Key, p.Says())
 					}
 				}
 			}

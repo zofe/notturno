@@ -215,6 +215,8 @@ func (a *App) viewMemory(p *Project, lang string) (v viewMemory) {
 				fix = append(fix, fmt.Sprintf(tr(lang, "memfix.gone"), pr.File))
 			case "changed":
 				fix = append(fix, fmt.Sprintf(tr(lang, "memfix.changed"), pr.File, pr.N))
+			case "dup", "empty", "dead":
+				fix = append(fix, fmt.Sprintf(tr(lang, "memfix."+pr.Code), pr.File))
 			}
 		}
 		v.Notes = append(v.Notes, viewMemNote{n.Key, tr(lang, "memkind."+n.Kind), n.Title, memBodyView(n.Body, lang), n.Updated, n.Run, n.Kind, l.Goals, fix, strings.Join(n.Scope, ", "), closedText(n, lang)})

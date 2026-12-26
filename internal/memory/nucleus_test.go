@@ -619,3 +619,59 @@ func TestANoteWithAScopeReachesTheFilesItGoverns(t *testing.T) {
 		t.Errorf("first at the start, with the notes about the work in progress:\n%s", st.String())
 	}
 }
+
+// Three more things found without AI (TASK-122): the same text twice, a scope that takes in no file, a commit that
+// is not in the repository; and the result says what it cannot see.
+func TestTheCheckFindsDoublesEmptyScopesAndDeadCommits(t *testing.T) {
+	repo := testRepo(t)
+	t.Setenv("NOTTURNO_REMIND", "off")
+	git := func(args ...string) string {
+		c := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@t"}, args...)...)
+		c.Dir = repo
+		b, err := c.Output()
+		if err != nil {
+			t.Skip("no git")
+		}
+		return strings.TrimSpace(string(b))
+	}
+	git("init", "-q")
+	git("add", "-A")
+	git("commit", "-q", "-m", "start")
+	head := git("rev-parse", "--short", "HEAD")
+	note := func(key, scope, body string) {
+		s := "## " + key + " — T " + key + "\n- kind: decision\n- updated: 2026-12-26\n"
+		if scope != "" {
+			s += "- scope: " + scope + "\n"
+		}
+		write(t, filepath.Join(repo, Dir, key+".md"), s+"\n"+body+"\n")
+	}
+	note("decision/one", "internal/app/**", "**What**: prices are in cents. Made in commit "+head+".\n**Why**: w\n**When**: x")
+	note("decision/two", "", "**What**: prices are   in cents. Made in commit "+head+".\n**Why**: w\n**When**: x")
+	note("decision/three", "mobile/**", "**What**: the app uses v2, since commit 0123abc9.\n**Why**: w\n**When**: x")
+	pr := Problems(repo, LoadNotes(repo))
+	has := func(key, code, file string) bool {
+		for _, p := range pr[key] {
+			if p.Code == code && p.File == file {
+				return true
+			}
+		}
+		return false
+	}
+	if !has("decision/one", "dup", "decision/two") || !has("decision/two", "dup", "decision/one") {
+		t.Errorf("the same text twice: %+v", pr)
+	}
+	if !has("decision/three", "empty", "mobile/**") || has("decision/one", "empty", "internal/app/**") {
+		t.Errorf("a scope that takes in no file, and not one that does: %+v", pr)
+	}
+	if !has("decision/three", "dead", "0123abc9") || has("decision/one", "dead", head) {
+		t.Errorf("a commit that is not there, and not one that is: %+v", pr)
+	}
+	var out bytes.Buffer
+	if err := CmdMemory([]string{"check", "--repo", repo}, "", &out); err != nil || !strings.Contains(out.String(), "decision/three  its scope mobile/** takes in no file") || !strings.Contains(out.String(), "not checked: two notes that say the same in other words") {
+		t.Errorf("the command says them, and what it cannot see: %v\n%s", err, out.String())
+	}
+	out.Reset()
+	if err := CmdMemory([]string{"save", "--repo", repo, "--kind", "decision", "--title", "Old folder", "--scope", "gone/**", "--why", "w", "--when", "x", "text"}, "", &out); err != nil || !strings.Contains(out.String(), "to look at: its scope gone/** takes in no file") {
+		t.Errorf("said at once when the note is saved: %v\n%s", err, out.String())
+	}
+}
