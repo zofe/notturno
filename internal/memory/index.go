@@ -90,7 +90,7 @@ func stamp(ss []source) string {
 func Ensure(repo string) (string, error) {
 	path := IndexPath(repo)
 	ss := sources(repo)
-	st := stamp(ss) + ":" + headOf(repo) // new commits: new goal → file links
+	st := indexVersion + ":" + stamp(ss) + ":" + headOf(repo) // new commits: new goal → file links
 	if db, err := sql.Open("sqlite", "file:"+path+"?mode=ro"); err == nil {
 		var have string
 		_ = db.QueryRow(`SELECT value FROM meta WHERE key = 'stamp'`).Scan(&have)
@@ -107,6 +107,7 @@ func build(repo, path string, ss []source, st string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
+	tracked := trackedFiles(repo)
 	tmp := path + ".new"
 	_ = os.Remove(tmp)
 	defer os.Remove(tmp)
@@ -202,6 +203,7 @@ func build(repo, path string, ss []source, st string) error {
 					return fail(err)
 				}
 				l := n.Links()
+				l.Files = realFiles(repo, n.Files, l.Files, tracked)
 				for _, g := range l.Goals {
 					if err := node("goal:"+g, "goal", "", ""); err != nil {
 						return fail(err)
@@ -289,4 +291,59 @@ func headOf(repo string) string {
 		return ""
 	}
 	return strings.TrimSpace(string(out))
+}
+
+// indexVersion: raised when what the index holds changes, so an index built by an older Notturno is rebuilt.
+const indexVersion = "3"
+
+// trackedFiles: the repository's files as git lists them (nil outside git).
+func trackedFiles(repo string) []string {
+	c := exec.Command("git", "ls-files")
+	c.Dir = repo
+	out, err := c.Output()
+	if err != nil {
+		return nil
+	}
+	return strings.Split(strings.TrimSpace(string(out)), "\n")
+}
+
+// realFiles: the files a note is about, as real paths of the repository. Those it declares stay as written (one that
+// is gone is for `notturno memory check` to say). Those only named in its text count when they exist: a bare name
+// ("panel.go") or the end of a path ("web/chat.html") is taken for the one file of the repository that ends so;
+// an example ("docs/api/x.md") or a name that fits several files is left out, not drawn as a file that is not there.
+func realFiles(repo string, declared, all, tracked []string) []string {
+	is := map[string]bool{}
+	for _, f := range declared {
+		is[f] = true
+	}
+	seen := map[string]bool{}
+	var out []string
+	add := func(f string) {
+		if !seen[f] {
+			seen[f] = true
+			out = append(out, f)
+		}
+	}
+	for _, f := range all {
+		if is[f] {
+			add(f)
+			continue
+		}
+		if st, err := os.Stat(filepath.Join(repo, filepath.FromSlash(f))); err == nil && !st.IsDir() {
+			add(f)
+			continue
+		}
+		match := ""
+		n := 0
+		for _, t := range tracked {
+			if t == f || strings.HasSuffix(t, "/"+f) {
+				match = t
+				n++
+			}
+		}
+		if n == 1 {
+			add(match)
+		}
+	}
+	return out
 }

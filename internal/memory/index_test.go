@@ -34,6 +34,7 @@ func testRepo(t *testing.T) string {
 		}
 	}
 	write(t, filepath.Join(repo, "README.md"), "# Game\n\nA sled game.\n\n## Deploy\n\nThe box pulls every minute.\n")
+	write(t, filepath.Join(repo, "internal/app/users.go"), "package app\n") // the file the notes name: only real files are linked
 	write(t, filepath.Join(repo, Dir, "decision/passwords.md"), "## decision/passwords — Passwords are hashed\n- kind: decision\n- updated: 2026-12-20\n- goals: TASK-1\n\n**What**: bcrypt, see internal/app/users.go.\n")
 	write(t, filepath.Join(repo, Dir, "learned/sled.md"), "## learned/sled — La slitta\n- kind: learned\n- updated: 2026-12-21\n- supersedes: learned/old-sled\n\n**What**: frena in discesa (TASK-2).\n")
 	return repo
@@ -226,5 +227,15 @@ Come si entra e come sono tenute le password.
 	var out bytes.Buffer
 	if err := CmdMemory([]string{"search", "password", "entra", "--repo", repo}, "", &out); err != nil || !strings.Contains(out.String(), "topic:accesso  Accesso e password") {
 		t.Errorf("the search finds the topic: %v\n%s", err, out.String())
+	}
+}
+
+// A file named only in a note's text is a node when it is a real file of the repository: a bare name is taken for
+// the one file that ends so, an example or a name that fits several files is left out (Felice, 26 Dec: "what is x.md?").
+func TestOnlyRealFilesAreInTheGraph(t *testing.T) {
+	got := realFiles(t.TempDir(), []string{"gone/declared.go"}, []string{"gone/declared.go", "panel.go", "web/chat.html", "docs/api/x.md", "main.go"},
+		[]string{"internal/app/panel.go", "internal/app/web/chat.html", "cmd/a/main.go", "cmd/b/main.go"})
+	if strings.Join(got, " ") != "gone/declared.go internal/app/panel.go internal/app/web/chat.html" {
+		t.Errorf("declared kept, bare names resolved when one file fits, examples and ambiguous names out: %v", got)
 	}
 }
