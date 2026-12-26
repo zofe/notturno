@@ -3,7 +3,7 @@ id: TASK-103
 title: 'Documenti: distinguere la documentazione del progetto dai file usati da Notturno'
 status: In Progress
 created_date: '2026-12-26T10:50:06Z'
-updated_date: '2026-12-26T10:50:06Z'
+updated_date: '2026-12-26T10:51:55Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -17,9 +17,9 @@ Felice, 25/12: nell'elenco dei documenti e nella pagina di un documento va reso 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 l'elenco ha i due gruppi, con l'etichetta sui file noti
-- [ ] #2 la pagina di un documento dice di che tipo è e a cosa serve
-- [ ] #3 modificando un file tenuto dall'agente c'è l'avviso
+- [x] #1 l'elenco ha i due gruppi, con l'etichetta sui file noti
+- [x] #2 la pagina di un documento dice di che tipo è e a cosa serve
+- [x] #3 modificando un file tenuto dall'agente c'è l'avviso
 - [ ] #4 👁 Felice guarda le pagine
 <!-- AC:END -->
 
@@ -28,3 +28,9 @@ Felice, 25/12: nell'elenco dei documenti e nella pagina di un documento va reso 
 - [ ] #1 go vet e go test verdi (sh check.sh: lo esegue Notturno alla chiusura)
 - [ ] #2 un test aggiunto o aggiornato per il comportamento cambiato
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+25/12: due gruppi nell'elenco («Documentazione del progetto», «Usati da Notturno e dagli agenti»), etichetta «lo aggiorna l'agente» / «lo scrivi tu» sui file noti (summary.md; constraints.md, AGENTS.md, CLAUDE.md), una riga su a cosa serve nella pagina del documento, avviso nell'editor per i file tenuti dall'agente. Test TestTheDocumentsSayWhatNotturnoUses; viste in schermate di Chrome senza finestra (elenco, editor). Solo nel pannello; la pagina Documenti della lavagna a progetto singolo (notturno board in un repository) non è cambiata.
+<!-- SECTION:NOTES:END -->
