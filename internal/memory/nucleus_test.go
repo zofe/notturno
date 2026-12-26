@@ -335,3 +335,31 @@ func TestTheProceduresAreNamedAtTheStart(t *testing.T) {
 		t.Errorf("the titles and the paths, not the text:\n%s", s)
 	}
 }
+
+// The graph holds the three parts of the memory (TASK-110): a constraint in force is a node linked to the note it comes
+// from, a procedure a node linked to the files it names; a proposed constraint is not drawn.
+func TestTheGraphHasConstraintsAndProcedures(t *testing.T) {
+	repo := testRepo(t)
+	write(t, filepath.Join(repo, filepath.FromSlash(backlog.ConstraintsFile)), "# Constraints\n\n## In force\n- Never store a password in clear. (from: decision/passwords)\n\n## Proposed\n- Never two.\n")
+	write(t, filepath.Join(repo, "docs/procedures/users.md"), "# Adding a user\n\n1. Edit `internal/app/users.go`.\n")
+	write(t, filepath.Join(repo, "internal/app/users.go"), "package app\n") // a procedure is linked to the files it names that exist
+	nodes, edges, err := Graph(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	types := map[string]int{}
+	for _, n := range nodes {
+		types[n.Type]++
+	}
+	has := func(src, dst, rel string) bool {
+		for _, e := range edges {
+			if e.Src == src && e.Dst == dst && e.Rel == rel {
+				return true
+			}
+		}
+		return false
+	}
+	if types["constraint"] != 1 || types["procedure"] != 1 || !has("constraint:1", "note:decision/passwords", "from") || !has("procedure:docs/procedures/users.md", "file:internal/app/users.go", "about") {
+		t.Errorf("constraints and procedures in the graph: %v\n%v", types, edges)
+	}
+}

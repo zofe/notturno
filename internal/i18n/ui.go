@@ -356,6 +356,8 @@ var uiIT = map[string]string{
 	"Decisions":          "Decisioni",
 	"Lessons":            "Lezioni",
 	"Procedures":         "Procedure",
+	"constraint":         "vincolo",
+	"procedure":          "procedura",
 	"What must always hold: every agent session receives the lines in force, whole.": "Ciò che deve valere sempre: ogni sessione di un agente riceve per intero le righe in vigore.",
 	"proposed: not in force":                                 "proposto: non in vigore",
 	"Open the document to put a line in force or change one": "Apri il documento per mettere in vigore una riga o cambiarla",

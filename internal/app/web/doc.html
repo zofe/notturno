@@ -1,5 +1,5 @@
 {{template "head" .}}{{$p := .P}}
-<div class="phead dhd"><div><div class="small"><a class="mute" href="/p/{{$p.Name}}/docs">← {{t "Documents"}}</a></div><h1>{{docname .Doc}}</h1><div class="dp">{{.Doc}}</div>{{with docusetext .Doc}}<div class="small duseline">{{if eq (docuse $.Doc) "agent"}}<span class="duse a">{{t "the agent keeps it"}}</span>{{else if eq (docuse $.Doc) "owner"}}<span class="duse o">{{t "you write it"}}</span>{{end}} {{.}}</div>{{end}}</div>{{if not .GoalsDoc}}<a class="btn" href="/p/{{$p.Name}}/doc/edit?f={{.Doc}}">✎ {{t "Edit"}}</a>{{end}}</div>
+<div class="phead dhd"><div><div class="small" id="dback" data-memory="{{t "Memory"}}"><a class="mute" href="/p/{{$p.Name}}/docs">← {{t "Documents"}}</a></div><h1>{{docname .Doc}}</h1><div class="dp">{{.Doc}}</div>{{with docusetext .Doc}}<div class="small duseline">{{if eq (docuse $.Doc) "agent"}}<span class="duse a">{{t "the agent keeps it"}}</span>{{else if eq (docuse $.Doc) "owner"}}<span class="duse o">{{t "you write it"}}</span>{{end}} {{.}}</div>{{end}}</div>{{if not .GoalsDoc}}<a class="btn" href="/p/{{$p.Name}}/doc/edit?f={{.Doc}}">✎ {{t "Edit"}}</a>{{end}}</div>
 <div class="dread"><div>{{with .GoalsDoc}}<div class="docbody goalsdoc"><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="small mute">{{tf "p.goalsdone" .Done .Total}}</span></div>
 <div class="goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="{{.Total}}" aria-valuenow="{{.Done}}" aria-label="{{tf "p.goalsdone" .Done .Total}}"><i style="width:{{.Pct}}%"></i></div>
 {{range .Sections}}{{with .Intro}}<div class="report">{{.}}</div>{{end}}
@@ -11,5 +11,10 @@
 <script>
 {const hs=[...document.querySelectorAll('#dtext h2[id],#dtext h3[id]')],toc=document.getElementById('dtoc');
 if(hs.length>1){const nav=toc.querySelector('nav');hs.forEach(h=>{const a=document.createElement('a');a.href='#'+h.id;a.textContent=h.textContent;if(h.tagName==='H3')a.className='sub';nav.appendChild(a)});toc.hidden=false}}
+</script>
+<script>
+// opened from the Memory page (a procedure, the constraints): the way back goes there, to the filter that was on
+{const w=document.getElementById('dback'),b=w&&w.querySelector('a');let from='';try{from=new URL(document.referrer).pathname}catch(e){}
+if(b&&/\/memory$/.test(from)&&history.length>1){b.textContent='← '+w.dataset.memory;b.addEventListener('click',e=>{e.preventDefault();history.back()})}}
 </script>
 {{template "foot" .}}

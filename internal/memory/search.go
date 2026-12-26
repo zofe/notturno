@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/zofe/notturno/internal/index"
@@ -305,5 +306,74 @@ func Graph(repo string) (nodes []Node, edges []Edge, err error) {
 	for _, id := range ids {
 		nodes = append(nodes, nodeOf(db, id))
 	}
+	nodes, edges = withConstraintsAndProcedures(repo, nodes, edges)
 	return nodes, edges, nil
+}
+
+// withConstraintsAndProcedures adds to the graph the other two parts of the memory (TASK-110): each constraint in
+// force, linked to what it comes from (a note, a goal or a file), and each procedure, linked to the files and the
+// goals it names. They are read from their documents, not from the index: the documents are the source.
+func withConstraintsAndProcedures(repo string, nodes []Node, edges []Edge) ([]Node, []Edge) {
+	have := map[string]bool{}
+	for _, n := range nodes {
+		have[n.ID] = true
+	}
+	notes := map[string]Note{}
+	for _, n := range LoadNotes(repo) {
+		notes[n.Key] = n
+	}
+	// target: the node a reference points to, added when it is not drawn yet; "" when it is nothing we know
+	target := func(ref string) string {
+		ref = strings.TrimSpace(ref)
+		if n, ok := notes[ref]; ok {
+			if id := "note:" + ref; !have[id] {
+				have[id] = true
+				nodes = append(nodes, Node{ID: id, Type: "note", Label: n.Title, Path: Dir + "/" + ref + ".md"})
+			}
+			return "note:" + ref
+		}
+		if m := reGoal.FindStringSubmatch(ref); m != nil && strings.EqualFold(m[1], ref) {
+			id := "goal:" + strings.ToUpper(ref)
+			if !have[id] {
+				have[id] = true
+				nodes = append(nodes, Node{ID: id, Type: "goal", Label: strings.ToUpper(ref)})
+			}
+			return id
+		}
+		if st, err := os.Stat(filepath.Join(repo, filepath.FromSlash(ref))); err == nil && !st.IsDir() && !strings.Contains(ref, "..") {
+			id := "file:" + ref
+			if !have[id] {
+				have[id] = true
+				nodes = append(nodes, Node{ID: id, Type: "file", Label: ref, Path: ref})
+			}
+			return id
+		}
+		return ""
+	}
+	in, _ := backlog.LoadConstraints(repo)
+	for i, c := range in {
+		if i == backlog.ConstraintsMax {
+			break
+		}
+		id := "constraint:" + strconv.Itoa(i+1)
+		nodes = append(nodes, Node{ID: id, Type: "constraint", Label: c.Text, Path: backlog.ConstraintsFile})
+		if t := target(c.From); t != "" {
+			edges = append(edges, Edge{Src: id, Dst: t, Rel: "from"})
+		}
+	}
+	for _, p := range Procedures(repo) {
+		id := "procedure:" + p.Path
+		nodes = append(nodes, Node{ID: id, Type: "procedure", Label: p.Title, Path: p.Path})
+		b, _ := os.ReadFile(filepath.Join(repo, filepath.FromSlash(p.Path)))
+		seen := map[string]bool{}
+		for _, m := range reFile.FindAllStringSubmatch(string(b), -1) {
+			if f := strings.TrimPrefix(m[1], "./"); !seen[f] && f != p.Path {
+				seen[f] = true
+				if t := target(f); t != "" {
+					edges = append(edges, Edge{Src: id, Dst: t, Rel: "about"})
+				}
+			}
+		}
+	}
+	return nodes, edges
 }
