@@ -77,8 +77,10 @@ in the repository, where you can read it, correct it and review it like code:
 - **Documents**: the panel lists the project's Markdown, apart from the files Notturno and the agents use, and says
   for each of those who writes it.
 
-Every session receives, at its start and after a compaction, the constraints, the procedures' titles and one line
-per note (`notturno memory start` shows it). `notturno memory search WORDS` searches notes, documents and goals
+Every session receives, at its start and after a compaction, the constraints, where the work is, the procedures'
+titles and one line per note (`notturno memory start` shows it). *Where the work is* is copied from the files, never
+summarized: the goal in progress with what is still to check, the files changed and not committed, the last commits
+and, after a compaction, what you last wrote in the conversation. `notturno memory search WORDS` searches notes, documents and goals
 together (SQLite full text, rebuilt from the files: the index is never the source).
 
 ![The Memory page: the notes, a search, and the notes with their goals and files as a graph](docs/images/memory.png)

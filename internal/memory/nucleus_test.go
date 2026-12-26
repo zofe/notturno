@@ -363,3 +363,52 @@ func TestTheGraphHasConstraintsAndProcedures(t *testing.T) {
 		t.Errorf("constraints and procedures in the graph: %v\n%v", types, edges)
 	}
 }
+
+// After a compaction the session gets back where the work was, copied from the files (TASK-115): the goal in
+// progress with what is still to check, the files not committed, the last commits and what the owner last wrote.
+func TestTheWorkStateComesBackAfterACompaction(t *testing.T) {
+	repo := testRepo(t)
+	t.Setenv("NOTTURNO_REMIND", "off")
+	start := func(h hookInput) string {
+		var out bytes.Buffer
+		_ = hookText(repo, "start", h, &out)
+		return out.String()
+	}
+	git(t, repo, "init", "-q")
+	git(t, repo, "add", "-A")
+	git(t, repo, "commit", "-q", "-m", "start")
+	if s := start(hookInput{Source: "startup"}); strings.Contains(s, "Where the work") {
+		t.Fatalf("nothing in progress and nothing changed: nothing said\n%s", s)
+	}
+	for _, c := range [][]string{{"add", "Brakes", "--desc", "The left pedal brakes.", "--ac", "the sled stops", "--ac", "a test covers it"}, {"status", "3", "In Progress"}, {"check", "3", "1"}, {"note", "3", "Tried the right pedal: it steers."}} {
+		var out bytes.Buffer
+		if err := backlog.CmdGoal(append(c, "--repo", repo), "", &out); err != nil {
+			t.Fatalf("goal %v: %v", c, err)
+		}
+	}
+	write(t, filepath.Join(repo, "internal/app/sled.go"), "package app\n")
+	tr := filepath.Join(t.TempDir(), "c.jsonl")
+	write(t, tr, `{"type":"user","message":{"role":"user","content":"make the sled brake"}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"ok"}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"x"}]}}
+{"type":"user","isCompactSummary":true,"message":{"role":"user","content":"This session is being continued"}}
+{"type":"user","message":{"role":"user","content":"<system-reminder>ignore</system-reminder>"}}
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"and keep the right pedal for steering"}]}}
+`)
+	s := start(hookInput{Source: "compact", TranscriptPath: tr})
+	for _, want := range []string{"Where the work was when the conversation was compacted", "In progress: TASK-3 Brakes", "what: The left pedal brakes.", "[ ] #2 a test covers it",
+		"last note: Tried the right pedal: it steers.", "internal/app/sled.go", "Last commits:", "> make the sled brake", "> and keep the right pedal for steering"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("after a compaction: %q missing in\n%s", want, s)
+		}
+	}
+	if strings.Contains(s, "[ ] #1 the sled stops") || strings.Contains(s, "This session is being continued") || strings.Contains(s, "ignore") {
+		t.Errorf("a checked criterion, the summary and the harness's own lines are left out:\n%s", s)
+	}
+	if i, j := strings.Index(s, "Where the work was"), strings.Index(s, "## Notes, one line each"); i < 0 || j < i {
+		t.Error("the state comes before the notes")
+	}
+	if s := start(hookInput{Source: "startup"}); !strings.Contains(s, "## Where the work is (") || strings.Contains(s, "> make the sled brake") {
+		t.Errorf("at a start: the state, without the conversation:\n%s", s)
+	}
+}

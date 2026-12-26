@@ -28,6 +28,8 @@ const (
 type hookInput struct {
 	Source  string `json:"source"`  // SessionStart: startup, resume, clear, compact
 	Trigger string `json:"trigger"` // PreCompact: manual, auto
+	// the conversation's file: after a compaction the owner's last requests are copied from it (state.go)
+	TranscriptPath string `json:"transcript_path"`
 }
 
 func readHookInput(in io.Reader) hookInput {
@@ -77,6 +79,14 @@ func hookText(repo, what string, h hookInput, out io.Writer) error {
 					b.WriteString(l + "\n")
 				}
 			}
+		}
+		// where the work is, copied from the files: what a compaction's summary keeps worst (state.go, TASK-115)
+		if st := workState(repo, h); st != "" {
+			title := "## Where the work is (copied from the project's files by Notturno, not summarized)"
+			if h.Source == "compact" {
+				title = "## Where the work was when the conversation was compacted (copied from the project's files by Notturno, not summarized: trust this over the summary where they differ)"
+			}
+			b.WriteString("\n" + title + "\n" + st)
 		}
 		// the procedures: how a thing is done here, a title each; the agent opens the one it needs (TASK-100)
 		if ps := Procedures(repo); len(ps) > 0 {
