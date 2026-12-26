@@ -90,7 +90,7 @@ def trial(out, base_repo, task, cond, rep, a):
                "--allowedTools", *R.ALLOWED, "--max-turns", "90", "--output-format", "json"]
         if cond == "T":
             sf = os.path.join(run_dir, "touch-hook.json")
-            json.dump({"hooks": {"PreToolUse": [{"matcher": "Read|Edit|Write|MultiEdit", "hooks": [{"type": "command", "command": NOTTURNO + " memory hook touch"}]}]}}, open(sf, "w"))
+            json.dump({"hooks": {"PreToolUse": [{"matcher": "Read|Edit|Write|MultiEdit|Bash", "hooks": [{"type": "command", "command": NOTTURNO + " memory hook touch"}]}]}}, open(sf, "w"))
             cmd += ["--settings", sf]
         started = datetime.datetime.now()
         p = subprocess.run(cmd, cwd=repo, env=dict(os.environ), capture_output=True, text=True, timeout=a.timeout * 60)

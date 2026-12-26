@@ -585,10 +585,16 @@ func TestTheNotesOfAFileAreHandedOnceWhenItIsTouched(t *testing.T) {
 		t.Fatalf("the first touch: the notes about the file, as added context:\n%s", s)
 	}
 	if again := in("s1", abs); again != "" {
-		t.Errorf("the same session, the same file: nothing more:\n%s", again)
+		t.Errorf("the same session, the same file: nothing more:\n%q", again)
 	}
 	if other := in("s2", "internal/app/users.go"); !strings.Contains(other, "[decision/passwords]") {
 		t.Error("another session is told too, also with a path inside the repository")
+	}
+	// most sessions read and change files with the shell: the files a command names count too
+	var sh bytes.Buffer
+	cmd, _ := json.Marshal(map[string]any{"session_id": "s3", "cwd": repo, "tool_name": "Bash", "tool_input": map[string]string{"command": "cd " + repo + " && sed -n 1,40p internal/app/users.go | head; cat nothing/here.go"}})
+	if err := Hook(repo, "touch", bytes.NewReader(cmd), &sh); err != nil || !strings.Contains(sh.String(), "[decision/passwords]") {
+		t.Errorf("a command that names the file: its notes: %v\n%s", err, sh.String())
 	}
 	if none := in("s1", filepath.Join(repo, "README.md")) + in("s1", "/etc/hosts"); none != "" {
 		t.Errorf("a file with no notes, or outside the repository: nothing:\n%s", none)

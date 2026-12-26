@@ -94,40 +94,84 @@ func touchText(repo, rel string) (string, int) {
 	return text, len(notes)
 }
 
-// hookTouch answers a PreToolUse hook: nothing when the file has no notes or the session was already told about it.
-func hookTouch(repo string, h hookInput, out io.Writer) error {
-	f := h.ToolInput.FilePath
-	if f == "" {
-		return nil
-	}
+var rePathish = regexp.MustCompile(`[A-Za-z0-9_@~+./-]+`)
+
+// touchedFiles: the files of the repository a tool is about to read or change: the file of Read, Edit and Write, and
+// for a command of the shell the words of the command that name a file that exists. Sessions read and change files
+// mostly with the shell (cat, sed, a script): in the first trial 181 commands against 16 Read and Edit, so a hook on
+// Read and Edit alone never fired.
+func touchedFiles(repo string, h hookInput) []string {
 	root, _ := filepath.Abs(repo)
 	if r, err := filepath.EvalSymlinks(root); err == nil {
 		root = r
 	}
-	if filepath.IsAbs(f) {
+	cwd := h.Cwd
+	if cwd == "" {
+		cwd = root
+	}
+	var cands []string
+	if h.ToolInput.FilePath != "" {
+		cands = append(cands, h.ToolInput.FilePath)
+	}
+	if h.ToolInput.Command != "" {
+		for _, w := range rePathish.FindAllString(h.ToolInput.Command, 400) {
+			if strings.ContainsAny(w, "./") && len(w) > 2 {
+				cands = append(cands, w)
+			}
+		}
+	}
+	var out []string
+	seen := map[string]bool{}
+	for _, f := range cands {
+		if !filepath.IsAbs(f) {
+			f = filepath.Join(cwd, f)
+		}
 		if r, err := filepath.EvalSymlinks(f); err == nil {
 			f = r
 		}
+		st, err := os.Stat(f)
+		if err != nil || !st.Mode().IsRegular() {
+			continue
+		}
 		rel, err := filepath.Rel(root, f)
 		if err != nil || strings.HasPrefix(rel, "..") {
-			return nil
+			continue
 		}
-		f = rel
+		rel = filepath.ToSlash(rel)
+		if strings.HasPrefix(rel, Dir+"/") || strings.HasPrefix(rel, ".git/") || seen[rel] { // a note is not a file with notes about it
+			continue
+		}
+		seen[rel] = true
+		out = append(out, rel)
 	}
-	rel := filepath.ToSlash(f)
-	// once a session for each file
+	return out
+}
+
+// hookTouch answers a PreToolUse hook: nothing when the files have no notes or the session was already told.
+func hookTouch(repo string, h hookInput, out io.Writer) error {
 	seenFile := strings.TrimSuffix(IndexPath(repo), ".db") + ".touch-" + regexp.MustCompile(`[^A-Za-z0-9_-]`).ReplaceAllString(h.SessionID, "")
-	if b, err := os.ReadFile(seenFile); err == nil && strings.Contains("\n"+string(b), "\n"+rel+"\n") {
+	_ = os.MkdirAll(filepath.Dir(seenFile), 0o700)
+	b, _ := os.ReadFile(seenFile)
+	told := "\n" + string(b)
+	var text strings.Builder
+	for _, rel := range touchedFiles(repo, h) {
+		if strings.Contains(told, "\n"+rel+"\n") { // once a session for each file
+			continue
+		}
+		told += rel + "\n"
+		if fh, err := os.OpenFile(seenFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil {
+			_, _ = fh.WriteString(rel + "\n")
+			fh.Close()
+		}
+		t, n := touchText(repo, rel)
+		if n == 0 || len([]rune(text.String()))+len([]rune(t)) > 2*touchMax {
+			continue
+		}
+		logEvent(repo, Event{What: "touch", Of: "file:" + rel, N: n})
+		text.WriteString(t)
+	}
+	if text.Len() == 0 {
 		return nil
 	}
-	text, n := touchText(repo, rel)
-	if fh, err := os.OpenFile(seenFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil {
-		_, _ = fh.WriteString(rel + "\n")
-		fh.Close()
-	}
-	if n == 0 {
-		return nil
-	}
-	logEvent(repo, Event{What: "touch", Of: "file:" + rel, N: n})
-	return json.NewEncoder(out).Encode(map[string]any{"hookSpecificOutput": map[string]any{"hookEventName": "PreToolUse", "additionalContext": text}})
+	return json.NewEncoder(out).Encode(map[string]any{"hookSpecificOutput": map[string]any{"hookEventName": "PreToolUse", "additionalContext": text.String()}})
 }

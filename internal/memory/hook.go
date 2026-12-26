@@ -32,9 +32,11 @@ type hookInput struct {
 	TranscriptPath string `json:"transcript_path"`
 	// PreToolUse (touch.go): the session and the file a tool is about to read or change
 	SessionID string `json:"session_id"`
+	Cwd       string `json:"cwd"`
 	ToolName  string `json:"tool_name"`
 	ToolInput struct {
 		FilePath string `json:"file_path"`
+		Command  string `json:"command"`
 	} `json:"tool_input"`
 }
 
