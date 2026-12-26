@@ -10,15 +10,16 @@
 {{range .Todo}}{{if .Ask}}<div class="gsr"><i class="av" style="--h:{{$p.Hue}}" title="{{$p.Name}}">{{short $p.Name}}</i><svg class="gi ask" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M6.3 6.3a1.8 1.8 0 1 1 2.4 1.7c-.5.2-.7.6-.7 1.1M8 11.3h.01"/></svg><a class="gid" href="{{if .ID}}/p/{{$p.Name}}/goals?id={{.ID}}{{else}}/p/{{$p.Name}}{{end}}">{{.ID}}</a><a class="gt" href="{{if .ID}}/p/{{$p.Name}}/goals?id={{.ID}}{{else}}/p/{{$p.Name}}{{end}}">{{.Title}}</a><span class="gk">{{t "question"}}</span></div>{{end}}{{end}}{{end}}{{end}}
 {{range .Waiting}}<a class="gsr" href="/p/{{.Project}}"><i class="av" style="--h:{{.Hue}}">{{short .Project}}</i><span class="gt"><b>{{.Project}}</b> <span class="mute">{{.Text}}</span></span></a>{{end}}
 </section>{{end}}
+<div class="gslabel">{{t "Where the work was"}} <span class="mute" style="font-weight:400">· {{t "the last 30 days: commits and goals added, closed, changed"}}</span></div>
+<section class="card hwork">{{range .Projects}}{{$p := .}}{{with .Month}}<a class="hwr" href="/p/{{$p.Name}}"><i class="av" style="--h:{{$p.Hue}}">{{short $p.Name}}</i><b class="hwn">{{$p.Name}}</b><span class="hwd" role="img" aria-label="{{t "Where the work was"}}">{{range .Days}}<i class="l{{.Level}}" title="{{.Date}} · {{.Commits}} {{t "commits"}} · {{.Goals}} {{t "goals touched"}}"></i>{{end}}</span><span class="hwt">{{.Closed}} {{t "goals closed"}} · {{.Commits}} {{t "commits"}}</span></a>{{end}}{{end}}</section>
 <div class="gslabel">{{t "nav.projects"}} <b class="mute">{{len .Projects}}</b></div>
 {{range .Projects}}{{$p := .}}<section class="card hproj">
 <div class="hph"><a class="hpn" href="/p/{{.Name}}"><i class="av" style="--h:{{.Hue}}">{{short .Name}}</i><b>{{.Name}}</b></a>{{template "badge" .State}}{{if .Working}}<span class="small mute">{{ago .Working.Started}}</span>{{else if .Next}}<span class="pchip">⏰ {{when .Next}}</span>{{end}}{{range warns .}}<span class="pchip warn">⚠ {{.}}</span>{{end}}
 {{with .Goals}}<span class="hpc">{{len .InProg}} {{t "in progress"}} · {{len .Check}} {{t "to check"}} · {{.Open}} {{t "to do"}} · {{.DoneCol}} {{t "done"}}</span><span class="goalbar hpb"><i style="width:{{.Pct}}%"></i></span>{{end}}</div>
-{{with .Goals}}{{$b := .}}<div class="gscols"><div><div class="gslabel">{{t "In progress"}}</div>
-{{range .InProg}}<div class="gsr"><svg class="gi doing" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 3.6a4.4 4.4 0 0 1 0 8.8z" class="f"/></svg><span class="gid">{{.ID}}</span><a class="gt" href="{{if .ID}}/p/{{$p.Name}}/goals?id={{.ID}}{{else}}/p/{{$p.Name}}{{end}}">{{.Title}}</a>{{if $b.Working}}<span class="gk">run #{{$b.Working}}</span>{{end}}</div>{{else}}<p class="gsnone">—</p>{{end}}</div>
-<div><div class="gslabel">{{t "Next"}}</div>
-{{range $i, $g := .NextUp}}<div class="gsr"><svg class="gi todo" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/></svg><span class="gid">{{$g.ID}}</span><a class="gt" href="{{if $g.ID}}/p/{{$p.Name}}/goals?id={{$g.ID}}{{else}}/p/{{$p.Name}}{{end}}">{{$g.Title}}</a>{{if and (eq $i 0) (not $b.InProg) (not $b.Working) (not local)}}<span class="gk" title="{{t "the next run takes it"}}">▶ run</span>{{end}}</div>{{else}}<p class="gsnone">—</p>{{end}}
-{{if .NextMore}}<a class="gsmore" href="/p/{{$p.Name}}/goals">+{{.NextMore}}</a>{{end}}</div></div>
+{{with .Goals}}{{$b := .}}<div class="hp2"><div class="hpm">{{if .Milestone}}<a class="hpms" href="/p/{{$p.Name}}/milestones" title="{{t "The current milestone: the agents take its goals first"}}"><span class="hpmt">◎ {{.Milestone}}</span><span class="goalbar"><i style="width:{{.MsPct}}%"></i></span><span class="hpmn">{{.MsClosed}}/{{.MsTotal}}</span></a>{{if .MsMore}}<a class="small mute" href="/p/{{$p.Name}}/milestones">+{{.MsMore}} {{t "open milestones"}}</a>{{end}}{{else}}<span class="small mute">{{t "No milestone"}}</span>{{end}}</div>
+<div class="hpg">{{range $i, $g := .InProg}}{{if eq $i 0}}{{with $g}}<div class="gsr"><span class="hpl">{{t "in progress"}}</span><svg class="gi doing" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 3.6a4.4 4.4 0 0 1 0 8.8z" class="f"/></svg><span class="gid">{{.ID}}</span><a class="gt" href="{{if .ID}}/p/{{$p.Name}}/goals?id={{.ID}}{{else}}/p/{{$p.Name}}{{end}}">{{.Title}}</a>{{if $b.Working}}<span class="gk">run #{{$b.Working}}</span>{{end}}</div>{{end}}{{end}}{{end}}
+{{range $i, $g := .NextUp}}{{if eq $i 0}}{{with $g}}<div class="gsr"><span class="hpl">{{t "next"}}</span><svg class="gi todo" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/></svg><span class="gid">{{.ID}}</span><a class="gt" href="{{if .ID}}/p/{{$p.Name}}/goals?id={{.ID}}{{else}}/p/{{$p.Name}}{{end}}">{{.Title}}</a></div>{{end}}{{end}}{{end}}
+{{if and (not .InProg) (not .NextUp)}}<p class="gsnone">—</p>{{end}}</div></div>
 {{else}}<p class="hlast">{{with $p.Last}}{{first .Report}}{{else}}<span class="mute">{{t "never"}}</span>{{end}}</p>{{end}}
 {{with pov .}}<p class="small pov hpov">→ {{.}}</p>{{end}}
 </section>{{end}}
@@ -77,6 +78,10 @@ const tok=r.link?'<a href="'+r.link+'" target="_blank" rel="noopener">{{t "Creat
 h.innerHTML=what+'<br>'+tok+'{{t " Paste it below: it stays on this box and works only on this repository."}}'}catch(e){h.style.display='none'}},500)}
 </script>{{end}}
 </div>
+<script>
+// what waits for you: the first eight rows, the others behind "+N" (TASK-111)
+{const w=document.getElementById('waiting');if(w&&!w.dataset.cut){w.dataset.cut=1;const r=[...w.children],max=8;if(r.length>max){r.slice(max).forEach(x=>x.hidden=true);const b=document.createElement('button');b.type='button';b.className='gsmore';b.textContent='+'+(r.length-max);b.onclick=()=>{r.forEach(x=>x.hidden=false);b.remove()};w.append(b)}}}
+</script>
 {{template "foot" .}}
 {{define "prow"}}<a class="prow" href="/p/{{.Name}}"><i class="av" style="--h:{{.Hue}}">{{short .Name}}</i>
 <span class="pm"><span class="row" style="gap:10px"><b class="name">{{.Name}}</b>{{template "badge" .State}}{{if .Working}}<span class="mute small">{{ago .Working.Started}}</span>{{end}}{{range warns .}}<span class="chip">⚠ {{.}}</span>{{end}}</span>

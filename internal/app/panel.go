@@ -59,6 +59,7 @@ type viewProject struct {
 	Chat    string // where its reports go: "" (nowhere yet) or the owner's Telegram name
 	Hue     int    // the colour of its square (hueOf)
 	Goals   *board // on the home: its goals in short (in progress, next, what waits for its owner)
+	Month   *month // on the home: where the work was, the last 30 days (month.go)
 }
 
 // povLine: the one thing worth saying about a project, for the home: the first open note of a review, else the
@@ -745,8 +746,13 @@ func (a *App) Handler() http.Handler {
 			if p.Working != nil {
 				working = p.Working.ID
 			}
+			var st *backlog.Stats
 			if p.Goals = a.boardOf(p.Project, working, p.State == "yours", nil); p.Goals != nil {
 				v.Counts2["waits"] += p.Goals.Waits
+				st = p.Goals.Stats
+			}
+			if p.Special == "" {
+				p.Month = a.monthOf(p.Project, st)
 			}
 		}
 		l := reqLang(r)

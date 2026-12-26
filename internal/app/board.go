@@ -72,6 +72,7 @@ type board struct {
 	// with backlog/: the current milestone (the project's page shows a short box, the Goals page the rest)
 	Milestone         string
 	MsClosed, MsTotal int
+	MsMore            int // the other milestones still open
 	Waits             int // the goals to approve and the questions: what waits for the owner
 	// with backlog/, the short box's rows: the goals In Progress, then the open ones next (at most boxRows, NextMore
 	// more), the first being the one the next run takes
@@ -158,7 +159,7 @@ func (a *App) boardOf(p *Project, working int, session bool, docs []string) *boa
 	}
 	bd := &board{Working: working, Session: session, Backlog: fromBacklog, Rev: revOf(b), Total: len(gs)}
 	if fromBacklog {
-		bd.Milestone, bd.MsClosed, bd.MsTotal, _ = a.backlogMilestone(p)
+		bd.Milestone, bd.MsClosed, bd.MsTotal, bd.MsMore, _ = a.backlogMilestone(p)
 		bd.Stats = a.backlogStats(p)
 		if bd.Stats != nil && len(bd.Stats.Waits) > waitRows { // those that hold the most others first: the rest behind +N
 			bd.WaitsMore = len(bd.Stats.Waits) - waitRows
@@ -486,6 +487,14 @@ func (a *App) boardTold(name, told string) error {
 
 // Open: the goals not done nor to check, and not in progress (the home's count of "to do").
 func (b *board) Open() int { return b.Total - b.DoneN - len(b.InProg) }
+
+// MsPct: how much of the current milestone is closed, as a percentage.
+func (b *board) MsPct() int {
+	if b.MsTotal == 0 {
+		return 0
+	}
+	return 100 * b.MsClosed / b.MsTotal
+}
 
 // Locked: a run or a session in the Terminal works: no action on the board, and it says so.
 func (b *board) Locked() bool { return b.Working != 0 || b.Session }

@@ -101,9 +101,10 @@ func (a *App) backlogStatuses(p *Project) map[string]string {
 
 // backlogMilestone: the current milestone of the project's backlog/ (the first not done), with its goals closed and
 // all of them; ok false without one.
-func (a *App) backlogMilestone(p *Project) (title string, closed, total int, ok bool) {
+// more: the other milestones still open.
+func (a *App) backlogMilestone(p *Project) (title string, closed, total, more int, ok bool) {
 	if _, _, err := a.backlogGoals(p); err != nil {
-		return "", 0, 0, false
+		return "", 0, 0, 0, false
 	}
 	goalsCacheMu.Lock()
 	raw := goalsCache[goalsKey(p)].raw
@@ -116,14 +117,19 @@ func (a *App) backlogMilestone(p *Project) (title string, closed, total int, ok 
 		Current string `json:"current_milestone"`
 	}
 	if json.Unmarshal(raw, &l) != nil {
-		return "", 0, 0, false
+		return "", 0, 0, 0, false
+	}
+	for _, m := range l.Milestones {
+		if m.ID != l.Current && m.Closed < m.Total {
+			more++
+		}
 	}
 	for _, m := range l.Milestones {
 		if m.ID == l.Current && l.Current != "" {
-			return m.Title, m.Closed, m.Total, true
+			return m.Title, m.Closed, m.Total, more, true
 		}
 	}
-	return "", 0, 0, false
+	return "", 0, 0, more, false
 }
 
 // backlogStats: the statistics of the project's backlog/ (what waits for the owner and what it holds, the unblockers,
