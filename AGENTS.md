@@ -92,18 +92,8 @@ It is read on a phone: what you did, what to look at, what is next, in a few lin
 ## Release
 
 Le release si fanno solo quando Felice lo chiede esplicitamente, mai di propria iniziativa e mai in una run.
-Procedura (gli stessi passi del workflow `new-release.yml`):
-
-1. `git pull origin main`; working tree pulito e `main` uguale a `origin/main`.
-2. `~/sdk/go/bin/go vet ./...` e `~/sdk/go/bin/go test -count=1 ./...` devono passare, altrimenti ci si ferma.
-3. `git fetch --tags`; versione = quella chiesta da Felice, altrimenti l'ultima `v*` con la patch +1 (es. v0.3.40 →
-   v0.3.41). Se `main` non ha commit nuovi dall'ultimo tag, ci si ferma e lo si dice.
-4. `git tag vX.Y.Z`, poi:
-   `GIT_SSH_COMMAND="ssh -i ~/.ssh/notturno_release -o IdentitiesOnly=yes" git push git@github.com:zofe/notturno.git refs/tags/vX.Y.Z`
-5. Dopo qualche minuto controllare che `https://github.com/zofe/notturno/releases/tag/vX.Y.Z` abbia i binari, e dirlo a
-   Felice.
-
-La chiave `~/.ssh/notturno_release` si usa solo per questo: non va letta, copiata o usata per altro.
+I passi sono in `docs/procedures/release.md`: leggila prima. La chiave `~/.ssh/notturno_release` si usa solo per
+questo: non va letta, copiata o usata per altro.
 
 <!-- NOTTURNO GOALS START -->
 ## Goals (backlog/)
