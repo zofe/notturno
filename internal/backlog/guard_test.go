@@ -41,7 +41,11 @@ func TestClosingAGoalRunsTheProjectsCheck(t *testing.T) {
 
 	// an existing test changed for the goal: written on the goal, which goes to To Check
 	goal(t, repo, "status", "2", "In Progress")
-	write(t, filepath.Join(repo, "menu_test.go"), "package game\n\n// weaker\n")
+	write(t, filepath.Join(repo, "menu_test.go"), "package game\n\n// one more test\n")
+	if got := TestsChangedFor(repo, "TASK-2", nil); len(got) != 0 {
+		t.Fatalf("lines only added to an existing test file are the work, not a warning: %v", got)
+	}
+	write(t, filepath.Join(repo, "menu_test.go"), "package weaker\n")
 	s := goal(t, repo, "status", "2", "Done")
 	if !strings.Contains(s, "Existing tests were changed or removed for TASK-2 (menu_test.go)") || !strings.Contains(s, "TASK-2: To Check") || strings.Contains(s, "TASK-2: Done") {
 		t.Fatalf("existing tests changed: to the owner:\n%s", s)

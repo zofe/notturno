@@ -102,39 +102,30 @@ func isTest(f string, globs []string) bool {
 	return strings.HasPrefix(low, "test_") && strings.HasSuffix(low, ".py")
 }
 
-// TestsChangedFor: the test files that existed before and were modified or removed for the goal, in the working tree
-// and in the commits that name it. New test files are not here: adding tests is the work.
+// TestsChangedFor: the test files that existed before and lost or changed lines for the goal, in the working tree and
+// in the commits that name it. Lines only added are not here, nor new test files: adding tests is the work; a line
+// removed or rewritten in a test that was there is what the owner should see.
 func TestsChangedFor(repo, id string, globs []string) []string {
 	seen := map[string]bool{}
-	git := func(args ...string) []string {
+	numstat := func(args ...string) {
 		c := exec.Command("git", args...)
 		c.Dir = repo
 		out, err := c.Output()
 		if err != nil {
-			return nil
+			return
 		}
-		return strings.Split(strings.TrimRight(string(out), "\n"), "\n")
-	}
-	add := func(f string) {
-		if f = strings.Trim(strings.TrimSpace(f), `"`); f != "" && isTest(f, globs) {
-			seen[f] = true
-		}
-	}
-	for _, l := range git("status", "--porcelain") {
-		if len(l) > 3 && strings.ContainsAny(l[:2], "MDR") {
-			f := l[3:]
-			if i := strings.Index(f, " -> "); i >= 0 { // a rename: the old name is the test that went away
-				f = f[:i]
+		for _, l := range strings.Split(string(out), "\n") { // added <tab> deleted <tab> path ("-" for a binary file)
+			p := strings.SplitN(l, "\t", 3)
+			if len(p) != 3 || p[1] == "0" || p[1] == "-" {
+				continue
 			}
-			add(f)
+			if f := strings.Trim(strings.TrimSpace(p[2]), `"`); f != "" && isTest(f, globs) {
+				seen[f] = true
+			}
 		}
 	}
-	for _, l := range git("log", "-20", "--name-status", "--format=", "-i", "--grep="+id+`\b`) {
-		p := strings.Split(l, "\t")
-		if len(p) >= 2 && p[0] != "" && strings.ContainsAny(p[0][:1], "MDR") {
-			add(p[1])
-		}
-	}
+	numstat("diff", "HEAD", "--numstat", "--no-renames")
+	numstat("log", "-20", "--numstat", "--no-renames", "--format=", "-i", "--grep="+id+`\b`)
 	var out []string
 	for f := range seen {
 		out = append(out, f)
