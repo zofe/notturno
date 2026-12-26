@@ -3,7 +3,7 @@ id: TASK-113
 title: 'Grafo della memoria: cliccando un pallino si capisce cos''è, con i token suoi e dei collegati'
 status: To Check
 created_date: '2026-12-26T16:43:49Z'
-updated_date: '2026-12-26T16:55:27Z'
+updated_date: '2026-12-26T17:00:13Z'
 labels: []
 dependencies: []
 milestone: m-4
@@ -36,4 +36,6 @@ Felice, 26/12: cliccando un nodo del grafo non si capisce che oggetto è. E sare
 26/12, Felice: «cos'è x.md?». Era docs/api/x.md, un percorso citato come esempio in una nota: il grafo disegnava come file qualunque nome con un'estensione trovato nel testo, anche se il file non esiste (18 pallini su 70). Ora un file citato nel testo entra nel grafo solo se esiste; un nome senza cartella («panel.go») viene preso per l'unico file del repository che finisce così. La riga sopra l'elenco dice il tipo e il nome intero («Note collegate a file internal/app/panel.go»), e il riquadro sta sopra il disegno, non sotto dove poteva restare fuori dallo schermo.
 
 26/12, richiesta di Felice: cliccando un oggetto (nel grafo, o aprendo una nota nell'elenco) accanto ai pallini collegati compaiono i loro nomi: il nome del file, il numero dell'attività, il titolo accorciato di note, vincoli e procedure. Restano finché non si clicca altro o lo sfondo. Aprendo una nota nell'elenco il grafo si sposta su di lei e sui suoi collegati. Provato in Chrome senza finestra.
+
+26/12, Felice: i pallini sulla stessa riga hanno i nomi sovrapposti. Tre correzioni automatiche: (1) ciò che pende da un solo pallino (i file che una sola nota nomina) viene disposto a ventaglio intorno a lui, dal lato opposto al resto del disegno, invece di ammucchiarsi sul bordo; (2) i nomi hanno la stessa grandezza sullo schermo a qualunque zoom (prima crescevano con lo zoom); (3) il nome sta dal lato esterno del pallino, a sinistra se il pallino è a sinistra di quello da cui pende. Visto in due schermate (filtro Decisioni; una decisione con 8 file cliccata): i nomi si leggono. Limite: due pallini con più collegamenti possono ancora finire vicini; non c'è un vero controllo delle sovrapposizioni tra nomi.
 <!-- SECTION:NOTES:END -->
