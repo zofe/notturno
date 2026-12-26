@@ -1,0 +1,35 @@
+---
+id: TASK-113
+title: 'Grafo della memoria: cliccando un pallino si capisce cos''è, con i token suoi e dei collegati'
+status: To Check
+created_date: '2026-12-26T16:43:49Z'
+updated_date: '2026-12-26T16:45:31Z'
+labels: []
+dependencies: []
+milestone: m-4
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Felice, 26/12: cliccando un nodo del grafo non si capisce che oggetto è. E sarebbe bello che le cose collegate mostrassero il numero di token potenziali (quanto costa a un agente leggerle).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 al clic, sotto il grafo: tipo, titolo, collegamento per aprirlo
+- [x] #2 i token dell'oggetto e quelli dei collegati (caratteri diviso 4)
+- [ ] #3 👁 Felice lo prova
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 go vet e i test dei pacchetti toccati verdi (tutta la suite prima di una release: sh check.sh)
+- [ ] #2 un test aggiunto o aggiornato per il comportamento cambiato
+<!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+26/12: al clic su un pallino, sotto il grafo compare un riquadro: il pallino del suo colore, il tipo (decisione, lezione, vincolo, procedura, attività, file), il titolo, «Apri →», e i token: i suoi (dimensione del file diviso 4; per un vincolo la sua riga) e la somma di quelli a cui è collegato. Il pallino cliccato resta cerchiato. Il clic sullo sfondo lo toglie. Provato in Chrome senza finestra cliccando un pallino per tipo. Limite: per un file di codice il numero è l'intero file, che un agente di rado legge tutto.
+<!-- SECTION:NOTES:END -->
