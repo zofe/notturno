@@ -68,6 +68,9 @@ type Note struct {
 	Run     int
 	// the links it declares (Felice, 22 Dec: a graph, not a flat index)
 	Goals, Files, Supersedes []string
+	// a note is never rewritten: one that changed is replaced by a new one and stays, closed (TASK-117)
+	SupersededBy string // the key of the note that replaced it
+	Retired      string // why it was withdrawn (with its date), when nothing replaces it
 }
 
 var (
@@ -156,6 +159,12 @@ func Parse(text string) []Note {
 				case "supersedes":
 					cur.Supersedes = list(v)
 					continue
+				case "superseded-by":
+					cur.SupersededBy = strings.TrimSpace(v)
+					continue
+				case "retired":
+					cur.Retired = strings.TrimSpace(v)
+					continue
 				}
 			}
 		}
@@ -180,9 +189,19 @@ func (n Note) Render() string {
 			fmt.Fprintf(&b, "\n- %s: %s", f.name, strings.Join(f.v, ", "))
 		}
 	}
+	if n.SupersededBy != "" {
+		b.WriteString("\n- superseded-by: " + n.SupersededBy)
+	}
+	if n.Retired != "" {
+		b.WriteString("\n- retired: " + n.Retired)
+	}
 	b.WriteString("\n\n" + n.Body + "\n")
 	return b.String()
 }
+
+// Closed: the note was replaced or withdrawn: it stays in the repository to be read, and is no longer handed to the
+// sessions nor offered as a note like a new one.
+func (n Note) Closed() bool { return n.SupersededBy != "" || n.Retired != "" }
 
 // Links: what the note is linked to: the goals and files it declares and those its title and text name (no AI: a
 // TASK-N, a path with an extension), and the notes it replaces; each sorted, once.

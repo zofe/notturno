@@ -69,7 +69,9 @@ in the repository, where you can read it, correct it and review it like code:
   The agent saves a note with `notturno memory save`, and the command admits it or refuses it: one fact in at
   most 800 characters, with its reason (`--why`) and with when it applies (`--when`), because a note read where it does
   not apply does harm. The command links the note to the goal in progress and to the files changed, and prints the
-  notes that look like it, so that a new one replaces an old one instead of standing beside it. Notes about a file that is gone or much changed are flagged, with no AI.
+  notes that look like it. A note is never rewritten: one that changed is saved again with `--supersedes KEY` and the
+  old one stays, marked as replaced; one that no longer holds is withdrawn with `notturno memory retire`. Both stay
+  in the repository to be read and are no longer handed to the sessions. Notes about a file that is gone or much changed are flagged, with no AI.
 - **Constraints** (`backlog/docs/constraints.md`): what must always hold, one line each, written as what not to do.
   The lines in force reach every session whole, at its start and after a compaction; an agent can only propose one
   (`notturno memory constraint "Never …"`), you put it in force.

@@ -452,3 +452,83 @@ func TestANoteIsAdmittedOnlyInItsShape(t *testing.T) {
 		t.Errorf("an old long note is said by the check:\n%s", s)
 	}
 }
+
+// A note is replaced, never rewritten (TASK-117): a key that is there is refused; with --supersedes the new note is
+// saved beside the old one, which stays with its text and is marked; a withdrawn note stays too. Neither is handed
+// to the sessions nor offered as a note like a new one.
+func TestANoteIsReplacedNotRewritten(t *testing.T) {
+	repo := testRepo(t)
+	t.Setenv("NOTTURNO_REMIND", "off")
+	mem := func(args ...string) (string, error) {
+		var out bytes.Buffer
+		err := CmdMemory(append(args, "--repo", repo), "", &out)
+		return out.String(), err
+	}
+	save := func(extra ...string) (string, error) {
+		return mem(append([]string{"save", "--kind", "decision", "--title", "The sled brakes with the left pedal", "--why", "Chosen by the owner.", "--when", "Braking."}, extra...)...)
+	}
+	if _, err := save("The right pedal steers."); err != nil {
+		t.Fatal(err)
+	}
+	old := filepath.Join(repo, Dir, "decision/the-sled-brakes-with-the-left-pedal.md")
+	before, _ := os.ReadFile(old)
+	if _, err := save("Now both pedals brake."); err == nil || !strings.Contains(err.Error(), "a note is not rewritten") || !strings.Contains(err.Error(), "--supersedes decision/the-sled-brakes-with-the-left-pedal") {
+		t.Fatalf("the same key again: refused, saying how to replace: %v", err)
+	}
+	if now, _ := os.ReadFile(old); string(now) != string(before) {
+		t.Fatal("a refused save leaves the note as it was")
+	}
+	if _, err := save("--supersedes", "nothing/here", "x"); err == nil || !strings.Contains(err.Error(), "names no note") {
+		t.Errorf("replacing a note that is not there: %v", err)
+	}
+	s, err := save("--supersedes", "decision/the-sled-brakes-with-the-left-pedal", "Now both pedals brake.")
+	if err != nil || !strings.Contains(s, "decision/the-sled-brakes-with-the-left-pedal-2.md") {
+		t.Fatalf("replaced by a new note with a key of its own: %v\n%s", err, s)
+	}
+	now, _ := os.ReadFile(old)
+	if !strings.Contains(string(now), "- superseded-by: decision/the-sled-brakes-with-the-left-pedal-2\n") || !strings.Contains(string(now), "The right pedal steers.") {
+		t.Errorf("the old note stays with its text, marked:\n%s", now)
+	}
+	// a title as long as a key can be: the new note still gets a key of its own, and the old text is not lost
+	long := []string{"save", "--kind", "learned", "--title", strings.Repeat("a long title about brakes ", 3), "--why", "w", "--when", "n"}
+	if _, err := mem(append(long, "first text")...); err != nil {
+		t.Fatal(err)
+	}
+	var first string
+	for _, x := range LoadNotes(repo) {
+		if strings.Contains(x.Body, "first text") {
+			first = x.Key
+		}
+	}
+	if _, err := mem(append(long, "--supersedes", first, "second text")...); err != nil {
+		t.Fatal(err)
+	}
+	texts := 0
+	for _, x := range LoadNotes(repo) {
+		if strings.Contains(x.Body, "first text") && x.SupersededBy != "" && x.SupersededBy != x.Key || strings.Contains(x.Body, "second text") && !x.Closed() {
+			texts++
+		}
+	}
+	if texts != 2 {
+		t.Errorf("a long key: both notes are there, the old one marked with the new one's key, not its own")
+	}
+	if _, err := mem("retire", "decision/passwords"); err == nil {
+		t.Error("withdrawing needs its reason")
+	}
+	if s, err := mem("retire", "decision/passwords", "--why", "Logins moved to the provider."); err != nil || !strings.Contains(s, "retired:") {
+		t.Fatalf("withdrawn: %v\n%s", err, s)
+	}
+	if b, _ := os.ReadFile(filepath.Join(repo, Dir, "decision/passwords.md")); !strings.Contains(string(b), "- retired: ") || !strings.Contains(string(b), "Logins moved to the provider.") {
+		t.Errorf("the withdrawn note keeps its text and says why:\n%s", b)
+	}
+	n := Nucleus(LoadNotes(repo))
+	if strings.Contains(n, "the-sled-brakes-with-the-left-pedal —") || strings.Contains(n, "decision/passwords —") || !strings.Contains(n, "the-sled-brakes-with-the-left-pedal-2 —") || !strings.Contains(n, "3 notes replaced or withdrawn are not listed") {
+		t.Errorf("what the sessions get: the new note, not the closed ones:\n%s", n)
+	}
+	if s, _ := mem("check"); strings.Contains(s, "decision/passwords") {
+		t.Errorf("a closed note has nothing to fix:\n%s", s)
+	}
+	if s, err := mem("read", "note:decision/passwords"); err != nil || !strings.Contains(s, "retired") {
+		t.Errorf("a closed note can still be read: %v", err)
+	}
+}

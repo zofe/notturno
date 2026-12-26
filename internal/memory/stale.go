@@ -43,6 +43,9 @@ func Problems(repo string, notes []Note) map[string][]Problem {
 	_, err := os.ReadDir(repo)
 	readable := repo != "" && err == nil // no repository, or one of another user that this process cannot read: the files are not judged
 	for _, n := range notes {
+		if n.Closed() { // replaced or withdrawn: nothing to fix in it
+			continue
+		}
 		if l := len([]rune(n.Body)); l > NoteMax { // written before the limit, or by hand: said, never blocked
 			out[n.Key] = append(out[n.Key], Problem{Code: "long", N: l})
 		}
@@ -132,12 +135,19 @@ func Similar(repo string, n Note, max int) []Hit {
 		return nil
 	}
 	defer rows.Close()
+	closed := map[string]bool{}
+	for _, x := range LoadNotes(repo) {
+		closed[x.Key] = x.Closed()
+	}
 	var out []Hit
 	for rows.Next() {
 		var h Hit
 		var key string
 		if rows.Scan(&key, &h.Title, &h.Score) != nil {
 			return out
+		}
+		if closed[key] { // a note replaced or withdrawn is not offered as one to replace
+			continue
 		}
 		h.ID, h.Kind = "note:"+key, "note"
 		out = append(out, h)

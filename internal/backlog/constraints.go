@@ -70,6 +70,9 @@ func LoadConstraints(repo string) (inForce, proposed []Constraint) {
 		if c.Text == "" {
 			continue
 		}
+		if strings.HasPrefix(section, "retir") || strings.HasPrefix(section, "ritir") { // Retired, Ritirati: kept to be read, not in force
+			continue
+		}
 		if strings.HasPrefix(section, "propos") { // Proposed, Proposti
 			proposed = append(proposed, c)
 		} else {

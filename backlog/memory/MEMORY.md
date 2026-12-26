@@ -4,7 +4,7 @@
 
 ## decision
 
-- decision/alla-chiusura-di-un-attivit-notturno-a-lanciare-i-c — Alla chiusura di un'attività è Notturno a lanciare i controlli del progetto · TASK-101
+- decision/alla-chiusura-di-un-attivit-notturno-a-lanciare-2 — Alla chiusura di un'attività è Notturno a lanciare i controlli del progetto · TASK-101
 - decision/chat-terminale-e-run-scelte-di-felice — Chat, Terminale e run sul server: le scelte di Felice
 - decision/lavagna-e-supervisore-scelte-di-felice — Lavagna e Supervisore: le scelte di Felice
 - decision/le-note-sono-un-registro-corto-di-decisioni-e-trapp — Le note sono un registro corto di decisioni e trappole; le cose da fare sono attività · TASK-93
@@ -29,3 +29,5 @@
 
 - rejected/mempalace-e-condivisione-in-team — MemPalace non si adotta; la condivisione in team è rimandata
 - rejected/non-analizzare-openbot — Non fare catture di openbot.run
+
+<!-- 1 notes replaced or withdrawn are not listed: their files stay, to be read. -->

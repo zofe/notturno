@@ -98,6 +98,7 @@ type viewMemNote struct {
 	Raw                    string   // the kind as the file has it (pending, decision…)
 	Goals                  []string // the goals it is about (declared or named)
 	Fix                    []string // what is to look at in it, found without AI (memory.Problems): its file gone, much changed…
+	Closed                 string   // replaced or withdrawn (memory.Note.Closed): by which note, or why; the note stays to be read
 }
 
 // memGroup: the notes of one kind, on the Memory page.
@@ -158,6 +159,17 @@ type viewMemory struct {
 	MapFix             int         // what there is to fix: the agents' "To fix" and the citations that match nothing
 }
 
+// closedText: for a note replaced or withdrawn, what the page says under its title.
+func closedText(n MemNote, lang string) string {
+	switch {
+	case n.SupersededBy != "":
+		return fmt.Sprintf(tr(lang, "memclosed.by"), n.SupersededBy)
+	case n.Retired != "":
+		return fmt.Sprintf(tr(lang, "memclosed.retired"), n.Retired)
+	}
+	return ""
+}
+
 // memBodyView: a note's text as the Memory page shows it: its "**What**:", "**Why**:", "**Where**:", "**Trap**:" become headings of
 // their own paragraphs, in the reader's language (TASK-81); the file keeps them as they are.
 func memBodyView(body, lang string) string {
@@ -204,7 +216,7 @@ func (a *App) viewMemory(p *Project, lang string) (v viewMemory) {
 				fix = append(fix, fmt.Sprintf(tr(lang, "memfix.changed"), pr.File, pr.N))
 			}
 		}
-		v.Notes = append(v.Notes, viewMemNote{n.Key, tr(lang, "memkind."+n.Kind), n.Title, memBodyView(n.Body, lang), n.Updated, n.Run, n.Kind, l.Goals, fix})
+		v.Notes = append(v.Notes, viewMemNote{n.Key, tr(lang, "memkind."+n.Kind), n.Title, memBodyView(n.Body, lang), n.Updated, n.Run, n.Kind, l.Goals, fix, closedText(n, lang)})
 		if len(l.Goals)+len(l.Files) > 0 {
 			v.Linked++
 		}

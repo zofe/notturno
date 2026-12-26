@@ -199,6 +199,8 @@ var texts = map[string][2]string{ // key: {en, it}
 	"docuse.constraints": {"What must always hold. You put a line in force; every agent session receives the lines in force.", "Ciò che deve valere sempre. Le righe le metti in vigore tu; ogni sessione di un agente riceve quelle in vigore."},
 	"docuse.rules":       {"The rules the agents read at the start of every session. You write them; Notturno keeps only its own section, between its two markers.", "Le regole che gli agenti leggono all'inizio di ogni sessione. Le scrivi tu; Notturno tiene solo la sua sezione, tra i suoi due segnaposto."},
 	"docuse.notturno":    {"A document in Notturno's folder of the project.", "Un documento nella cartella di Notturno nel progetto."},
+	"memclosed.by":       {"Replaced by the note %s: kept to be read, no longer handed to the sessions.", "Sostituita dalla nota %s: resta da leggere, non viene più consegnata alle sessioni."},
+	"memclosed.retired":  {"Withdrawn (%s): kept to be read, no longer handed to the sessions.", "Ritirata (%s): resta da leggere, non viene più consegnata alle sessioni."},
 	"memfix.long":        {"%d characters, over the %d of a note: split it in notes of one fact each, or move the details to a document.", "%d caratteri, oltre gli %d di una nota: dividila in note di un fatto ciascuna, o sposta i dettagli in un documento."},
 	"memfix.pending":     {"A thing to do kept as a note: make it a goal, or dismiss it if it is done.", "Una cosa da fare tenuta come nota: falla diventare un'attività, o scartala se è fatta."},
 	"memfix.gone":        {"%s is not in the repository any more: correct the note or dismiss it.", "%s non è più nel repository: correggi la nota o scartala."},

@@ -8,6 +8,7 @@ package memory
 // order.
 
 import (
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -57,7 +58,12 @@ func Nucleus(notes []Note) string {
 	b.WriteString("# Memory\n\n<!-- Written by Notturno from the notes in this folder, one line per note: do not edit, edit the notes. " +
 		"Search: notturno memory search WORDS; the notes about a goal or a file: notturno memory related TASK-N|FILE. -->\n")
 	by := map[string][]Note{}
+	closed := 0
 	for _, n := range notes {
+		if n.Closed() { // replaced or withdrawn: kept in its file, not listed
+			closed++
+			continue
+		}
 		by[n.Kind] = append(by[n.Kind], n)
 	}
 	kinds := append([]string(nil), kindOrder...)
@@ -84,6 +90,9 @@ func Nucleus(notes []Note) string {
 			}
 			b.WriteString("\n")
 		}
+	}
+	if closed > 0 {
+		b.WriteString("\n<!-- " + strconv.Itoa(closed) + " notes replaced or withdrawn are not listed: their files stay, to be read. -->\n")
 	}
 	if n := len(by["pending"]); n > 0 {
 		b.WriteString("\n<!-- " + strconv.Itoa(n) + " old notes of the kind pending are not listed: each is to become a goal or be deleted (notturno memory check). -->\n")
@@ -133,4 +142,27 @@ func Save(repo string, n Note, now time.Time) ([]string, error) {
 	}
 	more, err := WriteNucleus(repo)
 	return append([]string{rel}, more...), err
+}
+
+// Close marks the note key as replaced by the note by, or, with by empty, as withdrawn for the reason why: only its
+// header changes, its text stays as it was written. It is an error when the note is missing.
+func Close(repo, key, by, why string, now time.Time) (string, error) {
+	key = Key(key)
+	rel := Dir + "/" + key + ".md"
+	p := filepath.Join(repo, filepath.FromSlash(rel))
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return "", fmt.Errorf("no note %s", key)
+	}
+	ns := Parse(string(b))
+	if len(ns) != 1 {
+		return "", fmt.Errorf("%s is not one note", rel)
+	}
+	n := ns[0]
+	if by != "" {
+		n.SupersededBy, n.Retired = Key(by), ""
+	} else {
+		n.Retired = now.Format(DateLayout) + " " + strings.Join(strings.Fields(why), " ")
+	}
+	return rel, os.WriteFile(p, []byte(n.Render()), 0o644)
 }

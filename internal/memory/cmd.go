@@ -26,6 +26,7 @@ const usage = `notturno memory: the project's memory (backlog/memory/), its docu
                                            K: decision, learned, block, rejected. What the code does not show, in at
                                            most 800 characters, with its reason and when it applies: refused otherwise.
                                            A thing left to do is a goal (notturno goal add). Prints the notes like it
+  notturno memory retire KEY --why REASON   withdraw a note that is wrong or no longer holds: it stays, it is not delivered
   notturno memory constraint [TEXT [--from KEY] [--check CMD]]
                                            the project's constraints; with TEXT, propose one to the owner (what must
                                            always hold, written as what not to do)
@@ -146,11 +147,52 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 		if err := Admit(note); err != nil {
 			return err
 		}
+		// a note is not rewritten (TASK-117): a key already there is refused, unless the new note says it replaces
+		// that one, and then it takes a key of its own and the old note stays, marked
+		note.Key = Key(firstNonEmpty(note.Key, note.Kind+"/"+note.Title))
+		for i, s := range note.Supersedes {
+			note.Supersedes[i] = Key(strings.TrimPrefix(s, "note:"))
+		}
+		existing := map[string]Note{}
+		for _, n := range LoadNotes(repo) {
+			existing[n.Key] = n
+		}
+		for _, s := range note.Supersedes {
+			if _, ok := existing[s]; !ok {
+				return fmt.Errorf("not saved: --supersedes %s names no note (notturno memory search finds its key)", s)
+			}
+		}
+		if _, ok := existing[note.Key]; ok {
+			replaces := false
+			for _, s := range note.Supersedes {
+				replaces = replaces || s == note.Key
+			}
+			if !replaces {
+				return fmt.Errorf("not saved: the note %s is already there, and a note is not rewritten. If yours replaces it, save it with --supersedes %s: the old one stays, marked replaced. If it is another fact, give it another title", note.Key, note.Key)
+			}
+			base := note.Key
+			if r := []rune(base); len(r) > KeyMax-4 { // room for the number: a key is cut at KeyMax, and the cut would take it away
+				base = strings.Trim(string(r[:KeyMax-4]), "-/")
+			}
+			for i := 2; ; i++ {
+				if _, ok := existing[fmt.Sprintf("%s-%d", base, i)]; !ok {
+					note.Key = fmt.Sprintf("%s-%d", base, i)
+					break
+				}
+			}
+		}
 		files, err := Save(repo, note, time.Now())
 		if err != nil {
 			return err
 		}
-		note.Key = Key(firstNonEmpty(note.Key, note.Kind+"/"+note.Title))
+		for _, s := range note.Supersedes {
+			if rel, err := Close(repo, s, note.Key, "", time.Now()); err == nil {
+				files = append(files, rel)
+			}
+		}
+		if more, err := WriteNucleus(repo); err == nil { // the replaced notes leave the list
+			_ = more
+		}
 		logEvent(repo, Event{What: "save", Of: note.Key})
 		return emit(files, func() {
 			fmt.Fprintf(out, "saved: %s (commit it with your work)\n", strings.Join(files, ", "))
@@ -160,7 +202,7 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 				for _, h := range sim {
 					fmt.Fprintf(out, "  %s  %s\n", h.ID, h.Title)
 				}
-				fmt.Fprintf(out, "If yours says one of them again or corrects it, keep one: save again with --supersedes KEY (the old one is marked replaced), or delete the file of the one that is wrong.\n")
+				fmt.Fprintf(out, "If yours says one of them again or corrects it, say so: notturno memory retire %s --why \"…\" withdraws yours, or save yours again with --supersedes KEY (the old one stays, marked replaced).\n", note.Key)
 			}
 		})
 	}
@@ -191,6 +233,20 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 		}
 		return emit(file, func() {
 			fmt.Fprintf(out, "proposed in %s: it is in force only when the owner moves it under \"In force\". Tell the owner in your report; commit the file with your work.\n", file)
+		})
+	case "retire": // a note that is wrong or no longer holds is withdrawn, not deleted: its text stays, it is no longer delivered
+		why := strings.TrimSpace(flags["why"])
+		if len(rest) != 1 || why == "" {
+			return errors.New("usage: notturno memory retire KEY --why \"why it no longer holds\"")
+		}
+		rel, err := Close(repo, strings.TrimPrefix(rest[0], "note:"), "", why, time.Now())
+		if err != nil {
+			return err
+		}
+		_, _ = WriteNucleus(repo)
+		logEvent(repo, Event{What: "retire", Of: Key(strings.TrimPrefix(rest[0], "note:"))})
+		return emit(rel, func() {
+			fmt.Fprintf(out, "retired: %s (its text stays; it is no longer handed to the sessions; commit it with your work)\n", rel)
 		})
 	case "check": // the notes with something to fix (stale.go)
 		notes := LoadNotes(repo)
