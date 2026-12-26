@@ -1,7 +1,7 @@
 project_name: notturno
 statuses: ["To Do", "In Progress", "To Check", "Done"]
 definition_of_done:
-  - "go vet e go test verdi (sh check.sh: lo esegue Notturno alla chiusura)"
+  - "go vet e i test dei pacchetti toccati verdi (tutta la suite prima di una release: sh check.sh)"
   - "un test aggiunto o aggiornato per il comportamento cambiato"
 task_prefix: task
 language: it

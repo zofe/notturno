@@ -23,7 +23,8 @@ The code builds on Linux, macOS and Windows: what only Linux (or Unix) has stays
 only on Linux. The tests of what only the server does (tmux sessions, the terminal's sockets) are in
 `internal/app/server_linux_test.go`, compiled on Linux only: on a Mac or Windows `go test ./...` passes with Go alone,
 no container, and CI on Linux runs them all. A new test that needs tmux or a Unix socket goes in that file.
-`sh check.sh` is the project's check: Notturno runs it when a goal is closed.
+`sh check.sh` runs vet and the whole suite (about five minutes on a Mac): before a release, not at every goal. At a
+goal, run vet and the tests of the packages you touched.
 
 To see a panel page in a real browser (interactive sessions on this box): `. ~/tools/browser/env.sh`, then Python with
 Playwright (headless Chromium; its libraries are extracted under `~/tools/browser/root`, nothing is installed in the

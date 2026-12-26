@@ -1,9 +1,9 @@
 ---
 id: TASK-103
 title: 'Documenti: distinguere la documentazione del progetto dai file usati da Notturno'
-status: In Progress
+status: To Check
 created_date: '2026-12-26T10:50:06Z'
-updated_date: '2026-12-26T10:51:55Z'
+updated_date: '2026-12-26T11:08:59Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -33,4 +33,6 @@ Felice, 25/12: nell'elenco dei documenti e nella pagina di un documento va reso 
 
 <!-- SECTION:NOTES:BEGIN -->
 25/12: due gruppi nell'elenco («Documentazione del progetto», «Usati da Notturno e dagli agenti»), etichetta «lo aggiorna l'agente» / «lo scrivi tu» sui file noti (summary.md; constraints.md, AGENTS.md, CLAUDE.md), una riga su a cosa serve nella pagina del documento, avviso nell'editor per i file tenuti dall'agente. Test TestTheDocumentsSayWhatNotturnoUses; viste in schermate di Chrome senza finestra (elenco, editor). Solo nel pannello; la pagina Documenti della lavagna a progetto singolo (notturno board in un repository) non è cambiata.
+
+⚠ Test esistenti modificati o tolti per questa attività: internal/app/docs_test.go. Da guardare: un controllo che passa con i suoi test cambiati dimostra meno.
 <!-- SECTION:NOTES:END -->

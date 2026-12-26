@@ -182,7 +182,7 @@ func TestTheDocumentsSayWhatNotturnoUses(t *testing.T) {
 	if i < 0 || j < i || strings.Index(b, `data-text="docs/design.md"`) > j || strings.Index(b, `data-text="backlog/docs/summary.md"`) < j {
 		t.Fatal("two groups: the project's documentation, then what Notturno and the agents use")
 	}
-	if !strings.Contains(b, `summary <span class="duse a">lo aggiorna l&#39;agente</span>`) || !strings.Contains(b, `constraints <span class="duse o">lo scrivi tu</span>`) || strings.Contains(b, `design <span class="duse`) {
+	if !strings.Contains(b, `summary<span class="duse a">lo aggiorna l&#39;agente</span>`) || !strings.Contains(b, `constraints<span class="duse o">lo scrivi tu</span>`) || strings.Contains(b, `design<span class="duse`) {
 		t.Error("each known file says who writes it; a document of the project says nothing")
 	}
 	if d := do("GET", "/p/game/doc?f=backlog/docs/summary.md", "it", "").Body.String(); !strings.Contains(d, "Il progetto in breve, mostrato nella Panoramica") {

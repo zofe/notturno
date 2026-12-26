@@ -5,11 +5,11 @@
 {{$used := false}}{{range .Docs}}{{if docuse .}}{{$used = true}}{{end}}{{end}}
 {{if $used}}<div class="dsec"><b>{{t "The project's documentation"}}</b></div>{{end}}
 {{$dir := "-"}}{{range .Docs}}{{if not (docuse .)}}{{$d := docdir .}}{{if ne $d $dir}}{{$dir = $d}}<div class="dgrp">{{if $d}}{{$d}}/{{else}}{{t "Top of the repository"}}{{end}}</div>{{end}}
-<a class="drow" href="/p/{{$p.Name}}/doc?f={{.}}" data-text="{{.}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg><span class="dt">{{docname .}} {{if eq (docuse .) "agent"}}<span class="duse a">{{t "the agent keeps it"}}</span>{{else if eq (docuse .) "owner"}}<span class="duse o">{{t "you write it"}}</span>{{end}}</span><span class="dp">{{.}}</span></a>
+<a class="drow" href="/p/{{$p.Name}}/doc?f={{.}}" data-text="{{.}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg><span class="dt">{{docname .}}{{if eq (docuse .) "agent"}}<span class="duse a">{{t "the agent keeps it"}}</span>{{else if eq (docuse .) "owner"}}<span class="duse o">{{t "you write it"}}</span>{{end}}</span><span class="dp">{{.}}</span></a>
 {{end}}{{end}}
 {{if $used}}<div class="dsec"><b>{{t "Used by Notturno and the agents"}}</b><span class="small mute">{{t "Files Notturno or the agents read to work on this project: some you write, some an agent keeps."}}</span></div>
 {{$dir = "-"}}{{range .Docs}}{{if docuse .}}{{$d := docdir .}}{{if ne $d $dir}}{{$dir = $d}}<div class="dgrp">{{if $d}}{{$d}}/{{else}}{{t "Top of the repository"}}{{end}}</div>{{end}}
-<a class="drow" href="/p/{{$p.Name}}/doc?f={{.}}" data-text="{{.}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg><span class="dt">{{docname .}} {{if eq (docuse .) "agent"}}<span class="duse a">{{t "the agent keeps it"}}</span>{{else if eq (docuse .) "owner"}}<span class="duse o">{{t "you write it"}}</span>{{end}}</span><span class="dp">{{.}}</span></a>
+<a class="drow" href="/p/{{$p.Name}}/doc?f={{.}}" data-text="{{.}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg><span class="dt">{{docname .}}{{if eq (docuse .) "agent"}}<span class="duse a">{{t "the agent keeps it"}}</span>{{else if eq (docuse .) "owner"}}<span class="duse o">{{t "you write it"}}</span>{{end}}</span><span class="dp">{{.}}</span></a>
 {{end}}{{end}}{{end}}
 </section>
 <script>
