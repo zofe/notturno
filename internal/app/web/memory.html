@@ -95,7 +95,7 @@ const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAt
 E.forEach(e=>{e.el=el('line',{x1:e.s.x,y1:e.s.y,x2:e.t.x,y2:e.t.y,class:'mge '+e.rel});gl.append(e.el)});
 [...N].sort((a,b)=>(CT[a.type]?1:0)-(CT[b.type]?1:0)).forEach(n=>{n.r=CT[n.type]?(n.type==='note'?5:6):4+Math.min(6,deg[n.id]||0);n.el=el('circle',{cx:n.x,cy:n.y,r:n.r,class:'mgn '+n.type+(n.type==='note'?' kd-'+n.id.slice(5).split('/')[0]:'')}); // a note has the colour of its kind, as its dot in the listconst ti=el('title',{});ti.textContent=n.label+(n.tok?' · ~'+n.tok+' tok':'');n.el.append(ti);
  n.el.dataset.id=n.id;gn.append(n.el);if(!CT[n.type]&&(deg[n.id]||0)>=3){n.tx=el('text',{x:n.x+n.r+3,y:n.y+4,class:'mgt'});n.tx.textContent=n.type==='goal'?n.id.slice(5):n.label.split('/').pop();gn.append(n.tx)}});
-const place=n=>{n.el.setAttribute('cx',n.x);n.el.setAttribute('cy',n.y);if(n.tx){n.tx.setAttribute('x',n.x+n.r+3);n.tx.setAttribute('y',n.y+4)}
+const place=n=>{n.el.setAttribute('cx',n.x);n.el.setAttribute('cy',n.y);for(const t of [n.tx,n.tmp])if(t){t.setAttribute('x',n.x+n.r+3);t.setAttribute('y',n.y+4)}
  E.forEach(e=>{if(e.s===n){e.el.setAttribute('x1',n.x);e.el.setAttribute('y1',n.y)}if(e.t===n){e.el.setAttribute('x2',n.x);e.el.setAttribute('y2',n.y)}})};
 const pt=ev=>{const b=svg.getBoundingClientRect();return{x:view.x+(ev.clientX-b.left)*view.w/b.width,y:view.y+(ev.clientY-b.top)*view.h/b.height}};
 svg.addEventListener('wheel',ev=>{if(!ev.ctrlKey&&!ev.metaKey)return; /* the wheel alone scrolls the page; ⌘/Ctrl or a trackpad pinch zooms */ev.preventDefault();const p=pt(ev),f=Math.exp(ev.deltaY*0.0015),w=Math.min(Math.max(view.w*f,60),home.w*4),r=w/view.w;
@@ -104,7 +104,7 @@ let drag=null;
 svg.addEventListener('pointerdown',ev=>{ev.preventDefault(); /* no text selected while dragging */const n=by[ev.target.dataset&&ev.target.dataset.id];drag={n,start:pt(ev),cx:ev.clientX,cy:ev.clientY,v:{...view},moved:false};svg.setPointerCapture(ev.pointerId);svg.classList.add('grab')});
 svg.addEventListener('pointermove',ev=>{if(!drag)return;if(Math.abs(ev.clientX-drag.cx)+Math.abs(ev.clientY-drag.cy)>3)drag.moved=true;if(!drag.moved)return;
  if(drag.n){const p=pt(ev);drag.n.x=p.x;drag.n.y=p.y;place(drag.n)}else{const b=svg.getBoundingClientRect();view.x=drag.v.x-(ev.clientX-drag.cx)*view.w/b.width;view.y=drag.v.y-(ev.clientY-drag.cy)*view.h/b.height;show()}});
-svg.addEventListener('pointerup',ev=>{if(drag&&drag.n&&!drag.moved)pick(drag.n);else if(drag&&!drag.n&&!drag.moved){N.forEach(m=>m.el.classList.remove('dim','hot'));E.forEach(e=>e.el.classList.remove('dim'));window.memList&&memList.byNode(null);tell(null)} /* a click on the background: all the notes again */drag=null;svg.classList.remove('grab')});
+svg.addEventListener('pointerup',ev=>{if(drag&&drag.n&&!drag.moved)pick(drag.n);else if(drag&&!drag.n&&!drag.moved){N.forEach(m=>{m.el.classList.remove('dim','hot');if(m.tx)m.tx.classList.remove('dim')});E.forEach(e=>e.el.classList.remove('dim'));window.memList&&memList.byNode(null);tell(null);names(new Set())} /* a click on the background: all the notes again */drag=null;svg.classList.remove('grab')});
 svg.addEventListener('dblclick',ev=>{const n=by[ev.target.dataset&&ev.target.dataset.id];if(!n)return;view.x=n.x-view.w/2;view.y=n.y-view.h/2;show()});
 const zoom=f=>{const cx=view.x+view.w/2,cy=view.y+view.h/2,w=Math.min(Math.max(view.w*f,60),home.w*4),r=w/view.w;view={x:cx-(cx-view.x)*r,y:cy-(cy-view.y)*r,w,h:view.h*r};show()};
 document.getElementById('mgin').addEventListener('click',()=>zoom(0.75));document.getElementById('mgout').addEventListener('click',()=>zoom(1/0.75));
@@ -119,9 +119,12 @@ function tell(n,near){if(!info)return;if(!n){info.hidden=true;return}info.textCo
  const s=document.createElement('div');s.className='small mute';s.textContent=(n.tok?fmt(n.tok):'')+(others.length?(n.tok?' · ':'')+{{t "linked to"}}+' '+others.length+(sum?': '+fmt(sum):''):'');
  const h=href(n),top=document.createElement('div');top.append(d,b,t);if(h){const a=document.createElement('a');a.href=h;a.className='small';a.textContent={{t "Open"}}+' →';a.style.marginLeft='8px';top.append(a)}
  info.append(top,s);info.hidden=false}
+// the names of what a clicked object is linked to, written beside their nodes until another click (Felice, 26 Dec)
+let named=[];function names(near){named.forEach(m=>{m.tmp.remove();m.tmp=null});named=[];near.forEach(id=>{const m=by[id];if(!m||m.tx)return;m.tmp=el('text',{x:m.x+m.r+3,y:m.y+4,class:'mgt'});
+ m.tmp.textContent=m.type==='goal'?m.id.slice(5):m.type==='file'?m.label.split('/').pop():(m.label.length>34?m.label.slice(0,32)+'…':m.label);gn.append(m.tmp);named.push(m)})}
 function pick(n){const near=new Set([n.id]);E.forEach(e=>{if(e.s===n)near.add(e.t.id);if(e.t===n)near.add(e.s.id)});
- N.forEach(m=>m.el.classList.toggle('dim',!near.has(m.id)));E.forEach(e=>e.el.classList.toggle('dim',!(e.s===n||e.t===n)));
- const notes=new Set([...near].filter(id=>id.startsWith('note:')).map(id=>id.slice(5)));window.memList&&memList.byNode((KN[kindOf(n)]||'')+' '+(n.type==='goal'?n.id.slice(5):n.label.length>70?n.label.slice(0,68)+'…':n.label),notes);fit(N.filter(m=>near.has(m.id)));N.forEach(m=>m.el.classList.toggle('hot',m===n));tell(n,near)}
+ N.forEach(m=>{m.el.classList.toggle('dim',!near.has(m.id));if(m.tx)m.tx.classList.toggle('dim',!near.has(m.id))});E.forEach(e=>e.el.classList.toggle('dim',!(e.s===n||e.t===n)));
+ const notes=new Set([...near].filter(id=>id.startsWith('note:')).map(id=>id.slice(5)));window.memList&&memList.byNode((KN[kindOf(n)]||'')+' '+(n.type==='goal'?n.id.slice(5):n.label.length>70?n.label.slice(0,68)+'…':n.label),notes);fit(N.filter(m=>near.has(m.id)));N.forEach(m=>m.el.classList.toggle('hot',m===n));tell(n,near);names(near)}
 // the view moves, the drawing stays: a filter brings its objects near without redrawing anything (TASK-110)
 let anim=0;function go(t){clearInterval(anim);const f={...view},t0=Date.now();anim=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/380),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;view={x:f.x+(t.x-f.x)*e,y:f.y+(t.y-f.y)*e,w:f.w+(t.w-f.w)*e,h:f.h+(t.h-f.h)*e};show();if(k>=1)clearInterval(anim)},16)} // a timer, not animation frames: it also runs in a tab that is not painted
 function fit(list){if(!list||!list.length)return go({...home});let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;list.forEach(n=>{a=Math.min(a,n.x);b=Math.min(b,n.y);c=Math.max(c,n.x);d=Math.max(d,n.y)});const p=50,w=Math.max(c-a,160)+2*p,h=Math.max(d-b,130)+2*p;go({x:(a+c)/2-w/2,y:(b+d)/2-h/2,w,h})}
@@ -130,7 +133,8 @@ window.memGraph={light(ids,on){const near=new Set(ids);if(on)E.forEach(e=>{if(id
  N.forEach(m=>{const d=on&&!near.has(m.id);m.el.classList.toggle('dim',d);if(m.tx)m.tx.classList.toggle('dim',d);m.el.classList.toggle('lit',on&&ids.has(m.id))});
  E.forEach(e=>e.el.classList.toggle('dim',on&&!(ids.has(e.s.id)||ids.has(e.t.id))));fit(on?N.filter(m=>ids.has(m.id)):null)}, // the view goes to the objects themselves; what they are linked to stays lit around them
  ofType(t){return new Set(N.filter(n=>n.type===t).map(n=>n.id))},
- focus(id){const n=by[id];if(!n)return;N.forEach(m=>m.el.classList.toggle('hot',m===n));view.x=n.x-view.w/2;view.y=n.y-view.h/2;show()}};
+ focus(id){const n=by[id];if(!n)return;const near=new Set([n.id]);E.forEach(e=>{if(e.s===n)near.add(e.t.id);if(e.t===n)near.add(e.s.id)});
+  N.forEach(m=>{m.el.classList.toggle('hot',m===n);m.el.classList.toggle('dim',!near.has(m.id));if(m.tx)m.tx.classList.toggle('dim',!near.has(m.id))});E.forEach(e=>e.el.classList.toggle('dim',!(e.s===n||e.t===n)));tell(n,near);names(near);fit(N.filter(m=>near.has(m.id)))}};
 }
 </script>{{end}}
 {{if $m.Map}}<script>
