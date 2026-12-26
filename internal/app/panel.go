@@ -168,7 +168,7 @@ func memBodyView(body, lang string) string {
 }
 
 // anywhere in the text, not only at the start of a line: a note saved from the command line has them all on one line
-var reMemField = regexp.MustCompile(`\*\*(What|Why|Where|Learned|Trap)\*\*:[ \t]*`)
+var reMemField = regexp.MustCompile(`\*\*(What|Why|When|Where|Learned|Trap)\*\*:[ \t]*`)
 
 func (a *App) viewMemory(p *Project, lang string) (v viewMemory) {
 	if p.Special != "" || !a.hasSupervisor(p.Owner) && !a.memInRepo(p) { // notes in the repository: shown with or without a supervisor
@@ -196,6 +196,8 @@ func (a *App) viewMemory(p *Project, lang string) (v viewMemory) {
 			switch pr.Code {
 			case "pending":
 				fix = append(fix, tr(lang, "memfix.pending"))
+			case "long":
+				fix = append(fix, fmt.Sprintf(tr(lang, "memfix.long"), pr.N, memory.NoteMax))
 			case "gone":
 				fix = append(fix, fmt.Sprintf(tr(lang, "memfix.gone"), pr.File))
 			case "changed":

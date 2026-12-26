@@ -105,7 +105,7 @@ func hookText(repo, what string, h hookInput, out io.Writer) error {
 			}
 		}
 		b.WriteString("\nSearch the notes and documents: `notturno memory search WORDS`; the notes about a goal or a file: " +
-			"`notturno memory related TASK-N`; save a note with `notturno memory save --kind decision|learned --title T TEXT` (it prints the notes that look like it).\n" +
+			"`notturno memory related TASK-N`; save a note with `notturno memory save --kind decision|learned --title T --why REASON --when \"WHEN IT APPLIES\" TEXT` (at most 800 characters; it prints the notes that look like it).\n" +
 			WhatANoteIs + "\n")
 		if h.Source == "compact" {
 			b.WriteString("\nThe conversation was just compacted. If its summary lists decisions or things learned marked NOT SAVED, save each now with `notturno memory save` (one note each); work left to do marked NOT SAVED becomes a goal (`notturno goal add`). Then go on.\n")

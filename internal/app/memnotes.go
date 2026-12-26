@@ -79,11 +79,11 @@ func renderMemory(header string, notes []MemNote) string {
 }
 
 // memIn: a note as Claude answered it.
-type memIn struct{ Key, Kind, Title, What, Why, Where string }
+type memIn struct{ Key, Kind, Title, What, Why, When, Where string }
 
 func (m memIn) body() string {
 	var parts []string
-	for _, f := range [][2]string{{"What", m.What}, {"Why", m.Why}, {"Where", m.Where}} {
+	for _, f := range [][2]string{{"What", m.What}, {"Why", m.Why}, {"When", m.When}, {"Where", m.Where}} {
 		if f[1] != "" {
 			parts = append(parts, "**"+f[0]+"**: "+f[1])
 		}
@@ -104,6 +104,7 @@ func parseMemoryAnswer(result string) ([]memIn, error) {
 			Title string `json:"title"`
 			What  string `json:"what"`
 			Why   string `json:"why"`
+			When  string `json:"when"`
 			Where string `json:"where"`
 		} `json:"notes"`
 	}
@@ -113,7 +114,7 @@ func parseMemoryAnswer(result string) ([]memIn, error) {
 	var notes []memIn
 	for _, n := range out.Notes {
 		m := memIn{memKey(n.Key), strings.ToLower(strings.TrimSpace(n.Kind)), oneLine(n.Title, memTitleMax),
-			oneLine(n.What, memFieldMax), oneLine(n.Why, memFieldMax), oneLine(n.Where, memFieldMax)}
+			oneLine(n.What, memFieldMax), oneLine(n.Why, memFieldMax), oneLine(n.When, memory.NoteWhenMax), oneLine(n.Where, memFieldMax)}
 		if m.Title == "" || m.body() == "" {
 			continue
 		}

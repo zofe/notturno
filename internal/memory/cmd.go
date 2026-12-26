@@ -21,10 +21,11 @@ const usage = `notturno memory: the project's memory (backlog/memory/), its docu
   notturno memory context ID               what is linked to it: goals, files, notes that share them
   notturno memory read ID                  its whole text
   notturno memory related TASK-N|FILE      the notes about a goal or a file
-  notturno memory save --kind K --title T [--key K] [--goals TASK-1,TASK-2] [--files a.go,b.md] [--supersedes KEY] TEXT...
+  notturno memory save --kind K --title T --why REASON --when "WHEN IT APPLIES" [--key K] [--goals …] [--files …] [--supersedes KEY] TEXT...
                                            a note in backlog/memory/ (the same key replaces it); commit it with your work
-                                           K: decision, learned, block, rejected. What the code does not show; a thing
-                                           left to do is a goal (notturno goal add). Prints the notes that look like it
+                                           K: decision, learned, block, rejected. What the code does not show, in at
+                                           most 800 characters, with its reason and when it applies: refused otherwise.
+                                           A thing left to do is a goal (notturno goal add). Prints the notes like it
   notturno memory constraint [TEXT [--from KEY] [--check CMD]]
                                            the project's constraints; with TEXT, propose one to the owner (what must
                                            always hold, written as what not to do)
@@ -59,7 +60,7 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 	flags := map[string]string{}
 	for i := 0; i < len(args); i++ {
 		switch a := args[i]; {
-		case (a == "--kind" || a == "--title" || a == "--key" || a == "--goals" || a == "--files" || a == "--supersedes" || a == "--from" || a == "--check") && i+1 < len(args):
+		case (a == "--kind" || a == "--title" || a == "--key" || a == "--goals" || a == "--files" || a == "--supersedes" || a == "--from" || a == "--check" || a == "--why" || a == "--when") && i+1 < len(args):
 			flags[a[2:]] = args[i+1]
 			i++
 		case a == "--json":
@@ -107,9 +108,23 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 			return errors.New("a thing left to do is a goal, not a note: notturno goal add \"TITLE\" --desc \"…\" (a note is for what the code does not show: a decision and its reason, a way tried and dropped, a trap, how to check something)")
 		}
 		if !Savable[flags["kind"]] || strings.TrimSpace(flags["title"]) == "" || len(rest) == 0 {
-			return errors.New("usage: notturno memory save --kind decision|learned|block|rejected --title TITLE [--goals …] [--files …] TEXT")
+			return errors.New("usage: notturno memory save --kind decision|learned|block|rejected --title TITLE --why REASON --when \"WHEN IT APPLIES\" [--goals …] [--files …] TEXT")
 		}
-		note := Note{Key: flags["key"], Kind: flags["kind"], Title: strings.TrimSpace(flags["title"]), Body: strings.Join(rest, " "),
+		// the text as the files keep it: what, why, when (a text that already has its **Why**: and **When**: is taken as it is)
+		body := strings.TrimSpace(strings.Join(rest, " "))
+		if !strings.Contains(body, "**What**:") {
+			body = "**What**: " + body
+		}
+		if w := strings.TrimSpace(flags["why"]); w != "" && !strings.Contains(body, "**Why**:") {
+			body += "\n**Why**: " + w
+		}
+		if w := strings.TrimSpace(flags["when"]); w != "" && !strings.Contains(body, "**When**:") {
+			if len([]rune(w)) > NoteWhenMax {
+				return fmt.Errorf("not saved: --when is %d characters, at most %d: one sentence on the situation it applies to", len([]rune(w)), NoteWhenMax)
+			}
+			body += "\n**When**: " + w
+		}
+		note := Note{Key: flags["key"], Kind: flags["kind"], Title: strings.TrimSpace(flags["title"]), Body: body,
 			Goals: list(strings.ToUpper(flags["goals"])), Files: list(flags["files"]), Supersedes: list(flags["supersedes"])}
 		if note.Key != "" && !strings.Contains(note.Key, "/") {
 			note.Key = note.Kind + "/" + note.Key
@@ -127,6 +142,9 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 			if fs := backlog.ChangedFor(repo, note.Goals[0]); len(fs) <= autoFilesMax {
 				note.Files = fs
 			}
+		}
+		if err := Admit(note); err != nil {
+			return err
 		}
 		files, err := Save(repo, note, time.Now())
 		if err != nil {
@@ -186,6 +204,8 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 					switch p.Code {
 					case "pending":
 						fmt.Fprintf(out, "%s  a thing to do kept as a note: make it a goal (notturno goal add) and delete the note, or delete it if it is done\n", n.Key)
+					case "long":
+						fmt.Fprintf(out, "%s  %d characters, over the %d of a note: split it in notes of one fact each, or move the details to a document\n", n.Key, p.N, NoteMax)
 					case "gone":
 						fmt.Fprintf(out, "%s  %s is not in the repository any more: correct the note or delete it\n", n.Key, p.File)
 					case "changed":

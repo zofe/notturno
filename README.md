@@ -66,9 +66,10 @@ in the repository, where you can read it, correct it and review it like code:
 
 - **Notes** (`backlog/memory/`, one file each): what the code and the commits do not show. A decision and its reason,
   a way tried and dropped, a trap, how to check something. Not what was done, and not things to do: those are goals.
-  The agent saves a note with `notturno memory save`; the command links it to the goal in progress and to the files
-  changed, and prints the notes that look like it, so that a new one replaces an old one instead of standing beside
-  it. Notes about a file that is gone or much changed are flagged, with no AI.
+  The agent saves a note with `notturno memory save`, and the command admits it or refuses it: one fact in at
+  most 800 characters, with its reason (`--why`) and with when it applies (`--when`), because a note read where it does
+  not apply does harm. The command links the note to the goal in progress and to the files changed, and prints the
+  notes that look like it, so that a new one replaces an old one instead of standing beside it. Notes about a file that is gone or much changed are flagged, with no AI.
 - **Constraints** (`backlog/docs/constraints.md`): what must always hold, one line each, written as what not to do.
   The lines in force reach every session whole, at its start and after a compaction; an agent can only propose one
   (`notturno memory constraint "Never …"`), you put it in force.

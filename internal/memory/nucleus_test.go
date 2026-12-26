@@ -44,7 +44,7 @@ func TestTheNucleusListsEveryNoteAndMergesWithoutConflicts(t *testing.T) {
 		t.Errorf("MEMORY.md is not a note: %d notes", len(ns))
 	}
 	out.Reset()
-	if err := CmdMemory([]string{"save", "--kind", "learned", "--title", "Il deploy", "--goals", "task-1", "Si fa con il tag.", "--repo", repo}, "", &out); err != nil {
+	if err := CmdMemory([]string{"save", "--kind", "learned", "--title", "Il deploy", "--why", "It cost an afternoon to find out.", "--when", "Working on the sled.", "--goals", "task-1", "Si fa con il tag.", "--repo", repo}, "", &out); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out.String(), "backlog/memory/learned/il-deploy.md") {
@@ -121,7 +121,7 @@ func TestTheMemoryLogsWhatTheAgentsDo(t *testing.T) {
 		{"search", "passwords"},
 		{"related", "TASK-1"},
 		{"read", "note:learned/sled"},
-		{"save", "--kind", "learned", "--title", "Brakes", "--goals", "TASK-2", "they work"},
+		{"save", "--kind", "learned", "--title", "Brakes", "--why", "It cost an afternoon to find out.", "--when", "Working on the sled.", "--goals", "TASK-2", "they work"},
 	} {
 		if err := CmdMemory(append(args, "--repo", repo), "", &out); err != nil {
 			t.Fatal(err)
@@ -173,7 +173,7 @@ func TestTheGraphIsFilledByTheToolItself(t *testing.T) {
 	git(t, repo, "commit", "-q", "-m", "start")
 	goalCmd("status", "1", "In Progress")
 	write(t, filepath.Join(repo, "internal/app/sled.go"), "package app\n")
-	mem("save", "--kind", "learned", "--title", "The sled brakes late", "Brake before the curve.")
+	mem("save", "--kind", "learned", "--title", "The sled brakes late", "--why", "It cost an afternoon to find out.", "--when", "Working on the sled.", "Brake before the curve.")
 	b, _ := os.ReadFile(filepath.Join(repo, Dir, "learned/the-sled-brakes-late.md"))
 	if !strings.Contains(string(b), "- goals: TASK-1\n") || !strings.Contains(string(b), "- files: internal/app/sled.go\n") {
 		t.Fatalf("saved with no flags: linked to the goal in progress and to the file changed for it:\n%s", b)
@@ -211,17 +211,17 @@ func TestNotesAreAShortRecordKeptClean(t *testing.T) {
 		err := CmdMemory(append(args, "--repo", repo), "", &out)
 		return out.String(), err
 	}
-	if _, err := mem("save", "--kind", "pending", "--title", "Finish the sled", "The brakes are missing."); err == nil || !strings.Contains(err.Error(), "notturno goal add") {
+	if _, err := mem("save", "--kind", "pending", "--title", "Finish the sled", "--why", "It cost an afternoon to find out.", "--when", "Working on the sled.", "The brakes are missing."); err == nil || !strings.Contains(err.Error(), "notturno goal add") {
 		t.Fatalf("a thing to do is a goal, not a note: %v", err)
 	}
 	git(t, repo, "init", "-q")
 	write(t, filepath.Join(repo, "internal/app/sled.go"), "package app\n")
 	git(t, repo, "add", "-A")
 	git(t, repo, "commit", "-q", "-m", "start")
-	if s, err := mem("save", "--kind", "decision", "--title", "The sled brakes with the left pedal", "--files", "internal/app/sled.go,internal/app/gone.go", "Chosen by the owner: the right pedal steers."); err != nil || strings.Contains(s, "look like it") {
+	if s, err := mem("save", "--kind", "decision", "--title", "The sled brakes with the left pedal", "--why", "Chosen so.", "--when", "Braking.", "--files", "internal/app/sled.go,internal/app/gone.go", "Chosen by the owner: the right pedal steers."); err != nil || strings.Contains(s, "look like it") {
 		t.Fatalf("the first note, nothing like it yet: %v\n%s", err, s)
 	}
-	s, err := mem("save", "--kind", "learned", "--title", "Sled brakes: the left pedal, not the right", "The right pedal steers the sled, the owner chose the left pedal for the brakes.")
+	s, err := mem("save", "--kind", "learned", "--title", "Sled brakes: the left pedal, not the right", "--why", "It cost an afternoon to find out.", "--when", "Working on the sled.", "The right pedal steers the sled, the owner chose the left pedal for the brakes.")
 	if err != nil || !strings.Contains(s, "look like it") || !strings.Contains(s, "note:decision/the-sled-brakes-with-the-left-pedal") || !strings.Contains(s, "--supersedes") {
 		t.Errorf("saving prints the notes that look like the new one: %v\n%s", err, s)
 	}
@@ -410,5 +410,45 @@ func TestTheWorkStateComesBackAfterACompaction(t *testing.T) {
 	}
 	if s := start(hookInput{Source: "startup"}); !strings.Contains(s, "## Where the work is (") || strings.Contains(s, "> make the sled brake") {
 		t.Errorf("at a start: the state, without the conversation:\n%s", s)
+	}
+}
+
+// The command admits a note or refuses it (TASK-116): no reason, no "when it applies", or too long, and it is not
+// saved, with what to change; old notes over the limit are said by the check, never blocked.
+func TestANoteIsAdmittedOnlyInItsShape(t *testing.T) {
+	repo := testRepo(t)
+	t.Setenv("NOTTURNO_REMIND", "off")
+	mem := func(args ...string) (string, error) {
+		var out bytes.Buffer
+		err := CmdMemory(append(args, "--repo", repo), "", &out)
+		return out.String(), err
+	}
+	file := filepath.Join(repo, Dir, "learned/the-atlas-is-rebuilt-after-a-new-tile.md")
+	if _, err := mem("save", "--kind", "learned", "--title", "The atlas is rebuilt after a new tile", "A new tile is black until the atlas is built again."); err == nil ||
+		!strings.Contains(err.Error(), "--why") || !strings.Contains(err.Error(), "--when") {
+		t.Fatalf("no reason and no when: refused, saying both: %v", err)
+	}
+	if _, err := os.Stat(file); err == nil {
+		t.Fatal("a refused note is not written")
+	}
+	if _, err := mem("save", "--kind", "learned", "--title", "The atlas is rebuilt after a new tile", "--why", "x", "--when", "y", strings.Repeat("word ", 200)); err == nil || !strings.Contains(err.Error(), "at most 800") {
+		t.Fatalf("too long: refused: %v", err)
+	}
+	if _, err := mem("save", "--kind", "learned", "--title", "The atlas is rebuilt after a new tile", "--why", "It cost an afternoon.", "--when", "Adding or changing a tile; not for sprites.",
+		"A new tile is black until the atlas is built again."); err != nil {
+		t.Fatalf("in its shape: saved: %v", err)
+	}
+	b, _ := os.ReadFile(file)
+	if !strings.Contains(string(b), "**What**: A new tile is black until the atlas is built again.\n**Why**: It cost an afternoon.\n**When**: Adding or changing a tile; not for sprites.") {
+		t.Errorf("what, why and when in the file:\n%s", b)
+	}
+	// a text that already has its fields is taken as it is
+	if _, err := mem("save", "--kind", "decision", "--title", "One file per town", "**What**: one file. **Why**: it can be mailed. **When**: saving a town."); err != nil {
+		t.Errorf("fields written in the text: %v", err)
+	}
+	// a note written by hand before the limit: said, not blocked
+	write(t, filepath.Join(repo, Dir, "learned/a-long-one.md"), "## learned/a-long-one — A long one\n- kind: learned\n- updated: 2026-12-01\n\n"+strings.Repeat("word ", 300)+"\n")
+	if s, _ := mem("check"); !strings.Contains(s, "learned/a-long-one") || !strings.Contains(s, "over the 800 of a note") {
+		t.Errorf("an old long note is said by the check:\n%s", s)
 	}
 }

@@ -16,7 +16,8 @@ import (
 // changed is the kind that misleads the next session.
 
 // Problem: one thing to look at in a note. Code is "pending" (a thing to do kept as a note: it is a goal), "gone" (a
-// file it is about is not in the repository any more) or "changed" (that file had N commits since the note was written).
+// file it is about is not in the repository any more), "changed" (that file had N commits since the note was written)
+// or "long" (its text is N characters, over NoteMax).
 type Problem struct {
 	Code string `json:"code"`
 	File string `json:"file,omitempty"`
@@ -42,6 +43,9 @@ func Problems(repo string, notes []Note) map[string][]Problem {
 	_, err := os.ReadDir(repo)
 	readable := repo != "" && err == nil // no repository, or one of another user that this process cannot read: the files are not judged
 	for _, n := range notes {
+		if l := len([]rune(n.Body)); l > NoteMax { // written before the limit, or by hand: said, never blocked
+			out[n.Key] = append(out[n.Key], Problem{Code: "long", N: l})
+		}
 		if n.Kind == "pending" {
 			out[n.Key] = append(out[n.Key], Problem{Code: "pending"})
 		}
@@ -94,6 +98,8 @@ func commitsByFile(repo, since string) map[string][]string {
 	return out
 }
 
+var fieldWord = map[string]bool{"what": true, "when": true, "where": true, "trap": true, "learned": true}
+
 var reWord = regexp.MustCompile(`[\p{L}\p{N}_]{4,}`)
 
 // Similar: the notes that look most like this one (its title and text against the index), not itself: shown when a
@@ -101,6 +107,9 @@ var reWord = regexp.MustCompile(`[\p{L}\p{N}_]{4,}`)
 func Similar(repo string, n Note, max int) []Hit {
 	seen, words := map[string]bool{}, []string{}
 	for _, w := range reWord.FindAllString(strings.ToLower(n.Title+" "+n.Title+" "+n.Body), -1) {
+		if fieldWord[w] { // the names of a note's fields are in every note: they say nothing about likeness
+			continue
+		}
 		if !seen[w] {
 			seen[w] = true
 			words = append(words, `"`+w+`"`)

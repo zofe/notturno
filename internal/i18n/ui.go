@@ -395,6 +395,7 @@ var uiIT = map[string]string{
 	"nucleus ~%d tokens":      "nucleo ~%d token",
 	"What":                    "Cosa",
 	"Why":                     "Perché",
+	"When":                    "Vale quando",
 	"Trap":                    "Trappola",
 	"Where":                   "Dove",
 	"~%d tokens at the start": "~%d token all'avvio",

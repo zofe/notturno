@@ -26,7 +26,36 @@ var Kinds = map[string]bool{"decision": true, "rejected": true, "block": true, "
 var Savable = map[string]bool{"decision": true, "rejected": true, "block": true, "learned": true}
 
 // WhatANoteIs: said wherever an agent is asked for a note, in the same words.
-const WhatANoteIs = "A note is for what the code and the commits do not show and a later session would pay to find out again: a decision and its reason, a way tried and dropped, a trap, how to check something. Not what you did (the commit and the goal say it), not how the code works (the code says it). Save only what you verified. A thing left to do is a goal: notturno goal add."
+const WhatANoteIs = "A note is for what the code and the commits do not show and a later session would pay to find out again: a decision and its reason, a way tried and dropped, a trap, how to check something. Not what you did (the commit and the goal say it), not how the code works (the code says it). Save only what you verified, short, with why and with when it applies: a note read where it does not apply does harm. Where a note and the code disagree, the code is right: correct the note. A thing left to do is a goal: notturno goal add."
+
+// The shape a note must have to be saved (TASK-116). Studies on agents' memories agree that what is admitted counts
+// more than how it is found, and that a rule in a prompt is not enough: the command refuses (docs/memory-upkeep.md).
+const (
+	NoteMax      = 800 // characters of a note's text: one fact, its reason, when it applies
+	NoteTitleMax = 100
+	NoteWhenMax  = 200
+)
+
+// Admit: nil when the note may be saved; otherwise what to change, said so that the agent can do it at once.
+func Admit(n Note) error {
+	var miss []string
+	if !strings.Contains(n.Body, "**Why**:") {
+		miss = append(miss, `the reason (--why "…"): without it a later session cannot tell whether it still holds`)
+	}
+	if !strings.Contains(n.Body, "**When**:") {
+		miss = append(miss, `when it applies (--when "…", one sentence: the situation, and where it does not apply)`)
+	}
+	if l := len([]rune(n.Body)); l > NoteMax {
+		miss = append(miss, fmt.Sprintf("a shorter text: %d characters, at most %d. One fact per note: split it, and leave the details to the code or to a document", l, NoteMax))
+	}
+	if l := len([]rune(n.Title)); l > NoteTitleMax {
+		miss = append(miss, fmt.Sprintf("a shorter title: %d characters, at most %d", l, NoteTitleMax))
+	}
+	if len(miss) == 0 {
+		return nil
+	}
+	return fmt.Errorf("not saved. The note needs:\n- %s", strings.Join(miss, "\n- "))
+}
 
 // Note: one note. Goals, Files and Supersedes are the links it declares (its header lines); Links adds the ones its
 // text names.

@@ -142,7 +142,7 @@ func remindToRemember(repo, id string, out io.Writer) {
 		flag = " --files " + strings.Join(f, ",")
 	}
 	fmt.Fprintf(out, "Before you go on: is there something on this goal that the code and the commit do not show and a later session would pay to find out again (a choice and its reason, a way tried and dropped, a trap, how to check it)? Save it, once verified, as a note:\n"+
-		"  notturno memory save --kind decision|learned --title \"…\" --goals %s%s \"what, and why\"\n"+
+		"  notturno memory save --kind decision|learned --title \"…\" --why \"…\" --when \"when it applies\" --goals %s%s \"what\"\n"+
 		"Work left to do is a goal (notturno goal add), not a note. Then commit %s/memory/ with your work. Nothing of that kind: go on, no note is better than one that repeats the code.\n", id, flag, Folder)
 }
 

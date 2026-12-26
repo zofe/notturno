@@ -60,9 +60,11 @@ reaches you at the start and after a compaction):
   trap, correct the procedure, and write a new one for a thing done twice.
 - A note is for what the code and the commits do not show: a decision and its reason, a way tried and dropped, a
   trap, how to check something. Not what you did, not how the code works. Save it once you verified it:
-  ` + "`notturno memory save --kind decision|learned --title T TEXT`" + ` (what, why, where; it links the note to your goal
-  and files, and prints the notes that look like it: replace one rather than add a double). A thing left to do is
-  a goal (` + "`notturno goal add`" + `), not a note. Commit ` + "`backlog/memory/`" + ` with your work.
+  ` + "`notturno memory save --kind decision|learned --title T --why REASON --when \"WHEN IT APPLIES\" TEXT`" + `
+  (one fact, at most 800 characters: the command refuses a note without its reason or without when it applies; it
+  links the note to your goal and files and prints the notes that look like it: replace one rather than add a
+  double). Where a note and the code disagree, the code is right: correct the note. A thing left to do is a goal
+  (` + "`notturno goal add`" + `), not a note. Commit ` + "`backlog/memory/`" + ` with your work.
 
 Without ` + "`notturno`" + `, edit the files by hand and keep their format.
 ` + agentsEnd + "\n"
