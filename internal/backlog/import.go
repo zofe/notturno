@@ -211,7 +211,7 @@ func Import(repo, src string, dry bool, out io.Writer) error {
 			return fmt.Errorf("%s already has %d goals: import only into an empty backlog", b.Dir, len(b.Tasks))
 		}
 	} else if !dry {
-		if err := goalInit(repo, "", io.Discard); err != nil { // and the agents' section
+		if err := goalInit(repo, "", "", io.Discard); err != nil { // and the agents' section
 			return err
 		}
 	}

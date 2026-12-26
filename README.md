@@ -101,7 +101,8 @@ What else is there:
   in force reaches every agent session whole, at its start and after a compaction; agents can only propose
   (`notturno memory constraint "Never …"`), you put a line in force by moving it up; a line's `(check: …)` command is
   run at closing with the project's check. `language: it` in `backlog/config.yml` makes Notturno write what it adds to
-  the project's files (this document, its notes on a goal) in Italian instead of English.
+  the project's files (this document, its notes on a goal) in Italian instead of English. A project prepared in Italian
+  (the panel in Italian, `notturno prepare --it`, `notturno goal init --lang it`) gets the line by itself.
 - **The supervisor's diary**: once a day, when a project has new commits, the supervisor writes a few lines on where
   it is going, what was added or fixed and the problems that come back, on the project's page beside its *Progress*;
   the last entry goes in the next runs' prompt. It reads only short things (commit subjects, `git diff --stat`, the

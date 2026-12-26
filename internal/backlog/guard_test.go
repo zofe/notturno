@@ -66,3 +66,26 @@ func TestClosingAGoalRunsTheProjectsCheck(t *testing.T) {
 		t.Error("the project's own globs replace the usual names")
 	}
 }
+
+// The project's language is written when the project is prepared in Italian (TASK-104), not added by hand.
+func TestPreparingInItalianWritesTheLanguage(t *testing.T) {
+	repo := t.TempDir()
+	goal(t, repo, "init", "--name", "Game", "--lang", "it")
+	if b, _ := os.ReadFile(filepath.Join(repo, "backlog", "config.yml")); !strings.Contains(string(b), "language: it") {
+		t.Fatalf("goal init --lang it:\n%s", b)
+	}
+	if b, err := Load(repo); err != nil || b.Config.Language != "it" {
+		t.Fatalf("read back: %v", err)
+	}
+	en := t.TempDir()
+	goal(t, en, "init")
+	if b, _ := os.ReadFile(filepath.Join(en, "backlog", "config.yml")); strings.Contains(string(b), "language") {
+		t.Errorf("English is the default, not written:\n%s", b)
+	}
+	if s := PreparePrompt(Prepare{Project: "game", Italian: true}); !strings.Contains(s, "goal init --lang it") {
+		t.Errorf("the panel's text in Italian names the language:\n%s", s)
+	}
+	if s := PreparePrompt(Prepare{Project: "game"}); strings.Contains(s, "--lang") {
+		t.Error("in English, no language")
+	}
+}

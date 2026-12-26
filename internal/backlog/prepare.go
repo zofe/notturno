@@ -39,7 +39,7 @@ func PreparePrompt(p Prepare) string {
 		fmt.Fprintf(&b, "You can also read %s: reference only, you cannot change it (for example the code this project rewrites). Mention it in AGENTS.md, with what to look for there.\n\n", strings.Join(p.Refs, ", "))
 	}
 	fmt.Fprintf(&b, "The goals are kept in backlog/, one file per goal, in Backlog.md's format; \"%s goal help\" lists the commands (run each on its own). "+
-		"If backlog/ is missing, \"%s goal init\" makes it.\n\n", n, n)
+		"If backlog/ is missing, \"%s goal init%s\" makes it.\n\n", n, n, map[bool]string{true: " --lang it", false: ""}[p.Italian])
 	b.WriteString("Help me, one step at a time, asking before you write anything:\n")
 	b.WriteString("1. Look around: README, structure, how to build, test and run it. Tell me in a few lines what you found.\n")
 	b.WriteString("2. AGENTS.md: write it, or extend it keeping what is there, with what an agent working alone needs: build and test commands, conventions, " +
@@ -85,7 +85,11 @@ func CmdPrepare(args []string, cwd string, out io.Writer) error {
 		}
 	}
 	if !Exists(cwd) {
-		if err := goalInit(cwd, p.Project, out); err != nil {
+		lang := ""
+		if p.Italian {
+			lang = "it"
+		}
+		if err := goalInit(cwd, p.Project, lang, out); err != nil {
 			return err
 		}
 		fmt.Fprintln(out)

@@ -17,7 +17,7 @@ var now = time.Now
 // GoalUsage: the commands of `notturno goal`, for people and agents.
 const GoalUsage = `notturno goal: the goals in the repository's backlog/ folder (Backlog.md's format)
 
-  notturno goal init [--name NAME]                    create backlog/config.yml
+  notturno goal init [--name NAME] [--lang it]        create backlog/config.yml (--lang: the language Notturno writes in)
   notturno goal import [FILE] [--dry-run]             backlog/ from a goals file (default agent/goals.md)
   notturno goal list [--status S] [--milestone M] [--ready] [--json] [--full]  the goals in board order
   notturno goal flow                                  the open goals in waves: ready now, then what waits for them
@@ -43,6 +43,7 @@ const GoalUsage = `notturno goal: the goals in the repository's backlog/ folder 
 type goalArgs struct {
 	pos                          []string
 	repo, status, name, desc     string
+	lang                         string
 	milestone                    string
 	ac                           []string
 	json, force, undo, dod, help bool
@@ -68,6 +69,8 @@ func parseGoalArgs(args []string) (goalArgs, error) {
 			g.status, err = val()
 		case "--name":
 			g.name, err = val()
+		case "--lang":
+			g.lang, err = val()
 		case "--desc":
 			g.desc, err = val()
 		case "--milestone":
@@ -134,7 +137,7 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 		cwd = g.repo
 	}
 	if cmd == "init" {
-		return goalInit(cwd, g.name, out)
+		return goalInit(cwd, g.name, g.lang, out)
 	}
 	if cmd == "import" {
 		src := "agent/goals.md"
@@ -301,7 +304,9 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 	return fmt.Errorf("unknown command %q\n\n%s", cmd, GoalUsage)
 }
 
-func goalInit(dir, name string, out io.Writer) error {
+// goalInit makes backlog/ in dir. lang ("it", "en" or "") is the language Notturno writes in for this project
+// (config.yml, language): written only when it is not English, the default.
+func goalInit(dir, name, lang string, out io.Writer) error {
 	if Exists(dir) {
 		return fmt.Errorf("%s already exists", filepath.Join(dir, Folder, "config.yml"))
 	}
@@ -313,6 +318,9 @@ func goalInit(dir, name string, out io.Writer) error {
 	c.fields = append(c.fields, field{key: "statuses", lines: []string{`statuses: ["To Do", "In Progress", "To Check", "Done"]`}})
 	c.fields = append(c.fields, field{key: "definition_of_done", lines: []string{"definition_of_done: []"}})
 	c.Set("task_prefix", "task")
+	if lang = strings.ToLower(strings.TrimSpace(lang)); lang != "" && lang != "en" {
+		c.Set("language", lang)
+	}
 	var lines []string
 	for _, f := range c.fields {
 		lines = append(lines, f.lines...)
