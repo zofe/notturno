@@ -17,6 +17,10 @@ come si vede né se il suo script funziona.
 2. Avviare un pannello di prova con una sua `NOTTURNO_DATA` e `NOTTURNO_OPEN=1` su una porta libera. Mai quello del
    servizio.
 3. Per il pannello vero di Felice, in sola lettura: `~/tools/browser/panel_check.py`.
+   Entra con la password che Felice ha scritto in `~/.config/notturno/panel-pass`: non va letta né stampata.
+4. Se l'ambiente del browser va rifatto (non c'è `sudo`): il venv in `~/tools/browser/venv` si crea con
+   `python3 -m venv --without-pip` e poi `get-pip.py`; il browser con `playwright install chromium-headless-shell`.
+   Rifarlo da capo costa molto: prima controllare che `~/tools/browser/env.sh` funzioni.
 
 ## Senza pannello
 Un test Go temporaneo (`internal/app/zz_dump_test.go`) salva la pagina resa in una cartella temporanea; poi la si
