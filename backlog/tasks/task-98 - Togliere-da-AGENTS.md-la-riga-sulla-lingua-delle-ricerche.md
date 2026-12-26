@@ -1,8 +1,9 @@
 ---
 id: TASK-98
 title: Togliere da AGENTS.md la riga sulla lingua delle ricerche
-status: To Do
+status: Done
 created_date: '2026-12-24T20:30:29Z'
+updated_date: '2026-12-26T15:44:45Z'
 labels: []
 dependencies: []
 milestone: m-4
@@ -16,11 +17,17 @@ Felice, 24/12: la riga aggiunta («le ricerche e le analisi scritte per il propr
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 la riga è tolta, dopo aver ricordato a Felice che è il momento
+- [x] #1 la riga è tolta, dopo aver ricordato a Felice che è il momento
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 vet e test verdi su Linux (il server, o il contenitore golang:1.26 con tmux)
-- [ ] #2 un test aggiunto o aggiornato per il comportamento cambiato
+- [x] #1 vet e test verdi su Linux (il server, o il contenitore golang:1.26 con tmux)
+- [x] #2 un test aggiunto o aggiornato per il comportamento cambiato
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+26/12: riga tolta, con l'ok di Felice.
+<!-- SECTION:NOTES:END -->
