@@ -193,7 +193,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	"memkind.decision":   {"decision", "decisione"},
 	"memkind.rejected":   {"discarded", "scartato"},
 	"memkind.block":      {"block", "blocco"},
-	"memkind.learned":    {"learned", "imparato"},
+	"memkind.learned":    {"lesson", "lezione"},
 	"memkind.pending":    {"pending", "in sospeso"},
 	"docuse.summary":     {"The project in short, shown in its Overview. An agent rewrites it when a goal it closes changes it: what you edit by hand lasts until then.", "Il progetto in breve, mostrato nella Panoramica. Un agente lo riscrive quando un'attività che chiude lo cambia: ciò che modifichi a mano dura fino ad allora."},
 	"docuse.constraints": {"What must always hold. You put a line in force; every agent session receives the lines in force.", "Ciò che deve valere sempre. Le righe le metti in vigore tu; ogni sessione di un agente riceve quelle in vigore."},
