@@ -39,6 +39,7 @@ type Node struct {
 	Type  string `json:"type"`
 	Label string `json:"label"`
 	Path  string `json:"path,omitempty"`
+	Tok   int    `json:"tok,omitempty"` // about how many tokens reading it costs (characters / 4): the size of its file, or of its line
 }
 
 // Link: a node linked to another, and how ("about", "depends", "supersedes"; "<-" before it: the other way).
@@ -307,6 +308,17 @@ func Graph(repo string) (nodes []Node, edges []Edge, err error) {
 		nodes = append(nodes, nodeOf(db, id))
 	}
 	nodes, edges = withConstraintsAndProcedures(repo, nodes, edges)
+	for i := range nodes { // what reading each object costs, for the page (TASK-113)
+		n := &nodes[i]
+		switch {
+		case n.Type == "constraint":
+			n.Tok = (len(n.Label) + 3) / 4
+		case n.Path != "":
+			if st, err := os.Stat(filepath.Join(repo, filepath.FromSlash(n.Path))); err == nil && !st.IsDir() {
+				n.Tok = int(st.Size()+3) / 4
+			}
+		}
+	}
 	return nodes, edges, nil
 }
 
