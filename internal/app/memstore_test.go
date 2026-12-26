@@ -164,3 +164,17 @@ func TestTheMemoryPageSortsTheNotesAndMakesTasks(t *testing.T) {
 		t.Fatal("no Statistics page: its numbers are on the project's page (Felice, 22 Dec)")
 	}
 }
+
+// A note's What, Why, Where and Trap are shown in the reader's language also when they are all on one line, as a
+// note saved from the command line has them (Felice, 26 Dec).
+func TestANotesFieldsAreTranslatedWhereverTheyAre(t *testing.T) {
+	got := memBodyView("**What**: one. **Why**: two. **Trap**: three.", "it")
+	for _, want := range []string{"**Cosa**", "**Perché**", "**Trappola**"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%s in:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "Why") || strings.Contains(got, "Trap**") {
+		t.Errorf("left in English:\n%s", got)
+	}
+}

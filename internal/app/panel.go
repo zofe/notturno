@@ -158,7 +158,7 @@ type viewMemory struct {
 	MapFix             int         // what there is to fix: the agents' "To fix" and the citations that match nothing
 }
 
-// memBodyView: a note's text as the Memory page shows it: its "**What**:", "**Why**:", "**Where**:" become headings of
+// memBodyView: a note's text as the Memory page shows it: its "**What**:", "**Why**:", "**Where**:", "**Trap**:" become headings of
 // their own paragraphs, in the reader's language (TASK-81); the file keeps them as they are.
 func memBodyView(body, lang string) string {
 	return reMemField.ReplaceAllStringFunc(body, func(m string) string {
@@ -167,7 +167,8 @@ func memBodyView(body, lang string) string {
 	})
 }
 
-var reMemField = regexp.MustCompile(`(?m)^\*\*(What|Why|Where|Learned)\*\*:[ \t]*`)
+// anywhere in the text, not only at the start of a line: a note saved from the command line has them all on one line
+var reMemField = regexp.MustCompile(`\*\*(What|Why|Where|Learned|Trap)\*\*:[ \t]*`)
 
 func (a *App) viewMemory(p *Project, lang string) (v viewMemory) {
 	if p.Special != "" || !a.hasSupervisor(p.Owner) && !a.memInRepo(p) { // notes in the repository: shown with or without a supervisor
