@@ -95,15 +95,7 @@ func hookText(repo, what string, h hookInput, out io.Writer) error {
 				b.WriteString("- " + p.Title + " (" + p.Path + ")\n")
 			}
 		}
-		notes := LoadNotes(repo)
-		if len(notes) > 0 {
-			b.WriteString("\n## Notes, one line each (" + Dir + "/" + NucleusFile + "; read a note's file when it touches your task)\n")
-			for _, l := range strings.Split(Nucleus(notes), "\n") {
-				if strings.HasPrefix(l, "- ") || strings.HasPrefix(l, "## ") {
-					b.WriteString(strings.Replace(l, "## ", "### ", 1) + "\n")
-				}
-			}
-		}
+		b.WriteString(noteIndex(repo))
 		b.WriteString("\nSearch the notes and documents: `notturno memory search WORDS`; the notes about a goal or a file: " +
 			"`notturno memory related TASK-N`; save a note with `notturno memory save --kind decision|learned --title T --why REASON --when \"WHEN IT APPLIES\" TEXT` (at most 800 characters; it prints the notes that look like it).\n" +
 			WhatANoteIs + "\n")
@@ -153,4 +145,96 @@ func Procedures(repo string) []Procedure {
 		}
 	}
 	return out
+}
+
+// noteIndexMax: the notes named at the start of a session. A list that grows with the project is what wears a
+// memory out (docs/memory-upkeep.md): beyond this many the others are reached with the search.
+const noteIndexMax = 40
+
+// noteIndex: the notes a session is told about, one line each: first those about the goal in progress and the files
+// changed for it, then the newest, at most noteIndexMax; with how many there are when not all are listed. Notes
+// replaced or withdrawn, and the old things to do, are not there. The file MEMORY.md keeps the whole list.
+func noteIndex(repo string) string {
+	var open []Note
+	for _, n := range LoadNotes(repo) {
+		if !n.Closed() && n.Kind != "pending" {
+			open = append(open, n)
+		}
+	}
+	if len(open) == 0 {
+		return ""
+	}
+	// what the work in progress touches
+	goals, files := map[string]bool{}, map[string]bool{}
+	if bl, err := backlog.Load(repo); err == nil {
+		for _, id := range bl.InProgress() {
+			goals[id] = true
+			for _, f := range backlog.ChangedFor(repo, id) {
+				files[f] = true
+			}
+		}
+	}
+	about := func(n Note) bool {
+		l := n.Links()
+		for _, g := range l.Goals {
+			if goals[g] {
+				return true
+			}
+		}
+		for _, f := range l.Files {
+			if files[f] {
+				return true
+			}
+		}
+		return false
+	}
+	var first, rest []Note
+	for _, n := range open {
+		if about(n) {
+			first = append(first, n)
+		} else {
+			rest = append(rest, n)
+		}
+	}
+	sort.SliceStable(rest, func(i, j int) bool { return rest[i].Updated.After(rest[j].Updated) })
+	if len(first) > noteIndexMax {
+		first = first[:noteIndexMax]
+	}
+	if room := noteIndexMax - len(first); len(rest) > room {
+		rest = rest[:room]
+	}
+	line := func(n Note) string {
+		s := "- " + n.Key + " — " + strings.ReplaceAll(n.Title, "\n", " ")
+		if g := n.Links().Goals; len(g) > 0 {
+			s += " · " + strings.Join(g, ", ")
+		}
+		return s + "\n"
+	}
+	var b strings.Builder
+	shown := len(first) + len(rest)
+	head := "\n## Notes, one line each (" + Dir + "/" + NucleusFile + "; read a note's file when it touches your task)"
+	if shown < len(open) {
+		head = fmt.Sprintf("\n## Notes: %d of %d, one line each (those about your work in progress, then the newest; the others: `notturno memory search WORDS`, or %s/%s)", shown, len(open), Dir, NucleusFile)
+	}
+	b.WriteString(head + "\n")
+	if len(first) > 0 {
+		b.WriteString("### about the goal in progress and the files changed for it: read these first\n")
+		for _, n := range first {
+			b.WriteString(line(n))
+		}
+	}
+	by := map[string][]Note{}
+	for _, n := range rest {
+		by[n.Kind] = append(by[n.Kind], n)
+	}
+	for _, k := range kindOrder {
+		if len(by[k]) == 0 || k == "pending" {
+			continue
+		}
+		b.WriteString("### " + k + "\n")
+		for _, n := range by[k] {
+			b.WriteString(line(n))
+		}
+	}
+	return b.String()
 }

@@ -36,7 +36,8 @@ const (
 	memNucleusMax = 200                  // lines of the nucleus in the prompt of a run (memory in the repository)
 	memForget     = 180 * 24 * time.Hour // a dismissed note is remembered this long
 	memTitleMax   = 100
-	memFieldMax   = 300
+	memFieldMax   = 220 // what and why; with when (memory.NoteWhenMax) and where a note stays within memory.NoteMax
+	memWhereMax   = 100
 	memDateLayout = memory.DateLayout
 )
 
@@ -114,7 +115,7 @@ func parseMemoryAnswer(result string) ([]memIn, error) {
 	var notes []memIn
 	for _, n := range out.Notes {
 		m := memIn{memKey(n.Key), strings.ToLower(strings.TrimSpace(n.Kind)), oneLine(n.Title, memTitleMax),
-			oneLine(n.What, memFieldMax), oneLine(n.Why, memFieldMax), oneLine(n.When, memory.NoteWhenMax), oneLine(n.Where, memFieldMax)}
+			oneLine(n.What, memFieldMax), oneLine(n.Why, memFieldMax), oneLine(n.When, memory.NoteWhenMax), oneLine(n.Where, memWhereMax)}
 		if m.Title == "" || m.body() == "" {
 			continue
 		}
@@ -132,6 +133,67 @@ func parseMemoryAnswer(result string) ([]memIn, error) {
 		}
 	}
 	return notes, nil
+}
+
+// mergeKeeping: the notes with the new ones in, for a memory in the repository, where a note is replaced and never
+// rewritten (TASK-117, TASK-119): a new note whose key is there, with another text, is saved under a key of its own
+// and says which note it replaces; that one stays with its text, marked. A note that says the same again changes
+// nothing. A key that names a note already replaced means the note that replaced it.
+func mergeKeeping(notes []MemNote, in []memIn, run int, now time.Time) []MemNote {
+	out := append([]MemNote(nil), notes...)
+	find := func(key string) int {
+		for hop := 0; hop < len(out)+1; hop++ {
+			at := -1
+			for i, o := range out {
+				if o.Key == key {
+					at = i
+				}
+			}
+			if at < 0 || out[at].SupersededBy == "" {
+				return at
+			}
+			key = out[at].SupersededBy
+		}
+		return -1
+	}
+	has := func(key string) bool {
+		for _, o := range out {
+			if o.Key == key {
+				return true
+			}
+		}
+		return false
+	}
+	for _, m := range in {
+		n := MemNote{Key: m.Key, Kind: m.Kind, Title: m.Title, Body: m.body(), Updated: now, Run: run}
+		if at := find(n.Key); at >= 0 {
+			o := out[at]
+			if o.Retired == "" && o.Title == n.Title && o.Body == n.Body && o.Kind == n.Kind {
+				continue
+			}
+			base := o.Key
+			if j := strings.LastIndex(base, "-"); j > 0 { // k-2 is replaced by k-3, not by k-2-2
+				if _, err := strconv.Atoi(base[j+1:]); err == nil {
+					base = base[:j]
+				}
+			}
+			if r := []rune(base); len(r) > memory.KeyMax-4 {
+				base = strings.Trim(string(r[:memory.KeyMax-4]), "-/")
+			}
+			for i := 2; ; i++ {
+				if k := fmt.Sprintf("%s-%d", base, i); !has(k) {
+					n.Key = k
+					break
+				}
+			}
+			if o.Retired == "" {
+				out[at].SupersededBy = n.Key
+				n.Supersedes = []string{o.Key}
+			}
+		}
+		out = append(out, n)
+	}
+	return out
 }
 
 // mergeMemory: the notes with the new ones in. A note with a key already there replaces it (and moves to the end, the
@@ -269,6 +331,9 @@ func memoryStory(runLog string, requests []string, budget int) (story string, to
 func (a *App) memoryPrompt(p *Project, notes []MemNote, dismissed []*MemDismissed, story string) string {
 	var kept strings.Builder
 	for _, n := range notes {
+		if n.Closed() { // replaced or withdrawn: not offered to be changed again
+			continue
+		}
 		kept.WriteString("- " + n.Key + " — " + n.Title + "\n")
 	}
 	if kept.Len() == 0 {
@@ -370,7 +435,12 @@ func (a *App) Remember(p *Project, runID int, requests []string, runLog string) 
 		if a.memInRepo(p) {
 			max = 0
 		}
-		merged, replaced := mergeMemory(cur, in, runID, now, max)
+		var merged, replaced []MemNote
+		if a.memInRepo(p) {
+			merged = mergeKeeping(cur, in, runID, now) // in the repository a note is replaced, never rewritten
+		} else {
+			merged, replaced = mergeMemory(cur, in, runID, now, max)
+		}
 		err := a.storeMemory(p, merged)
 		memFileMu.Unlock()
 		if err != nil {

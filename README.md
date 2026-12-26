@@ -81,7 +81,8 @@ in the repository, where you can read it, correct it and review it like code:
   for each of those who writes it.
 
 Every session receives, at its start and after a compaction, the constraints, where the work is, the procedures'
-titles and one line per note (`notturno memory start` shows it). *Where the work is* is copied from the files, never
+titles and one line per note, at most forty: first the notes about the goal in progress and the files changed for it,
+then the newest, with how many there are (`notturno memory start` shows it; `MEMORY.md` keeps the whole list). *Where the work is* is copied from the files, never
 summarized: the goal in progress with what is still to check, the files changed and not committed, the last commits
 and, after a compaction, what you last wrote in the conversation. `notturno memory search WORDS` searches notes, documents and goals
 together (SQLite full text, rebuilt from the files: the index is never the source).

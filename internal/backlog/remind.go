@@ -43,6 +43,9 @@ func ChangedFor(repo, id string) []string {
 			if i := strings.Index(f, " -> "); i >= 0 {
 				f = f[i+4:]
 			}
+			if strings.HasPrefix(l, "??") && strings.HasPrefix(strings.Trim(f, `"`), ".") {
+				continue // a tool's own folder never committed (.idea/, .vscode/): not work done for the goal
+			}
 			add(f)
 		}
 	}

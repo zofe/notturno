@@ -2,6 +2,7 @@ package memory
 
 import (
 	"bytes"
+	"fmt"
 	"github.com/zofe/notturno/internal/backlog"
 	"os"
 	"os/exec"
@@ -530,5 +531,38 @@ func TestANoteIsReplacedNotRewritten(t *testing.T) {
 	}
 	if s, err := mem("read", "note:decision/passwords"); err != nil || !strings.Contains(s, "retired") {
 		t.Errorf("a closed note can still be read: %v", err)
+	}
+}
+
+// The start names at most noteIndexMax notes (TASK-118): first those about the goal in progress and the files
+// changed for it, then the newest, saying how many of how many; MEMORY.md in the repository keeps them all.
+func TestTheStartNamesTheNotesThatMatterFirstAndNotAll(t *testing.T) {
+	repo := testRepo(t)
+	t.Setenv("NOTTURNO_REMIND", "off")
+	start := func() string {
+		var out bytes.Buffer
+		_ = hookText(repo, "start", hookInput{Source: "startup"}, &out)
+		return out.String()
+	}
+	if s := start(); !strings.Contains(s, "## Notes, one line each") || strings.Contains(s, " of ") && strings.Contains(s, "## Notes: ") {
+		t.Fatalf("few notes: all of them, no count:\n%s", s)
+	}
+	for i := 0; i < noteIndexMax+5; i++ {
+		write(t, filepath.Join(repo, Dir, fmt.Sprintf("learned/filler-%02d.md", i)), fmt.Sprintf("## learned/filler-%02d — Filler %02d\n- kind: learned\n- updated: 2026-11-%02d\n\nx\n", i, i, 1+i%28))
+	}
+	write(t, filepath.Join(repo, Dir, "learned/old-about-signup.md"), "## learned/old-about-signup — Signup needs the mail first\n- kind: learned\n- updated: 2020-01-01\n- goals: TASK-2\n\nx\n")
+	var out bytes.Buffer
+	if err := backlog.CmdGoal([]string{"status", "2", "In Progress", "--repo", repo}, "", &out); err != nil {
+		t.Fatal(err)
+	}
+	s := start()
+	i := strings.Index(s, "### about the goal in progress")
+	j := strings.Index(s, "- learned/old-about-signup — Signup needs the mail first")
+	if !strings.Contains(s, fmt.Sprintf("## Notes: %d of ", noteIndexMax)) || i < 0 || j < i || strings.Count(s, "\n- learned/filler-") >= noteIndexMax+5 {
+		t.Errorf("a cap, the count, and the old note about the goal in progress first:\n%s", s)
+	}
+	_, _ = WriteNucleus(repo)
+	if b, _ := os.ReadFile(filepath.Join(repo, Dir, NucleusFile)); strings.Count(string(b), "- learned/filler-") != noteIndexMax+5 {
+		t.Error("MEMORY.md keeps the whole list")
 	}
 }

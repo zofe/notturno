@@ -581,3 +581,30 @@ func TestNotturnosNotesInTheRepositoryAreLoggedAndNotCapped(t *testing.T) {
 		t.Fatalf("the memory's log has Notturno's saves: %v\n%s", err, b)
 	}
 }
+
+// With the memory in the repository the notes Notturno has Claude write are replaced, never rewritten (TASK-119):
+// the same key with another text becomes a new note that names the one it replaces, which stays, marked.
+func TestTheServerReplacesANoteAndKeepsTheOldOne(t *testing.T) {
+	d := time.Date(2026, 12, 26, 10, 0, 0, 0, time.Local)
+	a := memIn{Key: "decision/pedal", Kind: "decision", Title: "The left pedal brakes", What: "left", Why: "chosen", When: "braking"}
+	notes := mergeKeeping(nil, []memIn{a}, 1, d)
+	if same := mergeKeeping(notes, []memIn{a}, 2, d); len(same) != 1 {
+		t.Fatalf("the same note again changes nothing: %d", len(same))
+	}
+	b := a
+	b.What = "both pedals"
+	notes = mergeKeeping(notes, []memIn{b}, 3, d)
+	if len(notes) != 2 || notes[0].Key != "decision/pedal" || notes[0].SupersededBy != "decision/pedal-2" || !strings.Contains(notes[0].Body, "left") ||
+		notes[1].Key != "decision/pedal-2" || len(notes[1].Supersedes) != 1 || notes[1].Supersedes[0] != "decision/pedal" {
+		t.Fatalf("replaced, the old one kept and marked: %+v", notes)
+	}
+	c := a // Claude names the old key again: it means the note that replaced it
+	c.What = "no pedal"
+	notes = mergeKeeping(notes, []memIn{c}, 4, d)
+	if len(notes) != 3 || notes[1].SupersededBy != "decision/pedal-3" || notes[2].Key != "decision/pedal-3" || notes[0].SupersededBy != "decision/pedal-2" {
+		t.Errorf("a chain: each note replaced by the next: %+v", notes)
+	}
+	if got := len([]rune(memIn{What: strings.Repeat("w", 400), Why: strings.Repeat("y", 400)}.body())); got == 0 {
+		t.Error("body")
+	}
+}
