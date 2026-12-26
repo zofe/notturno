@@ -1,9 +1,9 @@
 ---
 id: TASK-109
 title: 'Release: binari anche per macOS e Windows'
-status: To Check
+status: Done
 created_date: '2026-12-26T15:42:47Z'
-updated_date: '2026-12-26T16:45:31Z'
+updated_date: '2026-12-26T16:45:46Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -24,8 +24,8 @@ Felice, 26/12: le release pubblicano solo i binari Linux; chi usa Notturno in lo
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 go vet e i test dei pacchetti toccati verdi (tutta la suite prima di una release: sh check.sh)
-- [ ] #2 un test aggiunto o aggiornato per il comportamento cambiato
+- [x] #1 go vet e i test dei pacchetti toccati verdi (tutta la suite prima di una release: sh check.sh)
+- [x] #2 un test aggiunto o aggiornato per il comportamento cambiato
 <!-- DOD:END -->
 
 ## Implementation Notes
