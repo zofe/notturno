@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/zofe/notturno/internal/backlog"
 	"github.com/zofe/notturno/internal/memory"
 	"github.com/zofe/notturno/internal/schedule"
 	"html/template"
@@ -145,12 +146,14 @@ type viewMemory struct {
 	Log        []memory.Event // the newest first
 	Graph      template.JS    // {nodes, edges} for the page's drawing
 	// the head's numbers (TASK-81)
-	Linked, GoalsN int                // notes linked to a goal or a file; goals some note is about
-	Procs          []memory.Procedure // the project's procedures (docs/procedures/): named at the start of a session
-	Last           time.Time          // the newest note
-	NotesTok       int                // about how many tokens all the notes are (characters / 4)
-	Map            template.JS        // the memory's map (internal/memory/topics.go), "" when the project has no topics yet
-	MapFix         int                // what there is to fix: the agents' "To fix" and the citations that match nothing
+	Linked, GoalsN     int                  // notes linked to a goal or a file; goals some note is about
+	Procs              []memory.Procedure   // the project's procedures (docs/procedures/): named at the start of a session
+	Cons, ConsProposed []backlog.Constraint // the constraints in force (every session gets them) and the proposed ones
+	ConsFile           string
+	Last               time.Time   // the newest note
+	NotesTok           int         // about how many tokens all the notes are (characters / 4)
+	Map                template.JS // the memory's map (internal/memory/topics.go), "" when the project has no topics yet
+	MapFix             int         // what there is to fix: the agents' "To fix" and the citations that match nothing
 }
 
 // memBodyView: a note's text as the Memory page shows it: its "**What**:", "**Why**:", "**Where**:" become headings of
@@ -177,6 +180,8 @@ func (a *App) viewMemory(p *Project, lang string) (v viewMemory) {
 	problems := memory.Problems(repo, notes)
 	if repo != "" {
 		v.Procs = memory.Procedures(repo)
+		v.Cons, v.ConsProposed = backlog.LoadConstraints(repo)
+		v.ConsFile = backlog.ConstraintsFile
 	}
 	goals := map[string]bool{}
 	defer func() { v.GoalsN = len(goals) }()

@@ -3,7 +3,7 @@ id: TASK-108
 title: 'Memoria: «Lezioni» al posto di «Imparato», e le procedure tra i filtri'
 status: To Check
 created_date: '2026-12-26T15:37:47Z'
-updated_date: '2026-12-26T15:39:14Z'
+updated_date: '2026-12-26T15:41:24Z'
 labels: []
 dependencies: []
 milestone: m-4
@@ -32,4 +32,6 @@ Felice, 26/12: «Imparato» in italiano non suona senza la persona; accanto a «
 
 <!-- SECTION:NOTES:BEGIN -->
 26/12: il filtro è «Lezioni» (Lessons), il tipo mostrato «lezione» (nei file resta learned, che è un identificativo). Filtro «Procedure» con il conteggio: elenca le procedure di docs/procedures/ con il collegamento al documento. Aggiornata la spiegazione sotto la ⓘ. Caricata in Chrome senza finestra: filtri Tutte 18, Decisioni 10, Lezioni 6, Procedure 7; il clic sul filtro Procedure non l'ho provato.
+
+26/12, su richiesta di Felice: aggiunto anche il filtro «Vincoli» (conta quelli in vigore): elenca le righe in vigore con la loro origine, poi le proposte segnate «proposto: non in vigore», e il collegamento al documento per cambiarle. Caricata in Chrome senza finestra: Vincoli 9, Procedure 7; i clic sui filtri non li ho provati.
 <!-- SECTION:NOTES:END -->
