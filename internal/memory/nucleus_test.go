@@ -2,6 +2,7 @@ package memory
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"github.com/zofe/notturno/internal/backlog"
 	"os"
@@ -564,5 +565,32 @@ func TestTheStartNamesTheNotesThatMatterFirstAndNotAll(t *testing.T) {
 	_, _ = WriteNucleus(repo)
 	if b, _ := os.ReadFile(filepath.Join(repo, Dir, NucleusFile)); strings.Count(string(b), "- learned/filler-") != noteIndexMax+5 {
 		t.Error("MEMORY.md keeps the whole list")
+	}
+}
+
+// The experiment of TASK-120: the first time a session touches a file it is told the open notes about it, once.
+func TestTheNotesOfAFileAreHandedOnceWhenItIsTouched(t *testing.T) {
+	repo := testRepo(t)
+	in := func(session, file string) string {
+		var out bytes.Buffer
+		b, _ := json.Marshal(map[string]any{"session_id": session, "tool_name": "Edit", "tool_input": map[string]string{"file_path": file}})
+		if err := Hook(repo, "touch", bytes.NewReader(b), &out); err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
+	}
+	abs := filepath.Join(repo, "internal/app/users.go")
+	s := in("s1", abs)
+	if !strings.Contains(s, `"hookEventName":"PreToolUse"`) || !strings.Contains(s, "notes about internal/app/users.go") || !strings.Contains(s, "[decision/passwords]") {
+		t.Fatalf("the first touch: the notes about the file, as added context:\n%s", s)
+	}
+	if again := in("s1", abs); again != "" {
+		t.Errorf("the same session, the same file: nothing more:\n%s", again)
+	}
+	if other := in("s2", "internal/app/users.go"); !strings.Contains(other, "[decision/passwords]") {
+		t.Error("another session is told too, also with a path inside the repository")
+	}
+	if none := in("s1", filepath.Join(repo, "README.md")) + in("s1", "/etc/hosts"); none != "" {
+		t.Errorf("a file with no notes, or outside the repository: nothing:\n%s", none)
 	}
 }
