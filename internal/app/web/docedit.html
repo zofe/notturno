@@ -1,5 +1,5 @@
 {{template "head" .}}{{$p := .P}}
-<div class="dhd"><div><div class="small"><a class="mute" href="{{if .DocNew}}/p/{{$p.Name}}/docs{{else}}/p/{{$p.Name}}/doc?f={{.Doc}}{{end}}">← {{if .DocNew}}{{t "Documents"}}{{else}}{{docname .Doc}}{{end}}</a></div>
+<div class="phead dhd"><div><div class="small"><a class="mute" href="{{if .DocNew}}/p/{{$p.Name}}/docs{{else}}/p/{{$p.Name}}/doc?f={{.Doc}}{{end}}">← {{if .DocNew}}{{t "Documents"}}{{else}}{{docname .Doc}}{{end}}</a></div>
 <h1>{{if .DocNew}}{{t "New document"}}{{else}}{{t "Edit"}} · {{docname .Doc}}{{end}}</h1>{{if not .DocNew}}<div class="dp">{{.Doc}}</div>{{end}}</div></div>
 <form method="post" action="/p/{{$p.Name}}/doc/save" class="card dedit" id="dedit">
 <input type="hidden" name="f" value="{{.Doc}}"><input type="hidden" name="rev" value="{{.DocRev}}">

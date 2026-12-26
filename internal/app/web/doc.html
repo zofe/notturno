@@ -1,11 +1,11 @@
 {{template "head" .}}{{$p := .P}}
-<div class="dhd"><div><div class="small"><a class="mute" href="/p/{{$p.Name}}/docs">← {{t "Documents"}}</a></div><h1>{{docname .Doc}}</h1><div class="dp">{{.Doc}}</div></div>{{if not .GoalsDoc}}<a class="btn" href="/p/{{$p.Name}}/doc/edit?f={{.Doc}}">✎ {{t "Edit"}}</a>{{end}}</div>
-<div class="dread"><div>{{with .GoalsDoc}}<div class="card doc goalsdoc"><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="small mute">{{tf "p.goalsdone" .Done .Total}}</span></div>
+<div class="phead dhd"><div><div class="small"><a class="mute" href="/p/{{$p.Name}}/docs">← {{t "Documents"}}</a></div><h1>{{docname .Doc}}</h1><div class="dp">{{.Doc}}</div></div>{{if not .GoalsDoc}}<a class="btn" href="/p/{{$p.Name}}/doc/edit?f={{.Doc}}">✎ {{t "Edit"}}</a>{{end}}</div>
+<div class="dread"><div>{{with .GoalsDoc}}<div class="docbody goalsdoc"><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="small mute">{{tf "p.goalsdone" .Done .Total}}</span></div>
 <div class="goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="{{.Total}}" aria-valuenow="{{.Done}}" aria-label="{{tf "p.goalsdone" .Done .Total}}"><i style="width:{{.Pct}}%"></i></div>
 {{range .Sections}}{{with .Intro}}<div class="report">{{.}}</div>{{end}}
 {{if .Open}}<ul class="goallist">{{range .Open}}{{template "goal" .}}{{end}}</ul>{{end}}
 {{if .Done}}<details class="goalsdone"><summary class="small mute">{{tf "p.goalsdonelist" (len .Done)}}</summary><ul class="goallist">{{range .Done}}{{template "goal" .}}{{end}}</ul></details>{{end}}{{end}}</div>
-{{else}}<div class="card doc"><div class="report" id="dtext">{{.DocHTML}}</div></div>{{end}}</div>
+{{else}}<div class="docbody"><div class="report" id="dtext">{{.DocHTML}}</div></div>{{end}}</div>
 <aside class="dtoc dcol" id="dtoc" hidden><div class="gslabel">{{t "On this page"}}</div><nav></nav></aside>
 <aside class="dfiles dcol"><div class="gslabel">{{t "Documents"}}</div><nav class="dnav" aria-label="{{t "Documents"}}">{{$cur := .Doc}}{{$dir := "-"}}{{range .Docs}}{{$d := docdir .}}{{if ne $d $dir}}{{$dir = $d}}<div class="dnd">{{if $d}}{{$d}}/{{else}}{{t "Top of the repository"}}{{end}}</div>{{end}}<a href="/p/{{$p.Name}}/doc?f={{.}}" title="{{.}}"{{if eq . $cur}} aria-current="page"{{end}}>{{docname .}}</a>{{end}}</nav></aside></div>
 <script>

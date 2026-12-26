@@ -1,7 +1,7 @@
 {{template "head" .}}{{$p := .P}}
-<div class="dhd"><h1>{{t "Documents"}} <span class="cnt">{{len .Docs}}</span></h1>
+<div class="phead dhd"><h1>{{t "Documents"}} <span class="cnt">{{len .Docs}}</span></h1>
 <div class="row"><input class="dsearch" type="search" id="dfind" placeholder="{{t "Search documents"}}" aria-label="{{t "Search documents"}}"><a class="btn go" href="/p/{{$p.Name}}/doc/new">+ {{t "New document"}}</a></div></div>
-<section class="card dlist">
+<section class="dlist">
 {{$dir := "-"}}{{range .Docs}}{{$d := docdir .}}{{if ne $d $dir}}{{$dir = $d}}<div class="dgrp">{{if $d}}{{$d}}/{{else}}{{t "Top of the repository"}}{{end}}</div>{{end}}
 <a class="drow" href="/p/{{$p.Name}}/doc?f={{.}}" data-text="{{.}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg><span class="dt">{{docname .}}</span><span class="dp">{{.}}</span></a>
 {{else}}<p class="mute">{{t "No documents yet."}}</p>{{end}}
