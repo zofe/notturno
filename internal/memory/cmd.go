@@ -21,7 +21,7 @@ const usage = `notturno memory: the project's memory (backlog/memory/), its docu
   notturno memory context ID               what is linked to it: goals, files, notes that share them
   notturno memory read ID                  its whole text
   notturno memory related TASK-N|FILE      the notes about a goal or a file
-  notturno memory save --kind K --title T --why REASON --when "WHEN IT APPLIES" [--key K] [--goals …] [--files …] [--supersedes KEY] TEXT...
+  notturno memory save --kind K --title T --why REASON --when "WHEN IT APPLIES" [--key K] [--scope 'dir/**'] [--goals …] [--files …] [--supersedes KEY] TEXT...
                                            a note in backlog/memory/ (the same key replaces it); commit it with your work
                                            K: decision, learned, block, rejected. What the code does not show, in at
                                            most 800 characters, with its reason and when it applies: refused otherwise.
@@ -61,7 +61,7 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 	flags := map[string]string{}
 	for i := 0; i < len(args); i++ {
 		switch a := args[i]; {
-		case (a == "--kind" || a == "--title" || a == "--key" || a == "--goals" || a == "--files" || a == "--supersedes" || a == "--from" || a == "--check" || a == "--why" || a == "--when") && i+1 < len(args):
+		case (a == "--kind" || a == "--title" || a == "--key" || a == "--goals" || a == "--files" || a == "--scope" || a == "--supersedes" || a == "--from" || a == "--check" || a == "--why" || a == "--when") && i+1 < len(args):
 			flags[a[2:]] = args[i+1]
 			i++
 		case a == "--json":
@@ -126,7 +126,10 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 			body += "\n**When**: " + w
 		}
 		note := Note{Key: flags["key"], Kind: flags["kind"], Title: strings.TrimSpace(flags["title"]), Body: body,
-			Goals: list(strings.ToUpper(flags["goals"])), Files: list(flags["files"]), Supersedes: list(flags["supersedes"])}
+			Goals: list(strings.ToUpper(flags["goals"])), Files: list(flags["files"]), Scope: list(flags["scope"]), Supersedes: list(flags["supersedes"])}
+		if err := CheckScope(note.Scope); err != nil {
+			return err
+		}
 		if note.Key != "" && !strings.Contains(note.Key, "/") {
 			note.Key = note.Kind + "/" + note.Key
 		}
@@ -139,7 +142,7 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 				}
 			}
 		}
-		if len(note.Files) == 0 && len(note.Goals) == 1 {
+		if len(note.Files) == 0 && len(note.Scope) == 0 && len(note.Goals) == 1 { // a note with a scope needs no guess
 			if fs := backlog.ChangedFor(repo, note.Goals[0]); len(fs) <= autoFilesMax {
 				note.Files = fs
 			}

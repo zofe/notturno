@@ -404,6 +404,7 @@ var uiIT = map[string]string{
 	"View":   "Vista",
 	"Manual": "Manuale",
 	"Map":    "Mappa",
+	"Scope":  "Ambito",
 	"To fix": "Da sistemare",
 	"Notes about a file that is gone or much changed, and things to do kept as notes": "Note su un file sparito o molto cambiato, e cose da fare tenute come note",
 	"What the agents learned":      "Esperienza degli agenti",

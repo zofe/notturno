@@ -6,6 +6,7 @@
 
 - decision/alla-chiusura-di-un-attivit-notturno-a-lanciare-2 — Alla chiusura di un'attività è Notturno a lanciare i controlli del progetto · TASK-101
 - decision/chat-terminale-e-run-scelte-di-felice — Chat, Terminale e run sul server: le scelte di Felice
+- decision/l-ambito-di-una-nota-si-scrive-apposta-i-file-presi — L'ambito di una nota si scrive apposta; i file presi in automatico restano come ripiego · TASK-121
 - decision/lavagna-e-supervisore-scelte-di-felice — Lavagna e Supervisore: le scelte di Felice
 - decision/le-note-sono-un-registro-corto-di-decisioni-e-trapp — Le note sono un registro corto di decisioni e trappole; le cose da fare sono attività · TASK-93
 - decision/lettore-documenti-solo-elenco — Il lettore dei documenti apre solo i file dell'elenco

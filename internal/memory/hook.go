@@ -186,6 +186,11 @@ func noteIndex(repo string) string {
 				return true
 			}
 		}
+		for f := range files {
+			if n.Covers(f) != "" {
+				return true
+			}
+		}
 		return false
 	}
 	var first, rest []Note

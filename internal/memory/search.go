@@ -187,6 +187,38 @@ func Related(repo, target string) ([]Link, error) {
 	}
 	defer db.Close()
 	out := links(db, `SELECT src, rel FROM edges WHERE dst = ? AND src LIKE 'note:%' ORDER BY src`, id)
+	// and the notes whose scope takes in the file, or a file the goal touched (TASK-121): matched now, not kept in
+	// the index, so a file born after the note is covered too
+	var files []string
+	switch {
+	case strings.HasPrefix(id, "file:"):
+		files = []string{id[5:]}
+	case strings.HasPrefix(id, "goal:"):
+		for _, l := range links(db, `SELECT dst, rel FROM edges WHERE src = ? AND rel = 'touched'`, id) {
+			files = append(files, strings.TrimPrefix(l.ID, "file:"))
+		}
+		if b, err := backlog.Load(repo); err == nil && containsStr(b.InProgress(), id[5:]) {
+			files = append(files, backlog.ChangedFor(repo, id[5:])...)
+		}
+	}
+	if len(files) > 0 {
+		have := map[string]bool{}
+		for _, l := range out {
+			have[l.ID] = true
+		}
+		for _, n := range LoadNotes(repo) {
+			if len(n.Scope) == 0 || have["note:"+n.Key] {
+				continue
+			}
+			for _, f := range files {
+				if p := n.Covers(f); p != "" {
+					have["note:"+n.Key] = true
+					out = append(out, Link{Node: Node{ID: "note:" + n.Key, Type: "note", Label: n.Title, Path: Dir + "/" + n.Key + ".md"}, Rel: "scope " + p})
+					break
+				}
+			}
+		}
+	}
 	if strings.HasPrefix(id, "goal:") { // and the notes about the files the goal touched (TASK-89), once each
 		seen := map[string]bool{}
 		for _, l := range out {

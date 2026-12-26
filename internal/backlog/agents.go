@@ -62,7 +62,9 @@ reaches you at the start and after a compaction):
   trap, how to check something. Not what you did, not how the code works. Save it once you verified it:
   ` + "`notturno memory save --kind decision|learned --title T --why REASON --when \"WHEN IT APPLIES\" TEXT`" + `
   (one fact, at most 800 characters: the command refuses a note without its reason or without when it applies; it
-  links the note to your goal and files and prints the notes that look like it). A note is never rewritten:
+  links the note to your goal and files and prints the notes that look like it). When the note governs a part of
+  the code, say which with ` + "`--scope 'internal/auth/**'`" + ` (a path pattern, quoted): the note then reaches whoever works on
+  those files, the ones born later too. A note is never rewritten:
   when yours replaces one, save it with ` + "`--supersedes KEY`" + ` and the old one stays, marked; one that no longer
   holds is withdrawn with ` + "`notturno memory retire KEY --why \"…\"`" + `. Where a note and the code disagree, the code is right: correct the note. A thing left to do is a goal
   (` + "`notturno goal add`" + `), not a note. Commit ` + "`backlog/memory/`" + ` with your work.

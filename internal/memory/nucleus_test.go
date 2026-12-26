@@ -566,3 +566,56 @@ func TestTheStartNamesTheNotesThatMatterFirstAndNotAll(t *testing.T) {
 		t.Error("MEMORY.md keeps the whole list")
 	}
 }
+
+// A note says what it governs with a path pattern (TASK-121): it is found for every file the pattern takes in, also
+// one born after it, and comes first at the start when the goal in progress changed such a file.
+func TestANoteWithAScopeReachesTheFilesItGoverns(t *testing.T) {
+	for _, c := range []struct {
+		p, f string
+		ok   bool
+	}{{"internal/auth/**", "internal/auth/a/b.go", true}, {"internal/auth/**", "internal/authx/b.go", false}, {"web/*.html", "web/a.html", true},
+		{"web/*.html", "web/x/a.html", false}, {"**/*.sql", "db/m/1.sql", true}, {"**/*.sql", "1.sql", true}, {"docs/", "docs/a/b.md", true}, {"a?.go", "ab.go", true}} {
+		if globMatch(c.p, c.f) != c.ok {
+			t.Errorf("%q against %q: want %v", c.p, c.f, c.ok)
+		}
+	}
+	repo := testRepo(t)
+	t.Setenv("NOTTURNO_REMIND", "off")
+	var out bytes.Buffer
+	if err := CmdMemory([]string{"save", "--repo", repo, "--kind", "decision", "--title", "Carts expire", "--scope", "/etc/**", "--why", "w", "--when", "x", "seven days"}, "", &out); err == nil {
+		t.Fatal("a scope outside the repository is refused")
+	}
+	if err := CmdMemory([]string{"save", "--repo", repo, "--kind", "decision", "--title", "Carts expire after a week", "--scope", "internal/cart/**", "--why", "the owner chose it", "--when", "changing the cart", "seven days"}, "", &out); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(filepath.Join(repo, Dir, "decision/carts-expire-after-a-week.md"))
+	if !strings.Contains(string(b), "- scope: internal/cart/**") || strings.Contains(string(b), "- files:") {
+		t.Fatalf("the scope is in the file, and no files are guessed:\n%s", b)
+	}
+	write(t, filepath.Join(repo, "internal/cart/born-later.go"), "package cart\n")
+	ls, err := Related(repo, "internal/cart/born-later.go")
+	if err != nil || len(ls) != 1 || ls[0].ID != "note:decision/carts-expire-after-a-week" || ls[0].Rel != "scope internal/cart/**" {
+		t.Fatalf("the note is found for a file born after it: %v %+v", err, ls)
+	}
+	if ls, _ := Related(repo, "internal/app/users.go"); len(ls) > 0 && ls[len(ls)-1].ID == "note:decision/carts-expire-after-a-week" {
+		t.Error("not for a file outside its scope")
+	}
+	// the goal in progress has a changed file in the scope: the note is among the first of the start
+	if c := exec.Command("git", "init", "-q"); true {
+		c.Dir = repo
+		if err := c.Run(); err != nil {
+			t.Skip("no git")
+		}
+	}
+	if err := backlog.CmdGoal([]string{"status", "2", "In Progress", "--repo", repo}, "", &out); err != nil {
+		t.Fatal(err)
+	}
+	var st bytes.Buffer
+	_ = hookText(repo, "start", hookInput{Source: "startup"}, &st)
+	i := strings.Index(st.String(), "### about the goal in progress")
+	j := strings.Index(st.String(), "- decision/carts-expire-after-a-week")
+	k := strings.Index(st.String(), "### decision")
+	if i < 0 || j < i || (k > 0 && k < j && k > i) {
+		t.Errorf("first at the start, with the notes about the work in progress:\n%s", st.String())
+	}
+}

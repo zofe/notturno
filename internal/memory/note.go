@@ -68,6 +68,9 @@ type Note struct {
 	Run     int
 	// the links it declares (Felice, 22 Dec: a graph, not a flat index)
 	Goals, Files, Supersedes []string
+	// what the note governs, written on purpose as path patterns ("internal/auth/**": TASK-121): it covers the files
+	// born later too; Files, taken from the files changed for the goal, is what a note without a scope falls back on
+	Scope []string
 	// a note is never rewritten: one that changed is replaced by a new one and stays, closed (TASK-117)
 	SupersededBy string // the key of the note that replaced it
 	Retired      string // why it was withdrawn (with its date), when nothing replaces it
@@ -156,6 +159,9 @@ func Parse(text string) []Note {
 				case "files":
 					cur.Files = list(v)
 					continue
+				case "scope":
+					cur.Scope = list(v)
+					continue
 				case "supersedes":
 					cur.Supersedes = list(v)
 					continue
@@ -184,7 +190,7 @@ func (n Note) Render() string {
 	for _, f := range []struct {
 		name string
 		v    []string
-	}{{"goals", n.Goals}, {"files", n.Files}, {"supersedes", n.Supersedes}} {
+	}{{"goals", n.Goals}, {"scope", n.Scope}, {"files", n.Files}, {"supersedes", n.Supersedes}} {
 		if len(f.v) > 0 {
 			fmt.Fprintf(&b, "\n- %s: %s", f.name, strings.Join(f.v, ", "))
 		}
@@ -240,4 +246,53 @@ const NucleusFile = "MEMORY.md"
 func IsNoteFile(rel string) bool {
 	base := rel[strings.LastIndex(rel, "/")+1:]
 	return strings.HasSuffix(rel, ".md") && rel != NucleusFile && !strings.HasPrefix(rel, "diary/") && !strings.HasPrefix(rel, "topics/") && !strings.HasPrefix(base, ".")
+}
+
+// Covers: the pattern of the note's scope that takes in the file ("" when none does).
+func (n Note) Covers(file string) string {
+	for _, p := range n.Scope {
+		if globMatch(p, file) {
+			return p
+		}
+	}
+	return ""
+}
+
+// CheckScope refuses a pattern that cannot name files of the repository.
+func CheckScope(patterns []string) error {
+	for _, p := range patterns {
+		if p == "" || strings.HasPrefix(p, "/") || strings.HasPrefix(p, "~") || strings.Contains(p, "..") || strings.ContainsAny(p, "\\ ") {
+			return fmt.Errorf("not saved: --scope %q is not a path pattern of the repository (for example 'internal/auth/**' or 'web/*.html')", p)
+		}
+	}
+	return nil
+}
+
+// globMatch: a path of the repository against a pattern: * is any run of characters inside a name, ? one of them,
+// ** any number of folders ("internal/**" is everything under internal/, "**/*.sql" every .sql file). A pattern
+// that names a folder ("internal/auth/") takes in what is under it.
+func globMatch(pattern, file string) bool {
+	if strings.HasSuffix(pattern, "/") {
+		pattern += "**"
+	}
+	var b strings.Builder
+	b.WriteString("^")
+	for i := 0; i < len(pattern); i++ {
+		switch c := pattern[i]; {
+		case c == '*' && strings.HasPrefix(pattern[i:], "**/"):
+			b.WriteString("(?:.*/)?")
+			i += 2
+		case c == '*' && strings.HasPrefix(pattern[i:], "**"):
+			b.WriteString(".*")
+			i++
+		case c == '*':
+			b.WriteString("[^/]*")
+		case c == '?':
+			b.WriteString("[^/]")
+		default:
+			b.WriteString(regexp.QuoteMeta(string(c)))
+		}
+	}
+	re, err := regexp.Compile(b.String() + "$")
+	return err == nil && re.MatchString(file)
 }

@@ -69,7 +69,9 @@ in the repository, where you can read it, correct it and review it like code:
   The agent saves a note with `notturno memory save`, and the command admits it or refuses it: one fact in at
   most 800 characters, with its reason (`--why`) and with when it applies (`--when`), because a note read where it does
   not apply does harm. The command links the note to the goal in progress and to the files changed, and prints the
-  notes that look like it. A note is never rewritten: one that changed is saved again with `--supersedes KEY` and the
+  notes that look like it. `--scope 'internal/auth/**'` says which part of the code the note governs: it then reaches
+  whoever works on those files, also the ones born later (without it, the files changed for the goal are taken).
+  A note is never rewritten: one that changed is saved again with `--supersedes KEY` and the
   old one stays, marked as replaced; one that no longer holds is withdrawn with `notturno memory retire`. Both stay
   in the repository to be read and are no longer handed to the sessions. Notes about a file that is gone or much changed are flagged, with no AI.
 - **Constraints** (`backlog/docs/constraints.md`): what must always hold, one line each, written as what not to do.
