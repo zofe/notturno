@@ -3,7 +3,7 @@ id: TASK-113
 title: 'Grafo della memoria: cliccando un pallino si capisce cos''è, con i token suoi e dei collegati'
 status: To Check
 created_date: '2026-12-26T16:43:49Z'
-updated_date: '2026-12-26T16:45:31Z'
+updated_date: '2026-12-26T16:51:59Z'
 labels: []
 dependencies: []
 milestone: m-4
@@ -32,4 +32,6 @@ Felice, 26/12: cliccando un nodo del grafo non si capisce che oggetto è. E sare
 
 <!-- SECTION:NOTES:BEGIN -->
 26/12: al clic su un pallino, sotto il grafo compare un riquadro: il pallino del suo colore, il tipo (decisione, lezione, vincolo, procedura, attività, file), il titolo, «Apri →», e i token: i suoi (dimensione del file diviso 4; per un vincolo la sua riga) e la somma di quelli a cui è collegato. Il pallino cliccato resta cerchiato. Il clic sullo sfondo lo toglie. Provato in Chrome senza finestra cliccando un pallino per tipo. Limite: per un file di codice il numero è l'intero file, che un agente di rado legge tutto.
+
+26/12, Felice: «cos'è x.md?». Era docs/api/x.md, un percorso citato come esempio in una nota: il grafo disegnava come file qualunque nome con un'estensione trovato nel testo, anche se il file non esiste (18 pallini su 70). Ora un file citato nel testo entra nel grafo solo se esiste; un nome senza cartella («panel.go») viene preso per l'unico file del repository che finisce così. La riga sopra l'elenco dice il tipo e il nome intero («Note collegate a file internal/app/panel.go»), e il riquadro sta sopra il disegno, non sotto dove poteva restare fuori dallo schermo.
 <!-- SECTION:NOTES:END -->
