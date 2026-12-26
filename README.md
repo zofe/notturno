@@ -97,6 +97,9 @@ What else is there:
   goal stays open and the agent gets the last lines of the output. Existing tests changed or removed for the goal are
   written on it, and it goes to *To check* for you to look (`"tests": ["*_test.go"]` says what a test file is here,
   when the usual names do not fit). Your own moves on the board do not run it.
+- **Procedures**: how a thing is done in the project (a release, looking at a page, running the tests), one short
+  document each in `docs/procedures/`. Every agent session gets their titles at the start and opens the one it needs;
+  you read and correct them among the project's documents.
 - **Constraints**: `backlog/docs/constraints.md` holds what must always hold in the project, one line each. What is
   in force reaches every agent session whole, at its start and after a compaction; agents can only propose
   (`notturno memory constraint "Never …"`), you put a line in force by moving it up; a line's `(check: …)` command is

@@ -55,6 +55,9 @@ reaches you at the start and after a compaction):
 - The constraints you receive at the start (` + "`backlog/docs/constraints.md`" + `) always hold: do not work around one, ask.
   When a decision of the owner must hold from now on, propose it: ` + "`notturno memory constraint \"Never …\" --from KEY`" + `;
   only the owner puts it in force.
+- How a thing is done in this project (a release, looking at a page, running the tests) is a procedure in
+  ` + "`docs/procedures/`" + `, listed at the start: read it before doing the thing; when you find a better way or a new
+  trap, correct the procedure, and write a new one for a thing done twice.
 - A note is for what the code and the commits do not show: a decision and its reason, a way tried and dropped, a
   trap, how to check something. Not what you did, not how the code works. Save it once you verified it:
   ` + "`notturno memory save --kind decision|learned --title T TEXT`" + ` (what, why, where; it links the note to your goal

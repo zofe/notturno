@@ -316,3 +316,22 @@ func TestConstraintsReachEverySessionAndTheOwnerPutsThemInForce(t *testing.T) {
 		t.Errorf("it holds: the goal closes: %v\n%s", err, s)
 	}
 }
+
+// The procedures (TASK-100): each document of docs/procedures/ is named at the start of a session by its title.
+func TestTheProceduresAreNamedAtTheStart(t *testing.T) {
+	repo := testRepo(t)
+	start := func() string {
+		var out bytes.Buffer
+		_ = hookText(repo, "start", hookInput{Source: "startup"}, &out)
+		return out.String()
+	}
+	if strings.Contains(start(), "Procedures") {
+		t.Fatal("no procedures, nothing said")
+	}
+	write(t, filepath.Join(repo, "docs/procedures/release.md"), "# Making a release\n\n1. Tag.\n")
+	write(t, filepath.Join(repo, "docs/procedures/a-page.md"), "no heading\n")
+	s := start()
+	if !strings.Contains(s, "- a-page (docs/procedures/a-page.md)\n- Making a release (docs/procedures/release.md)\n") || strings.Contains(s, "1. Tag.") {
+		t.Errorf("the titles and the paths, not the text:\n%s", s)
+	}
+}

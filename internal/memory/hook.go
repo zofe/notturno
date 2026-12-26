@@ -15,6 +15,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -77,6 +78,13 @@ func hookText(repo, what string, h hookInput, out io.Writer) error {
 				}
 			}
 		}
+		// the procedures: how a thing is done here, a title each; the agent opens the one it needs (TASK-100)
+		if ps := Procedures(repo); len(ps) > 0 {
+			b.WriteString("\n## Procedures: how things are done in this project (" + ProceduresDir + "/; read the one for what you are about to do, before doing it)\n")
+			for _, p := range ps {
+				b.WriteString("- " + p.Title + " (" + p.Path + ")\n")
+			}
+		}
 		notes := LoadNotes(repo)
 		if len(notes) > 0 {
 			b.WriteString("\n## Notes, one line each (" + Dir + "/" + NucleusFile + "; read a note's file when it touches your task)\n")
@@ -104,4 +112,35 @@ func hookText(repo, what string, h hookInput, out io.Writer) error {
 	}
 	_, err := io.WriteString(out, text)
 	return err
+}
+
+// ProceduresDir: the project's procedures, one short document each (a title, when, the steps, the traps). They are
+// the project's documentation: the owner reads and corrects them, an agent follows them.
+const ProceduresDir = "docs/procedures"
+
+// Procedure: a procedure's file and its title.
+type Procedure struct{ Path, Title string }
+
+// Procedures: the project's procedures by file name, each with its first heading as title (at most 30).
+func Procedures(repo string) []Procedure {
+	files, _ := filepath.Glob(filepath.Join(repo, filepath.FromSlash(ProceduresDir), "*.md"))
+	sort.Strings(files)
+	var out []Procedure
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		title := strings.TrimSuffix(filepath.Base(f), ".md")
+		for _, l := range strings.Split(string(b), "\n") {
+			if strings.HasPrefix(l, "# ") {
+				title = strings.TrimSpace(l[2:])
+				break
+			}
+		}
+		if out = append(out, Procedure{ProceduresDir + "/" + filepath.Base(f), title}); len(out) == 30 {
+			break
+		}
+	}
+	return out
 }
