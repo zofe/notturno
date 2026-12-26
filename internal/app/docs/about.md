@@ -1,31 +1,79 @@
 # How Notturno works
 
-Notturno keeps your projects moving while you do something else: it wakes Claude Code at the right time, tells
-it what to do, and sends you on Telegram how it went.
+Notturno helps you develop with coding agents without losing the thread. It does two things, and the first works
+without the second:
+
+- **It keeps each project in hand**, on your computer: its goals on a board, a memory the agents read and keep, the
+  checks that close a goal. Everything is plain files in the project's repository.
+- **It keeps the project moving while you are away**, on an always-on server: it wakes Claude Code at the right
+  time, tells it what to do, and sends you on Telegram how it went.
 
 ## Who does what
 
-- **Claude Code** writes the code: it reads it, changes it, runs the tests, commits. On its own, though, it only
-  works when someone writes to it.
-- **Notturno** coordinates: it stays on, on the server, decides when to wake Claude and what to tell it, and at
-  the end sends you its report.
-- **You** set the direction: from Telegram with short messages, or from the panel's **Terminal** when you want to
-  work with Claude in detail.
+- **The agent** (Claude Code, or another one that can run a command) writes the code: it reads it, changes it, runs
+  the tests, commits.
+- **Notturno** keeps the order: the goals and their state, what the agent must know when it starts, what must be
+  checked before a goal is closed. On the server it also decides when to wake the agent and sends you its report.
+- **You** set the direction: you write or approve the goals, answer the questions, look at what only you can judge.
+
+## A project in hand: goals, memory, checks
+
+### Goals
+
+Each goal is a file in the project's `backlog/` folder: a title, what is wanted, the criteria that say when it is
+done. The **Goals** page shows them as a board in four columns:
+
+- **To do**, in the order they will be taken; a goal can wait for another one;
+- **In progress**: what an agent is working on;
+- **To check**: done, but a criterion is yours to judge (a page to look at, a wording, a choice). You approve it, or
+  send it back with a line on why;
+- **Done**.
+
+**Milestones** group the goals into stages: the agents take the current milestone's goals first. A goal with a
+question (✋) waits for your answer. The project's **Overview** gathers what waits for you, what is in progress and
+next, the rhythm of the last weeks and the project in short.
+
+### Memory
+
+An agent's conversation gets long and is compacted, and a new session starts from nothing. What must not be lost is
+written in the repository, where you read and correct it:
+
+- **Notes**: what the code does not show. A decision and its reason, a way tried and dropped, a trap, how to check
+  something. Short, one per file. A thing to do is not a note: it is a goal.
+- **Constraints**: what must always hold, one line each, written as what not to do ("Never a token on a command
+  line"). The agent can propose one; only you put it in force. The lines in force reach every session whole.
+- **Procedures**: how a thing is done in this project (a release, running the tests), step by step. The agent gets
+  their titles and opens the one it needs.
+- **Documents**: the project's documentation, apart from the files Notturno and the agents use; each of those says
+  who writes it.
+
+At the start of every session, and again after a compaction, the agent receives the constraints, the procedures'
+titles and one line per note. The **Memory** page shows the notes, searches them together with documents and goals,
+and draws how notes, goals and files are linked.
+
+### Checks
+
+An agent tends to trust its own work. So:
+
+- a goal has **criteria** to tick, and the project can have its **Definition of Done**, boxes every goal must tick;
+- when an agent closes a goal, Notturno can **run the project's check itself** (its tests, for example): if it fails,
+  the goal stays open;
+- if existing tests were changed for a goal, it is written on the goal and you are the one who closes it.
 
 ## The first time: preparing the project
 
-Once the project is added, its page has **Prepare with Claude**: a text to paste in the terminal. In that
-conversation Claude:
+**Prepare with Claude**, on the project's page (or `notturno prepare` in its folder), gives a text to paste into the
+agent. In that conversation the agent:
 
 1. looks at the project and tells you what it found;
-2. writes `CLAUDE.md`: how to work there (how to build, how to test, what not to touch);
-3. asks you what you want and writes it in `agent/goals.md` as a list of goals to tick (`- [ ] add the menu`);
+2. writes `AGENTS.md`: how to work there (how to build, how to test, what not to touch);
+3. asks you what you want and writes it as goals in `backlog/`, with their criteria;
 4. proposes what it may do alone without asking (build, test, commit) and writes it only if you agree.
 
-These files live in the repository: they are Claude's **Memory**, read again at every wake-up. What it may do
+These files live in the repository: the rules and the goals are read again at every session. What the agent may do
 alone are its **Permissions**.
 
-## The loop Notturno repeats
+## The always-on server: the loop Notturno repeats
 
 1. **It waits** for something to do, from one of three places: the **Schedule** (times you set, for example
    every 3 hours from 8 to 21), an **Agent follow-up** (a wake-up Claude set itself, to check something later),
@@ -41,6 +89,23 @@ alone are its **Permissions**.
 5. Back to step 1.
 
 ## Use cases
+
+### You develop with an agent on your computer
+
+You open the panel beside your editor. You write a goal on the board, with the criteria that say when it is done,
+and tell your agent "work on TASK-12". It finds the rules, the constraints and the notes at the start, works, ticks
+the criteria and closes the goal, or leaves it in **To check** for you.
+
+### A decision must hold from now on
+
+You decided that saved files never change format without a migration. You write it as a constraint, one line. From
+then on every session receives it, also after a compaction, and no agent has to remember it.
+
+### You come back to a project after weeks
+
+The **Overview** says where it stopped: what waits for you, what was in progress, the project in short. The
+**Memory** has the decisions and the traps met on the way; the **Documents** the procedures for the things you do
+rarely.
 
 ### The project moves on by itself
 

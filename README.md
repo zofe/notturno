@@ -7,40 +7,118 @@
 
 <h1 align="center">notturno</h1>
 
-<p align="center"><b>Always-on runner for your coding agents.</b><br>
+<p align="center"><b>Keep your coding agents' projects in hand.</b><br>
+A board, a memory in the repository, and an always-on runner when you want one.<br>
 <i>Notturno</i> is Italian for "nocturnal": it keeps working while you are away.</p>
 
-Notturno keeps your projects moving while you do something else. It runs on an always-on Linux box, wakes
-[Claude Code](https://claude.com/claude-code) at the right time, tells it what to do, and sends you on Telegram
-how it went. When you want, you open the agent's very conversation in the panel's terminal, and the project
-waits for you.
+Notturno is one binary with a web panel (English or Italian, light or dark). It does two things, and you can use
+the first without the second:
 
-One binary, no dependencies, a web panel (English or Italian, light or dark) and Telegram.
+1. **On your computer**, it gives every project you develop with agents the same three things, as plain files in the
+   project's repository: **goals** on a board, a **memory** the agents read and keep, and the **checks** that close a
+   goal. Any agent that can run a command uses them; you see and steer everything from the panel.
+2. **On an always-on Linux box**, it also wakes [Claude Code](https://claude.com/claude-code) at the right time,
+   tells it what to do, and sends you on Telegram how it went. When you want, you open the agent's very
+   conversation in the panel's terminal, and the project waits for you.
+
+No dependencies, no database to run, no container: what Notturno keeps is Markdown in your repository.
 
 > Prototype. It runs real projects, but the shape is still moving.
 
-![The panel's home: what is happening now, the Claude usage limits, the projects](docs/images/home.png)
+![The panel's home: what waits for you and where each project is](docs/images/home.png)
 
-## How it works
+## On your computer: goals, memory, checks
+
+In a folder that holds your repositories:
+
+```bash
+notturno workspace add ./micro-towns ./sled-game   # the projects seen together
+notturno board                                     # the panel, on this computer only
+```
+
+`notturno prepare`, in a repository, makes `backlog/` if it is missing and prints the text to paste into your agent
+(Claude Code, OpenCode…): the agent looks at the project and, with you, writes its rules (`AGENTS.md`) and its first
+goals. Notturno adds to `AGENTS.md` a short section, kept up to date between two markers, that tells any agent how to
+work here, and to Claude Code two hooks that hand it the project's memory at the start of a session and after a
+compaction.
+
+### Goals on a board
+
+![A project's goals as a kanban: to do, in progress, to check, done](docs/images/board.png)
+
+- **One goal per file** in `backlog/`, in [Backlog.md](https://github.com/MrLesk/Backlog.md)'s format: a title, a
+  description, acceptance criteria to tick, dependencies, a milestone. `notturno goal …` works on them from any
+  machine, with no service (`notturno goal help`; `--json` for agents).
+- **The board** shows them as a kanban, a list or a flow of what waits for what; **milestones** say where the project
+  is going, and the agents take the current one's goals first. A milestone all done leaves the board by itself.
+- **To check** is for what only you can judge: an agent closes a goal itself when it verified every criterion, and
+  leaves it to you when a criterion is marked 👁 (a page to look at, a wording, a choice). You approve it, or send it
+  back with a line on why. A goal with the label *question* waits for your answer.
+- **The overview** of a project says what waits for you, what is in progress and next, the rhythm of the last weeks,
+  and the project in short: a few lines an agent keeps up to date.
+
+![A project's overview: what waits for you, what is next, the rhythm, the project in short](docs/images/project.png)
+
+### A memory in the repository
+
+A project's conversation is long and gets compacted; a new session starts from nothing. What must survive is written
+in the repository, where you can read it, correct it and review it like code:
+
+- **Notes** (`backlog/memory/`, one file each): what the code and the commits do not show. A decision and its reason,
+  a way tried and dropped, a trap, how to check something. Not what was done, and not things to do: those are goals.
+  The agent saves a note with `notturno memory save`; the command links it to the goal in progress and to the files
+  changed, and prints the notes that look like it, so that a new one replaces an old one instead of standing beside
+  it. Notes about a file that is gone or much changed are flagged, with no AI.
+- **Constraints** (`backlog/docs/constraints.md`): what must always hold, one line each, written as what not to do.
+  The lines in force reach every session whole, at its start and after a compaction; an agent can only propose one
+  (`notturno memory constraint "Never …"`), you put it in force.
+- **Procedures** (`docs/procedures/`): how a thing is done here (a release, looking at a page, running the tests), one
+  short document each. A session gets their titles and opens the one it needs.
+- **Documents**: the panel lists the project's Markdown, apart from the files Notturno and the agents use, and says
+  for each of those who writes it.
+
+Every session receives, at its start and after a compaction, the constraints, the procedures' titles and one line
+per note (`notturno memory start` shows it). `notturno memory search WORDS` searches notes, documents and goals
+together (SQLite full text, rebuilt from the files: the index is never the source).
+
+![The Memory page: the notes, a search, and the notes with their goals and files as a graph](docs/images/memory.png)
+
+We measured how agents use this, on real sessions ([trials/memory/RESULTS.md](trials/memory/RESULTS.md)): they
+follow the goals' flow every time and use what is put in their context; on small goals the notes did not change the
+outcome, and a graph of the notes was of no use to them (it stays in the panel, for you). What the research says
+about long autonomous work is in [docs/long-run-evidence.md](docs/long-run-evidence.md) (in Italian).
+
+### The check at closing
+
+An agent trusts its own earlier work, and its own green tests. So when it closes a goal
+(`notturno goal status ID Done`), Notturno can run the project's check itself: the command in `.notturno.json`
+(`{"check": "sh check.sh", "check_minutes": 30}`). If it fails the goal stays open and the agent gets the last lines
+of the output. A constraint's `(check: …)` command is run with it. Existing tests that lost or changed lines for the
+goal are written on it, and it goes to *To check* for you to look (`"tests": ["*_test.go"]` says what a test file is
+here, when the usual names do not fit). Your own moves on the board do not run it. A goal can also carry the
+project's *Definition of Done* (`definition_of_done` in `backlog/config.yml`), boxes to tick before it is done.
+
+`language: it` in `backlog/config.yml` makes Notturno write what it adds to the project's files in Italian instead of
+English; a project prepared in Italian (`notturno prepare --it`, `notturno goal init --lang it`, or the panel in
+Italian) gets the line by itself.
+
+## On an always-on box: the runner
 
 - **Claude Code** writes the code. **Notturno** decides when to wake it and what to tell it, and sends you its
   report. **You** set the direction: from Telegram with short messages, or from the **Terminal** in detail.
-- **The first time**, *Prepare with Claude* on the project's page gives you a text to paste in the terminal:
-  Claude looks at the project and, with you, writes `AGENTS.md`, the goals (`backlog/`, one file per goal) and
-  what it may do alone. These files in the repository are its **Memory** and its **Permissions**.
+- **The first time**, *Prepare with Claude* on the project's page gives you the same text as `notturno prepare`, to
+  paste in the terminal.
 - **Then Notturno repeats one loop**: something arrives from the **Schedule**, an **Agent follow-up** or **Your
   requests**; Notturno wakes Claude in the project's conversation (a **run**); Claude works on the goals and
   writes a short report; Notturno sends it to your Telegram, or nothing if there is nothing to tell.
 
 ![The loop: schedule, agent follow-ups and your requests start a session and run; the report goes to you; you write from Telegram or step in from the terminal](docs/images/loop.png)
 
-The panel's **How it works** page ([internal/app/docs/about.md](internal/app/docs/about.md), in Italian [about.it.md](internal/app/docs/about.it.md))
-tells it step by step, with use cases, and how it follows Anthropic's article
+The panel's **Guide** page ([internal/app/docs/about.md](internal/app/docs/about.md), in Italian [about.it.md](internal/app/docs/about.it.md))
+tells both parts step by step, with use cases, and how the runner follows Anthropic's article
 [Building always-on agents](https://claude.com/it/resources/articles/building-always-on-agents).
 
-![A project: its loop with live values, the last report, Prepare with Claude, the schedule](docs/images/project.png)
-
-What else is there:
+What else is there, on the box:
 
 - **Schedule**: `every 3h`, `daily 08:00`, `every 2h 08:00-21:00`; wake-ups (⏰) and recaps (📋). Each person sets
   *Your schedule* once and all their projects follow it; a project can add its own timers or keep only its own.
@@ -62,50 +140,14 @@ What else is there:
   `CLAUDE.md`, memory and conversations. Agents ask it with `notturno search "a few words"` or through an MCP server,
   "memory", on `127.0.0.1:8791` only (`NOTTURNO_MCP_LISTEN=off` turns it off) that Notturno hands to Claude Code
   by itself. Building from source needs Go 1.26.
-- **Memory of the projects**: a project's conversation is one and long, and Claude Code compacts it as it grows:
-  details are lost. When a run ends or a Terminal session closes, Notturno asks Claude once to write down only what lasts (decisions with their
-  reason, options discarded, real blocks, constraints, work left pending) in
-  `~/notturno-supervisor/memory/<project>.md`. Each note has a key; a newer note with the same key replaces the old
+- **Notes written by Notturno**: on the box the notes are not left to the agent alone. When a run ends, a Terminal
+  session closes or the conversation is compacted, Notturno asks Claude once to write down only what lasts (decisions
+  with their reason, options discarded, real blocks, constraints): in the project's `backlog/memory/` when it has
+  `backlog/`, otherwise in `~/notturno-supervisor/memory/<project>.md`. Each note has a key; a newer note with the same key replaces the old
   one, which goes to `.history`. The file is plain markdown: read it, edit it, or dismiss a note on the project's page (it is not written again). The next run's prompt starts with the newest notes (title and key, 8
   lines at most) and where to read the rest; the supervisor and the agents of your other projects find them in the search. It costs one short question per run, skipped when the run left nothing worth
   keeping or your usage windows are nearly used (`NOTTURNO_AUTO_MEMORY=0` turns it off). How it works and what is
   next: [docs/supervisor.md](docs/supervisor.md).
-- **The board**: at the top of each project's page, its goals as a kanban (To do, In progress, To check, Done), with
-  ✋ on the ones that wait for you and ⛔ on one stuck for 3 runs. A goal may say how to check it (`Verify:` under it);
-  the agent writes how it checked it when it ticks it, and you confirm it on the board. From the board you also add a
-  goal, put one first, answer a question and reopen one: they are edits of the goals file, the next run is told.
-  With the diary, the supervisor keeps it in order: it puts first what is being done, adds checks, ticks what the
-  commits show done (for you to confirm) and adds, marked 🔎 *deduced*, the work asked and done that no goal held.
-- **Goals in the repository, in Backlog.md's format** (being built: [docs/project-state.md](docs/project-state.md)):
-  `notturno goal …` (`init`, `import`, `list`, `add`, `move`, `check`, `status`, `label`, `plan`, `note`, `changes`; `--json` for agents;
-  `notturno goal help`) works on a repository's `backlog/` folder, from any machine and with no service: one goal per file, as
-  [Backlog.md](https://github.com/MrLesk/Backlog.md) writes them. A goal is not closed while its boxes are unchecked.
-  `notturno goal import --dry-run` shows how a goals file would become `backlog/`; without `--dry-run` it writes it.
-  When a project has `backlog/`, its kanban, its runs and `/goals` use it instead of the goals file (the supervisor's
-  part comes next).
-  `notturno board`, in a repository, opens its `backlog/` as a kanban in the browser, on this computer only, with no
-  service: the same buttons as the panel's kanban, and the repository's documents (read, written, or opened in your
-  editor: `NOTTURNO_EDITOR`, for example `phpstorm`).
-- `notturno workspace add ./a ./b`: several repositories seen together, in the folder that holds them (the same file as
-  Backlog.md's workspaces; see docs/local-workspace.md); `notturno board` in that folder opens the panel for them, on
-  this computer only, with no agent at work.
-  `notturno prepare`, in a repository, makes `backlog/` if it is missing and prints the text to paste into your agent
-  (Claude Code, OpenCode…) to write the rules (`AGENTS.md`) and the goals with you: the same text as the panel's
-  *Prepare with Claude*.
-- **The check at closing**: when an agent closes a goal (`notturno goal status ID Done`), Notturno itself runs the
-  project's check, the command in `.notturno.json` (`{"check": "sh check.sh", "check_minutes": 30}`): if it fails the
-  goal stays open and the agent gets the last lines of the output. Existing tests changed or removed for the goal are
-  written on it, and it goes to *To check* for you to look (`"tests": ["*_test.go"]` says what a test file is here,
-  when the usual names do not fit). Your own moves on the board do not run it.
-- **Procedures**: how a thing is done in the project (a release, looking at a page, running the tests), one short
-  document each in `docs/procedures/`. Every agent session gets their titles at the start and opens the one it needs;
-  you read and correct them among the project's documents.
-- **Constraints**: `backlog/docs/constraints.md` holds what must always hold in the project, one line each. What is
-  in force reaches every agent session whole, at its start and after a compaction; agents can only propose
-  (`notturno memory constraint "Never …"`), you put a line in force by moving it up; a line's `(check: …)` command is
-  run at closing with the project's check. `language: it` in `backlog/config.yml` makes Notturno write what it adds to
-  the project's files (this document, its notes on a goal) in Italian instead of English. A project prepared in Italian
-  (the panel in Italian, `notturno prepare --it`, `notturno goal init --lang it`) gets the line by itself.
 - **The supervisor's diary**: once a day, when a project has new commits, the supervisor writes a few lines on where
   it is going, what was added or fixed and the problems that come back, on the project's page beside its *Progress*;
   the last entry goes in the next runs' prompt. It reads only short things (commit subjects, `git diff --stat`, the
@@ -113,9 +155,16 @@ What else is there:
   are nearly used, and off with `NOTTURNO_AUTO_MEMORY=0`.
 - **States**, the same words everywhere: *idle*, *working*, *in your hands*, *usage limit*, *paused*.
 
+The service runs on Linux only. The local use (the panel, `notturno goal`, `notturno memory`) is meant for macOS,
+Linux and Windows; macOS and Linux are the ones tried so far.
+
 ## Install
 
-On the box (Linux, x86-64 or ARM64), from your own account:
+**On your computer**, for the board and the memory only: put the `notturno` binary in your PATH. The releases have
+it for Linux (x86-64 and ARM64); on macOS and Windows build it from source with Go 1.26:
+`go build -o notturno ./cmd/notturno`. Nothing else is installed: `notturno board` starts the panel when you want it.
+
+**On the box** (Linux, x86-64 or ARM64), for the always-on runner, from your own account:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/zofe/notturno/main/install.sh | sh

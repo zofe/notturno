@@ -1,6 +1,6 @@
 # Notturno — design
 
-*Always-on runner for your coding agents.* How it is built; for how it is used, see [about.md](../internal/app/docs/about.md).
+*A board, a memory in the repository and an always-on runner for your coding agents.* How it is built; for how it is used, see [about.md](../internal/app/docs/about.md).
 
 ## Words
 
@@ -15,7 +15,14 @@ The same words in the panel, on Telegram and here.
 | **Schedule** | Times a project wakes up by itself: `every 3h`, `daily 08:00`, `every 2h 08:00-21:00`. |
 | **Agent follow-ups** | One-shot wake-ups the agent sets for itself with a last report line `[FOLLOWUP 30m] what to check`. |
 | **Your requests** | What you send from Telegram (`/run`) or the panel, waiting for the next run. |
-| **Memory** | What the agent finds again at every run: the goals file, `CLAUDE.md`, the conversation. |
+| **Goal** | One file in the project's `backlog/` (Backlog.md's format): title, description, acceptance criteria, dependencies, milestone. Its states are the board's columns: *To do*, *In progress*, *To check*, *Done*. |
+| **Milestone** | A stage of the project: the agents take the current one's goals first. |
+| **To check** | A goal done that the owner must look at: a criterion marked 👁, or existing tests changed for it. |
+| **Memory** | What an agent finds again at every session, kept in the repository: the rules (`AGENTS.md`), the goals, and the three below. |
+| **Note** | `backlog/memory/<kind>/<key>.md`: what the code and the commits do not show (a decision and its reason, a way dropped, a trap, how to check). Kinds: decision, learned, block, rejected. |
+| **Constraint** | A line of `backlog/docs/constraints.md`: what must always hold, written as what not to do. Agents propose, the owner puts in force; the lines in force reach every session whole. |
+| **Procedure** | A document of `docs/procedures/`: how a thing is done in the project. A session gets the titles. |
+| **Check** | The command of `.notturno.json` that Notturno itself runs when an agent closes a goal; if it fails the goal stays open. |
 | **Permissions** | What a run may do without asking: edits yes, commands only those allowed in `.claude/settings*.json`. |
 
 ## States of a project

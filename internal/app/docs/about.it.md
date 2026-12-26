@@ -1,31 +1,83 @@
 # Come funziona Notturno
 
-Notturno tiene i tuoi progetti in movimento mentre fai altro: sveglia Claude Code al momento giusto, gli dice cosa
-fare e ti manda su Telegram com'è andata.
+Notturno ti aiuta a sviluppare con gli agenti senza perdere il filo. Fa due cose, e la prima funziona anche senza
+la seconda:
+
+- **Tiene in mano ogni progetto**, sul tuo computer: le attività su una bacheca, una memoria che gli agenti leggono
+  e curano, i controlli che chiudono un'attività. Tutto è fatto di file semplici nel repository del progetto.
+- **Manda avanti il progetto mentre non ci sei**, su un server sempre acceso: sveglia Claude Code al momento giusto,
+  gli dice cosa fare e ti manda su Telegram com'è andata.
 
 ## Chi fa cosa
 
-- **Claude Code** è chi programma: legge il codice, lo modifica, lancia i test, fa i commit. Da solo però lavora
-  solo quando qualcuno gli scrive.
-- **Notturno** coordina: resta acceso sul server, decide quando svegliare Claude e cosa dirgli, e alla fine ti
-  manda il suo report.
-- **Tu** dai la direzione: da Telegram con messaggi brevi, oppure dal **Terminale** del pannello quando vuoi
-  lavorare insieme a Claude nel dettaglio.
+- **L'agente** (Claude Code, o un altro che sa lanciare un comando) scrive il codice: lo legge, lo cambia, lancia i
+  test, fa i commit.
+- **Notturno** tiene l'ordine: le attività e il loro stato, ciò che l'agente deve sapere quando comincia, ciò che va
+  controllato prima di chiudere un'attività. Sul server decide anche quando svegliare l'agente e ti manda il suo
+  resoconto.
+- **Tu** dai la direzione: scrivi o approvi le attività, rispondi alle domande, guardi ciò che solo tu puoi
+  giudicare.
+
+## Un progetto in mano: attività, memoria, controlli
+
+### Attività
+
+Ogni attività è un file nella cartella `backlog/` del progetto: un titolo, cosa si vuole, i criteri che dicono
+quando è fatta. La pagina **Attività** le mostra come una bacheca a quattro colonne:
+
+- **Da fare**, nell'ordine in cui verranno prese; un'attività può aspettarne un'altra;
+- **In corso**: ciò su cui un agente sta lavorando;
+- **Da verificare**: fatta, ma un criterio lo giudichi tu (una pagina da guardare, un testo, una scelta). La
+  approvi, oppure la rimandi indietro con una riga sul perché;
+- **Fatto**.
+
+Le **milestone** raggruppano le attività in tappe: gli agenti prendono prima quelle della milestone corrente.
+Un'attività con una domanda (✋) aspetta la tua risposta. La **Panoramica** del progetto raccoglie ciò che ti
+aspetta, ciò che è in corso e ciò che viene dopo, il ritmo delle ultime settimane e il progetto in breve.
+
+### Memoria
+
+La conversazione di un agente si allunga e viene compattata, e una sessione nuova parte da zero. Ciò che non si deve
+perdere viene scritto nel repository, dove lo leggi e lo correggi:
+
+- **Note**: ciò che il codice non mostra. Una decisione e il suo motivo, una strada provata e scartata, una
+  trappola, come si verifica una cosa. Brevi, una per file. Una cosa da fare non è una nota: è un'attività.
+- **Vincoli**: ciò che deve valere sempre, una riga ciascuno, scritta come divieto («Mai un token su una riga di
+  comando»). L'agente può proporne uno; in vigore lo metti solo tu. Le righe in vigore arrivano per intero a ogni
+  sessione.
+- **Procedure**: come si fa una cosa in questo progetto (una release, lanciare i test), passo per passo. L'agente
+  ne riceve i titoli e apre quella che gli serve.
+- **Documenti**: la documentazione del progetto, separata dai file che Notturno e gli agenti usano; ognuno di
+  questi dice chi lo scrive.
+
+All'inizio di ogni sessione, e di nuovo dopo una compattazione, l'agente riceve i vincoli, i titoli delle procedure
+e una riga per nota. La pagina **Memoria** mostra le note, le cerca insieme a documenti e attività, e disegna come
+note, attività e file sono collegati.
+
+### Controlli
+
+Un agente tende a fidarsi del proprio lavoro. Per questo:
+
+- un'attività ha i **criteri** da spuntare, e il progetto può avere la sua *Definition of Done*, caselle che ogni
+  attività deve spuntare;
+- quando un agente chiude un'attività, Notturno può **eseguire lui il controllo del progetto** (i test, per
+  esempio): se fallisce, l'attività resta aperta;
+- se per un'attività sono stati cambiati test che esistevano già, viene scritto sull'attività e la chiudi tu.
 
 ## La prima volta: preparare il progetto
 
-Dopo aver collegato il progetto, nella sua pagina trovi **Prepara con Claude**: un testo da incollare nel
-terminale. In quella conversazione Claude:
+**Prepara con Claude**, nella pagina del progetto (o `notturno prepare` nella sua cartella), dà un testo da
+incollare all'agente. In quella conversazione l'agente:
 
-1. guarda il progetto e ti dice com'è fatto;
-2. scrive `CLAUDE.md`: come si lavora lì (come si compila, come si testa, cosa non toccare);
-3. ti chiede cosa vuoi ottenere e lo scrive in `agent/goals.md` come lista di obiettivi da spuntare (`- [ ] aggiungere il menu`);
-4. ti propone cosa può fare da solo senza chiedere (compilare, testare, fare commit) e lo scrive solo se sei d'accordo.
+1. guarda il progetto e ti dice cosa ha trovato;
+2. scrive `AGENTS.md`: come si lavora lì (come si compila, come si prova, cosa non toccare);
+3. ti chiede cosa vuoi e lo scrive come attività in `backlog/`, con i loro criteri;
+4. propone cosa può fare da solo senza chiedere (compilare, provare, fare commit) e lo scrive solo se sei d'accordo.
 
-Questi file stanno nel repository: sono la **Memoria** di Claude, che li rilegge ogni volta che si sveglia. Quello
-che può fare da solo sono i **Permessi**.
+Questi file stanno nel repository: le regole e le attività vengono rilette a ogni sessione. Ciò che l'agente può
+fare da solo sono i suoi **Permessi**.
 
-## Il giro che Notturno ripete
+## Il server sempre acceso: il giro che Notturno ripete
 
 1. **Aspetta** che arrivi qualcosa da fare, da una di queste tre parti: la **Schedulazione** (orari che imposti tu,
    per esempio ogni 3 ore dalle 8 alle 21), un **Promemoria dell'agente** (una sveglia che Claude si è messo da
@@ -42,6 +94,22 @@ che può fare da solo sono i **Permessi**.
 5. Si torna al punto 1.
 
 ## Casi d'uso
+
+### Sviluppi con un agente sul tuo computer
+
+Apri il pannello accanto all'editor. Scrivi un'attività sulla bacheca, con i criteri che dicono quando è fatta, e
+dici al tuo agente «lavora su TASK-12». Lui trova all'inizio le regole, i vincoli e le note, lavora, spunta i
+criteri e chiude l'attività, oppure la lascia in **Da verificare** per te.
+
+### Una decisione deve valere da adesso in poi
+
+Hai deciso che i file salvati non cambiano mai formato senza una migrazione. Lo scrivi come vincolo, una riga. Da
+quel momento ogni sessione lo riceve, anche dopo una compattazione, e nessun agente deve ricordarselo.
+
+### Torni su un progetto dopo settimane
+
+La **Panoramica** dice dov'era rimasto: cosa ti aspetta, cosa era in corso, il progetto in breve. La **Memoria** ha
+le decisioni e le trappole incontrate per strada; i **Documenti** le procedure per le cose che fai di rado.
 
 ### Il progetto va avanti da solo
 
