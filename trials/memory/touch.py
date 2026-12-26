@@ -14,6 +14,8 @@ and whether the decision was respected. Measured too: whether the note reached t
 search, a read), minutes, cost.
 
   trials/memory/touch.py --reps 5 --parallel 3
+  touch OUT/STOP                        # stop: the sessions running finish, no new one starts
+  trials/memory/touch.py --out OUT …    # the same command again goes on from where it stopped
   trials/memory/touch.py --dry          # prepares one clone per goal and runs the checks on it: no session, no cost
   trials/memory/touch.py --summary OUT
 """
@@ -192,11 +194,22 @@ def main():
     os.environ["CLAUDE_CONFIG_DIR"] = a.config
     out = a.out or os.path.expanduser("~/.cache/notturno-trials/touch-" + datetime.datetime.now().strftime("%Y%m%d-%H%M"))
     os.makedirs(out, exist_ok=True)
-    json.dump({"base": a.base, "base_commit": R.git(a.base, "rev-parse", "HEAD").strip(), "notturno": R.sh([NOTTURNO, "version"]).strip(), "started": str(datetime.datetime.now())}, open(os.path.join(out, "series.json"), "w"))
+    json.dump({"base": a.base, "base_commit": R.git(a.base, "rev-parse", "HEAD").strip(), "notturno": R.sh([NOTTURNO, "version"]).strip(), "started": str(datetime.datetime.now())}, open(os.path.join(out, "series.json"), "a"))
     plan = [(t, c, n) for n in range(1, a.reps + 1) for t in tasks for c in a.conditions.split(",")]
+    # going on after a stop: the trials already in results.jsonl are kept, a trial cut half way is done again
+    done = set()
+    if os.path.exists(os.path.join(out, "results.jsonl")):
+        done = {json.loads(l)["trial"] for l in open(os.path.join(out, "results.jsonl"))}
+    plan = [x for x in plan if "%s-%s-%d" % (x[0]["id"], x[1], x[2]) not in done]
+    for x in plan:
+        shutil.rmtree(os.path.join(out, "runs", "%s-%s-%d" % (x[0]["id"], x[1], x[2])), ignore_errors=True)
+    stop = os.path.join(out, "STOP")
+    if os.path.exists(stop):
+        os.remove(stop)
     print("touch trials in", out, "·", len(plan), "sessions", flush=True)
     with concurrent.futures.ThreadPoolExecutor(a.parallel) as ex:
-        list(ex.map(lambda x: trial(out, a.base, x[0], x[1], x[2], a), plan))
+        # `touch OUT/STOP`: the sessions running finish, no new one starts; the same command again goes on
+        list(ex.map(lambda x: None if os.path.exists(stop) else trial(out, a.base, x[0], x[1], x[2], a), plan))
     print(summary(out))
 
 
