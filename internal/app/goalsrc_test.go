@@ -341,7 +341,7 @@ func TestTheOverviewHasTheStatistics(t *testing.T) {
 	}
 	b := do("GET", "/p/game", "en", "").Body.String()
 	for _, want := range []string{`<div class="gshealth">`, `href="/p/game/goals?ready=1">Ready now <b>2</b>`, `Blocked <b>2</b>`,
-		`<span class="gk hold">holds 1</span>`, `first: 1 ready at once`, `<div class="rgrid"`, `<details class="changesd">`} {
+		`<span class="gk hold">holds 1</span>`, `first: 1 ready at once`, `<div class="calg"`, `<details class="changesd">`} {
 		if !strings.Contains(b, want) {
 			t.Errorf("the overview has %q", want)
 		}

@@ -34,7 +34,7 @@ type Stats struct {
 	Days                                        []Day      // the rhythm: rhythmWeeks weeks, a Monday first, up to today
 }
 
-const rhythmWeeks = 16
+const rhythmWeeks = 26 // as the panel's record of activity (internal/app/month.go)
 
 // Day: a day of the rhythm (as Backlog.md's activity rhythm): the goals made, closed (Done or To Check: for Notturno
 // a goal to approve is finished work) and changed otherwise that day, by their dates.

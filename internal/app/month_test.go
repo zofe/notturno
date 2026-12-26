@@ -10,7 +10,7 @@ import (
 	"github.com/zofe/notturno/internal/backlog"
 )
 
-// Where the work was (TASK-111): thirty days, a square each; a day's commits and the goals touched that day make
+// The record of activity (TASK-111, TASK-112): 26 weeks from a Monday, a square a day; a day's commits and the goals touched that day make
 // its level, on a scale that is the same for every project.
 func TestTheHomeShowsWhereTheWorkWas(t *testing.T) {
 	e := newEnv(t)
@@ -30,10 +30,11 @@ func TestTheHomeShowsWhereTheWorkWas(t *testing.T) {
 	}
 	today := time.Now().Format("2006-01-02")
 	m := e.a.monthOf(&Project{Name: "m", Path: dir}, &backlog.Stats{Days: []backlog.Day{{Date: today, Created: 1, Closed: 2}}})
-	if len(m.Days) != monthDays || m.Days[monthDays-1].Date != today {
-		t.Fatalf("thirty days up to today: %d, last %s", len(m.Days), m.Days[len(m.Days)-1].Date)
+	first, _ := time.Parse("2006-01-02", m.Days[0].Date)
+	if n := len(m.Days); n <= 7*(calWeeks-1) || n > 7*calWeeks || m.Days[n-1].Date != today || first.Weekday() != time.Monday || len(m.Months) < 5 || m.Months[0].Col > 5 {
+		t.Fatalf("%d weeks from a Monday up to today, with the months: %d days, first %s, months %v", calWeeks, n, m.Days[0].Date, m.Months)
 	}
-	if d := m.Days[monthDays-1]; d.Commits != 3 || d.Goals != 3 || d.Level != 3 || m.Commits != 3 || m.Closed != 2 {
+	if d := m.Days[len(m.Days)-1]; d.Commits != 3 || d.Goals != 3 || d.Level != 3 || m.Commits != 3 || m.Closed != 2 {
 		t.Errorf("today: 3 commits and 3 goals touched make level 3: %+v, totals %d commits %d closed", d, m.Commits, m.Closed)
 	}
 	if m.Days[0].Level != 0 {

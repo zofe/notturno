@@ -392,6 +392,28 @@ func (a *App) langFuncs(l string) template.FuncMap {
 		},
 		"docname": docName,
 		"docuse":  docUse,
+		// the record of activity (month.go)
+		"calof": func(p *Project, b *board) *month {
+			if p == nil {
+				return nil
+			}
+			var st *backlog.Stats
+			if b != nil {
+				st = b.Stats
+			}
+			return a.monthOf(p, st)
+		},
+		"calmonth": func(n int) string {
+			names := [2][12]string{{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}, {"gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"}}
+			i := 0
+			if l == "it" {
+				i = 1
+			}
+			if n < 1 || n > 12 {
+				return ""
+			}
+			return names[i][n-1]
+		},
 		"docusetext": func(f string) string { // what the document is for, in the page's language
 			if k := docUseText(f); k != "" {
 				return tr(l, k)

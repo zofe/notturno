@@ -8,14 +8,19 @@ import (
 	"github.com/zofe/notturno/internal/backlog"
 )
 
-// "Where the work was" on the home (TASK-111): for each project the last monthDays days, a square a day, darker the
-// more was done that day: its commits (one git call) and its goals added, closed or changed (the backlog's rhythm).
-// The scale is the same for every project, so the rows compare. Kept a few minutes: the home refreshes by itself.
+// The record of activity (TASK-111, TASK-112), on the home for each project and on a project's Overview: the last
+// calWeeks weeks, a square a day in seven rows (Monday on top) and a column a week, the months above, as GitHub
+// draws a year. A day is darker the more was done: its commits (one git call) and its goals added, closed or changed
+// (the backlog's rhythm). The scale is the same for every project, so they compare. Kept a few minutes: the home
+// refreshes by itself.
 
 const (
-	monthDays = 30
+	calWeeks  = 26
 	monthKeep = 5 * time.Minute
 )
+
+// calMonth: where a month's name goes above the squares (Col: the week's column, from 1; N: the month, 1–12).
+type calMonth struct{ Col, N int }
 
 type monthDay struct {
 	Date           string // 2006-01-02
@@ -24,7 +29,9 @@ type monthDay struct {
 }
 
 type month struct {
-	Days            []monthDay
+	Days            []monthDay // from a Monday, calWeeks weeks ago, to today
+	Months          []calMonth
+	Weeks           int
 	Commits, Closed int
 }
 
@@ -51,7 +58,7 @@ func monthLevel(n int) int {
 	return 4
 }
 
-// monthOf: the project's last monthDays days; st is its backlog's statistics (nil: commits only).
+// monthOf: the project's last calWeeks weeks; st is its backlog's statistics (nil: commits only).
 func (a *App) monthOf(p *Project, st *backlog.Stats) *month {
 	key := p.Owner + "\x00" + p.Path
 	monthMu.Lock()
@@ -61,14 +68,27 @@ func (a *App) monthOf(p *Project, st *backlog.Stats) *month {
 		return c.m
 	}
 	now := time.Now()
-	m := &month{}
+	m := &month{Weeks: calWeeks}
 	at := map[string]int{}
-	for i := monthDays - 1; i >= 0; i-- {
-		d := now.AddDate(0, 0, -i).Format("2006-01-02")
-		at[d] = len(m.Days)
-		m.Days = append(m.Days, monthDay{Date: d})
+	wd := (int(now.Weekday()) + 6) % 7 // Monday 0
+	start := now.AddDate(0, 0, -wd-7*(calWeeks-1))
+	last := 0
+	for d := start; !d.After(now); d = d.AddDate(0, 0, 1) {
+		if (int(d.Weekday())+6)%7 == 0 { // a Monday: a new column; the month's name above the first one of each month
+			col := len(m.Days)/7 + 1
+			if int(d.Month()) != last && (d.Day() <= 7 || last == 0) {
+				m.Months = append(m.Months, calMonth{col, int(d.Month())})
+				last = int(d.Month())
+			}
+		}
+		at[d.Format("2006-01-02")] = len(m.Days)
+		m.Days = append(m.Days, monthDay{Date: d.Format("2006-01-02")})
 	}
-	if log, err := a.runAs(p.Owner, p.Path, nil, "git", "log", "--since="+itoa(monthDays)+".days", "--no-merges", "--date=short", "--format=%cd"); err == nil {
+	// a month that begins in the last days of the first column would have its name under the next one's: it is left out
+	if len(m.Months) > 1 && m.Months[1].Col-m.Months[0].Col < 3 {
+		m.Months = m.Months[1:]
+	}
+	if log, err := a.runAs(p.Owner, p.Path, nil, "git", "log", "--since="+start.Format("2006-01-02")+" 00:00", "--no-merges", "--date=short", "--format=%cd"); err == nil {
 		for _, l := range strings.Split(log, "\n") {
 			if i, ok := at[strings.TrimSpace(l)]; ok {
 				m.Days[i].Commits++
