@@ -759,6 +759,9 @@ func (a *App) Handler() http.Handler {
 		a.S.View(func(d *data) { v.Lim = d.limitsOf(Me(r).Name) })
 		v.Box["headline"], v.Box["sub"] = homeLine(v.Projects, v.Counts2, a.when, func(k string) string { return tr(l, k) })
 		v.Waiting = waitingFor(v.Projects, l)
+		if n := v.Counts2["waits"] + len(v.Waiting) - waitShown; n > 0 { // the home shows waitShown rows of what waits, the rest behind +N
+			v.Counts2["waitsmore"] = n
+		}
 		v.Counts2["waits"] += len(v.Waiting)
 		render(w, r, "home.html", v)
 	}))
@@ -2093,3 +2096,5 @@ func aboutHTML(s string) template.HTML {
 	flush()
 	return template.HTML(b.String())
 }
+
+const waitShown = 8 // rows of "Waiting for you" on the home before +N

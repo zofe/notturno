@@ -3,7 +3,7 @@ id: TASK-111
 title: 'Home: meno attività, la milestone corrente, e dove si è lavorato'
 status: To Check
 created_date: '2026-12-26T16:00:44Z'
-updated_date: '2026-12-26T16:03:32Z'
+updated_date: '2026-12-26T16:17:04Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -33,4 +33,6 @@ Felice, 26/12: nella home di tutti i progetti ridurre le attività mostrate; per
 
 <!-- SECTION:NOTES:BEGIN -->
 26/12: «Dove si è lavorato»: per ogni progetto 30 caselle, una al giorno, più scure quanti più commit e attività toccate quel giorno (0, 1–2, 3–5, 6–10, oltre: la scala è la stessa per tutti i progetti, così si confrontano), con i totali a destra; il conteggio si rifà ogni 5 minuti. Ogni progetto in due righe: la milestone corrente con la barra e «+N milestone aperte», una attività in corso e una prossima. «Ti aspettano»: 8 righe, le altre dietro «+N». Test TestTheHomeShowsWhereTheWorkWas; vista in una schermata a 1400 px con i due progetti veri. Non provati: il clic su «+N», la larghezza da telefono, il server (dove il conteggio dei commit gira come il proprietario del progetto).
+
+26/12, difetto segnalato da Felice: «Ti aspettano» si espandeva da solo. Causa: la home si ridisegna da sola ogni pochi secondi e buttava via ciò che lo script aveva nascosto. Ora le righe oltre l'ottava le nasconde uno stile, il «+N» lo scrive il server e la scelta di espandere resta sul corpo della pagina, fuori dalla parte che si ridisegna.
 <!-- SECTION:NOTES:END -->
