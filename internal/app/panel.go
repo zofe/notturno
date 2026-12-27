@@ -61,6 +61,8 @@ type viewProject struct {
 	Hue     int    // the colour of its square (hueOf)
 	Goals   *board // on the home: its goals in short (in progress, next, what waits for its owner)
 	Month   *month // on the home: where the work was, the last 30 days (month.go)
+	// on the home, among what waits: the constraints an agent proposed, for the owner to put in force or dismiss (TASK-123)
+	Proposed []backlog.Constraint
 }
 
 // povLine: the one thing worth saying about a project, for the home: the first open note of a review, else the
@@ -792,6 +794,12 @@ func (a *App) Handler() http.Handler {
 				v.Counts2["waits"] += p.Goals.Waits
 				st = p.Goals.Stats
 			}
+			if a.memInRepo(p.Project) {
+				if b, err := a.readAs(p.Owner, filepath.Join(p.Path, filepath.FromSlash(backlog.ConstraintsFile))); err == nil {
+					_, p.Proposed = backlog.ParseConstraints(string(b))
+					v.Counts2["waits"] += len(p.Proposed)
+				}
+			}
 			if p.Special == "" {
 				p.Month = a.monthOf(p.Project, st)
 			}
@@ -1512,7 +1520,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	fail := func(err error) { msg = "⚠️ " + err.Error() }
 	me, action := Me(r), r.FormValue("action")
 	// who may do what: a project's actions to its owner (and admins); the box's to admins
-	projectActions := map[string]bool{"run": true, "chat": true, "chat_stop": true, "pause": true, "resume": true, "new_conversation": true, "memory_task": true,
+	projectActions := map[string]bool{"run": true, "chat": true, "chat_stop": true, "pause": true, "resume": true, "new_conversation": true, "memory_task": true, "constraint_accept": true, "constraint_dismiss": true,
 		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true,
 		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "review": true, "note_add": true, "note_dismiss": true, "note_restore": true, "memory_dismiss": true, "diary_now": true,
 		"goal_add": true, "goal_top": true, "goal_up": true, "goal_down": true, "goal_confirm": true, "goal_reopen": true, "goal_tocheck": true, "goal_answer": true}
@@ -1694,6 +1702,15 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	case "memory_dismiss":
 		if err := a.DismissMemory(name, r.FormValue("key")); err != nil {
 			fail(err)
+		}
+	case "constraint_accept", "constraint_dismiss": // the owner's yes or no to a constraint an agent proposed (TASK-123)
+		accept := r.FormValue("action") == "constraint_accept"
+		if err := a.decideConstraint(name, r.FormValue("text"), accept, reqLang(r)); err != nil {
+			fail(err)
+		} else if accept {
+			msg = tr(reqLang(r), "cons.accepted")
+		} else {
+			msg = tr(reqLang(r), "cons.dismissed")
 		}
 	case "memory_task": // a pending note becomes a goal, and leaves the memory: it lives on the board now (Felice, 21 Dec)
 		if err := a.memoryToTask(name, r.FormValue("key")); err != nil {
@@ -2147,3 +2164,25 @@ func aboutHTML(s string) template.HTML {
 }
 
 const waitShown = 8 // rows of "Waiting for you" on the home before +N
+
+// decideConstraint: a proposed constraint put in force, or dismissed, in the project's file (written as its owner).
+func (a *App) decideConstraint(project, text string, accept bool, lang string) error {
+	var p Project
+	a.S.View(func(d *data) {
+		if pp := d.Project(project); pp != nil {
+			p = *pp
+		}
+	})
+	if p.Name == "" || !a.memInRepo(&p) {
+		return fmt.Errorf("no project %s", project)
+	}
+	b, err := a.readAs(p.Owner, filepath.Join(p.Path, filepath.FromSlash(backlog.ConstraintsFile)))
+	if err != nil {
+		return err
+	}
+	out, err := backlog.DecideConstraint(string(b), text, accept, lang)
+	if err != nil {
+		return err
+	}
+	return a.writeProjectFile(&p, backlog.ConstraintsFile, out)
+}

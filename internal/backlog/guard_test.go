@@ -93,3 +93,41 @@ func TestPreparingInItalianWritesTheLanguage(t *testing.T) {
 		t.Error("in English, no language")
 	}
 }
+
+// The owner's yes or no to a proposed constraint (TASK-123): yes moves its line under In force, no under Retired,
+// where it stays; a later proposal still lands under Proposed; over the cap nothing more is put in force.
+func TestAProposedConstraintIsPutInForceOrDismissed(t *testing.T) {
+	text := "# Constraints\n\nIntro.\n\n## In force\n- Never ship on a Friday. (from: owner)\n\n## Proposed\n- Never use tabs. (from: TASK-1)\n- Never log e-mails.\n"
+	yes, err := DecideConstraint(text, "Never use tabs.", true, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	in, prop := ParseConstraints(yes)
+	if len(in) != 2 || in[1].Text != "Never use tabs." || in[1].From != "TASK-1" || len(prop) != 1 || prop[0].Text != "Never log e-mails." {
+		t.Fatalf("put in force, with where it comes from:\n%s", yes)
+	}
+	no, err := DecideConstraint(yes, "Never log e-mails.", false, "en")
+	if err != nil || !strings.Contains(no, "## Retired\n- Never log e-mails.\n") {
+		t.Fatalf("dismissed: kept under Retired: %v\n%s", err, no)
+	}
+	if in, prop := ParseConstraints(no); len(in) != 2 || len(prop) != 0 {
+		t.Errorf("a retired line is neither in force nor proposed:\n%s", no)
+	}
+	if _, err := DecideConstraint(no, "Never ship on a Friday.", false, "en"); err == nil {
+		t.Error("only a proposed line is decided")
+	}
+	// a new proposal goes under Proposed, also now that Retired is the last section
+	repo := t.TempDir()
+	write(t, filepath.Join(repo, filepath.FromSlash(ConstraintsFile)), no)
+	if _, err := ProposeConstraint(repo, Constraint{Text: "Never force-push."}); err != nil {
+		t.Fatal(err)
+	}
+	if _, prop := LoadConstraints(repo); len(prop) != 1 || prop[0].Text != "Never force-push." {
+		b, _ := os.ReadFile(filepath.Join(repo, filepath.FromSlash(ConstraintsFile)))
+		t.Errorf("proposed, not retired:\n%s", b)
+	}
+	full := "## In force\n" + strings.Repeat("- Never x.\n", ConstraintsMax) + "\n## Proposed\n- Never y.\n"
+	if _, err := DecideConstraint(full, "Never y.", true, "en"); err == nil || !strings.Contains(err.Error(), "already 20") {
+		t.Errorf("the cap holds, and says so: %v", err)
+	}
+}

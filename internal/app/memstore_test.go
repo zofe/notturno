@@ -1,6 +1,8 @@
 package app
 
 import (
+	"github.com/zofe/notturno/internal/backlog"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -201,5 +203,38 @@ func TestTheMemoryPageNamesLessonsAndListsProceduresAndConstraints(t *testing.T)
 	it := do("GET", "/p/game/memory", "it", "").Body.String()
 	if !strings.Contains(it, `data-preset="learned"><i class="mdot k-learned"></i>Lezioni`) || strings.Contains(it, "Imparato") || !strings.Contains(it, "lezione") {
 		t.Error("in Italian the filter is Lezioni and the kind lezione, never Imparato")
+	}
+}
+
+// A constraint an agent proposed waits for its owner on the home, with the two buttons (TASK-123): Put in force
+// moves its line under In force in the project's file, Dismiss under Retired.
+func TestAProposedConstraintWaitsOnTheHomeWithItsTwoButtons(t *testing.T) {
+	e := newEnv(t)
+	backlogOf(t, e.proj, []string{"init"})
+	file := filepath.Join(e.proj, "backlog", "docs", "constraints.md")
+	write(t, file, "# Constraints\n\n## In force\n- Never ship on a Friday.\n\n## Proposed\n- Never use tabs.\n- Never log e-mails.\n")
+	do := e.panelDo(t)
+	home := do("GET", "/", "it", "").Body.String()
+	for _, want := range []string{"Never use tabs.", "vincolo proposto", `value="constraint_accept"`, `value="constraint_dismiss"`, "Metti in vigore", "Scarta"} {
+		if !strings.Contains(home, want) {
+			t.Fatalf("the home has %q among what waits", want)
+		}
+	}
+	if strings.Contains(home, `value="Never ship on a Friday."`) {
+		t.Error("a constraint in force does not wait")
+	}
+	act := func(action, text string) string {
+		form := url.Values{"action": {action}, "project": {"game"}, "text": {text}, "back": {"/"}}
+		return do("POST", "/act", "en", form.Encode()).Header().Get("Location")
+	}
+	act("constraint_accept", "Never use tabs.")
+	act("constraint_dismiss", "Never log e-mails.")
+	b, _ := os.ReadFile(file)
+	in, prop := backlog.ParseConstraints(string(b))
+	if len(in) != 2 || in[1].Text != "Never use tabs." || len(prop) != 0 || !strings.Contains(string(b), "## Retired\n- Never log e-mails.") {
+		t.Fatalf("the file after the two buttons:\n%s", b)
+	}
+	if strings.Contains(do("GET", "/", "en", "").Body.String(), "constraint_accept") {
+		t.Error("nothing waits any more")
 	}
 }

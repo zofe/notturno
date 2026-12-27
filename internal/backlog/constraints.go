@@ -48,8 +48,13 @@ func LoadConstraints(repo string) (inForce, proposed []Constraint) {
 	if err != nil {
 		return nil, nil
 	}
+	return ParseConstraints(string(b))
+}
+
+// ParseConstraints: the same, from the file's text (the panel reads the file as the project's owner).
+func ParseConstraints(text string) (inForce, proposed []Constraint) {
 	section := "in force"
-	for _, l := range strings.Split(string(b), "\n") {
+	for _, l := range strings.Split(text, "\n") {
 		t := strings.TrimSpace(l)
 		if strings.HasPrefix(t, "## ") {
 			section = strings.ToLower(strings.TrimSpace(t[3:]))
@@ -128,14 +133,78 @@ func ProposeConstraint(repo string, c Constraint) (string, error) {
 			return rel, fmt.Errorf("already there: %s", x.Text)
 		}
 	}
-	text = strings.TrimRight(text, "\n") + "\n"
-	if !regexp.MustCompile(`(?mi)^## propos\w*\s*$`).MatchString(text) {
-		text += "\n## " + i18n.T(lang, "Proposed") + "\n"
-	}
-	// the Proposed section is kept last: the new line goes at the end of the file
-	text += c.line() + "\n"
+	text = addUnder(text, "propos", i18n.T(lang, "Proposed"), c.line())
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return "", err
 	}
 	return rel, os.WriteFile(path, []byte(text), 0o644)
+}
+
+// addUnder: the text of the file with one more line at the end of the section whose heading starts with prefix
+// ("propos": Proposed, Proposti); a file without that section gets it at its end, with the heading given.
+func addUnder(text, prefix, heading, line string) string {
+	lines := strings.Split(strings.TrimRight(text, "\n"), "\n")
+	at := -1 // the last line of the section
+	in := false
+	for i, l := range lines {
+		t := strings.TrimSpace(l)
+		if strings.HasPrefix(t, "## ") {
+			in = strings.HasPrefix(strings.ToLower(strings.TrimSpace(t[3:])), prefix)
+			if in {
+				at = i
+			}
+			continue
+		}
+		if in && t != "" {
+			at = i
+		}
+	}
+	if at < 0 {
+		return strings.Join(lines, "\n") + "\n\n## " + heading + "\n" + line + "\n"
+	}
+	out := append(append(append([]string{}, lines[:at+1]...), line), lines[at+1:]...)
+	return strings.Join(out, "\n") + "\n"
+}
+
+// DecideConstraint: the file's text after the owner said yes or no to a proposed constraint (the panel's two
+// buttons, TASK-123): accept moves its line under "In force", else under "Retired", where it stays to be read and is
+// not proposed again. Only a line under "Proposed" is moved; over ConstraintsMax in force nothing is accepted.
+func DecideConstraint(text, constraint string, accept bool, lang string) (string, error) {
+	lines := strings.Split(text, "\n")
+	section, found, inForce := "in force", -1, 0
+	for i, l := range lines {
+		t := strings.TrimSpace(l)
+		if strings.HasPrefix(t, "## ") {
+			section = strings.ToLower(strings.TrimSpace(t[3:]))
+			continue
+		}
+		if !strings.HasPrefix(t, "- ") {
+			continue
+		}
+		c := strings.TrimSpace(reKFrom.ReplaceAllString(reKCheck.ReplaceAllString(t[2:], ""), ""))
+		switch {
+		case strings.HasPrefix(section, "propos"):
+			if found < 0 && c == strings.TrimSpace(constraint) {
+				found = i
+			}
+		case strings.HasPrefix(section, "retir"), strings.HasPrefix(section, "ritir"):
+		default:
+			inForce++
+		}
+	}
+	if found < 0 {
+		return "", fmt.Errorf("%s", i18n.T(lang, "This constraint is not among the proposed ones any more."))
+	}
+	if accept && inForce >= ConstraintsMax {
+		return "", fmt.Errorf(i18n.T(lang, "There are already %d constraints in force, the most a session is given: retire one first."), ConstraintsMax)
+	}
+	line := strings.TrimSpace(lines[found])
+	rest := strings.Join(append(append([]string{}, lines[:found]...), lines[found+1:]...), "\n")
+	if accept {
+		return addUnder(rest, "in ", i18n.T(lang, "In force"), line), nil
+	}
+	if regexp.MustCompile(`(?mi)^## ritir`).MatchString(rest) {
+		return addUnder(rest, "ritir", "", line), nil
+	}
+	return addUnder(rest, "retir", i18n.T(lang, "Retired"), line), nil
 }
