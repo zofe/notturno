@@ -3,7 +3,7 @@ id: TASK-114
 title: 'Ricerca: come si tiene in ordine nel tempo la memoria di un progetto (note, vincoli, procedure)'
 status: To Check
 created_date: '2026-12-26T17:23:12Z'
-updated_date: '2026-12-26T17:32:10Z'
+updated_date: '2026-12-27T10:12:42Z'
 labels: []
 dependencies: []
 milestone: m-4
@@ -32,4 +32,6 @@ Felice, 26/12: prima di scegliere come spingere un progetto o un agente a sistem
 
 <!-- SECTION:NOTES:BEGIN -->
 26/12: docs/memory-upkeep.md, in italiano, inviato a Felice. Tre agenti: codice di neptune-memory; codice di altri otto progetti (engram, ai-memory, beads, context-mode, lossless-claw, letta-code, mem0, graphiti); studi pubblicati. Fonti non rilette da me; note in ~/.cache/notturno-trials/research/research_notes/igiene/. Esito: nessun progetto misura la propria manutenzione; gli studi sostengono l'ammissione severa fatta dal programma, la riga «vale quando», e aggiungere o togliere note intere invece di riscriverle (riscrivere è la politica peggiore misurata: i miei accorpamenti del 26/12 vanno contro). Undici punti da scegliere, in ordine di solidità.
+
+27/12: le due spunte della Definition of Done qui non si applicano (nessun comportamento del programma cambiato: documentazione / ricerca) e restano vuote di proposito.
 <!-- SECTION:NOTES:END -->

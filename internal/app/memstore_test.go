@@ -178,3 +178,28 @@ func TestANotesFieldsAreTranslatedWhereverTheyAre(t *testing.T) {
 		t.Errorf("left in English:\n%s", got)
 	}
 }
+
+// The Memory page's filters (TASK-108): the notes of kind learned are called Lessons (Lezioni), and the project's
+// procedures and the constraints in force are listed among the filters, each with the link to its document.
+func TestTheMemoryPageNamesLessonsAndListsProceduresAndConstraints(t *testing.T) {
+	e := newEnv(t)
+	backlogOf(t, e.proj, []string{"init"})
+	var p Project
+	e.a.S.View(func(d *data) { p = *d.Project("game") })
+	if err := e.a.storeMemory(&p, []MemNote{{Key: "learned/sled", Kind: "learned", Title: "The sled slips on ice", Body: "**What**: so it brakes late.", Updated: time.Date(2026, 12, 20, 0, 0, 0, 0, time.Local)}}); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(e.proj, "docs", "procedures", "release.md"), "# Making a release\n\n**When**: the owner asks.\n\n1. Tag.\n")
+	write(t, filepath.Join(e.proj, "backlog", "docs", "constraints.md"), "# Constraints\n\n## In force\n- Never ship on a Friday. (from: owner)\n\n## Proposed\n- Never use tabs.\n")
+	do := e.panelDo(t)
+	en := do("GET", "/p/game/memory", "en", "").Body.String()
+	for _, want := range []string{`data-preset="learned"><i class="mdot k-learned"></i>Lessons`, `data-preset="proc"`, `data-preset="cons"`, "Making a release", "docs/procedures/release.md", "Never ship on a Friday.", "Never use tabs."} {
+		if !strings.Contains(en, want) {
+			t.Errorf("the Memory page has %q", want)
+		}
+	}
+	it := do("GET", "/p/game/memory", "it", "").Body.String()
+	if !strings.Contains(it, `data-preset="learned"><i class="mdot k-learned"></i>Lezioni`) || strings.Contains(it, "Imparato") || !strings.Contains(it, "lezione") {
+		t.Error("in Italian the filter is Lezioni and the kind lezione, never Imparato")
+	}
+}

@@ -3,7 +3,7 @@ id: TASK-107
 title: Documentazione, README, schermate e Guida allineati a gestione e memoria
 status: To Check
 created_date: '2026-12-26T15:25:15Z'
-updated_date: '2026-12-26T15:32:45Z'
+updated_date: '2026-12-27T10:12:42Z'
 labels: []
 dependencies: []
 milestone: m-2
@@ -33,4 +33,6 @@ Felice, 26/12: adeguare la documentazione di Notturno (in inglese), il README e 
 
 <!-- SECTION:NOTES:BEGIN -->
 26/12: README riaperto in due parti (sul tuo computer: attività, memoria, controlli; sul server sempre acceso), con come installare l'uso locale detto com'è (le release hanno solo i binari Linux: su Mac e Windows si compila). Guida (about.md, about.it.md): prima «un progetto in mano» (attività, memoria, controlli), poi il giro del server; tre casi d'uso locali; la preparazione aggiornata ad AGENTS.md e backlog/. docs/design.md: le parole nuove. Sei schermate rifatte su due progetti inventati (script in una cartella temporanea), in inglese, senza nomi né percorsi privati: home, project, board, memory, documents, constraints; loop.png è rimasta. Non riletti riga per riga i paragrafi del README sul server (Supervisore, schedulazione): li ho solo spostati.
+
+27/12: le due spunte della Definition of Done qui non si applicano (nessun comportamento del programma cambiato: documentazione / ricerca) e restano vuote di proposito.
 <!-- SECTION:NOTES:END -->

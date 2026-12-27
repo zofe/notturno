@@ -3,7 +3,7 @@ id: TASK-122
 title: 'notturno memory check: doppioni esatti, ambiti che non corrispondono a nessun file, riferimenti morti'
 status: To Check
 created_date: '2026-12-26T18:59:01Z'
-updated_date: '2026-12-26T21:19:15Z'
+updated_date: '2026-12-27T10:12:42Z'
 labels: []
 dependencies:
   - TASK-121
