@@ -80,6 +80,13 @@ func TestMilestonesGroupTheGoalsAndTheCurrentOneComesFirst(t *testing.T) {
 	if p := c.get("/?m=m-1", ""); !strings.Contains(p, `<div class="ktitle">Site</div>`) || strings.Contains(p, `<div class="ktitle">Logo</div>`) {
 		t.Error("the filter shows the milestone's goals")
 	}
+	// Opened with nothing asked, the board is on the current milestone; "all" shows every goal and its links stay there.
+	if strings.Contains(page, `<div class="ktitle">Logo</div>`) || !strings.Contains(page, `<option value="m-1" selected>`) {
+		t.Error("the board opens on the current milestone")
+	}
+	if p := c.get("/?m=all", ""); !strings.Contains(p, `<div class="ktitle">Logo</div>`) || !strings.Contains(p, `m=all`) {
+		t.Error("all shows every goal")
+	}
 	if code, _ := c.post(url.Values{"action": {"milestone"}, "id": {"TASK-3"}, "milestone": {"m-1"}}); code != 303 {
 		t.Fatal(code)
 	}

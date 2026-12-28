@@ -131,6 +131,13 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 		view = "board"
 	}
 	shown := b.FindMilestone(filter) // nil: all the goals
+	all := ""                        // what the links carry to stay on all the goals
+	if filter == "" {                // nothing asked: the current milestone, what is being worked on; "all" shows the rest
+		shown = b.FindMilestone(current(b))
+	}
+	if shown == nil && current(b) != "" {
+		all = "all"
+	}
 	keep := func(r *Record) bool {
 		return (shown == nil || b.MilestoneOf(r) == shown) && (!ready || b.Ready(r)) && !r.Archived() // archived: off the kanban
 	}
@@ -288,8 +295,8 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 		"Statuses":       b.Config.Statuses, "Closed": closed, "Total": total, "Pct": pct, "Fonts": s.assets != nil,
 		"NReady": nReady, "NDoing": nDoing, "NWaiting": nWaiting, "IDs": ids, "Titles": titles,
 		"Milestones": b.MilestoneList(), "Current": current(b), "Shown": shownID(shown),
-		"LinkList": link("list", shownID(shown), ready), "LinkBoard": link("board", shownID(shown), ready),
-		"LinkFlow": link("flow", shownID(shown), ready), "LinkReady": link(view, shownID(shown), !ready),
+		"LinkList": link("list", shownOr(shown, all), ready), "LinkBoard": link("board", shownOr(shown, all), ready),
+		"LinkFlow": link("flow", shownOr(shown, all), ready), "LinkReady": link(view, shownOr(shown, all), !ready),
 	})
 }
 
@@ -298,6 +305,13 @@ func current(b *Backlog) string {
 		return c.ID
 	}
 	return ""
+}
+
+func shownOr(m *Record, all string) string {
+	if m == nil {
+		return all
+	}
+	return m.Get("id")
 }
 
 func shownID(m *Record) string {
