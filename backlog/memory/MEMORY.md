@@ -5,12 +5,16 @@
 ## decision
 
 - decision/alla-chiusura-di-un-attivit-notturno-a-lanciare-2 — Alla chiusura di un'attività è Notturno a lanciare i controlli del progetto · TASK-101
+- decision/anche-il-pannello-sostituisce-o-ritira-una-nota-non — Anche il pannello sostituisce o ritira una nota, non la riscrive · TASK-117, TASK-119
+- decision/bacheca-si-apre-sulla-milestone-corrente-fatto-most — Bacheca: si apre sulla milestone corrente, Fatto mostra le ultime 10
 - decision/chat-terminale-e-run-scelte-di-felice — Chat, Terminale e run sul server: le scelte di Felice
+- decision/i-vincoli-proposti-aspettano-il-proprietario-nella — I vincoli proposti aspettano il proprietario nella home, con due tasti · TASK-123, TASK-124
 - decision/l-ambito-di-una-nota-si-scrive-apposta-i-file-presi — L'ambito di una nota si scrive apposta; i file presi in automatico restano come ripiego · TASK-121
 - decision/lavagna-e-supervisore-scelte-di-felice — Lavagna e Supervisore: le scelte di Felice
 - decision/le-note-sono-un-registro-corto-di-decisioni-e-trapp — Le note sono un registro corto di decisioni e trappole; le cose da fare sono attività · TASK-93
 - decision/lettore-documenti-solo-elenco — Il lettore dei documenti apre solo i file dell'elenco
 - decision/librerie-e-file-inclusi-nel-programma — Librerie e file inclusi nel programma
+- decision/pagina-memoria-quattro-tipi-la-nota-scelta-a-destra — Pagina Memoria: quattro tipi, la nota scelta a destra, il grafo in una scheda · TASK-124
 - decision/pannello-scelte-di-felice-sull-interfaccia — Pannello: le scelte di Felice sull'interfaccia
 - decision/prima-il-locale-fatto-bene-il-server-remoto-resta-u — Prima il locale fatto bene; il server remoto resta un collegamento opzionale · TASK-38, TASK-90
 - decision/token-sessione-da-file — Token passati alla sessione del Terminale tramite file
@@ -19,15 +23,20 @@
 
 ## learned
 
+- learned/da-varve-l-ambito-non-basta-le-violazioni-automatich — Da varve: l'ambito non basta, le violazioni automatiche danno falsi allarmi · TASK-121, TASK-122
 - learned/elenchi-di-documenti-per-cartella-usare-byfolder — Elenchi di documenti per cartella: usare byFolder · TASK-34
+- learned/gli-agenti-toccano-i-file-quasi-solo-con-bash-un-agg — Gli agenti toccano i file quasi solo con Bash: un aggancio su Read/Edit/Write non scatta · TASK-120
 - learned/goldmark-rawwrite-escapa-gia — In goldmark RawWrite escapa già da solo
 - learned/il-grafo-delle-note-non-ha-mostrato-utilit-nelle-pro — Il grafo delle note non ha mostrato utilità nelle prove; le note sì, trovate dall'elenco di avvio · TASK-89
 - learned/la-definition-of-done-del-formato-backlog-md-c-era-g — La Definition of Done del formato Backlog.md c'era già: bastava riempirla e dirla al momento giusto · TASK-87
 - learned/run-chat-e-file-delle-conversazioni — Run, chat e file delle conversazioni: come funzionano
 - learned/server-di-felice-limiti-e-trappole — Il server di Felice: limiti e trappole per un agente
+- learned/trappola-la-pagina-attivit-un-iframe-della-bacheca-d — Trappola: la pagina Attività è un iframe della bacheca di internal/backlog
+- learned/trappole-negli-script-di-memory-html — Trappole negli script di memory.html
 
 ## rejected
 
+- rejected/la-nota-consegnata-al-tocco-del-file-provata-e-tolt — La nota consegnata al tocco del file: provata e tolta · TASK-120
 - rejected/mempalace-e-condivisione-in-team — MemPalace non si adotta; la condivisione in team è rimandata
 - rejected/non-analizzare-openbot — Non fare catture di openbot.run
 

@@ -29,3 +29,5 @@ apre con il browser come sopra. Il file di prova non va lasciato nel repository.
 **Trappole**
 - Nel pannello di prova il Terminale è finto: ciò che riguarda il Terminale vero va fatto guardare a Felice.
 - Una schermata non prova lo scorrimento né i clic: dire sempre cosa non si è potuto provare.
+- Dopo il riavvio il pannello locale risponde con pagine vuote per alcuni secondi: aspettare con un ciclo di `curl`
+  che la pagina abbia contenuto, prima di scaricarla o di fare la schermata.
