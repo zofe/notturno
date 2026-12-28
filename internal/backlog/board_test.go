@@ -1,9 +1,11 @@
 package backlog
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -264,5 +266,23 @@ func TestTheBoardScrollsAsAPage(t *testing.T) {
 		!strings.Contains(b, ".shell>main{flex:1;min-height:0;overflow:auto") || !strings.Contains(b, "body{box-sizing:border-box;padding:8px;overflow:hidden}") ||
 		!strings.Contains(b, ".khead{position:sticky;top:0;") {
 		t.Fatal("one card, a still header, the content the only thing that scrolls, the columns' titles stuck")
+	}
+}
+
+// The Done column is history (Felice, 28 Dec): the last closed goals first, ten of them, the older ones behind "+N".
+func TestTheDoneColumnShowsTheLastTenAndKeepsTheRestBehindPlusN(t *testing.T) {
+	repo := t.TempDir()
+	goal(t, repo, "init", "--name", "Game")
+	for i := 1; i <= 13; i++ {
+		write(t, filepath.Join(repo, "backlog", "tasks", fmt.Sprintf("task-%d - Goal-%d.md", i, i)),
+			fmt.Sprintf("---\nid: TASK-%d\ntitle: Goal %d\nstatus: Done\nupdated_date: '2026-12-%02dT10:00:00Z'\nlabels: []\ndependencies: []\n---\n\n## Description\n\nx\n", i, i, i))
+	}
+	page := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431", nil)}.get("/", "en")
+	first, second := strings.Index(page, `data-id="TASK-13"`), strings.Index(page, `data-id="TASK-12"`)
+	if first < 0 || second < first {
+		t.Errorf("the newest closed goal comes first")
+	}
+	if n := strings.Count(page, ` older" draggable`); n != 3 || !strings.Contains(page, `class="kmore"`) || !strings.Contains(page, ">+3</button>") {
+		t.Errorf("ten shown, three behind +3: %d older", n)
 	}
 }

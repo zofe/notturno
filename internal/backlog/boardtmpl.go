@@ -37,10 +37,11 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 {{if .Msg}}<p class="msg">{{.Msg}}</p>{{end}}
 {{if eq .View "board"}}<div class="kcols">
 {{range $c := .Cols}}<section class="kcol" data-status="{{$c.Status}}"><div class="khead">{{icon $c.Kind}}<span>{{$c.Name}}</span><span class="pill">{{len $c.Cards}}</span><span class="sp"></span><button class="plus" type="button" data-open="newgoal" data-status="{{$c.Status}}" aria-label="{{t $.Lang "New goal"}}">+</button></div>
-{{range $c.Cards}}<div class="kcard{{if .Ask}} ask{{end}}{{if .Deduced}} ded{{end}}" draggable="true" data-id="{{.ID}}" data-text="{{.ID}} {{.Title}} {{.Description}}" tabindex="0" role="button">
+{{range $i, $k := $c.Cards}}{{with $k}}<div class="kcard{{if .Ask}} ask{{end}}{{if .Deduced}} ded{{end}}{{if and $c.More (ge $i $c.Shown)}} older{{end}}" draggable="true" data-id="{{.ID}}" data-text="{{.ID}} {{.Title}} {{.Description}}" tabindex="0" role="button">
 <div class="kid"><span>{{.ID}}</span><button type="button" class="cp" data-copy="{{.ID}}" title="{{t $.Lang "Copy the id"}}" aria-label="{{t $.Lang "Copy the id"}}">⧉</button><span class="sp"></span>{{template "ring" .}}</div><div class="ktitle">{{.Title}}</div>
-<div class="chips">{{template "chips" .}}</div>{{with .When}}<div class="kfoot">{{.}}</div>{{end}}</div>
+<div class="chips">{{template "chips" .}}</div>{{with .When}}<div class="kfoot">{{.}}</div>{{end}}</div>{{end}}
 {{else}}<p class="empty">{{t $.Lang "Nothing here"}}</p>{{end}}
+{{if $c.More}}<button class="kmore" type="button" onclick="const k=this.closest('.kcol');k.dataset.all='1';k.classList.add('all')" title="{{t $.Lang "Show the older ones"}}">+{{$c.More}}</button>{{end}}
 <button class="kadd" type="button" data-open="newgoal" data-status="{{$c.Status}}">+ {{t $.Lang "Add a goal"}}</button>
 </section>{{end}}</div>
 {{else if eq .View "list"}}
@@ -164,6 +165,7 @@ document.addEventListener("submit", e => {
 document.getElementById("search").addEventListener("input", e => {
   const q = e.target.value.trim().toLowerCase();
   document.querySelectorAll("[data-text]").forEach(c => { c.style.display = !q || c.dataset.text.toLowerCase().includes(q) ? "" : "none"; });
+  document.querySelectorAll(".kcol").forEach(k => k.classList.toggle("all", !!q || k.dataset.all === "1")); // a search looks in the older done goals too
   links();
 });
 // drag a card: where it lands in a column, before the card under the pointer (or at the end)
@@ -316,6 +318,7 @@ main{padding:16px 24px 40px}
 .chip.ask{color:var(--or)}.chip.ded{color:var(--nt2)}.chip.ms{color:var(--nt)}.chip.wait{color:var(--mute)}.chip.ok{color:var(--yours)}
 .kfoot{border-top:1px solid var(--line);margin-top:8px;padding-top:6px;font-family:var(--mono);font-size:11px;color:var(--dim)}
 .ring{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:11px;color:var(--mute)}.ring svg{width:13px;height:13px}
+.kcol:not(.all) .kcard.older{display:none}.kmore{align-self:flex-start;border:1px solid var(--line);background:none;color:var(--mute);font:inherit;font-size:12.5px;padding:2px 9px;border-radius:999px;cursor:pointer}.kmore:hover{color:var(--ink)}.kcol.all .kmore{display:none}
 .kadd{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;padding:4px 6px;border-radius:8px;cursor:pointer;background:none;border:none;font:inherit}.kadd:hover{color:var(--ink);background:var(--hover)}
 .empty{font-size:12.5px;color:var(--dim);text-align:center;padding:8px}
 .drop{height:3px;border-radius:2px;background:var(--acc)}

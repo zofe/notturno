@@ -9,6 +9,7 @@ import (
 	"html/template"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 
@@ -28,7 +29,12 @@ type boardCard struct {
 type boardColumn struct {
 	Status, Name, Kind string
 	Cards              []boardCard
+	Shown              int // with More: how many cards are shown before it
+	More               int // cards kept behind "+N": the Done column shows the last doneShown closed, the newest first
 }
+
+// doneShown: the goals the Done column shows before "+N". A board is for what is to do; what is done is history.
+const doneShown = 10
 
 // msGroup: a milestone in the Milestones view (ID "" for the goals with none), its open goals and how many are closed.
 type msGroup struct {
@@ -152,6 +158,16 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 				nReady++
 			default:
 				nWaiting++
+			}
+		}
+		if c.Kind == "done" { // the last closed first; the older ones behind "+N"
+			when := map[string]string{}
+			for _, r := range b.Tasks {
+				when[r.Get("id")] = r.Get("updated_date")
+			}
+			sort.SliceStable(c.Cards, func(i, j int) bool { return when[c.Cards[i].ID] > when[c.Cards[j].ID] })
+			if len(c.Cards) > doneShown {
+				c.Shown, c.More = doneShown, len(c.Cards)-doneShown
 			}
 		}
 		cols = append(cols, c)
