@@ -14,3 +14,4 @@ Ciò che in questo progetto deve valere sempre, una riga per vincolo, scritta co
 - Un test che ha bisogno di tmux o di un socket Unix sta in un file compilato solo su Linux: su Mac e Windows go test passa con il solo Go. (from: TASK-90) (check: `GOOS=darwin go vet ./... && GOOS=windows go build ./...`)
 
 ## Proposti
+- Mai scrivere codice, lanciare test o modificare attività su una domanda o un'osservazione del proprietario: si risponde in poche righe con una proposta e si aspetta il suo sì. Prima di ogni lavoro si dice in poche righe cosa si sta per fare.
