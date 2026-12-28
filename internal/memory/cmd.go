@@ -130,6 +130,7 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 		if err := CheckScope(note.Scope); err != nil {
 			return err
 		}
+		note.From = bornIn(os.Getenv("CLAUDE_CODE_SESSION_ID"), time.Now())
 		if note.Key != "" && !strings.Contains(note.Key, "/") {
 			note.Key = note.Kind + "/" + note.Key
 		}
@@ -395,3 +396,13 @@ func nonNilEdges(e []Edge) []Edge {
 // graphOff: NOTTURNO_GRAPH=off makes related and context answer nothing, for the trials that compare the notes with
 // and without their links (trials/memory/utility.py). Not a setting for real use.
 func graphOff() bool { return os.Getenv("NOTTURNO_GRAPH") == "off" }
+
+// bornIn: where a note saved now is born: the Claude Code session the command runs in (its id names the
+// conversation's file, <id>.jsonl under Claude Code's projects folder) and the moment, which finds the step in it.
+// Outside a session, nothing.
+func bornIn(session string, at time.Time) string {
+	if session == "" || strings.Trim(session, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_") != "" {
+		return ""
+	}
+	return "session " + session + " " + at.UTC().Format("2006-01-02T15:04Z")
+}

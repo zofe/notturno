@@ -675,3 +675,26 @@ func TestTheCheckFindsDoublesEmptyScopesAndDeadCommits(t *testing.T) {
 		t.Errorf("said at once when the note is saved: %v\n%s", err, out.String())
 	}
 }
+
+// A note says where it was born (TASK-42): saved inside a Claude Code session, its file names the session and the
+// moment; read again and rendered, the line stays; outside a session there is no line.
+func TestANoteSavedInASessionSaysWhereItWasBorn(t *testing.T) {
+	repo := testRepo(t)
+	t.Setenv("NOTTURNO_REMIND", "off")
+	t.Setenv("CLAUDE_CODE_SESSION_ID", "728265fc-8356-4fe2-80fd-bf446e32425b")
+	var out bytes.Buffer
+	if err := CmdMemory([]string{"save", "--kind", "learned", "--title", "The sled", "--why", "it slides", "--when", "on snow", "Wax it first"}, repo, &out); err != nil {
+		t.Fatal(err, out.String())
+	}
+	file := filepath.Join(repo, "backlog", "memory", "learned", "the-sled.md")
+	text, err := os.ReadFile(file)
+	if err != nil || !regexp.MustCompile(`(?m)^- from: session 728265fc-8356-4fe2-80fd-bf446e32425b \d{4}-\d\d-\d\dT\d\d:\d\dZ$`).Match(text) {
+		t.Fatalf("no from line: %v\n%s", err, text)
+	}
+	if ns := Parse(string(text)); len(ns) != 1 || !strings.HasPrefix(ns[0].From, "session 728265fc") || !strings.Contains(ns[0].Render(), "\n- from: session 728265fc") {
+		t.Errorf("the line is lost reading the note again: %+v", ns)
+	}
+	if bornIn("", time.Now()) != "" || bornIn("a b;rm", time.Now()) != "" {
+		t.Error("outside a session, or with a strange id, no line")
+	}
+}

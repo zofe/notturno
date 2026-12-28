@@ -73,7 +73,10 @@ type Note struct {
 	Scope []string
 	// a note is never rewritten: one that changed is replaced by a new one and stays, closed (TASK-117)
 	SupersededBy string // the key of the note that replaced it
-	Retired      string // why it was withdrawn (with its date), when nothing replaces it
+	// where it was born (TASK-42): "session <id> <time>", the Claude Code conversation and the moment, to open the
+	// original text again instead of a compaction's summary; a note born in a run of the server has Run
+	From    string
+	Retired string // why it was withdrawn (with its date), when nothing replaces it
 }
 
 var (
@@ -165,6 +168,9 @@ func Parse(text string) []Note {
 				case "supersedes":
 					cur.Supersedes = list(v)
 					continue
+				case "from":
+					cur.From = strings.TrimSpace(v)
+					continue
 				case "superseded-by":
 					cur.SupersededBy = strings.TrimSpace(v)
 					continue
@@ -194,6 +200,9 @@ func (n Note) Render() string {
 		if len(f.v) > 0 {
 			fmt.Fprintf(&b, "\n- %s: %s", f.name, strings.Join(f.v, ", "))
 		}
+	}
+	if n.From != "" {
+		b.WriteString("\n- from: " + n.From)
 	}
 	if n.SupersededBy != "" {
 		b.WriteString("\n- superseded-by: " + n.SupersededBy)

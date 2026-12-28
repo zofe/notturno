@@ -83,6 +83,7 @@ func serveLocal(ws *backlog.Workspace, args []string) error {
 	if v := os.Getenv("NOTTURNO_LANG"); v != "" {
 		cfg.Lang = v
 	}
+	_ = os.Unsetenv("CLAUDE_CODE_SESSION_ID") // a panel started from a Claude Code terminal: the notes its owner writes are not born in that session (TASK-42)
 	cfg.Local, cfg.Open, cfg.MultiUser, cfg.MCPListen, cfg.AutoReview, cfg.AutoMemory = true, true, false, "off", false, false
 	port, open := 6430, true
 	for i := 0; i < len(args); i++ {
