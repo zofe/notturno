@@ -1128,8 +1128,8 @@ func (a *App) Handler() http.Handler {
 		if th := reqTheme(r); th != "" {
 			v.GoalsSrc += "&theme=" + th
 		}
-		for _, k := range []string{"v", "m", "ready"} { // a view, a milestone, the ready ones (the Milestones page, the Overview)
-			if x := r.URL.Query().Get(k); x != "" && x != "milestones" {
+		for _, k := range []string{"v", "m", "ready"} { // a view, a milestone, the ready ones (the Overview)
+			if x := r.URL.Query().Get(k); x != "" {
 				v.GoalsSrc += "&" + k + "=" + url.QueryEscape(x)
 			}
 		}
@@ -1142,29 +1142,11 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /p/{name}/stats", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/p/"+url.PathEscape(r.PathValue("name")), http.StatusSeeOther)
 	})
-	// the Milestones page, as Backlog.md's (Felice, 21 Dec): a view of the project's goals page, with its own item in the
-	// project's menu; backlog/'s only
-	for path, page := range map[string][2]string{"milestones": {"milestones", "Milestones"}} {
-		pageView, title := page[0], page[1]
-		mux.HandleFunc("GET /p/{name}/"+path, guard(func(w http.ResponseWriter, r *http.Request) {
-			vp := project(w, r)
-			if vp == nil {
-				return
-			}
-			var p Project
-			a.S.View(func(d *data) { p = *d.Project(vp.Name) })
-			if !a.hasBacklog(&p) {
-				http.Redirect(w, r, "/p/"+vp.Name+"/goals", http.StatusSeeOther)
-				return
-			}
-			v := view{P: vp, Title: tr(reqLang(r), title) + " · " + vp.Name, Full: true}
-			v.GoalsSrc = goalsBase(vp.Name) + "/?v=" + pageView + "&lang=" + reqLang(r)
-			if th := reqTheme(r); th != "" {
-				v.GoalsSrc += "&theme=" + th
-			}
-			render(w, r, "goals.html", v)
-		}))
-	}
+	// the Milestones page is gone (Felice, 28 Dec): the milestones are one of the views of the Goals page again; an
+	// old link goes there
+	mux.HandleFunc("GET /p/{name}/milestones", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/p/"+url.PathEscape(r.PathValue("name"))+"/goals?v=milestones", http.StatusSeeOther)
+	})
 	mux.HandleFunc("/p/{name}/goals/ui/", guard(func(w http.ResponseWriter, r *http.Request) { // the board page, through the panel
 		var p Project
 		busy, ok := false, false

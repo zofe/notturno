@@ -213,9 +213,9 @@ func TestTheCardAloneClosesOnceItsJobIsDone(t *testing.T) {
 	}
 }
 
-// Behind the panel the milestones are a page of the panel's: no Milestones tab among the views, and a milestone's
-// Board and Flow lead out of the frame to the panel's Goals page (Felice, 21 Dec).
-func TestBehindThePanelMilestonesAreAPageOfItsOwn(t *testing.T) {
+// Behind the panel too the milestones are one of the views (Felice, 28 Dec: no page of their own any more), and a
+// milestone's Board and Flow lead out of the frame to the panel's Goals page.
+func TestBehindThePanelMilestonesAreOneOfTheViews(t *testing.T) {
 	fixedClock(t)
 	repo := t.TempDir()
 	goal(t, repo, "init")
@@ -229,12 +229,12 @@ func TestBehindThePanelMilestonesAreAPageOfItsOwn(t *testing.T) {
 		srv.ServeHTTP(w, r)
 		return w.Body.String()
 	}
-	if b := get("/p/game/goals/ui/?v=board"); strings.Contains(b, "v=milestones") {
-		t.Fatal("no Milestones tab among the views behind the panel")
+	if b := get("/p/game/goals/ui/?v=board"); !strings.Contains(b, "v=milestones") {
+		t.Fatal("the Milestones tab is among the views behind the panel")
 	}
 	b := get("/p/game/goals/ui/?v=milestones")
-	if !strings.Contains(b, `href="/p/game/goals?m=m-0" target="_top"`) || !strings.Contains(b, `href="/p/game/goals?v=flow&amp;m=m-0" target="_top"`) || !strings.Contains(b, `class="cnt">1</span>`) {
-		t.Fatal("a milestone's Board and Flow lead to the panel's Goals page; the title counts the milestones")
+	if !strings.Contains(b, `href="/p/game/goals?m=m-0" target="_top"`) || !strings.Contains(b, `href="/p/game/goals?v=flow&amp;m=m-0" target="_top"`) || !strings.Contains(b, `v=milestones" class="on"`) {
+		t.Fatal("a milestone's Board and Flow lead to the panel's Goals page; the view's tab is on")
 	}
 }
 

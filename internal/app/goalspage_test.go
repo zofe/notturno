@@ -86,13 +86,13 @@ func TestTheGoalsPageIsTheBoardPageBehindThePanel(t *testing.T) {
 	}
 }
 
-// Milestones: a page of their own, as Backlog.md (Felice, 21 Dec): the menu has it; a project still on its goals file
-// has no milestones and goes to its Goals page; a milestone's Board and Flow open the Goals page filtered.
-func TestMilestonesHaveAPageOfTheirOwn(t *testing.T) {
+// Milestones are a view of the Goals page again (Felice, 28 Dec; they had a page and a menu entry of their own since
+// 21 Dec): the menu has no entry, an old link goes to the view, and the Goals page hands the view to its frame.
+func TestMilestonesAreAViewOfTheGoalsPage(t *testing.T) {
 	e := newEnv(t)
 	do := e.panelDo(t)
-	if w := do("GET", "/p/game/milestones", "it", ""); w.Code != 303 || w.Header().Get("Location") != "/p/game/goals" {
-		t.Fatalf("no backlog/: to the Goals page: %d %s", w.Code, w.Header().Get("Location"))
+	if w := do("GET", "/p/game/milestones", "it", ""); w.Code != 303 || w.Header().Get("Location") != "/p/game/goals?v=milestones" {
+		t.Fatalf("an old link: to the view: %d %s", w.Code, w.Header().Get("Location"))
 	}
 	backlogOf(t, e.proj, []string{"init"}, []string{"add", "Menu"})
 	old := boardStart
@@ -101,9 +101,9 @@ func TestMilestonesHaveAPageOfTheirOwn(t *testing.T) {
 		return u, "k", func() {}, nil
 	}
 	t.Cleanup(func() { goalsStopAll(); boardStart = old })
-	page := do("GET", "/p/game/milestones", "it", "").Body.String()
-	if !strings.Contains(page, `src="/p/game/goals/ui/?v=milestones&amp;lang=it"`) || !strings.Contains(page, `<a href="/p/game/milestones" class="on" aria-current="page">`) {
-		t.Fatal("the page holds the milestones view, and the menu marks it")
+	page := do("GET", "/p/game/goals?v=milestones", "it", "").Body.String()
+	if !strings.Contains(page, `src="/p/game/goals/ui/?lang=it&amp;v=milestones"`) || strings.Contains(page, `href="/p/game/milestones"`) {
+		t.Fatal("the Goals page holds the milestones view, and the menu has no Milestones entry")
 	}
 	if b := do("GET", "/p/game/goals?v=flow&m=m-1", "it", "").Body.String(); !strings.Contains(b, `v=flow&amp;m=m-1`) {
 		t.Fatal("a milestone's Flow: the Goals page filtered")

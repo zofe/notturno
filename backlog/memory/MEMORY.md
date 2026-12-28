@@ -12,6 +12,7 @@
 - decision/il-freno-oltre-5-attivit-aperte-fuori-milestone-una — Il freno: oltre 5 attività aperte fuori milestone, una nuova senza milestone è rifiutata
 - decision/l-ambito-di-una-nota-si-scrive-apposta-i-file-presi — L'ambito di una nota si scrive apposta; i file presi in automatico restano come ripiego · TASK-121
 - decision/lavagna-e-supervisore-scelte-di-felice — Lavagna e Supervisore: le scelte di Felice
+- decision/le-milestone-sono-una-vista-della-pagina-attivit-se — Le milestone sono una vista della pagina Attività, senza voce di menu
 - decision/le-note-sono-un-registro-corto-di-decisioni-e-trapp — Le note sono un registro corto di decisioni e trappole; le cose da fare sono attività · TASK-93
 - decision/lettore-documenti-solo-elenco — Il lettore dei documenti apre solo i file dell'elenco
 - decision/librerie-e-file-inclusi-nel-programma — Librerie e file inclusi nel programma
