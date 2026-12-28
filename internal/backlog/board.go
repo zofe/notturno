@@ -260,6 +260,9 @@ func (s *boardServer) act(r *http.Request, lang string) error {
 		if v := strings.TrimSpace(r.FormValue("verify")); v != "" {
 			ac = []string{v}
 		}
+		if b.FindMilestone(r.FormValue("milestone")) == nil && b.Loose() >= LooseMax {
+			return fmt.Errorf("%s", i18n.T(lang, "board.loose"))
+		}
 		t := b.NewTask(text, strings.TrimSpace(r.FormValue("desc")), ac, stamp())
 		if m := b.FindMilestone(r.FormValue("milestone")); m != nil {
 			t.Set("milestone", m.Get("id"))

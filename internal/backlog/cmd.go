@@ -179,6 +179,9 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 		if err := need(1, "TITLE [--desc TEXT] [--ac TEXT]..."); err != nil {
 			return err
 		}
+		if g.milestone == "" && b.Loose() >= LooseMax {
+			return fmt.Errorf("not added: %d open goals are already outside the milestones. Put this one in a milestone (--milestone M; notturno goal milestones lists them), open one (notturno goal milestone add NAME), or close one of those first", b.Loose())
+		}
 		r := b.NewTask(strings.Join(rest, " "), g.desc, g.ac, stamp())
 		if g.milestone != "" {
 			m := b.FindMilestone(g.milestone)

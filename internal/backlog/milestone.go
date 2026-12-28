@@ -58,6 +58,24 @@ func (b *Backlog) MilestoneOf(r *Record) *Record {
 	return nil
 }
 
+// LooseMax: the open goals a project with milestones may keep outside them. One more is refused: work asked outside
+// the milestones, past a handful, is how a board fills up with things nobody decided to do.
+const LooseMax = 5
+
+// Loose: the open goals outside every milestone (0 in a project without milestones: there is nothing to tie them to).
+func (b *Backlog) Loose() int {
+	if len(b.Milestones) == 0 {
+		return 0
+	}
+	n := 0
+	for _, r := range b.Tasks {
+		if !r.Archived() && b.MilestoneOf(r) == nil && !closedStatus(r.Get("status"), b.Config.Statuses) {
+			n++
+		}
+	}
+	return n
+}
+
 // Current: the first milestone with goals not all closed, or nil.
 func (b *Backlog) Current() *Milestone {
 	for _, m := range b.MilestoneList() {

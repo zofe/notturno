@@ -40,6 +40,8 @@ This project keeps its goals in ` + "`backlog/`" + `, one per file, in Backlog.m
   tests that caught it: existing tests you change are written on the goal for the owner.
 - If a goal needs another first: ` + "`notturno goal dep ID +OTHER`" + `, with an id that exists (a dependency on a
   missing goal blocks it). Write the dependencies you see: they tell which goals to unblock first.
+- A new goal goes in a milestone: ` + "`notturno goal add TITLE --milestone M`" + `. With 5 open goals outside the milestones
+  one more is refused: put it in a milestone, or ask the owner whether it opens a new one.
 - A question for the owner: the label question (` + "`notturno goal label ID +question`" + `) and the question in the
   goal's notes; the goals that depend on it wait with it.
 

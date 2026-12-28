@@ -2,6 +2,7 @@ package backlog
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -98,5 +99,29 @@ func TestMilestonesGroupTheGoalsAndTheCurrentOneComesFirst(t *testing.T) {
 	}
 	if got := goal(t, repo, "milestones"); !strings.Contains(got, "▶ m-1   0/3  Beta: online") || !strings.Contains(got, "m-2   0/0  Launch") {
 		t.Errorf("after the page:\n%s", got)
+	}
+}
+
+// The brake: with LooseMax open goals outside the milestones, one more without a milestone is refused, from the
+// command and from the board; with a milestone it is taken. A project without milestones has no brake.
+func TestAGoalOutsideTheMilestonesIsRefusedPastAHandful(t *testing.T) {
+	repo := t.TempDir()
+	goal(t, repo, "init", "--name", "Game")
+	for i := 0; i < LooseMax+2; i++ {
+		goal(t, repo, "add", fmt.Sprintf("Free %d", i))
+	}
+	goal(t, repo, "milestone", "add", "Beta")
+	if msg := goalErr(t, repo, "add", "One too many"); !strings.Contains(msg, "outside the milestones") {
+		t.Errorf("the command's refusal: %s", msg)
+	}
+	c := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431", nil)}
+	if _, to := c.post(url.Values{"action": {"add"}, "text": {"One too many"}}); !strings.Contains(to, "outside+the+milestones") {
+		t.Errorf("the board's refusal: %q", to)
+	}
+	if strings.Contains(c.get("/?m=all", ""), "One too many") {
+		t.Error("the refused goal is on the board")
+	}
+	if out := goal(t, repo, "add", "In its place", "--milestone", "Beta"); !strings.Contains(out, "added") {
+		t.Errorf("a goal with a milestone is taken: %s", out)
 	}
 }

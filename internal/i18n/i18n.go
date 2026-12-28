@@ -320,6 +320,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	"board.busy":         {"A run or a session is working on the project: the kanban waits until it ends (its edits and yours would cross).", "Un run o una sessione sta lavorando sul progetto: il kanban aspetta che finisca (le sue modifiche e le tue si incrocerebbero)."},
 	"board.changed":      {"The goals file changed in the meantime: look at the kanban again.", "Il file delle attività è cambiato nel frattempo: riguarda il kanban."},
 	"board.empty":        {"Write something first.", "Scrivi prima qualcosa."},
+	"board.loose":        {"Not added: 5 open tasks are already outside the milestones. Put this one in a milestone, open a new one, or close one of those first.", "Non aggiunta: ci sono già 5 attività aperte fuori dalle milestone. Mettila in una milestone, aprine una nuova, o chiudine prima una di quelle."},
 	"board.verify":       {"Verify:", "Verifica:"},
 	"board.confirmed":    {"Confirmed:", "Confermato:"},
 	"board.reopened":     {"Reopened", "Riaperto"},
