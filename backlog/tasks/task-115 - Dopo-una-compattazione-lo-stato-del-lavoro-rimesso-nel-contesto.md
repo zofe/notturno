@@ -3,10 +3,11 @@ id: TASK-115
 title: Dopo una compattazione, lo stato del lavoro rimesso nel contesto
 status: Done
 created_date: '2026-12-26T17:38:51Z'
-updated_date: '2026-12-26T17:40:43Z'
+updated_date: '2026-12-28T20:24:12Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 30000
 ---
 
 ## Description

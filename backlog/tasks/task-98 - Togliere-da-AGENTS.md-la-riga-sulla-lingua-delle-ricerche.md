@@ -3,10 +3,11 @@ id: TASK-98
 title: Togliere da AGENTS.md la riga sulla lingua delle ricerche
 status: Done
 created_date: '2026-12-24T20:30:29Z'
-updated_date: '2026-12-26T15:44:45Z'
+updated_date: '2026-12-28T20:24:12Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 27000
 ---
 
 ## Description

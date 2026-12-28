@@ -52,6 +52,8 @@ func CmdBoard(args []string, cwd string, out io.Writer, assets fs.FS) error {
 			open = false
 		case "--frame":
 			o.Frame = true
+		case "--runs":
+			o.Runs = true
 		case "--key-stdin": // the panel passes its key on standard input: through sudo, never on a command line
 			line, err := bufio.NewReader(os.Stdin).ReadString('\n')
 			if strings.TrimSpace(line) == "" {
@@ -120,6 +122,7 @@ type boardServer struct {
 type BoardOptions struct {
 	Base  string // "/p/<project>/goals/ui": the path the panel serves it at
 	Frame bool
+	Runs  bool // behind a panel where agents work in runs (the server): the card has the owner's Answer for the next run
 	Key   string
 }
 

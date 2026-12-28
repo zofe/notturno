@@ -3,10 +3,11 @@ id: TASK-74
 title: Da verificare solo ciò che va guardato (👁)
 status: Done
 created_date: '2026-12-22T16:14:15Z'
-updated_date: '2026-12-22T16:19:58Z'
+updated_date: '2026-12-28T20:24:12Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 21000
 ---
 
 ## Description

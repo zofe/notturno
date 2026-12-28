@@ -3,10 +3,11 @@ id: TASK-101
 title: 'Guardiano in locale: alla chiusura è Notturno a lanciare i controlli'
 status: Done
 created_date: '2026-12-24T20:38:29Z'
-updated_date: '2026-12-24T20:49:55Z'
+updated_date: '2026-12-28T20:24:12Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 28000
 ---
 
 ## Description

@@ -1,12 +1,13 @@
 ---
 id: TASK-124
 title: 'Pagina Memoria: per navigare e gestire le note, semplice e guidata'
-status: To Check
+status: Done
 created_date: '2026-12-28T13:44:51Z'
-updated_date: '2026-12-28T13:58:56Z'
+updated_date: '2026-12-28T20:24:36Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 20062.5
 ---
 
 ## Description
@@ -36,4 +37,6 @@ Felice, 28/12. Quattro filtri soli (Decisioni, Lezioni, Vincoli, Procedure); «D
 28/12: fatto. Filtri: Tutte, Decisioni, Lezioni, Vincoli, Procedure; «Da sistemare» è una riga di avviso («N note da sistemare →») che apre il loro elenco. Colonna destra con due schede: «Nota» (la nota scelta a sinistra per intero, con «Sostituisci» e «Ritira» con il perché; senza scelta: cosa riceve un agente all'avvio) e «Grafo». Su schermo stretto la nota si apre sul posto come prima. Tasto «+ Nuova»: chiede cosa si scrive, con una riga di aiuto per tipo, poi i campi; decisione e lezione passano dal comando degli agenti (notturno memory save, eseguito come proprietario: stessi rifiuti); un vincolo scritto dal proprietario va subito in vigore (tetto 20 rispettato); una procedura crea docs/procedures/TITOLO.md con uno scheletro e apre l'editor. «Ritira» usa notturno memory retire: la nota resta, segnata. Test nuovo: TestTheOwnerWritesAndWithdrawsNotesOnTheMemoryPage. Test esistente cambiato (per l'ordine di Felice di togliere il filtro): in TestTheMemoryPageSortsTheNotesAndMakesTasks l'attesa data-preset="fix" è diventata id="mfixbar". Provata la pagina in Chrome senza finestra sul pannello locale: colonna destra, nota aperta, scheda grafo, modulo Nuova (un vincolo mostra un solo campo), Sostituisci già compilato, avviso con 9 note; nessun errore di script. Non provato: clic veri a mano, telefono, il salvataggio dal modulo nel browser (solo nel test). Insieme: tolti dalla scheda di un'attività i tasti Per primo, su e giù (l'ordine si cambia trascinando).
 
 ⚠ Test esistenti modificati o tolti per questa attività: internal/app/memstore_test.go. Da guardare: un controllo che passa con i suoi test cambiati dimostra meno.
+
+Confermato: 28/12
 <!-- SECTION:NOTES:END -->

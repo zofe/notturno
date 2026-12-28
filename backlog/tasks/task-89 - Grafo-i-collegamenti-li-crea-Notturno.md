@@ -3,10 +3,11 @@ id: TASK-89
 title: 'Grafo: i collegamenti li crea Notturno'
 status: Done
 created_date: '2026-12-24T10:37:03Z'
-updated_date: '2026-12-24T13:46:14Z'
+updated_date: '2026-12-28T20:24:12Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 26000
 ---
 
 ## Description

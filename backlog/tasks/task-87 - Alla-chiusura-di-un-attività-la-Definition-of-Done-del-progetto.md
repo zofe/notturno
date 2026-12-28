@@ -3,10 +3,11 @@ id: TASK-87
 title: Alla chiusura di un'attività, la Definition of Done del progetto
 status: Done
 created_date: '2026-12-24T08:17:15Z'
-updated_date: '2026-12-24T08:20:04Z'
+updated_date: '2026-12-28T20:24:12Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 24000
 ---
 
 ## Description

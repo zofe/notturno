@@ -286,3 +286,33 @@ func TestTheDoneColumnShowsTheLastTenAndKeepsTheRestBehindPlusN(t *testing.T) {
 		t.Errorf("ten shown, three behind +3: %d older", n)
 	}
 }
+
+// The card (TASK-66): the dependencies folded in one line; a link to the memory's notes about the task, when there are
+// some and the board is inside the panel; the owner's Answer only where agents work in runs.
+func TestTheCardFoldsItsDependenciesLinksItsNotesAndAnswersOnlyWhereRunsAre(t *testing.T) {
+	repo := t.TempDir()
+	goal(t, repo, "init", "--name", "Game")
+	goal(t, repo, "add", "Sled")
+	goal(t, repo, "add", "Skis")
+	goal(t, repo, "dep", "2", "+1")
+	goal(t, repo, "label", "1", "+question")
+	write(t, filepath.Join(repo, "backlog", "memory", "decision", "sled.md"), "## decision/sled — Sled\n- kind: decision\n- goals: TASK-1, TASK-9\n\n**What**: x\n")
+	write(t, filepath.Join(repo, "backlog", "memory", "decision", "old.md"), "## decision/old — Old\n- kind: decision\n- goals: TASK-2\n- retired: 2026-12-01\n\n**What**: x\n")
+	local := boardClient{t, NewBoardServerWith(repo, "127.0.0.1:6431", nil, BoardOptions{Base: "/p/game/goals/ui", Frame: true})}.get("/", "en")
+	if !strings.Contains(local, `<a href="/p/game/memory#goal=TASK-1" target="_top">`) || strings.Contains(local, "#goal=TASK-2") {
+		t.Error("the card links the notes in force about its task, and only then")
+	}
+	if !strings.Contains(local, `<details class="kdeps"><summary><h4>Depends on · TASK-1</h4>`) {
+		t.Error("the dependencies are one folded line that names them")
+	}
+	if strings.Contains(local, `name="action" value="answer"`) {
+		t.Error("no Answer where there are no runs")
+	}
+	server := boardClient{t, NewBoardServerWith(repo, "127.0.0.1:6431", nil, BoardOptions{Base: "/p/game/goals/ui", Frame: true, Runs: true})}.get("/", "en")
+	if !strings.Contains(server, `name="action" value="answer"`) {
+		t.Error("the Answer is there where agents work in runs")
+	}
+	if alone := (boardClient{t, NewBoardServer(repo, "127.0.0.1:6431", nil)}).get("/", "en"); strings.Contains(alone, "#goal=") {
+		t.Error("the board alone has no Memory page to link")
+	}
+}

@@ -3,10 +3,11 @@ id: TASK-117
 title: 'Note: sostituire invece di riscrivere; la nota vecchia resta, segnata'
 status: Done
 created_date: '2026-12-26T17:49:08Z'
-updated_date: '2026-12-26T17:53:01Z'
+updated_date: '2026-12-28T20:24:12Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 31000
 ---
 
 ## Description

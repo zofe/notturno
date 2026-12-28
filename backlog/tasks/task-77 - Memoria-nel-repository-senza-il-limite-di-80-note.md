@@ -3,10 +3,11 @@ id: TASK-77
 title: Memoria nel repository senza il limite di 80 note
 status: Done
 created_date: '2026-12-23T11:36:15Z'
-updated_date: '2026-12-23T11:39:39Z'
+updated_date: '2026-12-28T20:24:12Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 22000
 ---
 
 ## Description

@@ -1,12 +1,13 @@
 ---
 id: TASK-110
 title: 'Grafo della memoria: vincoli e procedure come pallini, e lo zoom su ciò che si filtra'
-status: To Check
+status: Done
 created_date: '2026-12-26T15:50:52Z'
-updated_date: '2026-12-27T10:12:42Z'
+updated_date: '2026-12-28T20:24:18Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 21500
 ---
 
 ## Description
@@ -36,4 +37,6 @@ Felice, 26/12: i filtri Vincoli e Procedure spegnevano il grafo, perché non ne 
 26/12, osservazione di Felice: i colori dei pallini non corrispondevano a quelli dell'elenco. Ora ogni tipo ha un colore solo, uguale nell'elenco, nei filtri, nel grafo e nella legenda: decisione viola, lezione verde, vincolo rosso, procedura azzurro, attività ocra, file grigio. I pallini della memoria sono disegnati sopra attività e file.
 
 27/12: le due spunte della Definition of Done le avevo dimenticate; messe oggi dopo aver verificato: i commit dell'attività toccano un file di test, e tutta la suite (sh check.sh) è verde.
+
+Confermato: 28/12
 <!-- SECTION:NOTES:END -->

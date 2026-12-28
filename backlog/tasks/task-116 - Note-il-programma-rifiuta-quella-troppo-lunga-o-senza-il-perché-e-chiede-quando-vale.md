@@ -1,12 +1,13 @@
 ---
 id: TASK-116
 title: 'Note: il programma rifiuta quella troppo lunga o senza il perché, e chiede quando vale'
-status: To Check
+status: Done
 created_date: '2026-12-26T17:43:09Z'
-updated_date: '2026-12-26T17:46:54Z'
+updated_date: '2026-12-28T20:24:31Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 20250
 ---
 
 ## Description
@@ -35,4 +36,6 @@ Felice, 26/12, secondo dei cinque punti scelti dopo la ricerca (docs/memory-upke
 26/12: memory.Admit. notturno memory save vuole --why e --when (oppure i campi **Why**: e **When**: già nel testo) e al massimo 800 caratteri di testo, 100 di titolo, 200 di «quando vale»; altrimenti non salva e dice cosa manca. Il «quando vale» sta nel testo come **When**: (la pagina lo mostra «Vale quando»). memory check e «Da sistemare» segnalano le note oltre il tetto (su notturno: 10, di cui 6 sono i miei accorpamenti) senza bloccarle. Il prompt con cui il server fa scrivere le note a Claude chiede il campo when. Regole (AGENTS.md), hook, promemoria alla chiusura e README dicono la forma nuova e «dove nota e codice non concordano vale il codice». Corretto un difetto trovato per strada: i nomi dei campi (What, When…) contavano nella somiglianza tra note, quindi ogni nota somigliava a tutte. Test TestANoteIsAdmittedOnlyInItsShape; provato dal vero: un salvataggio rifiutato e una nota salvata nella forma nuova. Limite: le «note simili» restano poco precise quando in memoria ci sono note molto lunghe, che somigliano a tutto.
 
 ⚠ Test esistenti modificati o tolti per questa attività: internal/backlog/archive_test.go, internal/memory/nucleus_test.go. Da guardare: un controllo che passa con i suoi test cambiati dimostra meno.
+
+Confermato: 28/12
 <!-- SECTION:NOTES:END -->

@@ -9,6 +9,8 @@ import (
 	"html/template"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -24,6 +26,7 @@ type boardCard struct {
 	Ask, Deduced, Ready                               bool
 	Criteria, DoD                                     []Check
 	Done, Total                                       int
+	Mem                                               int // the memory's notes about it: the card links to them
 }
 
 type boardColumn struct {
@@ -90,11 +93,46 @@ func whenOf(r *Record, lang string, now time.Time) string {
 	return t.Local().Format("02/01")
 }
 
+// cardNotes: how many of the memory's notes in force name each goal on their "- goals" line (backlog/memory/).
+func cardNotes(repo string) map[string]int {
+	n := map[string]int{}
+	files, _ := filepath.Glob(filepath.Join(repo, "backlog", "memory", "*", "*.md"))
+	for _, f := range files {
+		text, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		var goals []string
+		closed := false
+		for _, l := range strings.Split(string(text), "\n") {
+			if v, ok := strings.CutPrefix(l, "- goals:"); ok {
+				goals = strings.Split(v, ",")
+			}
+			if strings.HasPrefix(l, "- retired") || strings.HasPrefix(l, "- superseded-by") {
+				closed = true
+			}
+			if strings.HasPrefix(l, "**") { // the note's text: the lines above it are all read
+				break
+			}
+		}
+		if !closed {
+			for _, g := range goals {
+				n[strings.ToUpper(strings.TrimSpace(g))]++
+			}
+		}
+	}
+	return n
+}
+
 func (s *boardServer) card(b *Backlog, r *Record, lang string) boardCard {
 	c := boardCard{ID: r.Get("id"), Title: r.Get("title"), Description: r.Section("Description"), Status: r.Get("status"),
 		Kind: kindOf(b, r.Get("status")), Plan: r.Section("Implementation Plan"), Notes: r.Section("Implementation Notes"),
 		Criteria: r.Checks("Acceptance Criteria"), DoD: r.Checks("Definition of Done"), Deps: r.List("dependencies"),
 		Ready: b.Ready(r), When: whenOf(r, lang, s.now())}
+	if b.notes == nil {
+		b.notes = cardNotes(s.repo)
+	}
+	c.Mem = b.notes[strings.ToUpper(c.ID)]
 	c.Done, c.Total = counted(c.Criteria)
 	if m := b.MilestoneOf(r); m != nil {
 		c.Milestone, c.MilestoneTitle = m.Get("id"), m.Get("title")
@@ -287,7 +325,7 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 	}
 	_ = boardPage.Execute(w, map[string]any{
 		"Name": name, "Repo": s.repo, "Prefix": strings.ToUpper(b.Config.TaskPrefix), "Cols": cols, "Waves": waves,
-		"Base": s.Base, "Theme": theme, "Frame": s.Frame,
+		"Base": s.Base, "Theme": theme, "Frame": s.Frame, "Runs": s.Runs, "MemTop": strings.TrimSuffix(strings.TrimSuffix(s.Base, "/ui"), "/goals") + "/memory",
 		"Top": strings.TrimSuffix(s.Base, "/ui"), // behind the panel: its own Goals page, for a milestone's Board and Flow
 		"Rev": revOfBacklog(b), "Token": s.token, "Lang": lang, "Msg": msg, "View": view, "ReadyOnly": ready,
 		"Independent": independent, "Next": next, "Groups": groups, "DoneGroups": doneGroups, "None": none,

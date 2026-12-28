@@ -3,10 +3,11 @@ id: TASK-86
 title: Alla chiusura di un'attività, il promemoria per salvare l'esperienza
 status: Done
 created_date: '2026-12-23T17:35:01Z'
-updated_date: '2026-12-23T17:52:26Z'
+updated_date: '2026-12-28T20:24:12Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 23000
 ---
 
 ## Description

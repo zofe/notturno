@@ -1,13 +1,14 @@
 ---
 id: TASK-122
 title: 'notturno memory check: doppioni esatti, ambiti che non corrispondono a nessun file, riferimenti morti'
-status: To Check
+status: Done
 created_date: '2026-12-26T18:59:01Z'
-updated_date: '2026-12-27T10:12:42Z'
+updated_date: '2026-12-28T20:24:34Z'
 labels: []
 dependencies:
   - TASK-121
 milestone: m-4
+ordinal: 20125
 ---
 
 ## Description
@@ -35,4 +36,6 @@ Felice, 26/12, secondo spunto preso da varve (provato in sandbox: il suo lint ha
 
 <!-- SECTION:NOTES:BEGIN -->
 26/12 sera: fatto in internal/memory/stale.go (structural). Tre controlli in più, senza AI, sulle note aperte: «dup» due note con lo stesso testo parola per parola (maiuscole e spazi a parte); «empty» un ambito che non comprende nessun file tracciato da git; «dead» un commit citato nel testo che il repository non ha (una sola chiamata a git cat-file). Il file dichiarato che non esiste più era già coperto da «gone». Li dicono notturno memory check, la pagina Memoria (in italiano e in inglese) e il salvataggio stesso, subito («to look at: …»). L'esito del comando finisce con la riga su cosa non viene controllato (stessa cosa detta con altre parole, note che si contraddicono). Test TestTheCheckFindsDoublesEmptyScopesAndDeadCommits. Dal vero su questo repository: nessun falso allarme sulle 23 note (restano i 9 avvisi «troppo lunga» già noti). Da guardare (👁): come appaiono i nuovi avvisi nella pagina Memoria: oggi nel repository non c'è una nota che li faccia scattare, quindi non li ho visti nella pagina, solo nel test.
+
+Confermato: 28/12
 <!-- SECTION:NOTES:END -->

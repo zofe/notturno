@@ -1,12 +1,13 @@
 ---
 id: TASK-113
 title: 'Grafo della memoria: cliccando un pallino si capisce cos''è, con i token suoi e dei collegati'
-status: To Check
+status: Done
 created_date: '2026-12-26T16:43:49Z'
-updated_date: '2026-12-27T10:12:42Z'
+updated_date: '2026-12-28T20:24:24Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 20500
 ---
 
 ## Description
@@ -40,4 +41,6 @@ Felice, 26/12: cliccando un nodo del grafo non si capisce che oggetto è. E sare
 26/12, Felice: i pallini sulla stessa riga hanno i nomi sovrapposti. Tre correzioni automatiche: (1) ciò che pende da un solo pallino (i file che una sola nota nomina) viene disposto a ventaglio intorno a lui, dal lato opposto al resto del disegno, invece di ammucchiarsi sul bordo; (2) i nomi hanno la stessa grandezza sullo schermo a qualunque zoom (prima crescevano con lo zoom); (3) il nome sta dal lato esterno del pallino, a sinistra se il pallino è a sinistra di quello da cui pende. Visto in due schermate (filtro Decisioni; una decisione con 8 file cliccata): i nomi si leggono. Limite: due pallini con più collegamenti possono ancora finire vicini; non c'è un vero controllo delle sovrapposizioni tra nomi.
 
 27/12: le due spunte della Definition of Done le avevo dimenticate; messe oggi dopo aver verificato: i commit dell'attività toccano un file di test, e tutta la suite (sh check.sh) è verde.
+
+Confermato: 28/12
 <!-- SECTION:NOTES:END -->

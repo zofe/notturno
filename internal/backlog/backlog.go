@@ -419,6 +419,7 @@ type Backlog struct {
 	// Milestones: backlog/milestones/, in the order of their ids (m-0, m-1…). A goal names its milestone by id in
 	// its field "milestone", as Backlog.md 2.x writes it (verified with its CLI, 20 Dec).
 	Milestones []*Record
+	notes      map[string]int // the memory's notes about each goal, read once when a page asks (cardNotes)
 }
 
 // Folder is where the state lives in a repository.

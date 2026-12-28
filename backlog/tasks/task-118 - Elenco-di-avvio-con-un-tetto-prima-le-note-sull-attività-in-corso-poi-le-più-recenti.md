@@ -3,10 +3,11 @@ id: TASK-118
 title: 'Elenco di avvio con un tetto: prima le note sull''attività in corso, poi le più recenti'
 status: Done
 created_date: '2026-12-26T17:56:07Z'
-updated_date: '2026-12-26T17:59:27Z'
+updated_date: '2026-12-28T20:24:12Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 32000
 ---
 
 ## Description

@@ -3,10 +3,11 @@ id: TASK-109
 title: 'Release: binari anche per macOS e Windows'
 status: Done
 created_date: '2026-12-26T15:42:47Z'
-updated_date: '2026-12-26T16:45:46Z'
+updated_date: '2026-12-28T20:24:12Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 29000
 ---
 
 ## Description

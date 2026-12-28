@@ -3,10 +3,11 @@ id: TASK-88
 title: 'Banco di prova: gli agenti usano la memoria?'
 status: Done
 created_date: '2026-12-24T08:34:01Z'
-updated_date: '2026-12-24T20:24:45Z'
+updated_date: '2026-12-28T20:24:12Z'
 labels: []
 dependencies: []
 milestone: m-4
+ordinal: 25000
 ---
 
 ## Description

@@ -56,8 +56,11 @@ func realBoardStart(a *App, p *Project) (*url.URL, string, func(), error) {
 	_, _ = rand.Read(b)
 	key := hex.EncodeToString(b)
 	ctx, cancel := context.WithCancel(context.Background())
-	cmd := a.commandAs(ctx, p.Owner, p.Path, nil, exe, "board", "--no-open", "--port", "0", "--frame",
-		"--base", goalsBase(p.Name), "--repo", p.Path, "--key-stdin")
+	args := []string{exe, "board", "--no-open", "--port", "0", "--frame", "--base", goalsBase(p.Name), "--repo", p.Path, "--key-stdin"}
+	if !a.Cfg.Local { // where agents work in runs: the card has the owner's Answer for the next one
+		args = append(args, "--runs")
+	}
+	cmd := a.commandAs(ctx, p.Owner, p.Path, nil, args...)
 	inGroup(cmd)
 	in, err := cmd.StdinPipe()
 	if err != nil {
