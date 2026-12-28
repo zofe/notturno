@@ -698,3 +698,32 @@ func TestANoteSavedInASessionSaysWhereItWasBorn(t *testing.T) {
 		t.Error("outside a session, or with a strange id, no line")
 	}
 }
+
+// A session on the owner's computer is told at the start which goals the server holds (TASK-57); the server's own
+// session is not: they are its work.
+func TestTheStartSaysWhichGoalsTheServerHolds(t *testing.T) {
+	repo := testRepo(t)
+	t.Setenv("NOTTURNO_REMIND", "off")
+	t.Setenv("NOTTURNO_SIDE", "")
+	bl, err := backlog.Load(repo)
+	if err != nil || len(bl.Tasks) == 0 {
+		t.Skip("the test repository has no goals")
+	}
+	r := bl.Tasks[0]
+	r.SetList("assignee", []string{backlog.ServerHolder})
+	if err := r.Write(); err != nil {
+		t.Fatal(err)
+	}
+	start := func() string {
+		var out bytes.Buffer
+		_ = hookText(repo, "start", hookInput{Source: "startup"}, &out)
+		return out.String()
+	}
+	if s := start(); !strings.Contains(s, "In the server's hands, not yours") || !strings.Contains(s, r.Get("id")) {
+		t.Errorf("the start does not say what the server holds:\n%s", s)
+	}
+	t.Setenv("NOTTURNO_SIDE", "server")
+	if s := start(); strings.Contains(s, "In the server's hands") {
+		t.Error("the server's own session is told its goals are someone else's")
+	}
+}

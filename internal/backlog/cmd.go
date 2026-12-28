@@ -27,6 +27,8 @@ const GoalUsage = `notturno goal: the goals in the repository's backlog/ folder 
   notturno goal milestone ID NAME|-                   put a goal in a milestone (by id or name), or out of it
   notturno goal milestone move M first|up|down        the milestones' order: the work follows it
   notturno goal show ID [--json]
+  notturno goal hand ID... | --milestone M            to the server: it works on them, this side leaves them (5 at most)
+  notturno goal take ID...                            back from the server
   notturno goal archive                               the goals of the milestones all Done, moved to completed/ (off the kanban)
   notturno goal changes [COMMIT] [--json]             goals closed and added since a commit (none: all)
   notturno goal add TITLE [--desc TEXT] [--ac TEXT]... [--milestone M] [--json]
@@ -173,6 +175,20 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 	case "flow":
 		goalFlow(b, out)
 		return nil
+	case "hand", "take": // goals to the server, or back from it (hand.go)
+		if g.milestone == "" {
+			if err := need(1, "ID... | --milestone M"); err != nil {
+				return err
+			}
+		}
+		note, err := Hand(repo, rest, g.milestone, cmd == "take", "en")
+		if err != nil {
+			return err
+		}
+		if note != "" {
+			fmt.Fprintln(out, note)
+		}
+		return nil
 	case "archive": // the milestones all Done, off the kanban (archive.go)
 		return b.Archive(out)
 	case "add":
@@ -219,6 +235,9 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 			return err
 		}
 		to := strings.Join(rest, " ")
+		if heldByOther(r) && !g.force { // the server holds it (hand.go): the session on the owner's computer leaves it
+			return fmt.Errorf("%s is in the server's hands: leave it. To take it back: notturno goal take %s", r.Get("id"), strings.TrimPrefix(strings.ToUpper(r.Get("id")), strings.ToUpper(b.Config.TaskPrefix)+"-"))
+		}
 		// closing from the command line: first the cheap refusals, then Notturno runs the project's check itself
 		// (guard.go). --force does not skip it.
 		if canon := b.status(to); canon != "" && closedStatus(canon, b.Config.Statuses) && !closedStatus(r.Get("status"), b.Config.Statuses) {

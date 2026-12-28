@@ -57,6 +57,9 @@ func realBoardStart(a *App, p *Project) (*url.URL, string, func(), error) {
 	key := hex.EncodeToString(b)
 	ctx, cancel := context.WithCancel(context.Background())
 	args := []string{exe, "board", "--no-open", "--port", "0", "--frame", "--base", goalsBase(p.Name), "--repo", p.Path, "--key-stdin"}
+	if a.Cfg.Local && len(a.servers()) > 0 { // the owner's computer knows a server: goals can be handed to it
+		args = append(args, "--hand")
+	}
 	if !a.Cfg.Local { // where agents work in runs: the card has the owner's Answer for the next one
 		args = append(args, "--runs")
 	}

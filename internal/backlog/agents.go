@@ -42,6 +42,8 @@ This project keeps its goals in ` + "`backlog/`" + `, one per file, in Backlog.m
   missing goal blocks it). Write the dependencies you see: they tell which goals to unblock first.
 - A new goal goes in a milestone: ` + "`notturno goal add TITLE --milestone M`" + `. With 5 open goals outside the milestones
   one more is refused: put it in a milestone, or ask the owner whether it opens a new one.
+- A goal marked ⇡ server (` + "`assignee: @server`" + `) is in the server's hands: the owner handed it over, the server works on
+  it on a branch of its own. Do not work on it nor change its file; ` + "`notturno goal list --ready`" + ` leaves it out.
 - A question for the owner: the label question (` + "`notturno goal label ID +question`" + `) and the question in the
   goal's notes; the goals that depend on it wait with it.
 

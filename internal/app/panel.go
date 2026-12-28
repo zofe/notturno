@@ -1726,6 +1726,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			fail(err)
 		}
+		goalsStopAll() // the boards start again knowing whether there is a server to hand goals to
 	case "constraint_accept", "constraint_dismiss": // the owner's yes or no to a constraint an agent proposed (TASK-123)
 		accept := r.FormValue("action") == "constraint_accept"
 		if err := a.decideConstraint(name, r.FormValue("text"), accept, reqLang(r)); err != nil {

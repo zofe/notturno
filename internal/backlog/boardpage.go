@@ -23,7 +23,7 @@ type boardCard struct {
 	ID, Title, Description, Plan, Notes, Status, Kind string
 	Milestone, MilestoneTitle, When                   string
 	Labels, Deps, Waiting, Unlocks                    []string
-	Ask, Deduced, Ready                               bool
+	Ask, Deduced, Ready, Held                         bool
 	Criteria, DoD                                     []Check
 	Done, Total                                       int
 	Mem                                               int // the memory's notes about it: the card links to them
@@ -132,7 +132,7 @@ func (s *boardServer) card(b *Backlog, r *Record, lang string) boardCard {
 	if b.notes == nil {
 		b.notes = cardNotes(s.repo)
 	}
-	c.Mem = b.notes[strings.ToUpper(c.ID)]
+	c.Mem, c.Held = b.notes[strings.ToUpper(c.ID)], Held(r)
 	c.Done, c.Total = counted(c.Criteria)
 	if m := b.MilestoneOf(r); m != nil {
 		c.Milestone, c.MilestoneTitle = m.Get("id"), m.Get("title")
@@ -325,7 +325,7 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 	}
 	_ = boardPage.Execute(w, map[string]any{
 		"Name": name, "Repo": s.repo, "Prefix": strings.ToUpper(b.Config.TaskPrefix), "Cols": cols, "Waves": waves,
-		"Base": s.Base, "Theme": theme, "Frame": s.Frame, "Runs": s.Runs, "MemTop": strings.TrimSuffix(strings.TrimSuffix(s.Base, "/ui"), "/goals") + "/memory",
+		"Base": s.Base, "Theme": theme, "Frame": s.Frame, "Runs": s.Runs, "Hand": s.Hand, "HeldN": len(b.HeldOpen()), "HeldMax": HeldMax, "MemTop": strings.TrimSuffix(strings.TrimSuffix(s.Base, "/ui"), "/goals") + "/memory",
 		"Top": strings.TrimSuffix(s.Base, "/ui"), // behind the panel: its own Goals page, for a milestone's Board and Flow
 		"Rev": revOfBacklog(b), "Token": s.token, "Lang": lang, "Msg": msg, "View": view, "ReadyOnly": ready,
 		"Independent": independent, "Next": next, "Groups": groups, "DoneGroups": doneGroups, "None": none,

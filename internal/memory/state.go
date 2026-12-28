@@ -59,6 +59,16 @@ func workState(repo string, h hookInput) string {
 			}
 		}
 	}
+	if err == nil {
+		var held []string
+		for _, r := range bl.HeldOpen() {
+			held = append(held, r.Get("id"))
+		}
+		if len(held) > 0 && os.Getenv("NOTTURNO_SIDE") != "server" { // hand.go: the server works on them
+			n++
+			b.WriteString("In the server's hands, not yours (do not work on them, nor on what they are about): " + strings.Join(held, ", ") + "\n")
+		}
+	}
 	git := func(args ...string) []string {
 		c := exec.Command("git", args...)
 		c.Dir = repo

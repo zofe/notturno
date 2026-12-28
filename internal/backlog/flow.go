@@ -35,7 +35,7 @@ func (b *Backlog) Unknown(r *Record) []string {
 
 // Ready: an open goal with nothing to wait for (no open dependency, no unknown one).
 func (b *Backlog) Ready(r *Record) bool {
-	return !closedStatus(r.Get("status"), b.Config.Statuses) && len(b.Waiting(r)) == 0 && len(b.Unknown(r)) == 0
+	return !closedStatus(r.Get("status"), b.Config.Statuses) && len(b.Waiting(r)) == 0 && len(b.Unknown(r)) == 0 && !heldByOther(r)
 }
 
 // Waves: the open goals in waves, in board order inside each; goals in a loop of dependencies go in a last wave.
