@@ -208,3 +208,25 @@ func DecideConstraint(text, constraint string, accept bool, lang string) (string
 	}
 	return addUnder(rest, "retir", i18n.T(lang, "Retired"), line), nil
 }
+
+// AddConstraint: the file's text with one more constraint in force: the owner wrote it in the panel, so it needs
+// nobody's yes (TASK-124). An empty text is a project without the file yet.
+func AddConstraint(text, constraint, lang string) (string, error) {
+	c := Constraint{Text: strings.Join(strings.Fields(constraint), " ")}
+	if c.Text == "" {
+		return "", fmt.Errorf("%s", i18n.T(lang, "A constraint needs its text."))
+	}
+	if strings.TrimSpace(text) == "" {
+		text = constraintsHead(lang)
+	}
+	in, prop := ParseConstraints(text)
+	for _, x := range append(in, prop...) {
+		if strings.EqualFold(x.Text, c.Text) {
+			return "", fmt.Errorf(i18n.T(lang, "Already there: %s"), x.Text)
+		}
+	}
+	if len(in) >= ConstraintsMax {
+		return "", fmt.Errorf(i18n.T(lang, "There are already %d constraints in force, the most a session is given: retire one first."), ConstraintsMax)
+	}
+	return addUnder(text, "in ", i18n.T(lang, "In force"), c.line()), nil
+}

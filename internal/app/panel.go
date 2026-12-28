@@ -1520,7 +1520,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	fail := func(err error) { msg = "⚠️ " + err.Error() }
 	me, action := Me(r), r.FormValue("action")
 	// who may do what: a project's actions to its owner (and admins); the box's to admins
-	projectActions := map[string]bool{"run": true, "chat": true, "chat_stop": true, "pause": true, "resume": true, "new_conversation": true, "memory_task": true, "constraint_accept": true, "constraint_dismiss": true,
+	projectActions := map[string]bool{"run": true, "chat": true, "chat_stop": true, "pause": true, "resume": true, "new_conversation": true, "memory_task": true, "constraint_accept": true, "constraint_dismiss": true, "memory_new": true, "memory_retire": true,
 		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true,
 		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "review": true, "note_add": true, "note_dismiss": true, "note_restore": true, "memory_dismiss": true, "diary_now": true,
 		"goal_add": true, "goal_top": true, "goal_up": true, "goal_down": true, "goal_confirm": true, "goal_reopen": true, "goal_tocheck": true, "goal_answer": true}
@@ -1702,6 +1702,21 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	case "memory_dismiss":
 		if err := a.DismissMemory(name, r.FormValue("key")); err != nil {
 			fail(err)
+		}
+	case "memory_new": // written by hand on the Memory page: a decision, a lesson, a constraint or a procedure (TASK-124)
+		if to, said, err := a.newMemory(name, r, reqLang(r)); err != nil {
+			fail(err)
+		} else {
+			msg = said
+			if to != "" {
+				back = to
+			}
+		}
+	case "memory_retire": // a note that no longer holds: it stays in the repository, marked, and is no longer handed to the sessions
+		if err := a.retireMemory(name, r.FormValue("key"), r.FormValue("why")); err != nil {
+			fail(err)
+		} else {
+			msg = tr(reqLang(r), "mem.retired")
 		}
 	case "constraint_accept", "constraint_dismiss": // the owner's yes or no to a constraint an agent proposed (TASK-123)
 		accept := r.FormValue("action") == "constraint_accept"
@@ -2185,4 +2200,84 @@ func (a *App) decideConstraint(project, text string, accept bool, lang string) e
 		return err
 	}
 	return a.writeProjectFile(&p, backlog.ConstraintsFile, out)
+}
+
+// newMemory: what the owner writes by hand on the Memory page. A decision or a lesson goes through the same command
+// the agents use (notturno memory save: the same form, the same refusals), run as the project's owner; a constraint
+// goes in force at once, the owner being the one who decides; a procedure is a new document, opened in the editor.
+// It returns where to go next ("" stays on the page) and what to say.
+func (a *App) newMemory(project string, r *http.Request, lang string) (string, string, error) {
+	var p Project
+	a.S.View(func(d *data) {
+		if pp := d.Project(project); pp != nil {
+			p = *pp
+		}
+	})
+	if p.Name == "" || !a.memInRepo(&p) {
+		return "", "", fmt.Errorf("%s", tr(lang, "mem.norepo"))
+	}
+	val := func(k string) string { return strings.TrimSpace(r.FormValue(k)) }
+	switch kind := val("kind"); kind {
+	case "decision", "learned":
+		args := []string{"memory", "save", "--kind", kind, "--title", val("title"), "--why", val("why"), "--when", val("when")}
+		if s := val("scope"); s != "" {
+			args = append(args, "--scope", s)
+		}
+		if s := val("supersedes"); s != "" {
+			args = append(args, "--supersedes", s)
+		}
+		if val("title") == "" || val("what") == "" {
+			return "", "", fmt.Errorf("%s", tr(lang, "mem.needtext"))
+		}
+		out, err := indexOut(a, p.Owner, append(args, "--repo", p.Path, val("what"))...)
+		if err != nil {
+			return "", "", fmt.Errorf("%s", strings.TrimSpace(strings.TrimSpace(string(out))+" "+err.Error()))
+		}
+		return "", tr(lang, "mem.saved"), nil
+	case "constraint":
+		b, _ := a.readAs(p.Owner, filepath.Join(p.Path, filepath.FromSlash(backlog.ConstraintsFile)))
+		out, err := backlog.AddConstraint(string(b), val("what"), lang)
+		if err != nil {
+			return "", "", err
+		}
+		if err := a.writeProjectFile(&p, backlog.ConstraintsFile, out); err != nil {
+			return "", "", err
+		}
+		return "/p/" + p.Name + "/memory#f=cons", tr(lang, "cons.accepted"), nil
+	case "procedure":
+		title := val("title")
+		slug := docSlug(title)
+		if slug == "" {
+			return "", "", fmt.Errorf("%s", tr(lang, "mem.needtext"))
+		}
+		f := memory.ProceduresDir + "/" + slug + ".md"
+		if a.existsAs(p.Owner, filepath.Join(p.Path, filepath.FromSlash(f))) {
+			return "", "", fmt.Errorf(a.T("doc.exists"), f)
+		}
+		if err := a.writeProjectFile(&p, f, "# "+title+"\n\n"+tr(lang, "proc.skeleton")+"\n"); err != nil {
+			return "", "", err
+		}
+		return "/p/" + p.Name + "/doc/edit?f=" + url.QueryEscape(f), tr(lang, "proc.created"), nil
+	}
+	return "", "", fmt.Errorf("%s", tr(lang, "mem.needtext"))
+}
+
+// retireMemory: a note withdrawn by its owner, with the reason (notturno memory retire, as the owner).
+func (a *App) retireMemory(project, key, why string) error {
+	var p Project
+	a.S.View(func(d *data) {
+		if pp := d.Project(project); pp != nil {
+			p = *pp
+		}
+	})
+	if p.Name == "" || !a.memInRepo(&p) {
+		return fmt.Errorf("%s", a.T("mem.norepo"))
+	}
+	if strings.TrimSpace(why) == "" {
+		return fmt.Errorf("%s", a.T("mem.needwhy"))
+	}
+	if out, err := indexOut(a, p.Owner, "memory", "retire", memKey(key), "--why", strings.TrimSpace(why), "--repo", p.Path); err != nil {
+		return fmt.Errorf("%s", strings.TrimSpace(strings.TrimSpace(string(out))+" "+err.Error()))
+	}
+	return nil
 }

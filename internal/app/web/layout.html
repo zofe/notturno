@@ -249,6 +249,12 @@ details.gsq>summary::-webkit-details-marker{display:none}details.gsq[open]>summa
 .mright{position:sticky;top:96px}.mgsticky{display:flex;flex-direction:column;gap:6px}.mghead{display:flex;gap:10px;align-items:center}
 .mright #mg{width:100%;height:calc(100vh - 230px);min-height:360px;background:var(--card2);border-radius:10px}.mghint{margin:0}.mgn.hot{stroke:var(--ink);stroke-width:3}
 @media(max-width:900px){.mduo{grid-template-columns:1fr}.mright{position:static}.mright #mg{height:420px}}
+.mtabs{margin-bottom:8px}.mside{min-height:120px}.msidet{margin:0 0 6px;font-size:16px;line-height:1.3}.mside .mbody{padding:0}.mside .mbody .report{font-size:13.5px}.mrow.sel>summary{background:var(--card2);border-radius:6px}
+.mfixbar{display:block;margin:8px 0 0;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;cursor:pointer}.mfixbar:hover{border-color:var(--line2)}
+.mnew{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:18px;width:min(560px,calc(100vw - 32px))}.mnew::backdrop{background:rgba(0,0,0,.45)}
+.mkinds{display:grid;gap:6px}.mkinds label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:9px;padding:8px 10px;cursor:pointer}.mkinds label.on{border-color:var(--ink)}.mkinds small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.mfields{display:grid;gap:8px}.mfields label{display:grid;gap:3px;font-size:13px}.mfields [hidden]{display:none}.mfields input,.mfields textarea{width:100%;box-sizing:border-box}
+@media(max-width:900px){.mtabs,.mside{display:none}#mgtab[hidden]{display:block}}
 /* the Memory page (milestone Memoria): what an agent gets first, the graph, the log */
 .mstartpre{white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,monospace;background:var(--pre);border:1px solid var(--line);border-radius:8px;padding:10px 12px;max-height:420px;overflow:auto;margin:8px 0 0}
 .mgwrap{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px}#mg{width:100%;height:520px;background:var(--card2);border-radius:10px}.mgbox{position:relative}.mgzoom{position:absolute;top:8px;right:8px;display:flex;gap:4px}.mgzoom .btn{min-width:30px;text-align:center}#mg{cursor:grab;touch-action:none;user-select:none}#mg.grab{cursor:grabbing}#mgside{max-height:520px;overflow:auto;font-size:13px}

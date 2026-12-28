@@ -138,7 +138,7 @@ func TestTheMemoryPageSortsTheNotesAndMakesTasks(t *testing.T) {
 	do := e.panelDo(t)
 	page := do("GET", "/p/game/memory", "en", "").Body.String()
 	// TASK-79: search and presets on top (the head stays), one row per note with its kind, Make it a task on a pending one
-	for _, want := range []string{`<div class="phead mhead">`, `id="mq"`, `data-preset="fix"`, `data-fix="1"`, `data-kind="pending"`, `data-kind="decision"`, `value="memory_task"`, `href="/p/game/memory" class="on"`} {
+	for _, want := range []string{`<div class="phead mhead">`, `id="mq"`, `id="mfixbar"`, `data-fix="1"`, `data-kind="pending"`, `data-kind="decision"`, `value="memory_task"`, `href="/p/game/memory" class="on"`} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("the Memory page has %q", want)
 		}
@@ -236,5 +236,58 @@ func TestAProposedConstraintWaitsOnTheHomeWithItsTwoButtons(t *testing.T) {
 	}
 	if strings.Contains(do("GET", "/", "en", "").Body.String(), "constraint_accept") {
 		t.Error("nothing waits any more")
+	}
+}
+
+// The Memory page is where the owner writes too (TASK-124): a decision goes through the agents' own command and its
+// refusals, a constraint is in force at once, a procedure is a new document opened in the editor; a note is withdrawn
+// with its reason and stays in the repository.
+func TestTheOwnerWritesAndWithdrawsNotesOnTheMemoryPage(t *testing.T) {
+	e := newEnv(t)
+	backlogOf(t, e.proj, []string{"init"})
+	do := e.panelDo(t)
+	act := func(v url.Values) string {
+		v.Set("project", "game")
+		v.Set("back", "/p/game/memory")
+		return do("POST", "/act", "en", v.Encode()).Header().Get("Location")
+	}
+	page := do("GET", "/p/game/memory", "en", "").Body.String()
+	for _, want := range []string{`id="mnewb"`, `id="mnew"`, `value="memory_new"`, `data-tab="side"`, `id="mside"`, "What are you writing?"} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("the Memory page has %q", want)
+		}
+	}
+	if strings.Contains(page, `data-preset="fix"`) {
+		t.Error("To fix is not a filter any more")
+	}
+	// a decision without its reason is refused, as an agent's would be
+	if loc := act(url.Values{"action": {"memory_new"}, "kind": {"decision"}, "title": {"Sleds are red"}, "what": {"All sleds are red."}, "when": {"drawing a sled"}}); !strings.Contains(loc, "msg=") {
+		t.Fatalf("refused, with a message: %s", loc)
+	}
+	note := filepath.Join(e.proj, "backlog", "memory", "decision", "sleds-are-red.md")
+	if _, err := os.Stat(note); err == nil {
+		t.Fatal("a note without its why is not saved")
+	}
+	act(url.Values{"action": {"memory_new"}, "kind": {"decision"}, "title": {"Sleds are red"}, "what": {"All sleds are red."}, "why": {"The owner chose it."}, "when": {"drawing a sled"}, "scope": {"internal/sled/**"}})
+	b, err := os.ReadFile(note)
+	if err != nil || !strings.Contains(string(b), "- scope: internal/sled/**") || !strings.Contains(string(b), "**Why**: The owner chose it.") {
+		t.Fatalf("the decision, in the form of every note: %v\n%s", err, b)
+	}
+	act(url.Values{"action": {"memory_retire"}, "key": {"decision/sleds-are-red"}, "why": {"sleds are blue now"}})
+	if b, _ := os.ReadFile(note); !strings.Contains(string(b), "- retired:") || !strings.Contains(string(b), "sleds are blue now") || !strings.Contains(string(b), "All sleds are red.") {
+		t.Fatalf("withdrawn: marked, its text kept:\n%s", b)
+	}
+	if loc := act(url.Values{"action": {"memory_new"}, "kind": {"constraint"}, "what": {"Never ship on a Friday."}}); !strings.Contains(loc, "f=cons") {
+		t.Errorf("after a constraint the page shows the constraints: %s", loc)
+	}
+	cb, _ := os.ReadFile(filepath.Join(e.proj, "backlog", "docs", "constraints.md"))
+	if in, prop := backlog.ParseConstraints(string(cb)); len(in) != 1 || in[0].Text != "Never ship on a Friday." || len(prop) != 0 {
+		t.Fatalf("the owner's constraint is in force at once:\n%s", cb)
+	}
+	if loc := act(url.Values{"action": {"memory_new"}, "kind": {"procedure"}, "title": {"Making a release"}}); !strings.Contains(loc, "/p/game/doc/edit?f=docs%2Fprocedures%2Fmaking-a-release.md") {
+		t.Errorf("a procedure opens in the editor: %s", loc)
+	}
+	if pb, err := os.ReadFile(filepath.Join(e.proj, "docs", "procedures", "making-a-release.md")); err != nil || !strings.HasPrefix(string(pb), "# Making a release\n") || !strings.Contains(string(pb), "**When**") {
+		t.Errorf("the procedure's file, with its skeleton: %v\n%s", err, pb)
 	}
 }

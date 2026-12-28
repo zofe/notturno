@@ -94,6 +94,11 @@ together (SQLite full text, rebuilt from the files: the index is never the sourc
 
 ![The Memory page: the notes, a search, and the notes with their goals and files as a graph](docs/images/memory.png)
 
+On the Memory page you read and you write: a note opens whole beside the list, where you can withdraw it with its
+reason or write the one that takes its place; **New** asks first what you are writing (a decision, a lesson, a
+constraint, a procedure) and then shows its fields. A note written by hand passes the same refusals as an agent's; a
+constraint you write is in force at once; a procedure opens in the editor. The graph is a tab of its own.
+
 We measured how agents use this, on real sessions ([trials/memory/RESULTS.md](trials/memory/RESULTS.md)): they
 follow the goals' flow every time and use what is put in their context; on small goals the notes did not change the
 outcome, and a graph of the notes was of no use to them (it stays in the panel, for you). What the research says
