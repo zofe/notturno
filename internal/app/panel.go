@@ -306,6 +306,9 @@ type view struct {
 	A        *App
 	Title    string
 	Flash    string
+	Sides    []side // the sidebar's switch between the panel on your computer and the server (sides.go)
+	Servers  []side // on your computer: the servers it knows, to add and remove
+	Here     string // this page's path: where a form of the sidebar comes back to
 	Projects []viewProject
 	P        *viewProject
 	Run      *Run
@@ -629,6 +632,11 @@ func (a *App) Handler() http.Handler {
 		}
 		if v.Flash == "" {
 			v.Flash = r.URL.Query().Get("msg")
+		}
+		if v.Me != nil {
+			if v.Sides, v.Here = a.sidesOf(w, r, v.Lang), r.URL.Path; a.Cfg.Local {
+				v.Servers = a.servers()
+			}
 		}
 		var buf bytes.Buffer // the whole page first: an error never leaves half a page
 		if err := pages[v.Lang].ExecuteTemplate(&buf, name, v); err != nil {
@@ -1699,6 +1707,24 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			fail(err)
 		} else {
 			msg = tr(reqLang(r), "mem.retired")
+		}
+	case "server_add", "server_del": // the servers the panel on your computer knows (sides.go)
+		back = r.FormValue("back")
+		if !strings.HasPrefix(back, "/") || strings.HasPrefix(back, "//") {
+			back = "/"
+		}
+		if !a.Cfg.Local {
+			http.Error(w, "on your own computer only", http.StatusForbidden)
+			return
+		}
+		var err error
+		if action == "server_add" {
+			err = a.addServer(r.FormValue("name"), r.FormValue("addr"))
+		} else {
+			err = a.delServer(r.FormValue("name"))
+		}
+		if err != nil {
+			fail(err)
 		}
 	case "constraint_accept", "constraint_dismiss": // the owner's yes or no to a constraint an agent proposed (TASK-123)
 		accept := r.FormValue("action") == "constraint_accept"
