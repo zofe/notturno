@@ -8,6 +8,7 @@
 - decision/anche-il-pannello-sostituisce-o-ritira-una-nota-non — Anche il pannello sostituisce o ritira una nota, non la riscrive · TASK-117, TASK-119
 - decision/bacheca-si-apre-sulla-milestone-corrente-fatto-most — Bacheca: si apre sulla milestone corrente, Fatto mostra le ultime 10
 - decision/chat-terminale-e-run-scelte-di-felice — Chat, Terminale e run sul server: le scelte di Felice
+- decision/come-si-spiega-notturno-pi-progetti-senza-perderne — Come si spiega Notturno: più progetti senza perderne il controllo · TASK-38, TASK-57
 - decision/i-vincoli-proposti-aspettano-il-proprietario-nella — I vincoli proposti aspettano il proprietario nella home, con due tasti · TASK-123, TASK-124
 - decision/il-freno-oltre-5-attivit-aperte-fuori-milestone-una — Il freno: oltre 5 attività aperte fuori milestone, una nuova senza milestone è rifiutata
 - decision/l-ambito-di-una-nota-si-scrive-apposta-i-file-presi — L'ambito di una nota si scrive apposta; i file presi in automatico restano come ripiego · TASK-121
