@@ -29,6 +29,7 @@ const GoalUsage = `notturno goal: the goals in the repository's backlog/ folder 
   notturno goal show ID [--json]
   notturno goal hand ID... | --milestone M            to the server: it works on them, this side leaves them (5 at most)
   notturno goal take ID...                            back from the server
+  notturno goal merge [--check]                       the agents' work (their branch) into this one, when it merges cleanly
   notturno goal archive                               the goals of the milestones all Done, moved to completed/ (off the kanban)
   notturno goal changes [COMMIT] [--json]             goals closed and added since a commit (none: all)
   notturno goal add TITLE [--desc TEXT] [--ac TEXT]... [--milestone M] [--json]
@@ -49,7 +50,7 @@ type goalArgs struct {
 	milestone                    string
 	ac                           []string
 	json, force, undo, dod, help bool
-	dry, full, ready             bool
+	dry, full, ready, look       bool
 }
 
 func parseGoalArgs(args []string) (goalArgs, error) {
@@ -87,6 +88,8 @@ func parseGoalArgs(args []string) (goalArgs, error) {
 			g.force = true
 		case "--undo":
 			g.undo = true
+		case "--check":
+			g.look = true
 		case "--dod":
 			g.dod = true
 		case "--dry-run":
@@ -174,6 +177,25 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 		return goalMilestones(b, rest, g, out)
 	case "flow":
 		goalFlow(b, out)
+		return nil
+	case "merge": // the agents' work into this branch (merge.go); --check only looks
+		if g.look {
+			w := LookAtWork(repo, true, "en")
+			switch {
+			case w.Commits == 0:
+				fmt.Fprintln(out, "nothing to merge")
+			case w.Why != "":
+				fmt.Fprintf(out, "%d commits wait on %s, not mergeable now: %s\n", w.Commits, WorkBranch, w.Why)
+			default:
+				fmt.Fprintf(out, "%d commits wait on %s (closed there: %s): notturno goal merge\n", w.Commits, WorkBranch, strings.Join(w.Goals, ", "))
+			}
+			return nil
+		}
+		note, err := MergeWork(repo, "en")
+		if err != nil {
+			return err
+		}
+		fmt.Fprintln(out, note)
 		return nil
 	case "hand", "take": // goals to the server, or back from it (hand.go)
 		if g.milestone == "" {

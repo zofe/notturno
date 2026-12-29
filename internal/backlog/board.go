@@ -24,6 +24,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/zofe/notturno/internal/i18n"
@@ -112,6 +113,7 @@ func OpenBrowser(url string) {
 }
 
 type boardServer struct {
+	fetched           atomic.Int64 // when the remote was last asked for the agents' branch (unix seconds)
 	repo, host, token string
 	now               func() time.Time
 	assets            fs.FS
@@ -277,6 +279,13 @@ func (s *boardServer) act(r *http.Request, lang string) error {
 			t.Set("status", st)
 		}
 		return t.Write()
+	}
+	if r.FormValue("action") == "merge" { // the agents' work into this branch (merge.go): its note is shown
+		note, err := MergeWork(s.repo, lang)
+		if err == nil {
+			err = fmt.Errorf("%s", note)
+		}
+		return err
 	}
 	if a := r.FormValue("action"); a == "hand" || a == "take" { // to the server, or back (hand.go): its note is shown
 		var ids []string

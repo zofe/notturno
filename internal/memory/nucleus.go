@@ -16,6 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/zofe/notturno/internal/backlog"
 )
 
 const (
@@ -165,4 +167,12 @@ func Close(repo, key, by, why string, now time.Time) (string, error) {
 		n.Retired = now.Format(DateLayout) + " " + strings.Join(strings.Fields(why), " ")
 	}
 	return rel, os.WriteFile(p, []byte(n.Render()), 0o644)
+}
+
+// after a merge of the agents' work the index is made again from the notes (internal/backlog/merge.go)
+func init() {
+	backlog.AfterMerge = func(repo string) []string {
+		changed, _ := WriteNucleus(repo)
+		return changed
+	}
 }

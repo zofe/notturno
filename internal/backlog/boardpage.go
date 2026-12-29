@@ -165,6 +165,15 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	// the agents' work waiting on their branch (merge.go): read from what was last fetched, and the remote is asked
+	// again, beside the page, every few minutes
+	var work Work
+	if !s.Runs {
+		work = LookAtWork(s.repo, false, lang)
+		if last := s.fetched.Load(); s.now().Unix()-last > 180 && s.fetched.CompareAndSwap(last, s.now().Unix()) {
+			go func() { _, _ = gitAt(s.repo, "fetch", "-q", "origin") }()
+		}
+	}
 	if view != "list" && view != "flow" && view != "milestones" {
 		view = "board"
 	}
@@ -325,7 +334,7 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 	}
 	_ = boardPage.Execute(w, map[string]any{
 		"Name": name, "Repo": s.repo, "Prefix": strings.ToUpper(b.Config.TaskPrefix), "Cols": cols, "Waves": waves,
-		"Base": s.Base, "Theme": theme, "Frame": s.Frame, "Runs": s.Runs, "Hand": s.Hand, "HeldN": len(b.HeldOpen()), "HeldMax": HeldMax, "MemTop": strings.TrimSuffix(strings.TrimSuffix(s.Base, "/ui"), "/goals") + "/memory",
+		"Base": s.Base, "Theme": theme, "Frame": s.Frame, "Runs": s.Runs, "Work": work, "Hand": s.Hand, "HeldN": len(b.HeldOpen()), "HeldMax": HeldMax, "MemTop": strings.TrimSuffix(strings.TrimSuffix(s.Base, "/ui"), "/goals") + "/memory",
 		"Top": strings.TrimSuffix(s.Base, "/ui"), // behind the panel: its own Goals page, for a milestone's Board and Flow
 		"Rev": revOfBacklog(b), "Token": s.token, "Lang": lang, "Msg": msg, "View": view, "ReadyOnly": ready,
 		"Independent": independent, "Next": next, "Groups": groups, "DoneGroups": doneGroups, "None": none,
