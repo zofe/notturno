@@ -235,6 +235,12 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 			return json.NewEncoder(out).Encode(goalJSON(r, repo, true))
 		}
 		fmt.Fprintf(out, "%s added: %s\n", r.Get("id"), rel(repo, r.Path))
+		if like := b.Similar(r.Get("title"), r); len(like) > 0 { // said, not refused: the one who adds it knows
+			fmt.Fprintln(out, "Goals that look like it (if it is one of these, drop this one):")
+			for _, l := range like {
+				fmt.Fprintf(out, "  %s  %s  [%s]\n", l.Get("id"), l.Get("title"), l.Get("status"))
+			}
+		}
 		return nil
 	}
 	if err := need(1, "ID ..."); err != nil {

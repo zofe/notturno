@@ -26,7 +26,10 @@ type boardCard struct {
 	Ask, Deduced, Ready, Held                         bool
 	Criteria, DoD                                     []Check
 	Done, Total                                       int
-	Mem                                               int // the memory's notes about it: the card links to them
+	Mem                                               int         // the memory's notes about it: the card links to them
+	Stale                                             int         // weeks left untouched, when it says so (tidy.go)
+	StaleChip                                         string      // …as its chip says it
+	Agents                                            *AgentsWork // handed over: what the agents' branch holds about it
 }
 
 type boardColumn struct {
@@ -132,7 +135,13 @@ func (s *boardServer) card(b *Backlog, r *Record, lang string) boardCard {
 	if b.notes == nil {
 		b.notes = cardNotes(s.repo)
 	}
-	c.Mem, c.Held = b.notes[strings.ToUpper(c.ID)], Held(r)
+	c.Mem, c.Held, c.Stale = b.notes[strings.ToUpper(c.ID)], Held(r), b.Stale(r, s.now())
+	if c.Held {
+		c.Agents = agentsWork(s.repo, r)
+	}
+	if c.Stale > 0 {
+		c.StaleChip = fmt.Sprintf(i18n.T(lang, "stale.chip"), c.Stale)
+	}
 	c.Done, c.Total = counted(c.Criteria)
 	if m := b.MilestoneOf(r); m != nil {
 		c.Milestone, c.MilestoneTitle = m.Get("id"), m.Get("title")

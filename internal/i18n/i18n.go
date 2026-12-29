@@ -330,6 +330,8 @@ var texts = map[string][2]string{ // key: {en, it}
 	"merge.done":         {"Merged: %d commits of the agents.", "Unito: %d commit degli agenti."},
 	"merge.tocheck":      {"To look at: %s.", "Da guardare: %s."},
 	"merge.nopush":       {"The push failed: push by hand.", "Il push è fallito: spingi a mano."},
+	"stale.chip":         {"%d weeks", "%d sett."},
+	"stale.weeks":        {"Untouched for %d weeks.", "Ferma da %d settimane."},
 	"hand.cap":           {"The server holds at most %d goals at a time, and it has %d: bring some back first, or wait for it to finish.", "Il server tiene al massimo %d attività alla volta, e ne ha %d: prima riprendine qualcuna, o aspetta che finisca."},
 	"hand.none":          {"No open goal to hand in this milestone.", "In questa milestone non c'è nessuna attività aperta da affidare."},
 	"hand.closed":        {"%s is closed: there is nothing to hand.", "%s è chiusa: non c'è niente da affidare."},

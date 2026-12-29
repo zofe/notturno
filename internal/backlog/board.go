@@ -324,6 +324,8 @@ func (s *boardServer) act(r *http.Request, lang string) error {
 	}
 	last := b.Config.Statuses[len(b.Config.Statuses)-1]
 	switch r.FormValue("action") {
+	case "shelve": // set aside: off the work to do, in its own milestone (tidy.go)
+		return b.Shelve(g)
 	case "move":
 		return b.Move(g, r.FormValue("to"), io.Discard)
 	case "place": // a card dragged to a column, before another card or at its end
