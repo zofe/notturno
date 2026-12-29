@@ -123,3 +123,25 @@ func TestGoalsAreHandedToTheServerAndTakenBack(t *testing.T) {
 		t.Error("without a server known there is nothing to hand to; a held goal can still be taken back")
 	}
 }
+
+// Where the agents work on handed goals only (NOTTURNO_ONLY), the other goals are not ready and cannot be taken.
+func TestTheAgentsSideTakesOnlyTheGoalsItWasGiven(t *testing.T) {
+	repo := t.TempDir()
+	t.Setenv("NOTTURNO_REMIND", "off")
+	goal(t, repo, "init", "--name", "Game")
+	goal(t, repo, "add", "Sled")
+	goal(t, repo, "add", "Skis")
+	t.Setenv("NOTTURNO_SIDE", "server")
+	t.Setenv("NOTTURNO_ONLY", "TASK-2")
+	if ready := goal(t, repo, "list", "--ready"); strings.Contains(ready, "TASK-1 ") || !strings.Contains(ready, "TASK-2") {
+		t.Errorf("only the goal given is ready:\n%s", ready)
+	}
+	if msg := goalErr(t, repo, "status", "1", "In Progress", "--force"); !strings.Contains(msg, "not handed to you") {
+		t.Errorf("another goal is refused, with --force too: %s", msg)
+	}
+	goal(t, repo, "status", "2", "In Progress")
+	t.Setenv("NOTTURNO_ONLY", "")
+	if ready := goal(t, repo, "list", "--ready"); strings.Contains(ready, "TASK-1 ") {
+		t.Errorf("nothing given: nothing is ready:\n%s", ready)
+	}
+}

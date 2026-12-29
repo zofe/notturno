@@ -1,0 +1,102 @@
+package app
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/zofe/notturno/internal/backlog"
+)
+
+// The goals handed over (TASK-57, second part): from the first one the project works on handed goals only; the run is
+// on the work branch, never on the main one, and is told exactly which goals are its own; the branch is pushed after
+// the run; with nothing handed a scheduled wake starts no agent; when the owner has merged and nothing is handed, the
+// copy is back on the main branch.
+func TestARunWorksOnTheHandedGoalsOnItsOwnBranch(t *testing.T) {
+	e := newEnv(t)
+	for k, v := range map[string]string{"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t", "NOTTURNO_REMIND": "off", "NOTTURNO_SIDE": ""} {
+		t.Setenv(k, v)
+	}
+	backlogOf(t, e.proj, []string{"init"}, []string{"add", "Sled"}, []string{"add", "Skis"}, []string{"add", "Hat"})
+	laptop, git := gitRepos(t, e)
+	branch := func() string { return git(e.proj, "rev-parse", "--abbrev-ref", "HEAD") }
+	only := func() bool {
+		var on bool
+		e.a.S.View(func(d *data) { on = d.Project("game").HandOnly })
+		return on
+	}
+
+	// what a run is told is read here and not in its report: the tests' agent answers a question to any prompt that
+	// names a TASK
+	told := func() (handed, string) {
+		var p Project
+		e.a.S.View(func(d *data) { p = *d.Project("game") })
+		h := e.a.prepareHanded(&p)
+		return h, e.a.handedPrompt(h)
+	}
+
+	// nothing handed yet: a run as always, on the main branch
+	if _, text := told(); e.runOnce("go").ID == 0 || branch() != "main" || only() || text != "" {
+		t.Fatalf("nothing handed: the run is as before (%s)", branch())
+	}
+
+	// the owner hands two goals from their computer
+	if _, err := backlog.Hand(laptop, []string{"1", "2"}, "", false, "en"); err != nil {
+		t.Fatal(err)
+	}
+	e.runOnce("go")
+	if branch() != workBranch || !only() {
+		t.Fatalf("the run is on the work branch, and the project works on handed goals only: %s %v", branch(), only())
+	}
+	if h, text := told(); strings.Join(h.IDs, " ") != "TASK-1 TASK-2" || !strings.Contains(text, "yours now are TASK-1, TASK-2") || !strings.Contains(text, "git push -u origin "+workBranch) || !strings.Contains(text, "Never commit to main") {
+		t.Errorf("the run is told its goals and its branch: %+v\n%s", h, text)
+	}
+	if git(laptop, "ls-remote", "--heads", "origin", workBranch) == "" {
+		t.Error("the work branch is on the remote after the run")
+	}
+
+	// the agent closes one goal on its branch: the next run has the other one only
+	backlogOf(t, e.proj, []string{"status", "1", "To Check", "--force"})
+	_ = os.WriteFile(filepath.Join(e.proj, "sled.txt"), []byte("sled\n"), 0o644)
+	git(e.proj, "add", "-A")
+	git(e.proj, "commit", "-q", "-m", "sled")
+	e.runOnce("go")
+	if h, _ := told(); strings.Join(h.IDs, " ") != "TASK-2" {
+		t.Errorf("a goal closed on the branch is no longer the run's: %v", h.IDs)
+	}
+	if git(laptop, "fetch", "-q", "origin"); !strings.Contains(git(laptop, "log", "--format=%s", "origin/"+workBranch), "sled") {
+		t.Error("the agent's commits are on the remote's work branch")
+	}
+	if strings.Contains(git(laptop, "log", "--format=%s", "origin/main"), "sled") {
+		t.Error("nothing of the agent's reached the main branch")
+	}
+
+	// the owner merges the branch and takes the open goal back: nothing is handed
+	git(laptop, "merge", "-q", "--no-ff", "-m", "the night", "origin/"+workBranch)
+	git(laptop, "push", "-q")
+	if _, err := backlog.Hand(laptop, []string{"1", "2"}, "", true, "en"); err != nil {
+		t.Fatal(err)
+	}
+	r := e.runOnce("what is left?")
+	if _, text := told(); branch() != "main" || !strings.Contains(text, "none is handed to you now") || r.Tokens == 0 {
+		t.Errorf("merged and nothing handed: back on the main branch, and the run, asked by the owner, takes no goal (%s):\n%s", branch(), text)
+	}
+	if _, err := os.Stat(filepath.Join(e.proj, "sled.txt")); err != nil {
+		t.Error("the main branch here has the merged work")
+	}
+	// woken by the schedule with nothing handed: no agent is started
+	_ = e.a.S.Do(func(d *data) error { d.AddEvent("game", "timer", "", "wake", 0); return nil })
+	e.a.Tick()
+	e.wait(func(d *data) bool { l := d.LastRun("game"); return l != nil && l.ID != r.ID && l.Status != "working" })
+	runsEnding.Wait()
+	if last := e.lastRun(); last.Tokens != 0 {
+		t.Errorf("a scheduled wake with nothing handed starts no agent: %d tokens, %q", last.Tokens, last.Report)
+	}
+
+	// the owner's switch brings the project back to every goal
+	do := e.panelDo(t)
+	if w := do("POST", "/act", "it", "action=hand_only&project=game&on=0"); w.Code != 303 || only() {
+		t.Errorf("the switch: %d %v", w.Code, only())
+	}
+}

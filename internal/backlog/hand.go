@@ -33,6 +33,21 @@ func Held(r *Record) bool {
 // onServer: this process works for the server (its runs set NOTTURNO_SIDE=server); otherwise it is the owner's side.
 func onServer() bool { return os.Getenv("NOTTURNO_SIDE") == "server" }
 
+// notMine: where the agents work on handed goals only (NOTTURNO_ONLY, set by the run: the ids, or nothing), a goal
+// that is not among them.
+func notMine(r *Record) bool {
+	only, set := os.LookupEnv("NOTTURNO_ONLY")
+	if !set || !onServer() {
+		return false
+	}
+	for _, id := range strings.Split(only, ",") {
+		if strings.EqualFold(strings.TrimSpace(id), r.Get("id")) {
+			return false
+		}
+	}
+	return true
+}
+
 // heldByOther: the goal is the other side's: on the owner's computer, one the server holds.
 func heldByOther(r *Record) bool { return Held(r) && !onServer() }
 

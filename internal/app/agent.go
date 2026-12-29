@@ -219,6 +219,7 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 			p.Pulled = t
 		}
 	}
+	hand := a.prepareHanded(p) // the goals handed to the agents, and the branch they work on (handoff.go)
 	prompt := buildPrompt(a, p, runID, events, resume != "")
 	chat := isChat(events) // from the panel's chat: only the text, and the answer in pieces (chat.go)
 	if chat {              // a chat answers like a chat: short, unlike a run's report
@@ -230,7 +231,13 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	if n := a.docsChangedNote(p); n != "" { // documents changed since the last run, not by it (docschanged.go)
 		prompt += "\n\n" + n
 	}
+	if t := a.handedPrompt(hand); t != "" {
+		prompt += "\n\n" + t
+	}
 	argv := runCommand(p, prompt, resume, newID)
+	if hand.Only && len(hand.IDs) == 0 && onlyTimers(events) { // woken by the schedule with nothing handed: no agent is started
+		argv = []string{"sh", "-c", "echo '[SILENT]'"}
+	}
 	if chat && isClaude(argv) {
 		argv = append(argv, "--include-partial-messages")
 	}
@@ -257,6 +264,13 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	}
 	if isClaude(argv) {
 		a.keepConversations(p.Owner)
+	}
+	if !a.Cfg.Local { // which side works, and on which goals (internal/backlog/hand.go): named in the command, so a sudo rule need not know them
+		side := []string{"env", "NOTTURNO_SIDE=server"}
+		if hand.Only {
+			side = append(side, "NOTTURNO_ONLY="+strings.Join(hand.IDs, ","))
+		}
+		argv = append(side, argv...)
 	}
 	cmd := a.commandAs(ctx, p.Owner, p.Path, env, argv...) // as the project's owner
 	inGroup(cmd)                                           // stop takes its children too
@@ -287,6 +301,7 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 			}
 		}
 	}
+	a.pushWork(p, hand) // the work branch on the remote, also when the agent forgot
 	procsMu.Lock()
 	delete(procs, runID)
 	stopped := stoppedBy[runID]

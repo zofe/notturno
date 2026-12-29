@@ -235,6 +235,9 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 			return err
 		}
 		to := strings.Join(rest, " ")
+		if notMine(r) { // the agents' side works on the goals handed to it only (hand.go): no --force for this
+			return fmt.Errorf("%s is not handed to you: work on the goals you were given only (notturno goal list --ready)", r.Get("id"))
+		}
 		if heldByOther(r) && !g.force { // the server holds it (hand.go): the session on the owner's computer leaves it
 			return fmt.Errorf("%s is in the server's hands: leave it. To take it back: notturno goal take %s", r.Get("id"), strings.TrimPrefix(strings.ToUpper(r.Get("id")), strings.ToUpper(b.Config.TaskPrefix)+"-"))
 		}

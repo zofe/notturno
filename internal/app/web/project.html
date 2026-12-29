@@ -81,6 +81,8 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 {{template "foot" .}}
 
 {{define "sched"}}{{$p := .P}}<div id="sched"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>{{t "p.schedule"}}</h2>
+<form method="post" action="/act" class="row small" style="margin:-4px 0 10px"><input type="hidden" name="action" value="hand_only"><input type="hidden" name="project" value="{{$p.Name}}">
+{{if $p.HandOnly}}<span class="mute" style="flex:1">{{t "The agents work only on the goals you hand over, on a branch of their own."}}</span><input type="hidden" name="on" value="0"><button class="btn mini">{{t "Let them work on everything"}}</button>{{else}}<span class="mute" style="flex:1">{{t "The agents work on every goal, in order."}}</span><input type="hidden" name="on" value="1"><button class="btn mini">{{t "Only what I hand over"}}</button>{{end}}</form>
 <form method="post" action="/act" class="row small" style="margin:-4px 0 10px"><input type="hidden" name="action" value="own_schedule"><input type="hidden" name="project" value="{{$p.Name}}">
 {{if $p.OwnSchedule}}<span class="mute" style="flex:1">{{t "Own schedule only: the timers below."}}</span><button class="btn mini">{{if eq $p.Owner $.Me.Name}}{{t "Follow your schedule too"}}{{else}}{{t "Follow the owner's schedule too"}}{{end}}</button>
 {{else}}<input type="hidden" name="on" value="1"><span class="mute" style="flex:1">{{if eq $p.Owner $.Me.Name}}{{t "Follows"}} <a href="/account#schedule">{{t "your schedule"}}</a>{{else}}{{t "Follows the owner's schedule"}}{{end}}{{t ", plus the timers below."}}</span><button class="btn mini">{{t "Own schedule only"}}</button>{{end}}</form>

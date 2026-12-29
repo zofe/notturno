@@ -32,6 +32,7 @@ type Project struct {
 	Parent          string    `json:"parent,omitempty"`       // forked from
 	Refs            []string  `json:"refs,omitempty"`         // folders the agent reads but does not change (a legacy codebase…)
 	OwnSchedule     bool      `json:"own_schedule,omitempty"` // its own timers only: the owner's schedule does not wake it
+	HandOnly        bool      `json:"hand_only,omitempty"`    // the agents work on the goals handed to them only, on a branch of their own (handoff.go)
 	Created         time.Time `json:"created"`
 	LastSession     time.Time `json:"last_session,omitempty"` // when you last opened its terminal (signals.go)
 	GoalHead        string    `json:"goal_head,omitempty"`    // the first open goal after the last run...
