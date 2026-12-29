@@ -7,12 +7,19 @@
 
 <h1 align="center">notturno</h1>
 
-<p align="center"><b>Keep your coding agents' projects in hand.</b><br>
-A board, a memory in the repository, and an always-on runner when you want one.<br>
-<i>Notturno</i> is Italian for "nocturnal": it keeps working while you are away.</p>
+<p align="center"><b>Carry more projects forward, without losing control of them.</b></p>
 
-Notturno is one binary with a web panel (English or Italian, light or dark). It does two things, and you can use
-the first without the second:
+- **Hand over.** You leave Notturno the goals you choose: the agents carry them forward, and you stay on what needs
+  your control.
+- **It stays in order.** Each project keeps its list of goals and its decisions, and the agents are bound to keep
+  them up to date: in a minute you know where it stands.
+- **You decide.** The work done waits for you, set aside. It enters the project only when you merge it.
+
+*On which computer do Notturno's agents work?* On this one, on another that is always on, or on none.
+
+Notturno is one binary with a web panel (English or Italian, light or dark). Today it comes in two shapes, and you
+can use the first without the second (handing goals from one to the other, and merging the work back, is being
+built step by step):
 
 1. **On your computer**, it gives every project you develop with agents the same three things, as plain files in the
    project's repository: **goals** on a board, a **memory** the agents read and keep, and the **checks** that close a

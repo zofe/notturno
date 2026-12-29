@@ -1,7 +1,17 @@
 # Come funziona Notturno
 
-Notturno ti aiuta a sviluppare con gli agenti senza perdere il filo. Fa due cose, e la prima funziona anche senza
-la seconda:
+**Porta avanti più progetti, senza perderne il controllo.**
+
+- **Affidi.** Lasci a Notturno le attività che scegli: gli agenti le portano avanti, e tu resti su ciò che richiede
+  il tuo controllo.
+- **Resta in ordine.** Ogni progetto tiene il suo elenco di attività e le sue decisioni, e gli agenti sono tenuti ad
+  aggiornarli: in un minuto sai dov'è arrivato.
+- **Decidi tu.** Il lavoro fatto ti aspetta da parte. Entra nel progetto solo quando lo unisci.
+
+*Su quale computer lavorano gli agenti di Notturno?* Su questo, su un altro sempre acceso, o su nessuno.
+
+Oggi Notturno fa due cose, e la prima funziona anche senza la seconda (affidare le attività dall'una all'altra, e
+unire il lavoro fatto, arriva un passo alla volta):
 
 - **Tiene in mano ogni progetto**, sul tuo computer: le attività su una bacheca, una memoria che gli agenti leggono
   e curano, i controlli che chiudono un'attività. Tutto è fatto di file semplici nel repository del progetto.
