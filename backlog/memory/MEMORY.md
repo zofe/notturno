@@ -39,6 +39,7 @@
 - learned/server-di-felice-limiti-e-trappole — Il server di Felice: limiti e trappole per un agente
 - learned/trappola-la-pagina-attivit-un-iframe-della-bacheca-d — Trappola: la pagina Attività è un iframe della bacheca di internal/backlog
 - learned/trappole-negli-script-di-memory-html — Trappole negli script di memory.html
+- learned/un-altro-fornitore-dietro-claude-code-regge-le-attiv — Un altro fornitore dietro Claude Code: regge le attività ben definite, usa poco la memoria
 
 ## rejected
 
