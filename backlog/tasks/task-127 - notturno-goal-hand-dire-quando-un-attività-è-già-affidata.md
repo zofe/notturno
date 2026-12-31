@@ -1,9 +1,9 @@
 ---
 id: TASK-127
 title: 'notturno goal hand: dire quando un''attività è già affidata'
-status: In Progress
+status: To Check
 created_date: '2026-12-31T18:32:50Z'
-updated_date: '2026-12-31T18:38:42Z'
+updated_date: '2026-12-31T18:38:56Z'
 labels: []
 dependencies: []
 milestone: m-0
