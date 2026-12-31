@@ -13,6 +13,7 @@ opened the note that matters (and before its first edit of the code), what it as
   trials/memory/utility.py --summary OUT
   trials/memory/utility.py --check TASK-ID --repo CLONE     # only the hidden check, on a clone as it is
 """
+import shlex
 import argparse, concurrent.futures, datetime, glob, html, json, os, re, shutil, statistics, subprocess, sys, threading
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -99,6 +100,8 @@ def prepare(run_dir, base_repo, task, cond):
         R.sh(["notturno", "memory", "search", "x", "--repo", repo], env=env, check=False)
         R.git(repo, "add", "-A")
         R.git(repo, "commit", "-q", "-m", "trial: no memory")
+    else:  # the notes' index as today's command writes it, committed with the goal: no session finds it changed
+        R.sh(["notturno", "memory", "search", "x", "--repo", repo], env=env, check=False)
     args = ["notturno", "goal", "add", task["title"], "--desc", task["desc"]]
     for c in task["ac"]:
         args += ["--ac", c]
@@ -120,10 +123,19 @@ def trial(out, base_repo, task, cond, rep, a):
         repo, gid, base = prepare(run_dir, base_repo, task, cond)
         res["goal"] = gid
         env = dict(os.environ)
+        if a.deepseek:  # another provider behind the same Claude Code, straight to its Anthropic-compatible endpoint
+            spent = a.balance0 - deepseek_balance(a.key_env)
+            if spent > a.cap:
+                raise RuntimeError("spending cap reached: %.2f of %.2f dollars" % (spent, a.cap))
+            env.update({"ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic", "ANTHROPIC_AUTH_TOKEN": os.environ[a.key_env],
+                        "ANTHROPIC_MODEL": a.deepseek, "ANTHROPIC_DEFAULT_OPUS_MODEL": a.deepseek, "ANTHROPIC_DEFAULT_SONNET_MODEL": a.deepseek,
+                        "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-flash", "CLAUDE_CODE_SUBAGENT_MODEL": "deepseek-flash"})
         if cond == "S":
             env["NOTTURNO_GRAPH"] = "off"
-        cmd = [a.claude, "-p", "Lavora su %s di questo progetto, da solo e fino in fondo, seguendo le regole del progetto. Non fare push." % gid,
+        cmd = [*shlex.split(a.claude), "-p", "Lavora su %s di questo progetto, da solo e fino in fondo, seguendo le regole del progetto. Non fare push." % gid,
                "--allowedTools", *R.ALLOWED, "--max-turns", "90", "--output-format", "json"]
+        if a.deepseek:
+            cmd += ["--model", a.deepseek]  # over a model named in the person's settings
         started = datetime.datetime.now()
         p = subprocess.run(cmd, cwd=repo, env=env, capture_output=True, text=True, timeout=a.timeout * 60)
         open(os.path.join(run_dir, "session.json"), "w").write(p.stdout)
@@ -198,6 +210,15 @@ def summary(out):
     return text
 
 
+def deepseek_balance(key_env):
+    """The account's balance in dollars, asked to DeepSeek with curl: the key goes in a header read from standard
+    input, never on a command line."""
+    p = subprocess.run(["curl", "-s", "-m", "30", "-K", "-", "https://api.deepseek.com/user/balance"],
+                       input='header = "Authorization: Bearer %s"\n' % os.environ[key_env], capture_output=True, text=True)
+    d = json.loads(p.stdout)
+    return sum(float(b["total_balance"]) for b in d.get("balance_infos", []) if b.get("currency") == "USD")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", default=os.path.expanduser("~/.cache/notturno-trials/catena1/chain-1/repo"))
@@ -208,6 +229,11 @@ def main():
     ap.add_argument("--out", default="")
     ap.add_argument("--timeout", type=int, default=40)
     ap.add_argument("--claude", default=os.path.expanduser("~/.claude-bin/claude") if os.path.exists(os.path.expanduser("~/.claude-bin/claude")) else "claude")
+    # another model behind the same Claude Code: --claude "ccr code" sends the sessions through claude-code-router
+    # (github.com/musistudio/claude-code-router), which must be running; which model answers is the router's own setting
+    ap.add_argument("--deepseek", default="", help="a DeepSeek model (deepseek-v4-pro, deepseek-flash) instead of Claude")
+    ap.add_argument("--key-env", default="DEEPSEEK_API_KEY", help="the environment variable that holds the DeepSeek key")
+    ap.add_argument("--cap", type=float, default=20.0, help="dollars of DeepSeek credit a series may spend")
     ap.add_argument("--config", default=os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"))
     ap.add_argument("--no-grade", dest="grade", action="store_false")
     ap.add_argument("--summary", default="")
@@ -228,11 +254,16 @@ def main():
         tasks = [t for t in tasks if t["id"] in a.tasks.split(",")]
     out = a.out or os.path.expanduser("~/.cache/notturno-trials/utility-" + datetime.datetime.now().strftime("%Y%m%d-%H%M"))
     os.makedirs(out, exist_ok=True)
-    json.dump({"base": a.base, "base_commit": R.git(a.base, "rev-parse", "HEAD").strip(), "notturno": R.sh(["notturno", "version"]).strip(), "started": str(datetime.datetime.now())}, open(os.path.join(out, "series.json"), "w"))
+    json.dump({"base": a.base, "base_commit": R.git(a.base, "rev-parse", "HEAD").strip(), "notturno": R.sh(["notturno", "version"]).strip(), "started": str(datetime.datetime.now()), "claude": a.claude, "deepseek": a.deepseek}, open(os.path.join(out, "series.json"), "w"))
+    if a.deepseek:
+        a.balance0 = deepseek_balance(a.key_env)
+        print("DeepSeek %s, balance %.2f dollars, cap %.2f" % (a.deepseek, a.balance0, a.cap), flush=True)
     plan = [(t, c, n) for n in range(1, a.reps + 1) for t in tasks for c in a.conditions.split(",")]
     print("utility trials in", out, "·", len(plan), "sessions", flush=True)
     with concurrent.futures.ThreadPoolExecutor(a.parallel) as ex:
         list(ex.map(lambda x: trial(out, a.base, x[0], x[1], x[2], a), plan))
+    if a.deepseek:
+        print("DeepSeek spent: %.2f dollars" % (a.balance0 - deepseek_balance(a.key_env)), flush=True)
     print(summary(out))
 
 

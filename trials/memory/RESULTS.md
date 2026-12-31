@@ -136,3 +136,65 @@ after 14 minutes), 26.49 $.
   reads in minutes, and a goal whose words match the note's (the search finds it). Not tested: a decision the
   goal's words do not lead to, a session long enough to have forgotten what it read at its start, a compaction
   between reading the note and touching the file.
+
+## Another provider 1 — 31 Dec 2026, notturno v0.3.91+, DeepSeek behind Claude Code (`utility.py --deepseek`)
+
+The question: can a model of another provider, put behind the same Claude Code, do real work on a project Notturno
+keeps, and does the memory help it? The same three tasks and hidden checks as Usefulness 1, the same base clone.
+Claude Code 2.1.322 straight to DeepSeek's Anthropic-compatible endpoint (`https://api.deepseek.com/anthropic`), three
+sessions at a time. The cost is the account's balance read before and after, not Claude Code's own figure (which
+prices the tokens as Claude's).
+
+**One session with the light model first** (through claude-code-router, model name `deepseek-coder`, which DeepSeek
+serves with one of its two models, not said which): 48 seconds, the needed note opened before editing, code that
+does not build, no commit, a report that tells the work as done. The goal was left In Progress.
+
+**Series A, `deepseek-v4-pro`, 18 sessions, 4.97 $** (`deepseek-pro-1`):
+
+| | no memory (N) | notes as the product is (G) | Claude, 24 Dec, G |
+|---|---|---|---|
+| hidden check passed | 8 of 9 | 9 of 9 | 12 of 12 |
+| goal closed (Done or To Check) | 9 of 9 | 9 of 9 | 12 of 12 |
+| opened the needed note | - | 3 of 9 | 10 of 12 |
+| searched the memory | 9 of 9 | 0 of 9 | 3 of 12 |
+| minutes, median | 11.5 | 12.6 | 4.8 |
+| cost a session | about 0.28 $ | about 0.28 $ | about 1 $ |
+
+The one failure is without memory, on the task with a trap (`code-lang`: the label not as asked).
+
+**What the sessions did with the memory** (their transcripts): all nine got the list at the start, with the needed
+note's line in it. Three went to read the notes within their first ten steps, before editing; six never opened a
+note. They do not search: they open the files with the shell. All fourteen sessions read so far open the task's own
+file within their first four steps, straight from `backlog/tasks/`; the `notturno goal` commands come late (steps
+36-57, to close the goal) or never. They pass all the same: on these tasks the note's title, which is in the start
+list, often says the trap.
+
+**Series B, the same with one change, 9 sessions, 2.56 $** (`deepseek-pro-2`): when a goal was set In Progress the
+command named the three notes closest to it (by the goal's title and description: the needed note came first for all
+three tasks).
+
+| notes as the product is (G) | series A | series B |
+|---|---|---|
+| opened the needed note | 3 of 9 | 6 of 9 |
+| hidden check passed | 9 of 9 | 8 of 9 |
+| minutes, median | 12.6 | 12.7 |
+
+Where a session saw the hint it opened the note at its very next step (two sessions). Most saw it late or never,
+because they set the goal In Progress late or never. The note opened twice as often and the work was no better: one
+more failed check, the same time. **Taken out** on the owner's decision: opening more notes did not change the
+result, as in Usefulness 1.
+
+**Not done**, on the owner's decision: writing the notes to read inside the task's file, where every session looks
+first. Notes and tasks are different files and stay so.
+
+Also found: in the trial clones the notes' index showed as changed by nobody (the newer command rewrites it), and
+sessions spent one to three steps each looking at it; `utility.py` now commits it with the goal, and those steps
+went to zero in eight sessions of nine.
+
+- Conclusions: the capable model carries well-defined small goals to the end, at about a third of the cost and two
+  and a half times the time; it uses the memory less than Claude, by not looking, not by not finding; on these tasks
+  that cost it nothing measurable.
+- Limits: three small, well-described tasks; nine sessions an arm (one failure more or less is noise); Claude's
+  numbers are of 24 Dec, with an older Notturno; Claude Code stays the agent, only the model changes; which model
+  answers to `deepseek-coder` is not known. Not tested: long or vaguely described work, a night of several goals, a
+  different agent (OpenCode, Codex), many more notes than the start list holds.
