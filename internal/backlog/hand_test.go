@@ -109,6 +109,14 @@ func TestGoalsAreHandedToTheServerAndTakenBack(t *testing.T) {
 	if b, _ := Load(repo); len(b.HeldOpen()) != 4 || git(repo, "rev-parse", "HEAD") != git(repo, "rev-parse", "origin/main") {
 		t.Error("the goal is back, and the remote knows")
 	}
+	// a goal already where it is sent: said, and nothing committed (TASK-127)
+	head := git(repo, "rev-parse", "HEAD")
+	if out := goal(t, repo, "hand", "2"); out != "TASK-2 is already handed over.\n" || git(repo, "rev-parse", "HEAD") != head {
+		t.Errorf("hand on a goal already handed: said, no commit: %q", out)
+	}
+	if out := goal(t, repo, "take", "1"); out != "TASK-1 is not handed over.\n" || git(repo, "rev-parse", "HEAD") != head {
+		t.Errorf("take on a goal not handed: said, no commit: %q", out)
+	}
 
 	// the board: the chip on a held card, Take it back; Hand only where the owner's computer knows a server
 	page := boardClient{t, NewBoardServerWith(repo, "127.0.0.1:6431", nil, BoardOptions{Hand: true})}
