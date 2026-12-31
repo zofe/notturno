@@ -38,9 +38,12 @@ func TestBesideTheTerminalTheColumnAndWhatTheScheduleDoesNext(t *testing.T) {
 	}
 	for _, page := range []string{"/p/game/terminal", "/p/game/chat"} { // goals.md: menu done, snow and sled open
 		b := do("GET", page, "it", "").Body.String()
-		if !strings.Contains(b, `id="miniboard"`) || !strings.Contains(b, "1 fatti su 3") || !strings.Contains(b, `<div class="mcard doing" title="snow"><span class="mt">snow</span></div>`) ||
-			!strings.Contains(b, `<div class="mcol mdone"><h3>Fatto <span class="mute">1</span></h3><div class="mcard done" title="menu">`) || strings.Contains(b, `value="goal_`) {
-			t.Fatalf("%s: the board, to look at: the goals in their columns (To check under In progress), how many are done, no actions", page)
+		box := b[strings.Index(b, `id="miniboard"`):]
+		box = box[:strings.Index(box, "</section>")]
+		if !strings.Contains(b, `id="miniboard"`) || !strings.Contains(b, "1 fatti su 3") || !strings.Contains(box, `<div class="gslabel">In corso</div>
+<p class="gsnone">—</p>`) || !strings.Contains(box, `<span class="gt" title="snow">snow</span></div><div class="gsr">`) ||
+			!strings.Contains(box, `<span class="gt" title="sled">sled</span></div>`) || strings.Contains(box, "menu") || strings.Contains(box, "Ti aspettano") || strings.Contains(b, `value="goal_`) {
+			t.Fatalf("%s: beside it, the Overview's short box (TASK-19): in progress, next in whole rows, not the done ones, no actions", page)
 		}
 	}
 
@@ -165,10 +168,14 @@ func TestAGoalThatWaitsForTheOwnerStandsOut(t *testing.T) {
 	e.a.S.View(func(d *data) { root = d.Project("game").Path })
 	_ = os.WriteFile(filepath.Join(root, "agent", "goals.md"), []byte("- [x] menu\n- [ ] `[QUESTION]` Sharing with a team: yes or later?\n- [ ] snow\n- [ ] sled\n"), 0o644)
 	b := do("GET", "/p/game/chat", "it", "").Body.String()
-	if !strings.Contains(b, `<div class="mcard todo kask" title="Sharing with a team: yes or later?"><span class="mt">✋ Sharing with a team: yes or later?</span></div>`) || strings.Contains(b, "[QUESTION]") {
+	box := b[strings.Index(b, `id="miniboard"`):]
+	box = box[:strings.Index(box, "</section>")]
+	if !strings.Contains(box, `<div class="gslabel">Ti aspettano <b>1</b></div>`) || !strings.Contains(box, `<svg class="gi ask"`) ||
+		!strings.Contains(box, `<span class="gt" title="Sharing with a team: yes or later?">Sharing with a team: yes or later?</span><span class="gk">domanda</span></div>`) || strings.Contains(b, "[QUESTION]") {
 		t.Fatal("the goal that waits for you: marked, without its tag")
 	}
-	if !strings.Contains(b, `<h3>Prossimo</h3><div class="mcard doing" title="snow"><span class="mt">snow</span></div>`) || !strings.Contains(b, `<div class="mcard todo" title="sled"><span class="mt">sled</span></div>`) {
+	next := box[strings.Index(box, `<div class="gslabel">Prossimo</div>`):]
+	if !strings.Contains(next, `<span class="gt" title="snow">snow</span></div><div class="gsr">`) || !strings.Contains(next, `<span class="gt" title="sled">sled</span></div>`) || strings.Contains(next, "Sharing") {
 		t.Fatal("the next goal for the runs is the first that does not wait for you")
 	}
 	if !strings.Contains(b, `aria-valuenow="1"`) || !strings.Contains(b, `<i style="width:25%"></i>`) {
@@ -183,7 +190,7 @@ func TestALongGoalShowsItsTitleAndOpensOnTheRest(t *testing.T) {
 	e.a.S.View(func(d *data) { root = d.Project("game").Path })
 	_ = os.WriteFile(filepath.Join(root, "agent", "goals.md"), []byte("- [ ] Site on example.dev (decided on 17/12: Pages, in `a/b`). One static page: what it is, screenshots.\n"), 0o644)
 	b := do("GET", "/p/game/chat", "en", "").Body.String()
-	if !strings.Contains(b, `<div class="mcard doing" title="Site on example.dev (decided on 17/12: Pages, in `+"`a/b`"+`). One static page: what it is, screenshots."><span class="mt">Site on example.dev</span></div>`) {
+	if !strings.Contains(b, `<span class="gt" title="Site on example.dev (decided on 17/12: Pages, in `+"`a/b`"+`). One static page: what it is, screenshots.">Site on example.dev</span></div>`) {
 		t.Fatal("a long goal: its first sentence without the brackets, and all of it when pointed at")
 	}
 	for in, want := range map[string]string{
