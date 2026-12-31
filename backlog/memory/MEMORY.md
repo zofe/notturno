@@ -13,6 +13,7 @@
 - decision/il-freno-oltre-5-attivit-aperte-fuori-milestone-una — Il freno: oltre 5 attività aperte fuori milestone, una nuova senza milestone è rifiutata
 - decision/l-ambito-di-una-nota-si-scrive-apposta-i-file-presi — L'ambito di una nota si scrive apposta; i file presi in automatico restano come ripiego · TASK-121
 - decision/lavagna-e-supervisore-scelte-di-felice — Lavagna e Supervisore: le scelte di Felice
+- decision/le-consegne-tra-due-sessioni-le-chiede-notturno-e-v — Le consegne tra due sessioni le chiede Notturno e viaggiano su un ramo a parte
 - decision/le-milestone-sono-una-vista-della-pagina-attivit-se — Le milestone sono una vista della pagina Attività, senza voce di menu
 - decision/le-note-sono-un-registro-corto-di-decisioni-e-trapp — Le note sono un registro corto di decisioni e trappole; le cose da fare sono attività · TASK-93
 - decision/lettore-documenti-solo-elenco — Il lettore dei documenti apre solo i file dell'elenco
@@ -40,6 +41,7 @@
 
 ## rejected
 
+- rejected/i-messaggi-tra-sessioni-di-claude-code-non-sono-la — I messaggi tra sessioni di Claude Code non sono la base del collegamento tra computer
 - rejected/la-nota-consegnata-al-tocco-del-file-provata-e-tolt — La nota consegnata al tocco del file: provata e tolta · TASK-120
 - rejected/mempalace-e-condivisione-in-team — MemPalace non si adotta; la condivisione in team è rimandata
 - rejected/non-analizzare-openbot — Non fare catture di openbot.run
