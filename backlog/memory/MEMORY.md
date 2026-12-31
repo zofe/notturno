@@ -33,6 +33,8 @@
 - learned/goldmark-rawwrite-escapa-gia — In goldmark RawWrite escapa già da solo
 - learned/il-grafo-delle-note-non-ha-mostrato-utilit-nelle-pro — Il grafo delle note non ha mostrato utilità nelle prove; le note sì, trovate dall'elenco di avvio · TASK-89
 - learned/la-definition-of-done-del-formato-backlog-md-c-era-g — La Definition of Done del formato Backlog.md c'era già: bastava riempirla e dirla al momento giusto · TASK-87
+- learned/registro-ricerche-memoria-dove-sta — Il registro delle ricerche nella memoria: dove sta e cosa manca
+- learned/ricerca-per-significato-beneficio-non-dimostrato — Ricerca per significato nelle note: beneficio reale non dimostrato
 - learned/run-chat-e-file-delle-conversazioni — Run, chat e file delle conversazioni: come funzionano
 - learned/server-di-felice-limiti-e-trappole — Il server di Felice: limiti e trappole per un agente
 - learned/trappola-la-pagina-attivit-un-iframe-della-bacheca-d — Trappola: la pagina Attività è un iframe della bacheca di internal/backlog
