@@ -187,6 +187,10 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 	// no full-screen mode: Claude would take the mouse for itself, and what you select would stay in tmux
 	// instead of reaching the browser's clipboard
 	argv = append(argv, "CLAUDE_CODE_NO_FLICKER=0")
+	if !a.Cfg.Local { // the session is on the side goals are handed to (internal/backlog/hand.go): told as a run is.
+		// Not a secret: it goes with the other variables, not in the tokens' file
+		argv = append(argv, "NOTTURNO_SIDE=server")
+	}
 	if remote {
 		argv = append(argv, "claude")
 	} else { // the token, read from the owner's own file: never on a command line
@@ -222,11 +226,7 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 	// the repository's token (also for what you run in the session) and the memory's: from a file of the owner (mode
 	// 600), read and removed as the session starts. On tmux's command line (-e, until 0.3.63) anyone on the box could
 	// read them with ps.
-	env := append(repoEnv(&p), menv...)
-	if !a.Cfg.Local { // the session is on the side goals are handed to (internal/backlog/hand.go): told as a run is
-		env = append(env, "NOTTURNO_SIDE=server")
-	}
-	if len(env) > 0 {
+	if env := append(repoEnv(&p), menv...); len(env) > 0 {
 		rel := filepath.Join(mcpTokenDir, "session-"+tmuxName(name)+".env")
 		if out, err := a.writeAs(p.Owner, rel, envFile(env)); err != nil {
 			return "", fmt.Errorf("cannot write the session's tokens: %v %s", err, out)

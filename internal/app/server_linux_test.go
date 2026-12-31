@@ -512,6 +512,9 @@ func TestTheTerminalNamesTheConversationOnce(t *testing.T) {
 	if !strings.Contains(sessions["nt-game"], "CLAUDE_CODE_NO_FLICKER=0") {
 		t.Fatalf("no CLAUDE_CODE_NO_FLICKER=0 in %q", sessions["nt-game"])
 	}
+	if !strings.Contains(sessions["nt-game"], "NOTTURNO_SIDE=server") { // the session is told which side it is (hand.go)
+		t.Fatalf("no NOTTURNO_SIDE=server in %q", sessions["nt-game"])
+	}
 	// closed before anything was said: opening again starts the same one
 	e.a.CloseSession("game")
 	if _, err := e.a.OpenSession("game", false); err != nil {
