@@ -37,11 +37,16 @@
 - learned/goldmark-rawwrite-escapa-gia — In goldmark RawWrite escapa già da solo
 - learned/il-grafo-delle-note-non-ha-mostrato-utilit-nelle-pro — Il grafo delle note non ha mostrato utilità nelle prove; le note sì, trovate dall'elenco di avvio · TASK-89
 - learned/la-definition-of-done-del-formato-backlog-md-c-era-g — La Definition of Done del formato Backlog.md c'era già: bastava riempirla e dirla al momento giusto · TASK-87
+- learned/notturno-side-arriva-ai-test-di-internal-app — NOTTURNO_SIDE=server arriva ai test e ne fa fallire alcuni in internal/app
 - learned/run-chat-e-file-delle-conversazioni — Run, chat e file delle conversazioni: come funzionano
 - learned/server-di-felice-limiti-e-trappole — Il server di Felice: limiti e trappole per un agente
 - learned/trappola-la-pagina-attivit-un-iframe-della-bacheca-d — Trappola: la pagina Attività è un iframe della bacheca di internal/backlog
 - learned/trappole-negli-script-di-memory-html — Trappole negli script di memory.html
 - learned/un-altro-fornitore-dietro-claude-code-regge-le-attiv — Un altro fornitore dietro Claude Code: regge le attività ben definite, usa poco la memoria
+
+## block
+
+- learned/go-non-nel-path-sul-server-blocca-la-chiusura — Sul server go non è nel PATH: la chiusura in To Check viene rifiutata
 
 ## rejected
 
