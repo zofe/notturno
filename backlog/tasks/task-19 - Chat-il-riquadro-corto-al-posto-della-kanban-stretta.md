@@ -6,6 +6,8 @@ created_date: '2026-12-21T12:50:15Z'
 labels: []
 dependencies: []
 milestone: m-0
+assignee:
+  - '@server'
 ---
 
 ## Description
