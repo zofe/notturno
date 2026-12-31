@@ -9,7 +9,8 @@
   {{if local}}{{else if $p.Next}}<a class="pchip" href="#sched" title="{{t "p.schedule"}}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>{{when $p.Next}}</a>
   {{else if not $p.Timers}}<a class="pchip warn" href="#sched" title="{{t "p.schednone"}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>{{t "No timer"}}</a>{{end}}
  </div></div>
-{{if not local}} <div class="row pbtns">
+{{if not local}}{{with .Handover}}<p class="small mute" style="margin:0 0 8px">⇣ {{.}}</p>{{end}} <div class="row pbtns">
+  <form method="post" action="/act" class="in"><input type="hidden" name="action" value="handover"><input type="hidden" name="project" value="{{$p.Name}}"><button class="btn" title="{{t "The session says where it stands; its answer and what is not committed go on a branch of their own, for the computer where you go on. Nothing reaches the main branch."}}">⇣ {{t "Hand the session over"}}</button></form>
  {{if eq $p.State "working"}}
   <form method="post" action="/act" class="in" onsubmit="return confirm('{{tf "p.stopconfirm" $p.Working.ID}}')"><input type="hidden" name="action" value="open_terminal"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="stop" value="1"><button class="btn go">✋ {{t "p.stopopen"}}</button></form>
  {{else if eq $p.State "yours"}}

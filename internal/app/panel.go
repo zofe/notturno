@@ -306,6 +306,7 @@ type view struct {
 	A        *App
 	Title    string
 	Flash    string
+	Handover string   // a project's page, where agents work: where the handover of its session is (handover.go)
 	HereOn   bool     // on the owner's computer: the agents may work on it (herework.go)
 	Here     *hereBox // …and, on a project's page, their work
 	Sides    []side   // the sidebar's switch between the panel on your computer and the server (sides.go)
@@ -896,6 +897,7 @@ func (a *App) Handler() http.Handler {
 			}
 			v.Board = a.boardOf(&proj, working, vp.State == "yours", v.Docs)
 			v.Here = a.hereBoxOf(&proj) // on the owner's computer: the agents' work here (herework.go)
+			v.Handover = a.handoverState(proj.Name)
 		}
 		render(w, r, "project.html", v)
 	}))
@@ -1515,7 +1517,7 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 	// who may do what: a project's actions to its owner (and admins); the box's to admins
 	projectActions := map[string]bool{"run": true, "chat": true, "chat_stop": true, "pause": true, "resume": true, "new_conversation": true, "memory_task": true, "constraint_accept": true, "constraint_dismiss": true, "memory_new": true, "memory_retire": true,
 		"cancel_event": true, "timer_add": true, "timer_toggle": true, "timer_del": true,
-		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "hand_only": true, "here_start": true, "here_stop": true, "review": true, "note_add": true, "note_dismiss": true, "note_restore": true, "memory_dismiss": true, "diary_now": true,
+		"open_terminal": true, "open_shell_here": true, "open_session": true, "connect_repo": true, "close_session": true, "set_refs": true, "own_schedule": true, "hand_only": true, "here_start": true, "here_stop": true, "handover": true, "review": true, "note_add": true, "note_dismiss": true, "note_restore": true, "memory_dismiss": true, "diary_now": true,
 		"goal_add": true, "goal_top": true, "goal_up": true, "goal_down": true, "goal_confirm": true, "goal_reopen": true, "goal_tocheck": true, "goal_answer": true}
 	adminActions := map[string]bool{"update_check": true, "update_now": true, "auto_update": true,
 		"settings_save": true, "add_user": true, "new_invite": true, "toggle_admin": true}
@@ -1710,6 +1712,16 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			fail(err)
 		} else {
 			msg = tr(reqLang(r), "mem.retired")
+		}
+	case "handover": // the session's state handed over to another computer (handover.go)
+		if a.Cfg.Local {
+			http.Error(w, "where the session is", http.StatusForbidden)
+			return
+		}
+		if err := a.StartHandover(name, reqLang(r)); err != nil {
+			fail(err)
+		} else {
+			msg = tr(reqLang(r), "handover.started")
 		}
 	case "agents_here", "here_start", "here_stop": // the agents at work on this computer (herework.go)
 		if !a.Cfg.Local {

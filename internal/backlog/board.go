@@ -283,6 +283,13 @@ func (s *boardServer) act(r *http.Request, lang string) error {
 		}
 		return t.Write()
 	}
+	if r.FormValue("action") == "takehandover" { // a session's state from another computer (handover.go)
+		note, err := TakeHandover(s.repo, lang)
+		if err == nil {
+			err = fmt.Errorf("%s", note)
+		}
+		return err
+	}
 	if r.FormValue("action") == "merge" { // the agents' work into this branch (merge.go): its note is shown
 		note, err := MergeWork(s.repo, lang)
 		if err == nil {

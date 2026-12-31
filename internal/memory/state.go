@@ -21,6 +21,7 @@ import (
 
 const (
 	stateMax      = 2600 // characters of the whole block
+	handoverMax   = 6000 // …and of a handover, which comes after it
 	stateFiles    = 15   // files not committed that are named
 	stateCommits  = 5
 	stateAsks     = 3   // the owner's last requests copied after a compaction (a lone "yes" says little without the one before)
@@ -84,7 +85,7 @@ func workState(repo string, h hookInput) string {
 			changed = append(changed, strings.TrimSpace(l[:2])+" "+strings.Trim(l[3:], `"`))
 		}
 	}
-	if n == 0 && len(changed) == 0 && !compact {
+	if n == 0 && len(changed) == 0 && !compact && backlog.KeptHandover(repo) == "" {
 		return ""
 	}
 	if n == 0 {
@@ -117,6 +118,13 @@ func workState(repo string, h hookInput) string {
 	text := b.String()
 	if r := []rune(text); len(r) > stateMax {
 		text = string(r[:stateMax]) + "…\n"
+	}
+	// a session's state handed over from another computer (backlog/handover.go): with its own measure, after the rest
+	if t := backlog.KeptHandover(repo); t != "" {
+		if r := []rune(t); len(r) > handoverMax {
+			t = string(r[:handoverMax]) + "\n[cut: notturno goal handover --check prints it whole]"
+		}
+		text += "A handover from a session on another computer (its files are here, not committed). Read it before anything else; when its work is taken up, close it with `notturno goal handover --done`:\n" + t + "\n"
 	}
 	return text
 }
