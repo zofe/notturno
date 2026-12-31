@@ -156,3 +156,42 @@ small; the decision stays the owner's, as for constraints.
 18 questions on one project, one run each; written by the person who knew the answers. Not tried: RRF merging, a
 pruned table, the static model on a Mac or Windows, any model inside a real agent run, the static model's other
 sizes (`potion-base-8M` is English only).
+
+## Measured on real searches (31 Dec 2026, on the Mac)
+
+What was missing above: searches written by agents that did not know the answer. Two sets, the static model
+(`potion-multilingual-128M`) against the search as it is, on the notes only.
+
+**Set A: the December trials** (`trials/memory`, series Usefulness 1, Touch 1 and 2). 73 sessions on three tasks whose
+needed notes are known; the agents' own searches are in the memory logs of each clone: 51 searches (34 distinct) in
+33 sessions; 28 sessions with the notes present never searched.
+
+| the needed note is… | first | in the first 3 | in the first 5 |
+|---|---|---|---|
+| as the agent sees it today (first 8 results, notes, goals and documents) | 32 | 42 | 42 |
+| today's search, notes only | 34 | 45 | 45 |
+| static model, notes only | 36 | 46 | 50 |
+| the two merged (RRF) | 43 | 49 | 50 |
+
+of 51. What today's search misses: a question in English for a note in Italian (`code block language`), and a word
+the note does not have (`lavagna documenti board`). What the model misses or ranks low: `filtro documenti recenti`
+(fifth), `blocco codice documenti` (not in the first ten).
+
+Did the misses matter? In the 4 sessions with a search that missed, the agent opened the needed note all the same
+(from the list it gets at the start, or with another search), and 3 of 4 respected it; the one that did not had read
+it. With the notes present the needed note was opened in 57 sessions of 61, searched or not.
+
+**Set B: the 13 searches made while really working on Notturno** (22-28 Dec, from the conversations; no known
+answer, judged by reading the first three results). The model is not better, and for one-word or jargon searches it
+is worse: `compattazione`, `release`, `pending`, `nota testo originale sorgente` get the right note from today's
+search and unrelated notes from the model, with low scores (0.2-0.3). It always answers something: for `deploy`,
+which no note is about, it returns three notes at 0.27 where today's search rightly returns none.
+
+**Conclusion.** Merged with today's search the model would raise the needed note in the first three from 42-45 to 49
+of 51 on descriptive, several-word searches, mostly across languages. It did not change what the agents did, because
+they reach the notes from the start list; and on the short searches of real work it adds noise unless a threshold
+cuts it. Not worth a new dependency and a downloaded model now. If searches across languages become common, the way
+is the merged ranking with a threshold, never the model alone.
+
+Limits: three tasks and five needed notes in set A; set B is 13 searches judged by one reader, on today's notes and
+not on those of the day; neither set has searches by people.
