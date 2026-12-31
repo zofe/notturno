@@ -42,7 +42,7 @@ func TestARunWorksOnTheHandedGoalsOnItsOwnBranch(t *testing.T) {
 	}
 
 	// the owner hands two goals from their computer
-	if _, err := backlog.Hand(laptop, []string{"1", "2"}, "", false, "en"); err != nil {
+	if _, err := backlog.Hand(laptop, []string{"1", "2"}, "", false, false, "en"); err != nil {
 		t.Fatal(err)
 	}
 	e.runOnce("go")
@@ -75,7 +75,7 @@ func TestARunWorksOnTheHandedGoalsOnItsOwnBranch(t *testing.T) {
 	// the owner merges the branch and takes the open goal back: nothing is handed
 	git(laptop, "merge", "-q", "--no-ff", "-m", "the night", "origin/"+workBranch)
 	git(laptop, "push", "-q")
-	if _, err := backlog.Hand(laptop, []string{"1", "2"}, "", true, "en"); err != nil {
+	if _, err := backlog.Hand(laptop, []string{"1", "2"}, "", true, false, "en"); err != nil {
 		t.Fatal(err)
 	}
 	r := e.runOnce("what is left?")

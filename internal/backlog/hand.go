@@ -88,7 +88,8 @@ func (b *Backlog) handable(m *Record) []*Record {
 // Hand: the goals ids (or, with milestone, its open ones, as many as the limit leaves) go to the server; with back,
 // they come back to the owner. The goals' files alone are committed and pushed. The text it returns is what the
 // person should know (how many went, what the server will not see).
-func Hand(repo string, ids []string, milestone string, back bool, lang string) (string, error) {
+// With here, the agents work on this same computer: there is no remote to tell, the mark is only committed.
+func Hand(repo string, ids []string, milestone string, back, here bool, lang string) (string, error) {
 	T := func(key string, a ...any) string { return fmt.Sprintf(i18n.T(lang, key), a...) }
 	b, err := Load(repo)
 	if err != nil {
@@ -133,17 +134,19 @@ func Hand(repo string, ids []string, milestone string, back bool, lang string) (
 			return "", fmt.Errorf("%s", T("hand.cap", HeldMax, len(b.HeldOpen())))
 		}
 	}
-	// the server sees only what is on the remote: there must be one, and this copy must not be behind it
-	if _, err := gitAt(repo, "remote", "get-url", "origin"); err != nil {
-		return "", fmt.Errorf("%s", T("hand.noremote"))
-	}
-	if _, err := gitAt(repo, "fetch", "-q", "origin"); err != nil {
-		return "", fmt.Errorf("%s: %v", T("hand.nofetch"), err)
-	}
-	if n, err := gitAt(repo, "rev-list", "--count", "HEAD..@{u}"); err != nil {
-		return "", fmt.Errorf("%s", T("hand.noupstream"))
-	} else if n != "0" {
-		return "", fmt.Errorf("%s", T("hand.behind", n))
+	// another computer sees only what is on the remote: there must be one, and this copy must not be behind it
+	if !here {
+		if _, err := gitAt(repo, "remote", "get-url", "origin"); err != nil {
+			return "", fmt.Errorf("%s", T("hand.noremote"))
+		}
+		if _, err := gitAt(repo, "fetch", "-q", "origin"); err != nil {
+			return "", fmt.Errorf("%s: %v", T("hand.nofetch"), err)
+		}
+		if n, err := gitAt(repo, "rev-list", "--count", "HEAD..@{u}"); err != nil {
+			return "", fmt.Errorf("%s", T("hand.noupstream"))
+		} else if n != "0" {
+			return "", fmt.Errorf("%s", T("hand.behind", n))
+		}
 	}
 	var files, names []string
 	for _, r := range goals {
@@ -172,8 +175,10 @@ func Hand(repo string, ids []string, milestone string, back bool, lang string) (
 	if _, err := gitAt(repo, append([]string{"commit", "-q", "-m", msg, "--only", "--"}, files...)...); err != nil {
 		return "", err
 	}
-	if _, err := gitAt(repo, "push", "-q"); err != nil { // the mark is committed here and not on the remote: say so
-		return "", fmt.Errorf("%s: %v", T("hand.nopush"), err)
+	if !here {
+		if _, err := gitAt(repo, "push", "-q"); err != nil { // the mark is committed here and not on the remote: say so
+			return "", fmt.Errorf("%s: %v", T("hand.nopush"), err)
+		}
 	}
 	note := T("hand.done", strings.Join(names, ", "))
 	if back {

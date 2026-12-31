@@ -57,6 +57,8 @@ func CmdBoard(args []string, cwd string, out io.Writer, assets fs.FS) error {
 			o.Runs = true
 		case "--hand":
 			o.Hand = true
+		case "--here":
+			o.Here = true
 		case "--key-stdin": // the panel passes its key on standard input: through sudo, never on a command line
 			line, err := bufio.NewReader(os.Stdin).ReadString('\n')
 			if strings.TrimSpace(line) == "" {
@@ -126,6 +128,7 @@ type boardServer struct {
 type BoardOptions struct {
 	Base  string // "/p/<project>/goals/ui": the path the panel serves it at
 	Frame bool
+	Here  bool // …and the agents work on this same computer: nothing is pushed to hand a goal
 	Hand  bool // the owner's computer knows a server: the card can hand its goal to it (hand.go)
 	Runs  bool // behind a panel where agents work in runs (the server): the card has the owner's Answer for the next run
 	Key   string
@@ -292,7 +295,7 @@ func (s *boardServer) act(r *http.Request, lang string) error {
 		if id := r.FormValue("id"); id != "" {
 			ids = []string{id}
 		}
-		note, err := Hand(s.repo, ids, r.FormValue("ms"), a == "take", lang)
+		note, err := Hand(s.repo, ids, r.FormValue("ms"), a == "take", s.Here, lang)
 		if err == nil && note != "" {
 			err = fmt.Errorf("%s", note)
 		}

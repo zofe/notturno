@@ -36,6 +36,26 @@ var (
 	reFrontStatus = regexp.MustCompile(`(?m)^status:\s*['"]?([^'"\n]+)`)
 )
 
+// workRef: where the agents' branch is: on this computer when they work here, on the remote when they work
+// elsewhere; with both, the one that holds the other's commits. "" when there is none.
+func workRef(repo string) string {
+	local, remote := WorkBranch, "origin/"+WorkBranch
+	_, lc := gitCode(repo, "rev-parse", "--verify", "-q", "refs/heads/"+local)
+	_, rc := gitCode(repo, "rev-parse", "--verify", "-q", "refs/remotes/"+remote)
+	switch {
+	case lc != 0 && rc != 0:
+		return ""
+	case rc != 0:
+		return local
+	case lc != 0:
+		return remote
+	}
+	if _, code := gitCode(repo, "merge-base", "--is-ancestor", local, remote); code == 0 {
+		return remote // the remote is ahead of, or equal to, the branch here
+	}
+	return local
+}
+
 // gitCode: a git command's output and its exit code (-1 when it could not run).
 func gitCode(repo string, args ...string) (string, int) {
 	c := exec.Command("git", args...)
@@ -59,7 +79,10 @@ func LookAtWork(repo string, fetch bool, lang string) (w Work) {
 	if fetch {
 		_, _ = gitAt(repo, "fetch", "-q", "origin")
 	}
-	ref := "origin/" + WorkBranch
+	ref := workRef(repo)
+	if ref == "" {
+		return
+	}
 	n, code := gitCode(repo, "rev-list", "--count", "HEAD.."+ref)
 	if code != 0 || n == "0" || n == "" {
 		return
@@ -133,7 +156,7 @@ func MergeWork(repo, lang string) (string, error) {
 	if len(w.Goals) > 0 {
 		msg += ": " + strings.Join(w.Goals, ", ")
 	}
-	if _, err := gitAt(repo, "merge", "-q", "--no-ff", "-m", msg, "origin/"+WorkBranch); err != nil {
+	if _, err := gitAt(repo, "merge", "-q", "--no-ff", "-m", msg, workRef(repo)); err != nil {
 		_, _ = gitAt(repo, "merge", "--abort")
 		return "", fmt.Errorf("%s: %v", T("merge.failed"), err)
 	}
@@ -175,8 +198,10 @@ func MergeWork(repo, lang string) (string, error) {
 	if len(w.Goals) > 0 {
 		note += " " + T("merge.tocheck", strings.Join(w.Goals, ", "))
 	}
-	if _, err := gitAt(repo, "push", "-q"); err != nil {
-		note += " " + T("merge.nopush")
+	if _, code := gitCode(repo, "rev-parse", "--abbrev-ref", "@{u}"); code == 0 { // a branch that follows a remote: pushed
+		if _, err := gitAt(repo, "push", "-q"); err != nil {
+			note += " " + T("merge.nopush")
+		}
 	}
 	return note, nil
 }

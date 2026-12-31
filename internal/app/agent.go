@@ -161,7 +161,7 @@ type claudeOut struct {
 
 // StartRun takes the project's pending events and runs them; it returns at once (the run is a goroutine).
 func (a *App) StartRun(name string) (int, error) {
-	if a.Cfg.Local {
+	if a.Cfg.Local && !a.agentsHere() {
 		return 0, a.errLocal()
 	}
 	var (
@@ -213,13 +213,21 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	if resume != "" && isClaude(runCommand(p, "", "", "x")) && !a.conversationExists(p.Owner, resume) {
 		resume, newID = "", resume // named in the terminal but never used: start it with that name
 	}
-	p.Pulled = a.pullBeforeRun(p, "") // the copy up to date with its remote, safely (pull.go)
-	if resume != "" {                 // a conversation that goes on: told the commits it has not seen (catchup.go)
-		if t := a.behindText(p); t != "" {
-			p.Pulled = t
+	var hand handed
+	if a.Cfg.Local { // on the owner's computer the agents have a folder of their own; the owner's copy is not touched (herework.go)
+		var dir string
+		if hand, dir = a.prepareHere(p); dir != "" {
+			p.Path = dir
 		}
+	} else {
+		p.Pulled = a.pullBeforeRun(p, "") // the copy up to date with its remote, safely (pull.go)
+		if resume != "" {                 // a conversation that goes on: told the commits it has not seen (catchup.go)
+			if t := a.behindText(p); t != "" {
+				p.Pulled = t
+			}
+		}
+		hand = a.prepareHanded(p) // the goals handed to the agents, and the branch they work on (handoff.go)
 	}
-	hand := a.prepareHanded(p) // the goals handed to the agents, and the branch they work on (handoff.go)
 	prompt := buildPrompt(a, p, runID, events, resume != "")
 	chat := isChat(events) // from the panel's chat: only the text, and the answer in pieces (chat.go)
 	if chat {              // a chat answers like a chat: short, unlike a run's report
@@ -265,7 +273,7 @@ func (a *App) execRun(p *Project, runID int, events []*Event, resume, newID stri
 	if isClaude(argv) {
 		a.keepConversations(p.Owner)
 	}
-	if !a.Cfg.Local { // which side works, and on which goals (internal/backlog/hand.go): named in the command, so a sudo rule need not know them
+	if !a.Cfg.Local || hand.Here { // which side works, and on which goals (internal/backlog/hand.go): named in the command, so a sudo rule need not know them
 		side := []string{"env", "NOTTURNO_SIDE=server"}
 		if hand.Only {
 			side = append(side, "NOTTURNO_ONLY="+strings.Join(hand.IDs, ","))

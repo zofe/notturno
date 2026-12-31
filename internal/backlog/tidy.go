@@ -19,8 +19,8 @@ type AgentsWork struct {
 
 // agentsWork: nil when the branch is not there or says nothing about the goal.
 func agentsWork(repo string, r *Record) *AgentsWork {
-	ref := "origin/" + WorkBranch
-	if _, code := gitCode(repo, "rev-parse", "--verify", "-q", ref); code != 0 {
+	ref := workRef(repo)
+	if ref == "" {
 		return nil
 	}
 	var w AgentsWork

@@ -25,6 +25,7 @@ type handed struct {
 	Branch string   // the work branch the copy is on ("" when it is on the main one)
 	Main   string   // the main branch's name
 	Note   string   // why the copy could not be prepared, to tell the run
+	Here   bool     // the agents work on the owner's own computer (herework.go): nothing is pushed
 }
 
 var (
@@ -144,17 +145,20 @@ func (a *App) handedPrompt(h handed) string {
 	switch {
 	case !h.Only:
 		return ""
-	case h.Note != "" && h.Branch == "" && len(h.IDs) > 0:
+	case h.Note != "" && h.Branch == "":
 		return fmt.Sprintf(a.T("prompt.handnote"), h.Note)
 	case len(h.IDs) == 0:
 		return a.T("prompt.nothanded")
+	}
+	if h.Here {
+		return fmt.Sprintf(a.T("prompt.handedhere"), strings.Join(h.IDs, ", "), h.Branch, h.Main)
 	}
 	return fmt.Sprintf(a.T("prompt.handed"), strings.Join(h.IDs, ", "), h.Branch, h.Main)
 }
 
 // pushWork: after the run, the work branch on the remote, also when the agent forgot.
 func (a *App) pushWork(p *Project, h handed) {
-	if h.Branch == "" {
+	if h.Branch == "" || h.Here {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), pullTimeout)

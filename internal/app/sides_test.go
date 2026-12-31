@@ -32,7 +32,7 @@ func TestTheSidebarSwitchesBetweenLocalAndServer(t *testing.T) {
 
 	// the panel on your own computer
 	e.a.Cfg.Local = true
-	if p := do("GET", "/", "it", "").Body.String(); strings.Contains(p, `class="sides"`) || !strings.Contains(p, "collegane uno") {
+	if p := do("GET", "/", "it", "").Body.String(); strings.Contains(p, `class="sides"`) || !strings.Contains(p, "da nessuna parte") {
 		t.Error("no server yet: no switch, and the line to connect one")
 	}
 	if w := do("POST", "/act", "it", "action=server_add&name=&addr=not+an+address&back=/p/game"); w.Code != 303 || !strings.Contains(w.Header().Get("Location"), "/p/game") || len(e.a.servers()) != 0 {

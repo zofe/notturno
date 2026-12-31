@@ -27,7 +27,8 @@ const GoalUsage = `notturno goal: the goals in the repository's backlog/ folder 
   notturno goal milestone ID NAME|-                   put a goal in a milestone (by id or name), or out of it
   notturno goal milestone move M first|up|down        the milestones' order: the work follows it
   notturno goal show ID [--json]
-  notturno goal hand ID... | --milestone M            to the server: it works on them, this side leaves them (5 at most)
+  notturno goal hand ID... | --milestone M [--here]   to the agents: they work on them, this side leaves them (5 at most);
+                                                      --here: they work on this computer, nothing is pushed
   notturno goal take ID...                            back from the server
   notturno goal merge [--check]                       the agents' work (their branch) into this one, when it merges cleanly
   notturno goal archive                               the goals of the milestones all Done, moved to completed/ (off the kanban)
@@ -50,7 +51,7 @@ type goalArgs struct {
 	milestone                    string
 	ac                           []string
 	json, force, undo, dod, help bool
-	dry, full, ready, look       bool
+	dry, full, ready, look, here bool
 }
 
 func parseGoalArgs(args []string) (goalArgs, error) {
@@ -90,6 +91,8 @@ func parseGoalArgs(args []string) (goalArgs, error) {
 			g.undo = true
 		case "--check":
 			g.look = true
+		case "--here":
+			g.here = true
 		case "--dod":
 			g.dod = true
 		case "--dry-run":
@@ -203,7 +206,7 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 				return err
 			}
 		}
-		note, err := Hand(repo, rest, g.milestone, cmd == "take", "en")
+		note, err := Hand(repo, rest, g.milestone, cmd == "take", g.here, "en")
 		if err != nil {
 			return err
 		}
@@ -470,7 +473,7 @@ func goalJSON(r *Record, repo string, full bool) map[string]any {
 	done, total := counted(r.Checks("Acceptance Criteria"))
 	m := map[string]any{"id": r.Get("id"), "title": r.Get("title"), "status": r.Get("status"),
 		"labels": nonNil(r.List("labels")), "criteria": map[string]int{"done": done, "total": total}, "path": rel(repo, r.Path),
-		"milestone": r.Get("milestone"), "dependencies": nonNil(r.List("dependencies"))}
+		"milestone": r.Get("milestone"), "dependencies": nonNil(r.List("dependencies")), "held": Held(r)}
 	if full {
 		m["description"] = r.Section("Description")
 		m["acceptance_criteria"] = nonNilChecks(r.Checks("Acceptance Criteria"))

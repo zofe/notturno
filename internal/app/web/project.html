@@ -27,6 +27,10 @@
 </div>
 
 {{template "goalsum" .}}
+{{with .Here}}<div class="card" id="here"><h2 class="ih">⇡ {{t "The agents on this computer"}}</h2>
+{{if .Working}}<form method="post" action="/act" class="row"><input type="hidden" name="action" value="here_stop"><input type="hidden" name="project" value="{{$.P.Name}}"><span style="flex:1">{{t "At work on the goals handed over"}}{{if not .Since.IsZero}} · {{t "since"}} {{.Since.Format "15:04"}}{{end}}. {{t "Your own files are not touched."}}</span><button class="btn">{{t "Stop"}}</button></form>
+{{else}}<form method="post" action="/act" class="row"><input type="hidden" name="action" value="here_start"><input type="hidden" name="project" value="{{$.P.Name}}"><span style="flex:1">{{if .Held}}{{.Held}} {{t "goals handed over"}}.{{else}}{{t "No goal handed over: hand some from the board."}}{{end}}</span><button class="btn go"{{if not .Held}} disabled{{end}}>{{t "Start the agents"}}</button></form>{{end}}
+{{if .Report}}<details style="margin-top:10px"><summary class="small">{{t "Their last report"}}{{if ne .Status "done"}} · {{.Status}}{{end}}</summary><pre class="small" style="white-space:pre-wrap">{{.Report}}</pre></details>{{end}}</div>{{end}}
 <div class="grid projgrid{{if local}} one{{end}}"><div>
 {{if and (eq (index .Settings "unprepared") "yes") (not local)}}<details class="card" id="prep" open>
 <summary style="display:block;cursor:pointer"><h2 class="ih"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L15 9M14 4v3M19 9h-3M17.5 5.5l-2 2"/></svg>{{t "Prepare with Claude"}}</h2></summary>
