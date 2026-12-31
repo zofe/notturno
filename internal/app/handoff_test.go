@@ -90,6 +90,23 @@ func TestARunWorksOnTheHandedGoalsOnItsOwnBranch(t *testing.T) {
 		t.Error("nothing of the agent's reached the main branch")
 	}
 
+	// a goal handed over while the copy is on the agents' branch is seen all the same, and a run starts for it
+	if _, err := backlog.Hand(laptop, []string{"3"}, "", false, false, "en"); err != nil {
+		t.Fatal(err)
+	}
+	e.a.S.View(func(d *data) { p0 = *d.Project("game") })
+	e.a.startHanded(&p0)
+	e.a.S.View(func(d *data) { p0 = *d.Project("game") })
+	if strings.Join(p0.HandedSeen, " ") != "TASK-1 TASK-2 TASK-3" || branch() != workBranch {
+		t.Fatalf("handed while on the agents' branch: seen %v on %s", p0.HandedSeen, branch())
+	}
+	e.a.Tick()
+	e.wait(func(d *data) bool { return d.Working("game") == nil && len(d.Pending("game")) == 0 })
+	runsEnding.Wait()
+	if _, err := backlog.Hand(laptop, []string{"3"}, "", true, false, "en"); err != nil {
+		t.Fatal(err)
+	}
+
 	// the owner merges the branch and takes the open goal back: nothing is handed
 	git(laptop, "merge", "-q", "--no-ff", "-m", "the night", "origin/"+workBranch)
 	git(laptop, "push", "-q")

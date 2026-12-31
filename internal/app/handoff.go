@@ -191,6 +191,9 @@ func (a *App) startHanded(p *Project) {
 	if out, err := a.gitAs(ctx, p, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"); err == nil && strings.HasPrefix(out, "origin/") {
 		main = strings.TrimPrefix(out, "origin/")
 	}
+	// the copy may be on the agents' branch, whose remote does not move when the owner hands a goal over: the main
+	// branch is asked for by name (found on 31 Dec 2026, before a second hand-over went unseen)
+	_, _ = a.gitAs(ctx, p, "fetch", "-q", "origin", main)
 	held := a.heldOnMain(ctx, p, main)
 	if len(held) == 0 {
 		if len(p.HandedSeen) > 0 {
