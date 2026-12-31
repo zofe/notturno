@@ -24,6 +24,7 @@
 - decision/prima-il-locale-fatto-bene-il-server-remoto-resta-u — Prima il locale fatto bene; il server remoto resta un collegamento opzionale · TASK-38, TASK-90
 - decision/token-sessione-da-file — Token passati alla sessione del Terminale tramite file
 - decision/una-nota-dice-da-dove-nasce-la-sessione-e-l-ora-o-i — Una nota dice da dove nasce: la sessione e l'ora, o il run · TASK-42
+- decision/una-nota-non-ripete-un-documento-del-repository — Una nota non ripete ciò che è già scritto in un documento del repository
 - decision/una-nota-si-salva-solo-nella-sua-forma-perch-quando — Una nota si salva solo nella sua forma: perché, quando vale, al massimo 800 caratteri · TASK-116
 - decision/uso-locale-su-mac-linux-e-windows-il-server-solo-su — Uso locale su Mac, Linux e Windows; il server solo su Linux · TASK-90
 
