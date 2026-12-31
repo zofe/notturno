@@ -30,8 +30,6 @@ const GoalUsage = `notturno goal: the goals in the repository's backlog/ folder 
   notturno goal hand ID... | --milestone M [--here]   to the agents: they work on them, this side leaves them (5 at most);
                                                       --here: they work on this computer, nothing is pushed
   notturno goal take ID...                            back from the server
-  notturno goal handover [--check|--done]             a session's state handed over from another computer: its files brought
-                                                      here not committed, its text told to the next session; --done closes it
   notturno goal merge [--check]                       the agents' work (their branch) into this one, when it merges cleanly
   notturno goal archive                               the goals of the milestones all Done, moved to completed/ (off the kanban)
   notturno goal changes [COMMIT] [--json]             goals closed and added since a commit (none: all)
@@ -98,7 +96,7 @@ func parseGoalArgs(args []string) (goalArgs, error) {
 			g.here = true
 		case "--snapshot":
 			g.snapshot = true
-		case "--done":
+		case "--clean":
 			g.done = true
 		case "--dod":
 			g.dod = true
@@ -188,36 +186,21 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 	case "flow":
 		goalFlow(b, out)
 		return nil
-	case "handover": // a session's state from another computer (handover.go)
+	case "handover": // going on with a session's work on another computer (handover.go): what the panel runs as the owner
 		switch {
-		case g.snapshot: // where the session is: the working copy and the text, on the handover's branch
-			return SnapshotHandover(repo)
-		case g.done:
-			CloseHandover(repo)
-			fmt.Fprintln(out, "the handover is closed: the next sessions are no longer told of it")
-			return nil
-		case g.look:
-			h := LookAtHandover(repo, true, "en")
-			switch {
-			case h == nil:
-				if t := KeptHandover(repo); t != "" {
-					fmt.Fprintln(out, "taken here, not closed yet (notturno goal handover --done when its work is taken up):\n\n"+t)
-				} else {
-					fmt.Fprintln(out, "no handover waits")
-				}
-			case h.Why != "":
-				fmt.Fprintf(out, "a handover waits (%d files), not to be taken now: %s\n\n%s\n", len(h.Files), h.Why, h.Text)
-			default:
-				fmt.Fprintf(out, "a handover waits (%d files): notturno goal handover\n\n%s\n", len(h.Files), h.Text)
+		case g.snapshot: // the working copy and the session's text, on the handover's branch; the files not committed
+			files, err := SnapshotHandover(repo)
+			if err != nil {
+				return err
+			}
+			for _, f := range files {
+				fmt.Fprintln(out, f)
 			}
 			return nil
+		case g.done: // once the branch is on the remote: what is not committed here is set aside
+			return CleanAfterHandover(repo)
 		}
-		note, err := TakeHandover(repo, "en")
-		if err != nil {
-			return err
-		}
-		fmt.Fprintln(out, note)
-		return nil
+		return fmt.Errorf("goal handover --snapshot | --clean: run by the panel, from the project's Terminal page")
 	case "merge": // the agents' work into this branch (merge.go); --check only looks
 		if g.look {
 			w := LookAtWork(repo, true, "en")

@@ -727,31 +727,3 @@ func TestTheStartSaysWhichGoalsTheServerHolds(t *testing.T) {
 		t.Error("the server's own session is told its goals are someone else's")
 	}
 }
-
-// A handover taken from another computer is told to the session at its start, whole, until it is closed.
-func TestTheStartTellsTheHandoverTaken(t *testing.T) {
-	repo := testRepo(t)
-	t.Setenv("NOTTURNO_REMIND", "off")
-	git(t, repo, "init", "-q")
-	git(t, repo, "add", "-A")
-	git(t, repo, "commit", "-q", "-m", "start")
-	start := func() string {
-		var out bytes.Buffer
-		_ = hookText(repo, "start", hookInput{Source: "startup"}, &out)
-		return out.String()
-	}
-	if strings.Contains(start(), "A handover from a session") {
-		t.Fatal("no handover, nothing said")
-	}
-	long := strings.Repeat("The sled is half measured, look at trials. ", 80) // longer than the work state's own measure
-	if err := os.WriteFile(filepath.Join(repo, ".git", "notturno-handover.md"), []byte(long+"THE END"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if s := start(); !strings.Contains(s, "A handover from a session on another computer") || !strings.Contains(s, "THE END") || !strings.Contains(s, "notturno goal handover --done") {
-		t.Errorf("the handover is told whole, with how to close it:\n%s", s[:min(len(s), 600)])
-	}
-	backlog.CloseHandover(repo)
-	if strings.Contains(start(), "A handover from a session") {
-		t.Error("closed: not told any more")
-	}
-}

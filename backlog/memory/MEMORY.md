@@ -8,14 +8,14 @@
 - decision/anche-il-pannello-sostituisce-o-ritira-una-nota-non — Anche il pannello sostituisce o ritira una nota, non la riscrive · TASK-117, TASK-119
 - decision/bacheca-si-apre-sulla-milestone-corrente-fatto-most — Bacheca: si apre sulla milestone corrente, Fatto mostra le ultime 10
 - decision/chat-terminale-e-run-scelte-di-felice — Chat, Terminale e run sul server: le scelte di Felice
-- decision/come-si-spiega-notturno-pi-progetti-senza-perderne — Come si spiega Notturno: più progetti senza perderne il controllo · TASK-38, TASK-57
+- decision/continua-in-locale-un-tasto-sul-server-un-testo-da — Continua in locale: un tasto sul server, un testo da incollare, il server resta pulito
 - decision/i-vincoli-proposti-aspettano-il-proprietario-nella — I vincoli proposti aspettano il proprietario nella home, con due tasti · TASK-123, TASK-124
 - decision/il-freno-oltre-5-attivit-aperte-fuori-milestone-una — Il freno: oltre 5 attività aperte fuori milestone, una nuova senza milestone è rifiutata
 - decision/l-ambito-di-una-nota-si-scrive-apposta-i-file-presi — L'ambito di una nota si scrive apposta; i file presi in automatico restano come ripiego · TASK-121
 - decision/lavagna-e-supervisore-scelte-di-felice — Lavagna e Supervisore: le scelte di Felice
-- decision/le-consegne-tra-due-sessioni-le-chiede-notturno-e-v — Le consegne tra due sessioni le chiede Notturno e viaggiano su un ramo a parte
 - decision/le-milestone-sono-una-vista-della-pagina-attivit-se — Le milestone sono una vista della pagina Attività, senza voce di menu
 - decision/le-note-sono-un-registro-corto-di-decisioni-e-trapp — Le note sono un registro corto di decisioni e trappole; le cose da fare sono attività · TASK-93
+- decision/le-parole-locale-e-server-s-nel-pannello-no-nei-tes — Le parole locale e server: sì nel pannello, no nei testi che presentano Notturno
 - decision/lettore-documenti-solo-elenco — Il lettore dei documenti apre solo i file dell'elenco
 - decision/librerie-e-file-inclusi-nel-programma — Librerie e file inclusi nel programma
 - decision/pagina-memoria-quattro-tipi-la-nota-scelta-a-destra — Pagina Memoria: quattro tipi, la nota scelta a destra, il grafo in una scheda · TASK-124
@@ -46,4 +46,4 @@
 - rejected/mempalace-e-condivisione-in-team — MemPalace non si adotta; la condivisione in team è rimandata
 - rejected/non-analizzare-openbot — Non fare catture di openbot.run
 
-<!-- 1 notes replaced or withdrawn are not listed: their files stay, to be read. -->
+<!-- 3 notes replaced or withdrawn are not listed: their files stay, to be read. -->

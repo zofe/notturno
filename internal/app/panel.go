@@ -306,7 +306,6 @@ type view struct {
 	A        *App
 	Title    string
 	Flash    string
-	Handover string   // a project's page, where agents work: where the handover of its session is (handover.go)
 	HereOn   bool     // on the owner's computer: the agents may work on it (herework.go)
 	Here     *hereBox // …and, on a project's page, their work
 	Sides    []side   // the sidebar's switch between the panel on your computer and the server (sides.go)
@@ -897,7 +896,6 @@ func (a *App) Handler() http.Handler {
 			}
 			v.Board = a.boardOf(&proj, working, vp.State == "yours", v.Docs)
 			v.Here = a.hereBoxOf(&proj) // on the owner's computer: the agents' work here (herework.go)
-			v.Handover = a.handoverState(proj.Name)
 		}
 		render(w, r, "project.html", v)
 	}))
@@ -1093,6 +1091,14 @@ func (a *App) Handler() http.Handler {
 			return
 		}
 		_, _ = w.Write(out)
+	}))
+	mux.HandleFunc("GET /p/{name}/handover", guard(func(w http.ResponseWriter, r *http.Request) { // where the handover is, for the Terminal page (handover.go)
+		vp := project(w, r)
+		if vp == nil {
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(a.handoverState(vp.Name))
 	}))
 	mux.HandleFunc("GET /p/{name}/memory", guard(func(w http.ResponseWriter, r *http.Request) { // a page of its own (Felice, 21 Dec)
 		vp := project(w, r)
@@ -1718,10 +1724,9 @@ func (a *App) act(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "where the session is", http.StatusForbidden)
 			return
 		}
+		back = "/p/" + name + "/terminal"
 		if err := a.StartHandover(name, reqLang(r)); err != nil {
 			fail(err)
-		} else {
-			msg = tr(reqLang(r), "handover.started")
 		}
 	case "agents_here", "here_start", "here_stop": // the agents at work on this computer (herework.go)
 		if !a.Cfg.Local {
