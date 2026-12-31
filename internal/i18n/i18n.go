@@ -342,6 +342,8 @@ var texts = map[string][2]string{ // key: {en, it}
 	"hand.nopush":          {"The mark is committed here but the push failed: push by hand, the server sees it only then", "Il segno è committato qui ma il push è fallito: spingi a mano, il server lo vede solo allora"},
 	"hand.done":            {"Handed to the server: %s.", "Affidate al server: %s."},
 	"hand.back":            {"Back from the server: %s.", "Riprese dal server: %s."},
+	"hand.already":         {"%s is already handed over.", "%s è già affidata."},
+	"hand.notheld":         {"%s is not handed over.", "%s non è affidata."},
 	"hand.dirty":           {"%d changed files are not committed: the server will not see them.", "%d file modificati non sono committati: il server non li vedrà."},
 	"srv.badaddr":          {"That is not an address: write it like 192.168.1.5:8790 or https://notturno.example.com", "Non è un indirizzo: scrivilo come 192.168.1.5:8790 oppure https://notturno.esempio.it"},
 	"srv.toomany":          {"Six servers at most: remove one first.", "Al massimo sei server: prima togline uno."},

@@ -146,17 +146,23 @@ func Hand(repo string, ids []string, milestone string, back, here bool, lang str
 			return "", fmt.Errorf("%s", T("hand.none"))
 		}
 	}
+	var skipped []string // the goals already where they were sent: said, not committed (TASK-127)
 	for _, id := range ids {
 		r, err := b.Find(id)
 		if err != nil {
 			return "", err
 		}
-		if Held(r) == back { // not already where it is going
+		switch {
+		case Held(r) == back: // not already where it is going
 			goals = append(goals, r)
+		case back:
+			skipped = append(skipped, T("hand.notheld", r.Get("id")))
+		default:
+			skipped = append(skipped, T("hand.already", r.Get("id")))
 		}
 	}
 	if len(goals) == 0 {
-		return "", nil
+		return strings.Join(skipped, "\n"), nil
 	}
 	if !back {
 		for _, r := range goals {
@@ -219,6 +225,9 @@ func Hand(repo string, ids []string, milestone string, back, here bool, lang str
 		note = T("hand.back", strings.Join(names, ", "))
 	} else if out, _ := gitAt(repo, "status", "--porcelain", "--untracked-files=no"); out != "" {
 		note += " " + T("hand.dirty", len(strings.Split(out, "\n")))
+	}
+	if len(skipped) > 0 {
+		note = strings.Join(skipped, "\n") + "\n" + note
 	}
 	return note, nil
 }
