@@ -1,9 +1,9 @@
 ---
 id: TASK-125
 title: 'notturno memory check: «ritira o sostituisci», non «cancella»'
-status: In Progress
+status: To Check
 created_date: '2026-12-31T17:40:16Z'
-updated_date: '2026-12-31T18:06:22Z'
+updated_date: '2026-12-31T18:07:32Z'
 labels: []
 dependencies: []
 milestone: m-0
