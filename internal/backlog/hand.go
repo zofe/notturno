@@ -7,10 +7,12 @@ package backlog
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"strings"
+	"time"
 
 	"github.com/zofe/notturno/internal/i18n"
 )
@@ -72,6 +74,38 @@ func gitAt(repo string, args ...string) (string, error) {
 		return strings.TrimSpace(string(out)), fmt.Errorf("%s", strings.TrimSpace(errb.String()))
 	}
 	return strings.TrimSpace(string(out)), nil
+}
+
+// pushWait: how long a push to the remote may take before it is given up: the page that asked must always answer.
+const pushWait = 60 * time.Second
+
+// gitPush: the branch pushed to its remote, within pushWait and never waiting for a password nobody can type (the
+// board runs with no terminal); once more when it fails. The error is git's own last line, to be shown: a push that
+// fails must say why (31 Dec 2026: from the board, Hand and Merge left their commit here and said nothing).
+func gitPush(repo string) error {
+	var last error
+	for try := 0; try < 2; try++ {
+		ctx, cancel := context.WithTimeout(context.Background(), pushWait)
+		c := exec.CommandContext(ctx, "git", "push", "-q")
+		c.Dir = repo
+		c.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+		if os.Getenv("GIT_SSH_COMMAND") == "" {
+			c.Env = append(c.Env, "GIT_SSH_COMMAND=ssh -o BatchMode=yes -o ConnectTimeout=20")
+		}
+		out, err := c.CombinedOutput()
+		timedOut := ctx.Err() != nil
+		cancel()
+		if err == nil {
+			return nil
+		}
+		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+		last = fmt.Errorf("%s", lines[len(lines)-1])
+		if timedOut {
+			last = fmt.Errorf("no answer from the remote in %s", pushWait)
+		}
+		fmt.Fprintf(os.Stderr, "[notturno] git push in %s: %v\n", repo, last)
+	}
+	return last
 }
 
 // handable: the open goals of milestone m that can be handed, in board order: not held, not waiting for an answer.
@@ -176,7 +210,7 @@ func Hand(repo string, ids []string, milestone string, back, here bool, lang str
 		return "", err
 	}
 	if !here {
-		if _, err := gitAt(repo, "push", "-q"); err != nil { // the mark is committed here and not on the remote: say so
+		if err := gitPush(repo); err != nil { // the mark is committed here and not on the remote: say so
 			return "", fmt.Errorf("%s: %v", T("hand.nopush"), err)
 		}
 	}

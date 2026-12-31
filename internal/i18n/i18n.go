@@ -329,7 +329,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	"merge.checkfailed":    {"Not merged: the project's check fails on the merged work. Nothing was changed here. Its last lines:", "Non unito: i controlli del progetto falliscono sul lavoro unito. Qui non è cambiato niente. Le ultime righe:"},
 	"merge.done":           {"Merged: %d commits of the agents.", "Unito: %d commit degli agenti."},
 	"merge.tocheck":        {"To look at: %s.", "Da guardare: %s."},
-	"merge.nopush":         {"The push failed: push by hand.", "Il push è fallito: spingi a mano."},
+	"merge.nopush":         {"But it is only on this computer: the push to the remote failed, push by hand.", "Ma è solo su questo computer: il push verso il remoto è fallito, spingi a mano."},
 	"stale.chip":           {"%d weeks", "%d sett."},
 	"stale.weeks":          {"Untouched for %d weeks.", "Ferma da %d settimane."},
 	"hand.cap":             {"The server holds at most %d goals at a time, and it has %d: bring some back first, or wait for it to finish.", "Il server tiene al massimo %d attività alla volta, e ne ha %d: prima riprendine qualcuna, o aspetta che finisca."},

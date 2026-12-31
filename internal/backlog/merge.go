@@ -199,8 +199,8 @@ func MergeWork(repo, lang string) (string, error) {
 		note += " " + T("merge.tocheck", strings.Join(w.Goals, ", "))
 	}
 	if _, code := gitCode(repo, "rev-parse", "--abbrev-ref", "@{u}"); code == 0 { // a branch that follows a remote: pushed
-		if _, err := gitAt(repo, "push", "-q"); err != nil {
-			note += " " + T("merge.nopush")
+		if err := gitPush(repo); err != nil {
+			note += " " + T("merge.nopush") + " (" + err.Error() + ")"
 		}
 	}
 	return note, nil
