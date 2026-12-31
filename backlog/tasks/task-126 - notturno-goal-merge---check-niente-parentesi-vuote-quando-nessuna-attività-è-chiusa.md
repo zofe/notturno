@@ -1,9 +1,9 @@
 ---
 id: TASK-126
 title: 'notturno goal merge --check: niente parentesi vuote quando nessuna attività è chiusa'
-status: In Progress
+status: To Check
 created_date: '2026-12-31T18:32:50Z'
-updated_date: '2026-12-31T18:35:59Z'
+updated_date: '2026-12-31T18:36:13Z'
 labels: []
 dependencies: []
 milestone: m-0
