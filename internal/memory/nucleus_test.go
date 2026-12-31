@@ -245,6 +245,20 @@ func TestNotesAreAShortRecordKeptClean(t *testing.T) {
 	if strings.Contains(s, "learned/sled-brakes") {
 		t.Errorf("a note with nothing wrong is not listed:\n%s", s)
 	}
+	// a note is never deleted nor rewritten: check says retire it with its reason, or replace it (TASK-125)
+	k := "decision/the-sled-brakes-with-the-left-pedal"
+	for _, want := range []string{
+		"make it a goal (notturno goal add), then retire the note (notturno memory retire pending/old-thing --why \"…\"); retire it too if it is done",
+		"internal/app/gone.go is not in the repository any more: replace it with a new note (notturno memory save … --supersedes " + k + ") or retire it (notturno memory retire " + k + " --why \"…\")",
+		"internal/app/sled.go changed in 6 commits since the note was written: read it again; if it no longer holds, replace it with a new note (notturno memory save … --supersedes " + k + ") or retire it (notturno memory retire " + k + " --why \"…\")",
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("check says %q:\n%s", want, s)
+		}
+	}
+	if strings.Contains(strings.ToLower(s), "delete") {
+		t.Errorf("check never says to delete a note:\n%s", s)
+	}
 	if n := Nucleus(LoadNotes(repo)); strings.Contains(n, "old-thing") || !strings.Contains(n, "1 old notes of the kind pending are not listed") || !strings.Contains(n, "the-sled-brakes-with-the-left-pedal") {
 		t.Errorf("what every session receives: the notes, not the old things to do:\n%s", n)
 	}

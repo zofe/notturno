@@ -271,13 +271,13 @@ func CmdMemory(args []string, cwd string, out io.Writer) error {
 				for _, p := range pr[n.Key] {
 					switch p.Code {
 					case "pending":
-						fmt.Fprintf(out, "%s  a thing to do kept as a note: make it a goal (notturno goal add) and delete the note, or delete it if it is done\n", n.Key)
+						fmt.Fprintf(out, "%s  a thing to do kept as a note: make it a goal (notturno goal add), then retire the note (notturno memory retire %s --why \"…\"); retire it too if it is done\n", n.Key, n.Key) // never deleted nor rewritten (TASK-125)
 					case "long":
 						fmt.Fprintf(out, "%s  %d characters, over the %d of a note: split it in notes of one fact each, or move the details to a document\n", n.Key, p.N, NoteMax)
 					case "gone":
-						fmt.Fprintf(out, "%s  %s is not in the repository any more: correct the note or delete it\n", n.Key, p.File)
+						fmt.Fprintf(out, "%s  %s is not in the repository any more: %s\n", n.Key, p.File, replaceOrRetire(n.Key))
 					case "changed":
-						fmt.Fprintf(out, "%s  %s changed in %d commits since the note was written: read it again, correct or delete it\n", n.Key, p.File, p.N)
+						fmt.Fprintf(out, "%s  %s changed in %d commits since the note was written: read it again; if it no longer holds, %s\n", n.Key, p.File, p.N, replaceOrRetire(n.Key))
 					case "dup", "empty", "dead":
 						fmt.Fprintf(out, "%s  %s\n", n.Key, p.Says())
 					}
@@ -405,4 +405,10 @@ func bornIn(session string, at time.Time) string {
 		return ""
 	}
 	return "session " + session + " " + at.UTC().Format("2006-01-02T15:04Z")
+}
+
+// replaceOrRetire: what memory check tells to do with a note that may no longer hold. A note is never deleted nor
+// rewritten: a new one replaces it, or it is withdrawn with its reason (TASK-125).
+func replaceOrRetire(key string) string {
+	return "replace it with a new note (notturno memory save … --supersedes " + key + ") or retire it (notturno memory retire " + key + " --why \"…\")"
 }
