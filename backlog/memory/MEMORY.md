@@ -22,6 +22,7 @@
 - decision/pagina-memoria-quattro-tipi-la-nota-scelta-a-destra — Pagina Memoria: quattro tipi, la nota scelta a destra, il grafo in una scheda · TASK-124
 - decision/pannello-scelte-di-felice-sull-interfaccia — Pannello: le scelte di Felice sull'interfaccia
 - decision/prima-il-locale-fatto-bene-il-server-remoto-resta-u — Prima il locale fatto bene; il server remoto resta un collegamento opzionale · TASK-38, TASK-90
+- decision/solo-attivita-affidate — Un agente lavora solo sulle attività che gli sono affidate
 - decision/token-sessione-da-file — Token passati alla sessione del Terminale tramite file
 - decision/una-nota-dice-da-dove-nasce-la-sessione-e-l-ora-o-i — Una nota dice da dove nasce: la sessione e l'ora, o il run · TASK-42
 - decision/una-nota-non-ripete-un-documento-del-repository — Una nota non ripete ciò che è già scritto in un documento del repository

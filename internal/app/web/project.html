@@ -155,17 +155,21 @@ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.
 <form method="post" action="/act" class="row kact" style="margin-top:6px"><input type="hidden" name="action" value="goal_reopen"><input type="hidden" name="project" value="{{$p.Name}}"><input type="hidden" name="line" value="{{$g.Line}}"><input type="hidden" name="rev" value="{{$b.Rev}}"><input name="text" placeholder="{{t "why (optional)"}}" style="flex:1;min-width:0"><button class="btn mini">↩ {{if eq $g.Col "check"}}{{t "It does not work: back in progress"}}{{else}}{{t "Back in progress"}}{{end}}</button></form>{{end}}{{end}}
 </div></details></div>{{end}}
 
-{{define "miniboard"}}{{with .Board}}{{$p := $.P}}<section class="mboard" id="miniboard" data-live>
-<div class="bhead"><h2 class="ih" style="margin:0"><a href="/p/{{$p.Name}}#board">{{t "Kanban"}}</a></h2>
+{{/* beside the Chat and the Terminal: the Overview's short box (TASK-19), whole titles instead of a kanban in 380px */}}
+{{define "miniboard"}}{{with .Board}}{{$p := $.P}}{{$b := .}}<section class="mboard" id="miniboard" data-live>
+<div class="bhead"><h2 class="ih" style="margin:0"><a href="/p/{{$p.Name}}#board">{{t "Goals"}}</a></h2>
 <div class="goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="{{.Total}}" aria-valuenow="{{.DoneN}}" aria-label="{{tf "p.goalsdone" .DoneN .Total}}"><i style="width:{{.Pct}}%"></i></div><span class="small mute">{{.DoneN}}/{{.Total}}</span></div>
-<div class="mcols">
-<div class="mcol"><h3>{{t "To do"}} <span class="mute">{{len .Todo}}</span></h3>{{range .Todo}}{{template "mcard" .}}{{end}}</div>
-<div class="mcol"><h3>{{if .Locked}}{{t "In progress"}}{{else}}{{t "Next"}}{{end}}</h3>{{$back := ""}}{{with $.ChatP}}{{$back = .URL}}{{end}}{{range .Check}}{{template "kcheck" (dict "G" . "B" $.Board "P" $p "Back" $back "Mini" true)}}{{end}}{{range .Doing}}{{template "mcard" .}}{{end}}
-{{if .RecentN}}<div class="mcard mded" title="{{range .Recent}}{{.}}&#10;{{end}}"><span class="mt"><b>🔎 {{.RecentN}} commit</b> {{index .Recent 0}}</span></div>{{end}}</div>
-<div class="mcol mdone"><h3>{{t "Done"}} <span class="mute">{{.DoneCol}}</span></h3>{{range .Done}}{{template "mcard" .}}{{end}}</div>
-</div></section>{{end}}{{end}}
+{{if .Waits}}<div class="gslabel">{{t "Waiting for you"}} <b>{{.Waits}}</b></div>{{$back := ""}}{{with $.ChatP}}{{$back = .URL}}{{end}}{{range .Check}}{{template "kcheck" (dict "G" . "B" $b "P" $p "Back" $back "Mini" true)}}{{end}}
+{{range .Todo}}{{if .Ask}}<div class="gsr">{{template "gicon" "ask"}}{{template "mrow" (dict "G" . "P" $p)}}<span class="gk">{{t "question"}}</span></div>{{end}}{{end}}{{end}}
+<div class="gslabel">{{t "In progress"}}</div>
+{{range .InProg}}<div class="gsr">{{template "gicon" "doing"}}{{template "mrow" (dict "G" . "P" $p)}}{{if $b.Working}}<span class="gk">run #{{$b.Working}}</span>{{end}}</div>{{else}}<p class="gsnone">—</p>{{end}}
+{{if .RecentN}}<div class="gsr mded" title="{{range .Recent}}{{.}}&#10;{{end}}"><span class="gi">🔎</span><span class="gt"><b>{{.RecentN}} commit</b> {{index .Recent 0}}</span></div>{{end}}
+<div class="gslabel">{{t "Next"}}</div>
+{{range .NextUp}}<div class="gsr">{{template "gicon" "todo"}}{{template "mrow" (dict "G" . "P" $p)}}</div>{{else}}<p class="gsnone">—</p>{{end}}
+{{if .NextMore}}<a class="gsmore" href="/p/{{$p.Name}}/goals">+{{.NextMore}}</a>{{end}}
+</section>{{end}}{{end}}
 
-{{define "mcard"}}<div class="mcard {{.Col}}{{if .Ask}} kask{{end}}{{if .Stuck}} kstuck{{end}}{{if .Deduced}} kdedg{{end}}" title="{{.Text}}"><span class="mt">{{if .Ask}}✋ {{else if .Stuck}}⛔ {{else if .Deduced}}🔎 {{end}}{{.Title}}</span></div>{{end}}
+{{define "mrow"}}{{$g := .G}}{{$p := .P}}{{if $g.ID}}<a class="gid" href="/p/{{$p.Name}}/goals?id={{$g.ID}}">{{$g.ID}}</a><a class="gt" href="/p/{{$p.Name}}/goals?id={{$g.ID}}" title="{{$g.Text}}">{{if $g.Stuck}}⛔ {{end}}{{$g.Title}}</a>{{else}}<span class="gt" title="{{$g.Text}}">{{if $g.Stuck}}⛔ {{end}}{{$g.Title}}</span>{{end}}{{end}}
 
 {{define "kcheck"}}{{$g := .G}}{{$b := .B}}{{$p := .P}}<div class="kcard kready{{if .Mini}} mready{{end}}{{if $g.Deduced}} kdedg{{end}}">
 <span class="kflag kreadyf">✔ {{t "Finished, to approve"}}{{if $g.Deduced}} · 🔎{{end}}</span>

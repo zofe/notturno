@@ -389,3 +389,46 @@ func TestTheOverviewShowsAtMostTenWaits(t *testing.T) {
 		t.Errorf("ten rows and +2: %d rows", n)
 	}
 }
+
+// Beside the Chat, the Overview's short box instead of a kanban in 340px: whole rows with the id, the title whole
+// (no ellipsis), To check with its Approve, the question, In progress and Next (TASK-19).
+func TestBesideTheChatTheShortBoxOfTheGoals(t *testing.T) {
+	t.Setenv("NOTTURNO_SIDE", "") // run by a server's run too: its goal commands would refuse the goals not handed
+	e := newEnv(t)
+	do := e.panelDo(t)
+	long := "Chat: the short box in place of the narrow kanban, every title readable beside it" // < goalTitleMax
+	backlogOf(t, e.proj,
+		[]string{"init"},
+		[]string{"add", long},
+		[]string{"add", "Save the game", "--ac", "a save survives a restart"},
+		[]string{"add", "Leaderboard"},
+		[]string{"add", "Music"},
+		[]string{"check", "2", "1"}, []string{"status", "2", "To Check"},
+		[]string{"status", "1", "In Progress"},
+		[]string{"label", "4", "+question"},
+	)
+	b := do("GET", "/p/game/chat", "en", "").Body.String()
+	i := strings.Index(b, `id="miniboard"`)
+	if i < 0 {
+		t.Fatal("no box beside the chat")
+	}
+	box := b[i : i+strings.Index(b[i:], "</section>")]
+	for _, want := range []string{
+		`<div class="gslabel">Waiting for you <b>2</b></div>`, `Save the game`, `value="goal_confirm"`,
+		`href="/p/game/goals?id=TASK-4" title="Music">Music</a><span class="gk">question</span></div>`,
+		`<div class="gslabel">In progress</div>`,
+		`<a class="gid" href="/p/game/goals?id=TASK-1">TASK-1</a><a class="gt" href="/p/game/goals?id=TASK-1" title="` + long + `">` + long + `</a></div>`,
+		`<div class="gslabel">Next</div>`, `href="/p/game/goals?id=TASK-3" title="Leaderboard">Leaderboard</a></div>`,
+	} {
+		if !strings.Contains(box, want) {
+			t.Errorf("beside the chat, missing %q", want)
+		}
+	}
+	if strings.Contains(box, "mcol") || strings.Contains(box, `class="gsmore"`) {
+		t.Error("no kanban columns; nothing more to show")
+	}
+	css := do("GET", "/p/game/chat", "en", "").Body.String()
+	if !strings.Contains(css, `.mboard .gsr .gt{white-space:normal;overflow:visible;overflow-wrap:anywhere}`) {
+		t.Error("the titles beside the chat wrap, not cut with an ellipsis")
+	}
+}
