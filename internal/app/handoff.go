@@ -52,23 +52,48 @@ func (a *App) heldOnMain(ctx context.Context, p *Project, main string) []string 
 
 // openGoals: the ids of the goals still open in the project's copy.
 func (a *App) openGoals(p *Project) map[string]bool {
+	open, _ := a.goalsHere(p)
+	return open
+}
+
+// keepUp: the copy, when it is on the agents' branch, brought up to the remote's main branch, so that it holds the
+// goals handed over since: forward when the branch's work is all in the main one, else the main branch merged INTO
+// the agents' own (Notturno writes its notes there after a run, and the owner may have merged in between). The main
+// branch itself is never touched. A merge that does not go through is undone and said.
+func (a *App) keepUp(ctx context.Context, p *Project, main string) string {
+	if cur, err := a.gitAs(ctx, p, "rev-parse", "--abbrev-ref", "HEAD"); err != nil || cur != workBranch {
+		return ""
+	}
+	if _, err := a.gitAs(ctx, p, "merge", "-q", "--ff-only", "origin/"+main); err == nil {
+		return ""
+	}
+	if out, err := a.gitAs(ctx, p, "merge", "-q", "--no-edit", "origin/"+main); err != nil {
+		_, _ = a.gitAs(ctx, p, "merge", "--abort")
+		return lastLine(out)
+	}
+	return ""
+}
+
+// goalsHere: the goals of the project's copy: the open ones, and all those it has.
+func (a *App) goalsHere(p *Project) (open, known map[string]bool) {
 	out, err := indexOut(a, p.Owner, "goal", "list", "--json", "--repo", p.Path)
 	if err != nil {
-		return nil
+		return nil, nil
 	}
 	var l struct {
 		Goals []struct{ ID, Status string } `json:"goals"`
 	}
 	if json.Unmarshal([]byte(out), &l) != nil {
-		return nil
+		return nil, nil
 	}
-	open := map[string]bool{}
+	open, known = map[string]bool{}, map[string]bool{}
 	for _, g := range l.Goals {
+		known[strings.ToUpper(g.ID)] = true
 		if g.Status != "Done" && g.Status != "To Check" {
 			open[strings.ToUpper(g.ID)] = true
 		}
 	}
-	return open
+	return open, known
 }
 
 // prepareHanded: before a run, the copy on the right branch and the goals that are the run's own.
@@ -117,8 +142,11 @@ func (a *App) prepareHanded(p *Project) (h handed) {
 		onWork = true
 	}
 	if onWork {
-		// its work is all in the main branch (merged by the owner), or there is none yet: it starts again from there
-		_, _ = a.gitAs(ctx, p, "merge", "-q", "--ff-only", "origin/"+h.Main)
+		// up to the main branch: forward when its work is all there (merged by the owner, or none yet), else the main
+		// branch merged into it
+		if note := a.keepUp(ctx, p, h.Main); note != "" {
+			h.Note = note
+		}
 		if len(held) == 0 {
 			if _, err := a.gitAs(ctx, p, "merge-base", "--is-ancestor", "HEAD", "origin/"+h.Main); err == nil {
 				if _, err := a.gitAs(ctx, p, "checkout", "-q", h.Main); err == nil {
@@ -217,17 +245,24 @@ func (a *App) startHanded(p *Project) {
 	if !fresh {
 		return
 	}
-	open := a.openGoals(p)
+	if note := a.keepUp(ctx, p, main); note != "" {
+		fmt.Printf("[notturno] %s: the agents' branch could not be brought up to %s: %s\n", p.Name, main, note)
+	}
+	open, known := a.goalsHere(p)
 	any := false
+	var here []string // seen: the handed goals this copy holds; one it does not hold yet is looked for again
 	for _, id := range held {
 		any = any || open[id]
+		if known[id] {
+			here = append(here, id)
+		}
 	}
 	_ = a.S.Do(func(d *data) error {
 		pp := d.Project(p.Name)
 		if pp == nil {
 			return nil
 		}
-		pp.HandedSeen = held
+		pp.HandedSeen = here
 		if any {
 			d.AddEvent(p.Name, "panel", "", a.T("here.go"), 0)
 		}

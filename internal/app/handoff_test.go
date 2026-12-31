@@ -113,6 +113,39 @@ func TestARunWorksOnTheHandedGoalsOnItsOwnBranch(t *testing.T) {
 	if _, err := backlog.Hand(laptop, []string{"1", "2"}, "", true, false, "en"); err != nil {
 		t.Fatal(err)
 	}
+	// Notturno writes its own notes on the agents' branch after the owner merged it, and the owner goes on with the
+	// main one: a goal handed over now is in a copy that is behind and aside. It is brought up, and found.
+	_ = os.WriteFile(filepath.Join(e.proj, "notes-of-the-run.txt"), []byte("a note\n"), 0o644)
+	git(e.proj, "add", "-A")
+	git(e.proj, "commit", "-q", "-m", "Notturno: memory")
+	backlogOf(t, laptop, []string{"add", "Scarf"})
+	git(laptop, "add", "-A")
+	git(laptop, "commit", "-q", "-m", "a new goal")
+	git(laptop, "push", "-q")
+	if _, err := backlog.Hand(laptop, []string{"4"}, "", false, false, "en"); err != nil {
+		t.Fatal(err)
+	}
+	e.a.S.View(func(d *data) { p0 = *d.Project("game") })
+	e.a.startHanded(&p0)
+	e.a.S.View(func(d *data) { p0 = *d.Project("game") })
+	if strings.Join(p0.HandedSeen, " ") != "TASK-4" || branch() != workBranch {
+		t.Fatalf("a goal handed while the agents' branch was behind and aside is found: seen %v on %s", p0.HandedSeen, branch())
+	}
+	if _, err := os.Stat(filepath.Join(e.proj, "notes-of-the-run.txt")); err != nil || !strings.Contains(git(e.proj, "log", "--format=%s"), "a new goal") {
+		t.Error("the agents' branch holds its own note and the main branch's new commits")
+	}
+	if strings.Contains(git(laptop, "log", "--format=%s", "origin/main"), "Notturno: memory") {
+		t.Error("the main branch was not touched")
+	}
+	e.a.Tick()
+	e.wait(func(d *data) bool { return d.Working("game") == nil && len(d.Pending("game")) == 0 })
+	runsEnding.Wait()
+	git(laptop, "fetch", "-q", "origin")
+	git(laptop, "merge", "-q", "--no-ff", "-m", "the second night", "origin/"+workBranch)
+	git(laptop, "push", "-q")
+	if _, err := backlog.Hand(laptop, []string{"4"}, "", true, false, "en"); err != nil {
+		t.Fatal(err)
+	}
 	r := e.runOnce("what is left?")
 	if _, text := told(); branch() != "main" || !strings.Contains(text, "none is handed to you now") || r.Tokens == 0 {
 		t.Errorf("merged and nothing handed: back on the main branch, and the run, asked by the owner, takes no goal (%s):\n%s", branch(), text)
