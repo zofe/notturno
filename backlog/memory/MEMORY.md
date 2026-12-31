@@ -9,6 +9,7 @@
 - decision/bacheca-si-apre-sulla-milestone-corrente-fatto-most — Bacheca: si apre sulla milestone corrente, Fatto mostra le ultime 10
 - decision/chat-terminale-e-run-scelte-di-felice — Chat, Terminale e run sul server: le scelte di Felice
 - decision/continua-in-locale-un-tasto-sul-server-un-testo-da — Continua in locale: un tasto sul server, un testo da incollare, il server resta pulito
+- decision/direzione-delegare-lo-sviluppo-agli-agenti-con-un-c — Direzione: delegare lo sviluppo agli agenti, con un contesto fatto per il lavoro continuo
 - decision/i-vincoli-proposti-aspettano-il-proprietario-nella — I vincoli proposti aspettano il proprietario nella home, con due tasti · TASK-123, TASK-124
 - decision/il-freno-oltre-5-attivit-aperte-fuori-milestone-una — Il freno: oltre 5 attività aperte fuori milestone, una nuova senza milestone è rifiutata
 - decision/l-ambito-di-una-nota-si-scrive-apposta-i-file-presi — L'ambito di una nota si scrive apposta; i file presi in automatico restano come ripiego · TASK-121
