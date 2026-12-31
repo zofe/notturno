@@ -723,7 +723,7 @@ func TestTheStartSaysWhichGoalsTheServerHolds(t *testing.T) {
 		t.Errorf("the start does not say what the server holds:\n%s", s)
 	}
 	t.Setenv("NOTTURNO_SIDE", "server")
-	if s := start(); strings.Contains(s, "In the server's hands") {
-		t.Error("the server's own session is told its goals are someone else's")
+	if s := start(); strings.Contains(s, "In the server's hands") || !strings.Contains(s, "that is to you: "+r.Get("id")) || !strings.Contains(s, "on the branch notturno/work") {
+		t.Errorf("the session on the side goals are handed to is told they are its own, and on which branch:\n%s", s)
 	}
 }

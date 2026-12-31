@@ -177,3 +177,61 @@ func onlyTimers(events []*Event) bool {
 	}
 	return len(events) > 0
 }
+
+// startHanded: when the remote's main branch hands over a goal no run was started for yet, one is: the owner's
+// "Hand over" is enough, with no message to write and no schedule to set (31 Dec 2026: tried for real, nothing
+// started). Once for each goal: one that stays open is the schedule's, or the owner's, to wake again.
+func (a *App) startHanded(p *Project) {
+	if a.Cfg.Local || p.Special != "" || p.Paused || !a.hasBacklog(p) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), pullTimeout)
+	defer cancel()
+	main := "main"
+	if out, err := a.gitAs(ctx, p, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"); err == nil && strings.HasPrefix(out, "origin/") {
+		main = strings.TrimPrefix(out, "origin/")
+	}
+	held := a.heldOnMain(ctx, p, main)
+	if len(held) == 0 {
+		if len(p.HandedSeen) > 0 {
+			_ = a.S.Do(func(d *data) error {
+				if pp := d.Project(p.Name); pp != nil {
+					pp.HandedSeen = nil
+				}
+				return nil
+			})
+		}
+		return
+	}
+	seen := map[string]bool{}
+	for _, id := range p.HandedSeen {
+		seen[id] = true
+	}
+	fresh := false
+	for _, id := range held {
+		fresh = fresh || !seen[id]
+	}
+	if !fresh {
+		return
+	}
+	open := a.openGoals(p)
+	any := false
+	for _, id := range held {
+		any = any || open[id]
+	}
+	_ = a.S.Do(func(d *data) error {
+		pp := d.Project(p.Name)
+		if pp == nil {
+			return nil
+		}
+		pp.HandedSeen = held
+		if any {
+			d.AddEvent(p.Name, "panel", "", a.T("here.go"), 0)
+		}
+		return nil
+	})
+	if any {
+		fmt.Printf("[notturno] %s: goals handed over (%s): a run is started\n", p.Name, strings.Join(held, ", "))
+		a.Wake()
+	}
+}

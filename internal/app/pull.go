@@ -119,9 +119,11 @@ func (a *App) syncRepos(now time.Time) {
 			p := &ps[i]
 			a.commitMemory(p) // memory no run committed (memstore.go)
 			if !a.remoteMoved(p) {
+				a.startHanded(p)
 				continue
 			}
 			before, after, up, failed := a.pullRepo(p)
+			a.startHanded(p) // a goal just handed over: the agents begin by themselves (handoff.go)
 			if failed != "" || after == "" || after == before {
 				continue
 			}

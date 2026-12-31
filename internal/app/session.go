@@ -222,7 +222,11 @@ func (a *App) OpenSession(name string, stop bool) (string, error) {
 	// the repository's token (also for what you run in the session) and the memory's: from a file of the owner (mode
 	// 600), read and removed as the session starts. On tmux's command line (-e, until 0.3.63) anyone on the box could
 	// read them with ps.
-	if env := append(repoEnv(&p), menv...); len(env) > 0 {
+	env := append(repoEnv(&p), menv...)
+	if !a.Cfg.Local { // the session is on the side goals are handed to (internal/backlog/hand.go): told as a run is
+		env = append(env, "NOTTURNO_SIDE=server")
+	}
+	if len(env) > 0 {
 		rel := filepath.Join(mcpTokenDir, "session-"+tmuxName(name)+".env")
 		if out, err := a.writeAs(p.Owner, rel, envFile(env)); err != nil {
 			return "", fmt.Errorf("cannot write the session's tokens: %v %s", err, out)

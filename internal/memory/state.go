@@ -67,6 +67,9 @@ func workState(repo string, h hookInput) string {
 		if len(held) > 0 && os.Getenv("NOTTURNO_SIDE") != "server" { // hand.go: the server works on them
 			n++
 			b.WriteString("In the server's hands, not yours (do not work on them, nor on what they are about): " + strings.Join(held, ", ") + "\n")
+		} else if len(held) > 0 { // this is the side they were handed to: said, or the rule in AGENTS.md reads as "not yours"
+			n++
+			b.WriteString("Handed over by the owner to the agents on this machine, that is to you: " + strings.Join(held, ", ") + ". Work on them on the branch " + backlog.WorkBranch + " (git checkout " + backlog.WorkBranch + "; made from the main branch if it is not there yet), commit and push that branch, and never commit to the main branch: the owner merges yours.\n")
 		}
 	}
 	git := func(args ...string) []string {

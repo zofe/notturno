@@ -45,7 +45,25 @@ func TestARunWorksOnTheHandedGoalsOnItsOwnBranch(t *testing.T) {
 	if _, err := backlog.Hand(laptop, []string{"1", "2"}, "", false, false, "en"); err != nil {
 		t.Fatal(err)
 	}
-	e.runOnce("go")
+	// the owner's Hand over is enough: the server, looking at the remote, starts a run by itself, once
+	var p0 Project
+	e.a.S.View(func(d *data) { p0 = *d.Project("game") })
+	e.a.pullRepo(&p0)
+	e.a.startHanded(&p0)
+	before := e.lastRun().ID
+	e.a.Tick()
+	e.wait(func(d *data) bool { r := d.LastRun("game"); return r != nil && r.ID != before && r.Status != "working" })
+	runsEnding.Wait()
+	e.a.S.View(func(d *data) { p0 = *d.Project("game") })
+	if strings.Join(p0.HandedSeen, " ") != "TASK-1 TASK-2" || e.lastRun().ID == before {
+		t.Fatalf("a run started by itself for the goals handed over: %v", p0.HandedSeen)
+	}
+	e.a.startHanded(&p0)
+	pending := 0
+	e.a.S.View(func(d *data) { pending = len(d.Pending("game")) })
+	if pending != 0 {
+		t.Error("no second run for the same goals")
+	}
 	if branch() != workBranch || !only() {
 		t.Fatalf("the run is on the work branch, and the project works on handed goals only: %s %v", branch(), only())
 	}
