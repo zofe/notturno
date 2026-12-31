@@ -132,3 +132,55 @@ func TestTheAgentsWorkIsMergedWithOneAction(t *testing.T) {
 		t.Errorf("a second merge has nothing to do: %s", msg)
 	}
 }
+
+// merge --check says what waits on the agents' branch: the goals closed there in brackets, and no empty brackets when
+// none was closed (TASK-126).
+func TestMergeCheckNamesTheGoalsClosedOnlyWhenThereAreAny(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("no git")
+	}
+	for k, v := range map[string]string{"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t", "NOTTURNO_REMIND": "off", "NOTTURNO_SIDE": ""} {
+		t.Setenv(k, v)
+	}
+	dir := t.TempDir()
+	remote, repo, agents := filepath.Join(dir, "remote.git"), filepath.Join(dir, "laptop"), filepath.Join(dir, "agents")
+	git := func(at string, args ...string) {
+		t.Helper()
+		c := exec.Command("git", args...)
+		c.Dir = at
+		if out, err := c.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	git(dir, "init", "-q", "--bare", "-b", "main", remote)
+	git(dir, "init", "-q", "-b", "main", repo)
+	goal(t, repo, "init", "--name", "Game")
+	goal(t, repo, "add", "Sled")
+	_ = os.WriteFile(filepath.Join(repo, "game.txt"), []byte("the game\n"), 0o644)
+	git(repo, "add", "-A")
+	git(repo, "commit", "-q", "-m", "start")
+	git(repo, "remote", "add", "origin", remote)
+	git(repo, "push", "-q", "-u", "origin", "main")
+	goal(t, repo, "hand", "1")
+
+	// the agents commit, closing nothing
+	git(dir, "clone", "-q", remote, agents)
+	git(agents, "checkout", "-q", "-b", WorkBranch)
+	_ = os.WriteFile(filepath.Join(agents, "game.txt"), []byte("the game\nwith snow\n"), 0o644)
+	git(agents, "commit", "-q", "-am", "snow")
+	git(agents, "push", "-q", "-u", "origin", WorkBranch)
+	if got := goal(t, repo, "merge", "--check"); got != "1 commits wait on "+WorkBranch+": notturno goal merge\n" {
+		t.Errorf("no goal closed there: no brackets, got %q", got)
+	}
+
+	// then they close TASK-1: named as before
+	t.Setenv("NOTTURNO_SIDE", "server")
+	goal(t, agents, "status", "1", "To Check", "--force")
+	t.Setenv("NOTTURNO_SIDE", "")
+	git(agents, "add", "-A")
+	git(agents, "commit", "-q", "-m", "the sled")
+	git(agents, "push", "-q")
+	if got := goal(t, repo, "merge", "--check"); got != "2 commits wait on "+WorkBranch+" (closed there: TASK-1): notturno goal merge\n" {
+		t.Errorf("a goal closed there: named in brackets, got %q", got)
+	}
+}

@@ -209,6 +209,8 @@ func CmdGoal(args []string, cwd string, out io.Writer) error {
 				fmt.Fprintln(out, "nothing to merge")
 			case w.Why != "":
 				fmt.Fprintf(out, "%d commits wait on %s, not mergeable now: %s\n", w.Commits, WorkBranch, w.Why)
+			case len(w.Goals) == 0: // no goal closed there: no empty brackets (TASK-126)
+				fmt.Fprintf(out, "%d commits wait on %s: notturno goal merge\n", w.Commits, WorkBranch)
 			default:
 				fmt.Fprintf(out, "%d commits wait on %s (closed there: %s): notturno goal merge\n", w.Commits, WorkBranch, strings.Join(w.Goals, ", "))
 			}

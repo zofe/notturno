@@ -46,6 +46,7 @@
 
 ## block
 
+- block/push-del-ramo-negato-nei-run — Nei run il push di notturno/work viene negato
 - learned/go-non-nel-path-sul-server-blocca-la-chiusura — Sul server go non è nel PATH: la chiusura in To Check viene rifiutata
 
 ## rejected
