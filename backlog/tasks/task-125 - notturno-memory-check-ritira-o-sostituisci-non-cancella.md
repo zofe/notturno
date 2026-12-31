@@ -1,0 +1,27 @@
+---
+id: TASK-125
+title: 'notturno memory check: «ritira o sostituisci», non «cancella»'
+status: To Do
+created_date: '2026-12-31T17:40:16Z'
+labels: []
+dependencies: []
+milestone: m-0
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+I messaggi di notturno memory check (internal/memory/cmd.go) dicono ancora «delete the note», «correct the note or delete it», «correct or delete it». La regola del progetto è che una nota non si cancella né si riscrive: si ritira con il suo motivo (notturno memory retire KEY --why) o si sostituisce con una nuova (notturno memory save --supersedes KEY). I tre messaggi vanno riscritti così, in inglese come gli altri messaggi del comando.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 i tre messaggi di memory check non dicono più delete: dicono retire (con --why) o replace (--supersedes)
+- [ ] #2 un test controlla le parole dei tre messaggi
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 go vet e i test dei pacchetti toccati verdi (tutta la suite prima di una release: sh check.sh)
+- [ ] #2 un test aggiunto o aggiornato per il comportamento cambiato
+<!-- DOD:END -->
