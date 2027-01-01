@@ -1,8 +1,9 @@
 ---
 id: TASK-132
 title: 'Fornitori e agenti: rifare docs/providers.md seguendo le domande scritte qui (TASK-131 è partita senza)'
-status: To Do
+status: In Progress
 created_date: '2027-01-01T21:46:51Z'
+updated_date: '2027-01-01T21:52:55Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -57,6 +58,12 @@ Le note sotto vengono da una lettura fatta altrove, senza eseguire niente: sono 
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 go vet e i test dei pacchetti toccati verdi (tutta la suite prima di una release: sh check.sh)
+- [x] #1 go vet e i test dei pacchetti toccati verdi (tutta la suite prima di una release: sh check.sh)
 - [ ] #2 un test aggiunto o aggiornato per il comportamento cambiato
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+docs/providers.md rewritten (A-F, verified vs hypothesis, decisions at the end). Podiom, Sillage, Agent Orchestrator and claude-code-router NOT read: GitHub fetch and git clone denied in run #472; the doc says so. No code changed: go vet ./... green; DoD #2 (a test) does not apply to a document.
+<!-- SECTION:NOTES:END -->
