@@ -202,8 +202,8 @@ func TestTheCardAloneClosesOnceItsJobIsDone(t *testing.T) {
 	goal(t, repo, "status", "1", "To Check", "--force")
 	c := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431", nil)}
 	page := c.get("/?card=1", "")
-	if !strings.Contains(page, `"approve", "answer", "reopen"`) || !strings.Contains(page, "TASK-1 · Menu ✕") || !strings.Contains(page, `<option value="+TASK-1">`) && !strings.Contains(page, "TASK-1 · Menu") {
-		t.Fatal("the card closes after those actions; a dependency with its title")
+	if !strings.Contains(page, `"approve", "answer", "reopen"`) {
+		t.Fatal("the card closes after those actions")
 	}
 	if code, to := c.post(url.Values{"action": {"approve"}, "id": {"TASK-1"}, "card": {"1"}, "closecard": {"1"}}); code != 303 || !strings.Contains(to, "card=1") || strings.Contains(to, "#") {
 		t.Fatalf("approved: back to the card alone with no card open, so the panel closes it: %d %s", code, to)
@@ -302,8 +302,8 @@ func TestTheCardFoldsItsDependenciesLinksItsNotesAndAnswersOnlyWhereRunsAre(t *t
 	if !strings.Contains(local, `<a href="/p/game/memory#goal=TASK-1" target="_top">`) || strings.Contains(local, "#goal=TASK-2") {
 		t.Error("the card links the notes in force about its task, and only then")
 	}
-	if !strings.Contains(local, `<details class="kdeps"><summary><h4>Depends on · TASK-1</h4>`) {
-		t.Error("the dependencies are one folded line that names them")
+	if strings.Contains(local, `class="kdeps"`) || strings.Contains(local, `name="action" value="dep"`) || !strings.Contains(local, `<span class="chip wait">⏳ TASK-1</span>`) {
+		t.Error("the open card has no dependencies to edit (Felice, 2 Jan 2027); a card still says what it waits for")
 	}
 	if strings.Contains(local, `name="action" value="answer"`) {
 		t.Error("no Answer where there are no runs")
