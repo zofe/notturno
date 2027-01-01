@@ -225,6 +225,9 @@ func TestASimplerBoard(t *testing.T) {
 	if !strings.Contains(page, `<p class="kfoot"`) {
 		t.Error("the date stays inside the open card")
 	}
+	if n := strings.Count(page, `<span class="chip ms">◎ Alpha</span>`); n != 2 {
+		t.Errorf("the milestone's name is in the open card only, not on the board's cards: %d for 2 goals", n)
+	}
 	if _, to := c.post(url.Values{"action": {"milestone"}, "drag": {"1"}, "id": {"TASK-1"}, "milestone": {"m-1"}}); strings.Contains(to, "msg=") {
 		t.Errorf("an open goal changes milestone: %s", to)
 	}
