@@ -342,6 +342,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	"hand.nopush":          {"The mark is committed here but the push failed: push by hand, the server sees it only then", "Il segno è committato qui ma il push è fallito: spingi a mano, il server lo vede solo allora"},
 	"hand.done":            {"Handed to the server: %s.", "Affidate al server: %s."},
 	"hand.back":            {"Back from the server: %s.", "Riprese dal server: %s."},
+	"hand.count":           {"Now handed: %d of %d.", "Ora affidate: %d di %d."},
 	"hand.already":         {"%s is already handed over.", "%s è già affidata."},
 	"hand.notheld":         {"%s is not handed over.", "%s non è affidata."},
 	"hand.dirty":           {"%d changed files are not committed: the server will not see them.", "%d file modificati non sono committati: il server non li vedrà."},

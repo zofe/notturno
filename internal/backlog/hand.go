@@ -229,6 +229,8 @@ func Hand(repo string, ids []string, milestone string, back, here bool, lang str
 	if len(skipped) > 0 {
 		note = strings.Join(skipped, "\n") + "\n" + note
 	}
+	// how many the agents hold now, against the limit: the records above are b's own, already changed (TASK-128)
+	note += " " + T("hand.count", len(b.HeldOpen()), HeldMax)
 	return note, nil
 }
 
