@@ -67,15 +67,31 @@ func TestTheAgentsWorkIsMergedWithOneAction(t *testing.T) {
 	if w.Commits != 1 || strings.Join(w.Goals, " ") != "TASK-1" || w.Why != "" {
 		t.Fatalf("one commit waits, TASK-1 closed there, mergeable: %+v", w)
 	}
-	page := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431", nil)}.get("/", "en")
-	if !strings.Contains(page, `name="action" value="merge"`) || !strings.Contains(page, "TASK-1") || strings.Contains(page, `class="workbar no"`) {
-		t.Error("the board says the agents' work is ready, with Merge")
+	bc := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431", nil)}
+	page := bc.get("/", "en")
+	if !strings.Contains(page, `?lang=en&amp;v=review">See the diff</a>`) && !strings.Contains(page, `v=review">See the diff</a>`) || !strings.Contains(page, "TASK-1") || strings.Contains(page, `class="workbar no"`) || strings.Contains(page, `name="action" value="merge"`) {
+		t.Error("the board says the agents' work is ready, and leads to its diff: the merge is there, not on the board")
+	}
+	// the diff: the goals closed, the files with what was added and taken away, line by line; and Merge
+	page = bc.get("/?v=review", "it")
+	for _, want := range []string{`<h2>Diff degli agenti</h2>`, `1 commit · 2 file`, `<span class="id">TASK-1</span><span>Sled</span>`, `<span class="path">game.txt</span>`,
+		`<div class="dl ctx"><i>1</i><b> </b><span>the game</span></div>`, `<div class="dl add"><i>2</i><b>+</b><span>with a sled</span></div>`,
+		`name="action" value="merge"><button class="btn go big" data-busy="Merge in corso…" title=`, `>the sled</span>`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the diff's page lacks %q", want)
+		}
+	}
+	if strings.Contains(page, `class="workbar`) || !strings.Contains(page, `<details class="lgroup dfile" id="f-0">`) || !strings.Contains(page, `id="f-1" open>`) {
+		t.Error("no bar above the diff; the goal's own file is folded, the code open")
 	}
 
 	// something half done here: not now
 	write(filepath.Join(repo, "game.txt"), "the game, being changed\n")
 	if w := LookAtWork(repo, false, "en"); !strings.Contains(w.Why, "not committed") {
 		t.Errorf("a change not committed stops it: %q", w.Why)
+	}
+	if page := bc.get("/?v=review", "en"); !strings.Contains(page, `<button class="btn go big" data-busy="Merging…" disabled`) || !strings.Contains(page, `<p class="msg bad" role="status">⚠ 1 changed files here are not committed`) {
+		t.Error("when it cannot be merged the button is off and the reason is said beside the diff")
 	}
 	// …committed: both sides changed the same file
 	git(repo, "commit", "-q", "-am", "mine")
@@ -182,5 +198,53 @@ func TestMergeCheckNamesTheGoalsClosedOnlyWhenThereAreAny(t *testing.T) {
 	git(agents, "push", "-q")
 	if got := goal(t, repo, "merge", "--check"); got != "2 commits wait on "+WorkBranch+" (closed there: TASK-1): notturno goal merge\n" {
 		t.Errorf("a goal closed there: named in brackets, got %q", got)
+	}
+}
+
+// A diff as git writes it, cut into files, hunks and lines: a new file, one taken away, one renamed, a binary one,
+// the numbers of the lines, and a long file cut at its limit.
+func TestParseDiff(t *testing.T) {
+	long := "diff --git a/long.txt b/long.txt\nnew file mode 100644\n--- /dev/null\n+++ b/long.txt\n@@ -0,0 +1,450 @@\n" + strings.Repeat("+x\n", 450)
+	files := parseDiff(`diff --git a/a b.go b/a b.go
+index 1..2 100644
+--- a/a b.go
++++ b/a b.go
+@@ -10,4 +10,4 @@ func Hand() {
+ one
+-two
++TWO
+ three
+\ No newline at end of file
+@@ -40,2 +40,3 @@
+ far
++new
+diff --git a/old.txt b/old.txt
+deleted file mode 100644
+--- a/old.txt
++++ /dev/null
+@@ -1 +0,0 @@
+-gone
+diff --git a/was.md b/backlog/now.md
+similarity index 100%
+rename from was.md
+rename to backlog/now.md
+diff --git a/i.png b/i.png
+Binary files a/i.png and b/i.png differ
+` + long)
+	if len(files) != 5 {
+		t.Fatalf("five files: %+v", files)
+	}
+	a := files[0]
+	if a.Path != "a b.go" || a.Add != 2 || a.Del != 1 || len(a.Hunks) != 2 || a.Hunks[0].Head != "func Hand() {" || len(a.Hunks[0].Lines) != 4 {
+		t.Errorf("the changed file: %+v", a)
+	}
+	if l := a.Hunks[0].Lines; l[1] != (diffLine{"del", 11, "two"}) || l[2] != (diffLine{"add", 11, "TWO"}) || l[3] != (diffLine{"ctx", 12, "three"}) || a.Hunks[1].Lines[1] != (diffLine{"add", 41, "new"}) {
+		t.Errorf("the lines and their numbers: %+v", a.Hunks)
+	}
+	if !files[1].Deleted || files[1].Del != 1 || files[2].Path != "backlog/now.md" || files[2].From != "was.md" || !files[2].Closed || !files[3].Binary || files[3].Path != "i.png" {
+		t.Errorf("deleted, renamed (the project's records folded), binary: %+v", files[1:4])
+	}
+	if l := files[4]; !l.New || l.Add != 450 || len(l.Hunks[0].Lines) != diffFileMax || l.Cut != 450-diffFileMax {
+		t.Errorf("a long file is counted whole and shown to its limit: add %d shown %d cut %d", l.Add, len(l.Hunks[0].Lines), l.Cut)
 	}
 }

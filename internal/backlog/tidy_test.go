@@ -187,7 +187,7 @@ func TestTheBoardSaysWhatItIsDoingAndWhereHandedWorkStands(t *testing.T) {
 	git(repo, "push", "-q", "-u", "origin", WorkBranch)
 	git(repo, "checkout", "-q", "main")
 	p := c.get("/?m=all", "it")
-	if !strings.Contains(p, `data-state="working">⇡ al lavoro</span>`) || !strings.Contains(p, `data-state="ready">⇣ da rivedere</span>`) {
+	if !strings.Contains(p, `data-state="working">⇡ al lavoro</span>`) || !strings.Contains(p, `data-state="ready">⇣ pronta per il merge</span>`) {
 		t.Error("a goal the agents have commits for is at work; one they closed is to review")
 	}
 

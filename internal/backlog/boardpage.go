@@ -192,8 +192,12 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 			go func() { _, _ = gitAt(s.repo, "fetch", "-q", "origin") }()
 		}
 	}
-	if view != "list" && view != "flow" && view != "milestones" {
+	if view != "list" && view != "flow" && view != "milestones" && (view != "review" || s.Runs) {
 		view = "board"
+	}
+	var review Review
+	if view == "review" { // the agents' diff, to read before the merge (review.go)
+		review = LookAtDiff(s.repo, work)
 	}
 	shown := b.FindMilestone(filter) // nil: all the goals
 	all := ""                        // what the links carry to stay on all the goals
@@ -362,8 +366,9 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 		"Top": strings.TrimSuffix(s.Base, "/ui"), // behind the panel: its own Goals page, for a milestone's Board and Flow
 		"Rev": revOfBacklog(b), "Token": s.token, "Lang": lang, "Msg": strings.TrimPrefix(msg, okMark), "MsgOK": strings.HasPrefix(msg, okMark), "View": view, "ReadyOnly": ready,
 		"Independent": independent, "Next": next, "Groups": groups, "DoneGroups": doneGroups, "None": none,
-		"LinkMilestones": link("milestones", "", false),
-		"Statuses":       b.Config.Statuses, "Closed": closed, "Total": total, "Pct": pct, "Fonts": s.assets != nil,
+		"LinkMilestones": link("milestones", "", false), "LinkReview": link("review", "", false), "Review": review,
+		"ReviewSum": fmt.Sprintf(i18n.T(lang, "review.sum"), work.Commits, len(review.Files)),
+		"Statuses":  b.Config.Statuses, "Closed": closed, "Total": total, "Pct": pct, "Fonts": s.assets != nil,
 		"NReady": nReady, "NDoing": nDoing, "NWaiting": nWaiting, "IDs": ids, "Titles": titles,
 		"Milestones": b.MilestoneList(), "Current": current(b), "Shown": shownID(shown),
 		"LinkList": link("list", shownOr(shown, all), ready), "LinkBoard": link("board", shownOr(shown, all), ready),
