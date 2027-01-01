@@ -61,7 +61,7 @@ func TestGoalsAreHandedToTheServerAndTakenBack(t *testing.T) {
 	git(repo, "commit", "-q", "-m", "notes")
 	_ = os.WriteFile(filepath.Join(repo, "notes.txt"), []byte("changed"), 0o644)
 	out := goal(t, repo, "hand", "1", "2")
-	if !strings.Contains(out, "TASK-1, TASK-2") || !strings.Contains(out, "1 changed files are not committed") {
+	if !strings.Contains(out, "TASK-1, TASK-2") || !strings.Contains(out, "1 changed files are not committed") || !strings.HasSuffix(out, " Now handed: 2 of 5.\n") {
 		t.Errorf("what the person is told: %s", out)
 	}
 	if files := git(repo, "show", "--name-only", "--format=%s", "HEAD"); !strings.HasPrefix(files, "Hand TASK-1, TASK-2 to the server") || strings.Contains(files, "notes.txt") || strings.Count(files, "task-") != 2 {
@@ -88,7 +88,7 @@ func TestGoalsAreHandedToTheServerAndTakenBack(t *testing.T) {
 	t.Setenv("NOTTURNO_SIDE", "")
 
 	// five at most: a milestone takes as many as the limit leaves, then no more
-	if out := goal(t, repo, "hand", "--milestone", "Winter"); !strings.Contains(out, "TASK-5, TASK-6, TASK-7") {
+	if out := goal(t, repo, "hand", "--milestone", "Winter"); !strings.Contains(out, "TASK-5, TASK-6, TASK-7") || !strings.HasSuffix(out, " Now handed: 5 of 5.\n") {
 		t.Errorf("the milestone's open goals: %s", out)
 	}
 	if msg := goalErr(t, repo, "hand", "3"); !strings.Contains(msg, "at most 5") {
@@ -103,7 +103,7 @@ func TestGoalsAreHandedToTheServerAndTakenBack(t *testing.T) {
 	}
 	git(repo, "stash", "-q")
 	git(repo, "pull", "-q", "--rebase")
-	if out := goal(t, repo, "take", "1"); !strings.Contains(out, "Back from the server: TASK-1") {
+	if out := goal(t, repo, "take", "1"); out != "Back from the server: TASK-1. Now handed: 4 of 5.\n" { // the count after take (TASK-128)
 		t.Errorf("taken back: %s", out)
 	}
 	if b, _ := Load(repo); len(b.HeldOpen()) != 4 || git(repo, "rev-parse", "HEAD") != git(repo, "rev-parse", "origin/main") {
@@ -116,6 +116,13 @@ func TestGoalsAreHandedToTheServerAndTakenBack(t *testing.T) {
 	}
 	if out := goal(t, repo, "take", "1"); out != "TASK-1 is not handed over.\n" || git(repo, "rev-parse", "HEAD") != head {
 		t.Errorf("take on a goal not handed: said, no commit: %q", out)
+	}
+	// the count in Italian too, after hand and after take (TASK-128)
+	if note, err := Hand(repo, []string{"1"}, "", false, false, "it"); err != nil || note != "Affidate al server: TASK-1. Ora affidate: 5 di 5." {
+		t.Errorf("hand, in Italian: %q %v", note, err)
+	}
+	if note, err := Hand(repo, []string{"1"}, "", true, false, "it"); err != nil || note != "Riprese dal server: TASK-1. Ora affidate: 4 di 5." {
+		t.Errorf("take, in Italian: %q %v", note, err)
 	}
 
 	// the board: the chip on a held card, Take it back; Hand only where the owner's computer knows a server
