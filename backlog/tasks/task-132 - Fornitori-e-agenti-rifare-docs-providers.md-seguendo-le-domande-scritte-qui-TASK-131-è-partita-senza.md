@@ -7,8 +7,7 @@ updated_date: '2027-01-01T21:52:59Z'
 labels: []
 dependencies: []
 milestone: m-0
-assignee:
-  - '@server'
+assignee: []
 ---
 
 ## Description

@@ -6,8 +6,7 @@ created_date: '2027-01-01T21:44:10Z'
 updated_date: '2027-01-01T21:46:05Z'
 labels: []
 dependencies: []
-assignee:
-  - '@server'
+assignee: []
 ---
 
 ## Description
