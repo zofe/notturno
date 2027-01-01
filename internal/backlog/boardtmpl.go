@@ -112,12 +112,11 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 
 <template id="t-newgoal"><div class="dh"><h3 style="flex:1">{{t .Lang "New goal"}}</h3><button class="icon" data-close aria-label="close">✕</button></div>
 <form method="post" action="{{$.Base}}/act" class="form">{{template "keys" .}}<input type="hidden" name="action" value="add"><input type="hidden" name="status" value="">
-<label>{{t .Lang "Title"}}<input name="text" required autofocus></label>
+<label>{{t .Lang "What is there to do?"}}<input name="text" required autofocus></label>
 <p class="ksim small" hidden data-label="{{t .Lang "Tasks that look like it"}}"></p>
-<label>{{t .Lang "Description (optional)"}}<textarea name="desc"></textarea></label>
-<label>{{t .Lang "How to check it is done (optional)"}}<input name="verify"></label>
+<label>{{t .Lang "Details (optional)"}}<textarea name="desc"></textarea></label>
 {{if .Milestones}}<label>{{t .Lang "Milestone"}}<select name="milestone"><option value="">{{t .Lang "No milestone"}}</option>{{range .Milestones}}<option value="{{.ID}}"{{if eq .ID $.Shown}} selected{{end}}>{{.Title}}</option>{{end}}</select></label>{{end}}
-<div class="row"><button class="btn go">{{t .Lang "Add"}}</button></div></form></template>
+<div class="row newrow"><button class="btn{{if not .Hand}} go{{end}}" name="hand" value="" title="{{t .Lang "It stays in To do, for later"}} (Enter)">{{t .Lang "Note it"}}</button>{{if .Hand}}<button class="btn go" name="hand" value="1" data-hand data-busy="{{t .Lang "Handing over…"}}"{{if ge .HeldN .HeldMax}} disabled{{end}} title="{{if ge .HeldN .HeldMax}}{{tf .Lang "hand.cap" .HeldMax .HeldN}}{{else}}{{t .Lang "Written and handed over now: the agent writes how to check it"}} (Ctrl+Enter){{end}}">⇡ {{t .Lang "Hand over"}}</button>{{end}}<label class="chk"><input type="checkbox" name="again" value="1"> {{t .Lang "one more"}}</label></div></form></template>
 <template id="t-newms"><div class="dh"><h3 style="flex:1">{{t .Lang "Add a milestone"}}</h3><button class="icon" data-close aria-label="close">✕</button></div>
 <form method="post" action="{{$.Base}}/act" class="form">{{template "keys" .}}<input type="hidden" name="action" value="addmilestone">
 <label>{{t .Lang "Milestone"}}<input name="text" required autofocus></label>
@@ -171,7 +170,7 @@ document.addEventListener("submit", e => {
     const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = here.get(k); f.appendChild(i);
   }
   // an action that takes seconds (a commit and a push) shows it is at work, and is not sent twice
-  const busy = f.querySelector("button[data-busy]");
+  const busy = e.submitter ? (e.submitter.dataset.busy ? e.submitter : null) : f.querySelector("button[data-busy]");
   if (busy) { busy.classList.add("busy"); busy.textContent = busy.dataset.busy; busy.setAttribute("aria-busy", "true"); setTimeout(() => { busy.disabled = true; }, 0); }
   // the card alone over the panel: once approved, answered or reopened it has done its job, and closes (Felice, 21 Dec)
   if (here.has("card") && f.elements["action"] && ["approve", "answer", "reopen"].includes(f.elements["action"].value)) {
@@ -299,6 +298,15 @@ setInterval(async () => {
   } catch (e) {}
 }, 3000);
 if (location.hash) show(decodeURIComponent(location.hash.slice(1)), false);
+// one more goal: the form again, with the box still ticked; Ctrl+Enter in it hands over
+if (here.has("new")) {
+  const d = show("newgoal", false); if (d) d.querySelector("input[name=again]").checked = true;
+  here.delete("new"); history.replaceState(null, "", location.pathname + "?" + here);
+}
+dlg.addEventListener("keydown", e => {
+  const b = dlg.querySelector("button[data-hand]:not([disabled])");
+  if (b && e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); b.form.requestSubmit(b); }
+});
 if (here.has("card") && !dlg.open && parent !== window) parent.postMessage("notturno:cardclosed", location.origin); // no such card, or its job done
 (document.getElementById("theme") || document.createElement("i")).addEventListener("click", () => { // no theme button inside the panel's frame
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;
@@ -375,6 +383,7 @@ b.add{color:var(--yours);font-weight:600}b.del{color:var(--warn);font-weight:600
 .dl{display:flex;white-space:pre}.dl i{flex:none;width:46px;text-align:right;padding-right:8px;color:var(--dim);font-style:normal;user-select:none}.dl b{flex:none;width:16px;font-weight:400;user-select:none}.dl.add{background:color-mix(in srgb,var(--yours) 13%,transparent)}.dl.del{background:color-mix(in srgb,var(--warn) 12%,transparent)}.dl.add b{color:var(--yours)}.dl.del b{color:var(--warn)}.dl span{padding-right:14px}
 .dh2{padding:3px 12px;color:var(--mute);background:var(--card2);white-space:pre}
 @media (max-width:820px){.rvcols{grid-template-columns:1fr}.rvhead form,.rvhead .big{width:100%;justify-content:center}}
+.newrow{align-items:center}.newrow .chk{display:flex;flex-direction:row;align-items:center;gap:6px;margin-left:auto;font-size:12.5px;color:var(--mute);cursor:pointer}.newrow .chk input{width:auto;margin:0}
 .chip.held{color:var(--acc);border-color:var(--acc)}.khand{align-items:center;margin-top:14px}
 .kdeps summary{cursor:pointer;list-style:none}.kdeps summary::-webkit-details-marker{display:none}.kdeps summary h4{display:inline}.kdeps summary h4::before{content:"› ";color:var(--mute)}.kdeps[open] summary h4::before{content:"⌄ "}.kdeps .row{margin-top:8px}.kmem{margin:14px 0 0}.kmem a{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--mute)}
 .kcol:not(.all) .kcard.older{display:none}.kmore{align-self:flex-start;border:1px solid var(--line);background:none;color:var(--mute);font:inherit;font-size:12.5px;padding:2px 9px;border-radius:999px;cursor:pointer}.kmore:hover{color:var(--ink)}.kcol.all .kmore{display:none}

@@ -239,3 +239,75 @@ func TestASimplerBoard(t *testing.T) {
 		t.Errorf("TASK-1 moved, TASK-2 not: %q %q", one.Get("milestone"), two.Get("milestone"))
 	}
 }
+
+// A request written and sent on in one action (Felice, 2 Jan 2027: writing a goal and handing it over were two
+// moments, so he wrote to his agent instead): the form has Note it and Hand over, the title is enough, and "one
+// more" opens the form again.
+func TestAGoalIsWrittenAndHandedOverInOneAction(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("no git")
+	}
+	for k, v := range map[string]string{"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t", "NOTTURNO_REMIND": "off", "NOTTURNO_SIDE": ""} {
+		t.Setenv(k, v)
+	}
+	dir := t.TempDir()
+	remote, repo := filepath.Join(dir, "remote.git"), filepath.Join(dir, "laptop")
+	git := func(at string, args ...string) string {
+		t.Helper()
+		c := exec.Command("git", args...)
+		c.Dir = at
+		out, err := c.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	git(dir, "init", "-q", "--bare", "-b", "main", remote)
+	git(dir, "init", "-q", "-b", "main", repo)
+	goal(t, repo, "init", "--name", "Game")
+	git(repo, "add", "-A")
+	git(repo, "commit", "-q", "-m", "start")
+	git(repo, "remote", "add", "origin", remote)
+	git(repo, "push", "-q", "-u", "origin", "main")
+	c := boardClient{t, NewBoardServerWith(repo, "127.0.0.1:6431", nil, BoardOptions{Hand: true})}
+
+	page := c.get("/", "it")
+	for _, want := range []string{`Cosa c&#39;è da fare?<input name="text" required autofocus>`, `name="hand" value="" title="Resta in Da fare, per dopo (Enter)">Appunta</button>`,
+		`name="hand" value="1" data-hand data-busy="Affido…"`, `<input type="checkbox" name="again" value="1"> un&#39;altra</label>`, `b.form.requestSubmit(b)`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the form lacks %q", want)
+		}
+	}
+	if strings.Contains(page, `name="verify"`) {
+		t.Error("the title is enough: no field for how to check it")
+	}
+	// noted: in To do, here only; with "one more" the form opens again
+	_, to := c.post(url.Values{"action": {"add"}, "text": {"Sled"}, "hand": {""}, "again": {"1"}})
+	if q, _ := url.QueryUnescape(to); !strings.Contains(q, "msg=✓ Appuntata: TASK-1.") && !strings.Contains(q, "msg=✓ Noted: TASK-1.") || !strings.HasSuffix(to, "&new=1") {
+		t.Errorf("noted, and the form again: %s", to)
+	}
+	if git(repo, "rev-list", "--count", "origin/main..HEAD") != "0" || !strings.Contains(git(repo, "status", "--porcelain", "-uall"), "task-1") {
+		t.Error("a noted goal is a file here, nothing is committed nor pushed")
+	}
+	// handed over: written, marked, committed and pushed in one action
+	_, to = c.post(url.Values{"action": {"add"}, "text": {"Skis"}, "hand": {"1"}})
+	if q, _ := url.QueryUnescape(to); !strings.Contains(q, "msg=✓") || !strings.Contains(q, "TASK-2") || strings.Contains(to, "new=1") {
+		t.Errorf("handed over: %s", to)
+	}
+	b, _ := Load(repo)
+	two, _ := b.Find("TASK-2")
+	if !Held(two) || git(repo, "rev-list", "--count", "origin/main..HEAD") != "0" || !strings.Contains(git(repo, "show", "--stat", "--format=%s", "origin/main"), "task-2") {
+		t.Errorf("TASK-2 is the server's, and on the remote: held %v", Held(two))
+	}
+	// it could not be handed over (this copy is behind): noted all the same, and said
+	other := filepath.Join(dir, "other")
+	git(dir, "clone", "-q", remote, other)
+	git(other, "commit", "-q", "--allow-empty", "-m", "elsewhere")
+	git(other, "push", "-q")
+	_, to = c.post(url.Values{"action": {"add"}, "text": {"Hat"}, "hand": {"1"}})
+	q, _ := url.QueryUnescape(to)
+	b, _ = Load(repo)
+	if three, err := b.Find("TASK-3"); err != nil || Held(three) || strings.Contains(q, "msg=✓") || !strings.Contains(q, "TASK-3") {
+		t.Errorf("not handed over, and noted: %s", q)
+	}
+}
