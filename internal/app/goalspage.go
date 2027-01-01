@@ -179,6 +179,9 @@ func (a *App) goalsProxy(w http.ResponseWriter, r *http.Request, p *Project, bus
 			pr.Out.Header.Del("Cookie") // the panel's session stays with the panel
 		},
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
+			if r.Context().Err() != nil { // the browser left (the page reloaded, a tab closed): the board page is alive
+				return // …and may be in the middle of a merge and its push (1 Jan 2027: stopping it here lost the push)
+			}
 			goalsMu.Lock() // a page that died: started again at the next visit
 			if goalsProcs[p.Name] == gp {
 				gp.stop()

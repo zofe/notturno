@@ -6,6 +6,7 @@ import (
 	"io"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -22,6 +23,8 @@ type Changes struct {
 func closedStatus(status string, statuses []string) bool {
 	return strings.EqualFold(status, "To Check") || len(statuses) > 0 && strings.EqualFold(status, statuses[len(statuses)-1])
 }
+
+var reRevLine = regexp.MustCompile(`^(.*\.md):(id|status):(.*)$`)
 
 // ChangesSince compares the backlog/ of the commit rev ("" for none) with the one in the repository now.
 func ChangesSince(repo, rev string) (Changes, error) {
@@ -46,20 +49,27 @@ func ChangesSince(repo, rev string) (Changes, error) {
 			}
 		}
 		if c.Before {
-			files, err := git("ls-tree", "-r", "--name-only", rev, "--", Folder+"/tasks", Folder+"/completed")
-			if err != nil {
-				return c, fmt.Errorf("git ls-tree: %v", err)
+			// every goal's id and status at rev, with one command: a `git show` for each file took seconds on a
+			// hundred goals, at every opening of the Overview (2 Jan 2027)
+			lines, _ := git("-c", "core.quotepath=off", "grep", "-E", "^(id|status):", rev, "--", Folder+"/tasks", Folder+"/completed")
+			ids, sts := map[string]string{}, map[string]string{} // by file: the first of each, which is the front matter's
+			for _, l := range strings.Split(lines, "\n") {
+				m := reRevLine.FindStringSubmatch(strings.TrimPrefix(l, rev+":"))
+				if m == nil || strings.EqualFold(filepath.Base(m[1]), "readme.md") {
+					continue
+				}
+				v := strings.Trim(strings.TrimSpace(m[3]), `'"`)
+				if m[2] == "id" {
+					if _, ok := ids[m[1]]; !ok {
+						ids[m[1]] = v
+					}
+				} else if _, ok := sts[m[1]]; !ok {
+					sts[m[1]] = v
+				}
 			}
-			for _, f := range strings.Split(strings.TrimSpace(files), "\n") {
-				if !strings.HasSuffix(f, ".md") || strings.EqualFold(filepath.Base(f), "readme.md") {
-					continue
-				}
-				data, err := git("show", rev+":"+f)
-				if err != nil {
-					continue
-				}
-				if r, err := Parse([]byte(data)); err == nil && r.Get("id") != "" {
-					was[strings.ToUpper(r.Get("id"))] = closedStatus(r.Get("status"), statuses)
+			for f, id := range ids {
+				if id != "" {
+					was[strings.ToUpper(id)] = closedStatus(sts[f], statuses)
 				}
 			}
 		}

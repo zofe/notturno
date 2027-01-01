@@ -60,3 +60,26 @@ func TestTheGoalsClosedAndAddedSinceACommit(t *testing.T) {
 		t.Errorf("an unknown commit is as no backlog/ then: %v", err)
 	}
 }
+
+// A goal whose file name has an accent was there at the commit like any other: it is not counted as added, nor as
+// closed again (2 Jan 2027: git quoted such names, each was asked for by the quoted name and not found, so the
+// Overview counted a fifth of the goals as new; and asking git for one file at a time took seconds).
+func TestAGoalWithAnAccentInItsNameWasThereBefore(t *testing.T) {
+	fixedClock(t)
+	repo := t.TempDir()
+	gitIn(t, repo, "init", "-q")
+	goal(t, repo, "init")
+	goal(t, repo, "add", "Città più grande")
+	goal(t, repo, "add", "Attività già chiusa")
+	goal(t, repo, "status", "2", "Done")
+	gitIn(t, repo, "add", "-A")
+	gitIn(t, repo, "commit", "-qm", "goals")
+	if names := gitIn(t, repo, "ls-tree", "-r", "--name-only", "HEAD"); !strings.Contains(names, `\303`) {
+		t.Skipf("this git does not quote the names: %s", names)
+	}
+	goal(t, repo, "add", "Menu")
+	c, err := ChangesSince(repo, gitIn(t, repo, "rev-parse", "HEAD"))
+	if err != nil || c.Added != 1 || c.Closed != 0 || !c.Before {
+		t.Fatalf("one goal added, none closed since: %+v %v", c, err)
+	}
+}

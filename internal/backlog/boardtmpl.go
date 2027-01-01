@@ -5,7 +5,7 @@ import "html/template"
 var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{define "keys"}}<input type="hidden" name="token" value="{{.Token}}"><input type="hidden" name="rev" value="{{.Rev}}">{{end}}
 {{define "ring"}}{{if .Total}}<span class="ring" title="{{.Done}}/{{.Total}}"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--line2)" stroke-width="2"/><circle cx="7" cy="7" r="5" fill="none" stroke="var(--yours)" stroke-width="2" stroke-dasharray="{{ring .Done .Total}}" transform="rotate(-90 7 7)"/></svg>{{.Done}}/{{.Total}}</span>{{end}}{{end}}
 {{define "msrow"}}<div class="lrow" draggable="true" data-id="{{.ID}}" data-text="{{.ID}} {{.Title}} {{.Description}}" tabindex="0" role="button"><span class="id">{{.ID}}</span>{{icon .Kind}}<span class="tt">{{if .Ask}}✋ {{end}}{{.Title}}</span><span class="chips">{{if .Waiting}}<span class="chip wait">⏳ {{join .Waiting}}</span>{{end}}</span></div>{{end}}
-{{define "chips"}}{{if .Stale}}<span class="chip stale">⏸ {{.StaleChip}}</span>{{end}}{{if .Held}}<span class="chip held" data-state="{{.HandState}}">{{if eq .HandState "ready"}}⇣{{else}}⇡{{end}} {{.HandChip}}</span>{{end}}{{if .Ask}}<span class="chip ask">✋ question</span>{{end}}{{if .Deduced}}<span class="chip ded">🔎 deduced</span>{{end}}{{range .Labels}}<span class="chip">{{.}}</span>{{end}}{{with .MilestoneTitle}}<span class="chip ms">◎ {{.}}</span>{{end}}{{if .Waiting}}<span class="chip wait">⏳ {{range $i, $x := .Waiting}}{{if $i}}, {{end}}{{$x}}{{end}}</span>{{end}}{{end}}
+{{define "chips"}}{{if .Stale}}<span class="chip stale">⏸ {{.StaleChip}}</span>{{end}}{{if .Held}}<span class="chip held" data-state="{{.HandState}}">{{if eq .HandState "ready"}}⇣{{else}}⇡{{end}} {{.HandChip}}</span>{{end}}{{if .Ask}}<span class="chip ask">✋ question</span>{{end}}{{if .Deduced}}<span class="chip ded">🔎 deduced</span>{{end}}{{range .Labels}}<span class="chip">{{.}}</span>{{end}}{{if .Waiting}}<span class="chip wait">⏳ {{range $i, $x := .Waiting}}{{if $i}}, {{end}}{{$x}}{{end}}</span>{{end}}{{end}}
 <!doctype html>
 <html lang="{{.Lang}}"{{with .Theme}} data-theme="{{.}}"{{end}}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Name}} · {{t .Lang "Goals"}}</title>
@@ -40,7 +40,7 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 {{range $c := .Cols}}<section class="kcol" data-status="{{$c.Status}}"><div class="khead">{{icon $c.Kind}}<span>{{$c.Name}}</span><span class="pill">{{len $c.Cards}}</span><span class="sp"></span><button class="plus" type="button" data-open="newgoal" data-status="{{$c.Status}}" aria-label="{{t $.Lang "New goal"}}">+</button></div>
 {{range $i, $k := $c.Cards}}{{with $k}}<div class="kcard{{if .Ask}} ask{{end}}{{if .Deduced}} ded{{end}}{{if and $c.More (ge $i $c.Shown)}} older{{end}}" draggable="true" data-id="{{.ID}}" data-text="{{.ID}} {{.Title}} {{.Description}}" tabindex="0" role="button">
 <div class="kid"><span>{{.ID}}</span><button type="button" class="cp" data-copy="{{.ID}}" title="{{t $.Lang "Copy the id"}}" aria-label="{{t $.Lang "Copy the id"}}">⧉</button><span class="sp"></span>{{template "ring" .}}</div><div class="ktitle">{{.Title}}</div>
-<div class="chips">{{template "chips" .}}</div>{{with .When}}<div class="kfoot">{{.}}</div>{{end}}</div>{{end}}
+<div class="chips">{{template "chips" .}}</div></div>{{end}}
 {{else}}<p class="empty">{{t $.Lang "Nothing here"}}</p>{{end}}
 {{if $c.More}}<button class="kmore" type="button" onclick="const k=this.closest('.kcol');k.dataset.all='1';k.classList.add('all')" title="{{t $.Lang "Show the older ones"}}">+{{$c.More}}</button>{{end}}
 <button class="kadd" type="button" data-open="newgoal" data-status="{{$c.Status}}">+ {{t $.Lang "Add a goal"}}</button>
@@ -88,7 +88,7 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 </div>
 
 {{/* the cards' details: one template each, opened in the dialog */}}
-{{range $c := .Cols}}{{range $c.Cards}}<template id="t-{{.ID}}"><div class="dh"><div style="flex:1"><div class="kid">{{icon $c.Kind}}<span>{{.ID}}</span><button type="button" class="cp" data-copy="{{.ID}}" title="{{t $.Lang "Copy the id"}}" aria-label="{{t $.Lang "Copy the id"}}">⧉</button><span>· {{$c.Name}}</span></div><h3>{{.Title}}</h3><div class="chips">{{template "chips" .}}</div></div><button class="icon" data-close aria-label="close">✕</button></div>
+{{range $c := .Cols}}{{range $c.Cards}}<template id="t-{{.ID}}"><div class="dh"><div style="flex:1"><div class="kid">{{icon $c.Kind}}<span>{{.ID}}</span><button type="button" class="cp" data-copy="{{.ID}}" title="{{t $.Lang "Copy the id"}}" aria-label="{{t $.Lang "Copy the id"}}">⧉</button><span>· {{$c.Name}}</span></div><h3>{{.Title}}</h3><div class="chips">{{template "chips" .}}{{with .MilestoneTitle}}<span class="chip ms">◎ {{.}}</span>{{end}}</div></div><button class="icon" data-close aria-label="close">✕</button></div>
 <div class="db">
 {{if .Ask}}<p class="chip ask" style="align-self:flex-start">✋ {{t $.Lang "Your decision"}}</p>{{end}}
 {{with .Description}}<div class="mdx">{{md .}}</div>{{end}}
@@ -98,16 +98,8 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 {{with .Notes}}<h4>{{t $.Lang "Notes"}}</h4><div class="mdx">{{md .}}</div>{{end}}
 {{if and .Ask $.Runs}}<form method="post" action="{{$.Base}}/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="answer"><input type="hidden" name="id" value="{{.ID}}"><textarea name="text" required placeholder="{{t $.Lang "Your answer: the next run reads it"}}"></textarea><button class="btn go">{{t $.Lang "Answer"}}</button></form>{{end}}
 {{if and .Mem $.Frame}}<p class="kmem"><a href="{{$.MemTop}}#goal={{.ID}}" target="_top">◇ {{t $.Lang "Notes about this task"}} · {{.Mem}}</a></p>{{end}}
-{{$card := .}}<details class="kdeps"><summary><h4>{{t $.Lang "Depends on"}}{{if .Deps}} · {{range $i, $d := .Deps}}{{if $i}}, {{end}}{{$d}}{{end}}{{end}}</h4></summary>
-<div class="row">{{range .Deps}}<form method="post" action="{{$.Base}}/act">{{template "keys" $}}<input type="hidden" name="action" value="dep"><input type="hidden" name="id" value="{{$card.ID}}"><input type="hidden" name="dep" value="-{{.}}"><button class="btn mini" title="✕">{{if has $card.Waiting .}}⏳ {{else}}✓ {{end}}{{.}} · {{index $.Titles .}} ✕</button></form>{{end}}
-<form method="post" action="{{$.Base}}/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="dep"><input type="hidden" name="id" value="{{.ID}}"><select name="dep" required><option value="">+ …</option>{{range $.IDs}}{{if and (ne . $card.ID) (not (has $card.Deps .))}}<option value="+{{.}}">{{.}} · {{index $.Titles .}}</option>{{end}}{{end}}</select><button class="btn mini">{{t $.Lang "Add"}}</button></form></div></details>
-{{if or $.Hand .Held}}{{if or .Held (and (ne $c.Kind "done") (ne $c.Kind "check"))}}<form method="post" action="{{$.Base}}/act" class="row khand">{{template "keys" $}}<input type="hidden" name="id" value="{{.ID}}">{{if .Held}}<input type="hidden" name="action" value="take"><span class="small">⇡ {{t $.Lang "The server holds it: this side leaves it alone."}}{{with .Agents}}{{with .Status}}<br>{{t $.Lang "On the agents' branch it is"}} <b>{{.}}</b>{{end}}{{range .Commits}}<br><code>{{.}}</code>{{end}}{{end}}</span><button class="btn mini" data-busy="{{t $.Lang "Taking it back…"}}">{{t $.Lang "Take it back"}}</button>{{else}}<input type="hidden" name="action" value="hand"><button class="btn mini" data-busy="{{t $.Lang "Handing over…"}}"{{if ge $.HeldN $.HeldMax}} disabled{{end}} title="{{t $.Lang "It will work on it; this side leaves it alone until you bring the work back"}}">⇡ {{t $.Lang "Hand to the server"}}</button><span class="small mute">{{$.HeldN}}/{{$.HeldMax}}</span>{{end}}</form>{{end}}{{end}}
+{{$card := .}}{{if or $.Hand .Held}}{{if or .Held (and (ne $c.Kind "done") (ne $c.Kind "check"))}}<form method="post" action="{{$.Base}}/act" class="row khand">{{template "keys" $}}<input type="hidden" name="id" value="{{.ID}}">{{if .Held}}<input type="hidden" name="action" value="take"><span class="small">⇡ {{t $.Lang "The server holds it: this side leaves it alone."}}{{with .Agents}}{{with .Status}}<br>{{t $.Lang "On the agents' branch it is"}} <b>{{.}}</b>{{end}}{{range .Commits}}<br><code>{{.}}</code>{{end}}{{end}}</span><button class="btn mini" data-busy="{{t $.Lang "Taking it back…"}}">{{t $.Lang "Take it back"}}</button>{{else}}<input type="hidden" name="action" value="hand"><button class="btn mini" data-busy="{{t $.Lang "Handing over…"}}"{{if ge $.HeldN $.HeldMax}} disabled{{end}} title="{{t $.Lang "It will work on it; this side leaves it alone until you bring the work back"}}">⇡ {{t $.Lang "Hand to the server"}}</button><span class="small mute">{{$.HeldN}}/{{$.HeldMax}}</span>{{end}}</form>{{end}}{{end}}
 {{if .Stale}}<form method="post" action="{{$.Base}}/act" class="row khand">{{template "keys" $}}<input type="hidden" name="action" value="shelve"><input type="hidden" name="id" value="{{.ID}}"><span class="small">⏸ {{tf $.Lang "stale.weeks" .Stale}}</span><button class="btn mini" title="{{t $.Lang "Off the work to do, in the milestone of what is set aside"}}">{{t $.Lang "Shelve"}}</button></form>{{end}}
-<h4>{{t $.Lang "Milestone"}} · {{t $.Lang "Status"}}</h4>
-<div class="row">
-{{if $.Milestones}}<form method="post" action="{{$.Base}}/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="milestone"><input type="hidden" name="id" value="{{.ID}}"><select name="milestone" onchange="this.form.submit()"><option value="-">{{t $.Lang "No milestone"}}</option>{{range $.Milestones}}<option value="{{.ID}}"{{if eq .ID $card.Milestone}} selected{{end}}>{{.Title}}</option>{{end}}</select></form>{{end}}
-<form method="post" action="{{$.Base}}/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="status"><input type="hidden" name="id" value="{{.ID}}"><select name="status" onchange="this.form.submit()">{{range $.Statuses}}<option{{if eq . $c.Status}} selected{{end}}>{{.}}</option>{{end}}</select></form>
-</div>
 <div class="row" style="margin-top:6px">
 {{if eq $c.Kind "check"}}<form method="post" action="{{$.Base}}/act">{{template "keys" $}}<input type="hidden" name="action" value="approve"><input type="hidden" name="id" value="{{.ID}}"><button class="btn go">✓ {{t $.Lang "Approve"}}</button></form>{{end}}
 {{if eq $c.Kind "done"}}<form method="post" action="{{$.Base}}/act">{{template "keys" $}}<input type="hidden" name="action" value="status"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="status" value="To Check"><button class="btn">↩ {{t $.Lang "Back to check"}}</button></form>{{end}}
@@ -117,12 +109,11 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 
 <template id="t-newgoal"><div class="dh"><h3 style="flex:1">{{t .Lang "New goal"}}</h3><button class="icon" data-close aria-label="close">✕</button></div>
 <form method="post" action="{{$.Base}}/act" class="form">{{template "keys" .}}<input type="hidden" name="action" value="add"><input type="hidden" name="status" value="">
-<label>{{t .Lang "Title"}}<input name="text" required autofocus></label>
+<label>{{t .Lang "What is there to do?"}}<input name="text" required autofocus></label>
 <p class="ksim small" hidden data-label="{{t .Lang "Tasks that look like it"}}"></p>
-<label>{{t .Lang "Description (optional)"}}<textarea name="desc"></textarea></label>
-<label>{{t .Lang "How to check it is done (optional)"}}<input name="verify"></label>
+<label>{{t .Lang "Details (optional)"}}<textarea name="desc"></textarea></label>
 {{if .Milestones}}<label>{{t .Lang "Milestone"}}<select name="milestone"><option value="">{{t .Lang "No milestone"}}</option>{{range .Milestones}}<option value="{{.ID}}"{{if eq .ID $.Shown}} selected{{end}}>{{.Title}}</option>{{end}}</select></label>{{end}}
-<div class="row"><button class="btn go">{{t .Lang "Add"}}</button></div></form></template>
+<div class="row newrow"><button class="btn{{if not .Hand}} go{{end}}" name="hand" value="" title="{{t .Lang "It stays in To do, for later"}} (Enter)">{{t .Lang "Note it"}}</button>{{if .Hand}}<button class="btn go" name="hand" value="1" data-hand data-busy="{{t .Lang "Handing over…"}}"{{if ge .HeldN .HeldMax}} disabled{{end}} title="{{if ge .HeldN .HeldMax}}{{tf .Lang "hand.cap" .HeldMax .HeldN}}{{else}}{{t .Lang "Written and handed over now: the agent writes how to check it"}} (Ctrl+Enter){{end}}">⇡ {{t .Lang "Hand over"}}</button>{{end}}<label class="chk"><input type="checkbox" name="again" value="1"> {{t .Lang "one more"}}</label></div></form></template>
 <template id="t-newms"><div class="dh"><h3 style="flex:1">{{t .Lang "Add a milestone"}}</h3><button class="icon" data-close aria-label="close">✕</button></div>
 <form method="post" action="{{$.Base}}/act" class="form">{{template "keys" .}}<input type="hidden" name="action" value="addmilestone">
 <label>{{t .Lang "Milestone"}}<input name="text" required autofocus></label>
@@ -167,14 +158,16 @@ document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click"
 }));
 // every action goes back to the same view and filters
 const here = new URLSearchParams(location.search);
+let sending = false;
 document.addEventListener("submit", e => {
   const f = e.target;
   if (f.method !== "post") return;
+  sending = true; // the answer of this action is coming: the page must not reload itself under it
   for (const k of ["v", "m", "ready", "card"]) if (here.get(k) && !f.elements[k]) {
     const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = here.get(k); f.appendChild(i);
   }
   // an action that takes seconds (a commit and a push) shows it is at work, and is not sent twice
-  const busy = f.querySelector("button[data-busy]");
+  const busy = e.submitter ? (e.submitter.dataset.busy ? e.submitter : null) : f.querySelector("button[data-busy]");
   if (busy) { busy.classList.add("busy"); busy.textContent = busy.dataset.busy; busy.setAttribute("aria-busy", "true"); setTimeout(() => { busy.disabled = true; }, 0); }
   // the card alone over the panel: once approved, answered or reopened it has done its job, and closes (Felice, 21 Dec)
   if (here.has("card") && f.elements["action"] && ["approve", "answer", "reopen"].includes(f.elements["action"].value)) {
@@ -298,10 +291,19 @@ setInterval(async () => {
   try {
     const r = await (await fetch({{.Base}} + "/rev")).text();
     const busy = dlg.open || document.querySelector(".dragging") || document.getElementById("search").value || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
-    if (r !== rev && !busy) location.reload();
+    if (r !== rev && !busy && !sending) location.reload();
   } catch (e) {}
 }, 3000);
 if (location.hash) show(decodeURIComponent(location.hash.slice(1)), false);
+// one more goal: the form again, with the box still ticked; Ctrl+Enter in it hands over
+if (here.has("new")) {
+  const d = show("newgoal", false); if (d) d.querySelector("input[name=again]").checked = true;
+  here.delete("new"); history.replaceState(null, "", location.pathname + "?" + here);
+}
+dlg.addEventListener("keydown", e => {
+  const b = dlg.querySelector("button[data-hand]:not([disabled])");
+  if (b && e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); b.form.requestSubmit(b); }
+});
 if (here.has("card") && !dlg.open && parent !== window) parent.postMessage("notturno:cardclosed", location.origin); // no such card, or its job done
 (document.getElementById("theme") || document.createElement("i")).addEventListener("click", () => { // no theme button inside the panel's frame
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;
@@ -350,8 +352,8 @@ main{padding:16px 24px 40px}
 .pill{font-family:var(--mono);font-size:11px;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--mute)}
 /* board */
 .kcols{display:grid;grid-template-columns:repeat({{len .Cols}},minmax(240px,1fr));gap:14px;align-items:stretch}
-.kcol{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:120px;outline:2px dashed transparent;outline-offset:-3px}
-.khead{position:sticky;top:0;z-index:2;background:var(--card2);margin:-10px -10px 0;padding:10px 14px 6px;border-radius:12px 12px 0 0}
+.kcol{border-radius:12px;display:flex;flex-direction:column;gap:8px;min-height:120px;outline:2px dashed transparent;outline-offset:-3px}
+.khead{position:sticky;top:0;z-index:2;background:var(--bg)}
 .kcol.over{outline-color:var(--acc)}
 .khead{display:flex;align-items:center;gap:7px;padding:2px 4px 4px;font-weight:600;color:var(--ink);font-size:13.5px}.khead .sp{flex:1}
 .plus{background:none;border:none;color:var(--mute);font-size:17px;line-height:1;cursor:pointer;padding:0 4px;border-radius:6px}.plus:hover{color:var(--ink);background:var(--hover)}
@@ -378,8 +380,9 @@ b.add{color:var(--yours);font-weight:600}b.del{color:var(--warn);font-weight:600
 .dl{display:flex;white-space:pre}.dl i{flex:none;width:46px;text-align:right;padding-right:8px;color:var(--dim);font-style:normal;user-select:none}.dl b{flex:none;width:16px;font-weight:400;user-select:none}.dl.add{background:color-mix(in srgb,var(--yours) 13%,transparent)}.dl.del{background:color-mix(in srgb,var(--warn) 12%,transparent)}.dl.add b{color:var(--yours)}.dl.del b{color:var(--warn)}.dl span{padding-right:14px}
 .dh2{padding:3px 12px;color:var(--mute);background:var(--card2);white-space:pre}
 @media (max-width:820px){.rvcols{grid-template-columns:1fr}.rvhead form,.rvhead .big{width:100%;justify-content:center}}
+.newrow{align-items:center}.newrow .chk{display:flex;flex-direction:row;align-items:center;gap:6px;margin-left:auto;font-size:12.5px;color:var(--mute);cursor:pointer}.newrow .chk input{width:auto;margin:0}
 .chip.held{color:var(--acc);border-color:var(--acc)}.khand{align-items:center;margin-top:14px}
-.kdeps summary{cursor:pointer;list-style:none}.kdeps summary::-webkit-details-marker{display:none}.kdeps summary h4{display:inline}.kdeps summary h4::before{content:"› ";color:var(--mute)}.kdeps[open] summary h4::before{content:"⌄ "}.kdeps .row{margin-top:8px}.kmem{margin:14px 0 0}.kmem a{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--mute)}
+.kmem{margin:14px 0 0}.kmem a{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--mute)}
 .kcol:not(.all) .kcard.older{display:none}.kmore{align-self:flex-start;border:1px solid var(--line);background:none;color:var(--mute);font:inherit;font-size:12.5px;padding:2px 9px;border-radius:999px;cursor:pointer}.kmore:hover{color:var(--ink)}.kcol.all .kmore{display:none}
 .kadd{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;padding:4px 6px;border-radius:8px;cursor:pointer;background:none;border:none;font:inherit}.kadd:hover{color:var(--ink);background:var(--hover)}
 .empty{font-size:12.5px;color:var(--dim);text-align:center;padding:8px}

@@ -229,6 +229,9 @@ func (s *boardServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if msg != "" {
 			to += "&msg=" + urlEscape(msg)
 		}
+		if r.FormValue("again") != "" && strings.HasPrefix(msg, okMark) { // one more: the form opens again, empty
+			to += "&new=1"
+		}
 		if r.FormValue("closecard") != "" && msg == "" { // the card alone: done, it closes (the page shows no card)
 			http.Redirect(w, r, to, http.StatusSeeOther)
 			return
@@ -292,7 +295,19 @@ func (s *boardServer) act(r *http.Request, lang string) error {
 		if st := b.status(r.FormValue("status")); st != "" { // added from a column's +
 			t.Set("status", st)
 		}
-		return t.Write()
+		if err := t.Write(); err != nil {
+			return err
+		}
+		id := strings.ToUpper(t.Get("id"))
+		if r.FormValue("hand") == "" { // noted, for later
+			return okNote(fmt.Sprintf(i18n.T(lang, "board.noted"), id))
+		}
+		// written and handed over in one action (2 Jan 2027): the title is enough, the agent writes the criteria
+		note, err := Hand(s.repo, []string{id}, "", false, s.Here, lang)
+		if err != nil {
+			return fmt.Errorf("%s %v", fmt.Sprintf(i18n.T(lang, "board.notednothanded"), id), err)
+		}
+		return okNote(note)
 	}
 	if r.FormValue("action") == "merge" { // the agents' work into this branch (merge.go): its note is shown
 		note, err := MergeWork(s.repo, lang)
@@ -365,7 +380,10 @@ func (s *boardServer) act(r *http.Request, lang string) error {
 			}
 		}
 		return b.Place(g, r.FormValue("status"), r.FormValue("before"), force)
-	case "milestone":
+	case "milestone": // from the Milestones view, and only work still to do: what is done stays where it was done
+		if closedStatus(g.Get("status"), b.Config.Statuses) {
+			return fmt.Errorf("%s", i18n.T(lang, "board.msclosed"))
+		}
 		return b.SetMilestone(g, r.FormValue("milestone"))
 	case "dep": // dep: "+TASK-3" or "-TASK-3"
 		return b.SetDependencies(g, []string{r.FormValue("dep")})
