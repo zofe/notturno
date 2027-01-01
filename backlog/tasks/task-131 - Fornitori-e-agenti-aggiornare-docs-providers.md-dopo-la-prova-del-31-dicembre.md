@@ -1,9 +1,9 @@
 ---
 id: TASK-131
 title: 'Fornitori e agenti: aggiornare docs/providers.md dopo la prova del 31 dicembre'
-status: In Progress
+status: To Check
 created_date: '2027-01-01T21:44:10Z'
-updated_date: '2027-01-01T21:45:50Z'
+updated_date: '2027-01-01T21:46:05Z'
 labels: []
 dependencies: []
 assignee:
