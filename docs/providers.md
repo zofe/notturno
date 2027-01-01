@@ -75,6 +75,28 @@ Each step is useful alone, with its tests, and changes nothing for the projects 
 4. **Login**: `opencode auth login` from the person's own Shell in the panel (Notturno never sees those credentials),
    or a page like *Connect Claude*?
 
+## Tried: another provider's model behind Claude Code (31 Dec 2026)
+
+Not the plan above, a third way: the same Claude Code, with only the model changed. The numbers and the limits are
+in `trials/memory/RESULTS.md` ("Another provider 1"); what it verified, in short:
+
+- **It works with Claude Code as it is.** DeepSeek serves an Anthropic-compatible endpoint; Claude Code is pointed at it
+  with environment variables (`ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_MODEL` and the default models
+  for the background work, as `trials/memory/utility.py --deepseek` sets them) plus `--model`. Tools, settings,
+  `AGENTS.md`, the memory and the `notturno goal` commands stay as they are, which OpenCode would change.
+- **The capable model does well-defined small goals**: 17 hidden checks passed of 18 (Claude 12 of 12 on 24 Dec), at
+  about a third of the cost a session and two and a half times the time. The light one (through claude-code-router)
+  left code that does not build and reported it as done.
+- **Claude Code's own cost figure is wrong here**: it prices the tokens as Claude's; the real cost is the provider's
+  balance, read before and after. There is no `rate_limit_event` to read either.
+- **It uses the memory less**: it receives the note list but rarely opens a note (3 of 9; Claude 10 of 12), does not
+  search, and opens the goal's file first. Naming the notes when a goal starts doubled the notes opened and did not
+  improve the work: taken out. Writing the notes inside the goal's file: not done, by the owner's decision.
+
+Hypothesis: for the providers with an Anthropic-compatible endpoint, this is a shorter way than the `opencode` engine
+(it needs only the variables and a real cost); whether to take it instead of, or before, the plan above is the
+owner's decision. Not tried: long or vaguely described work, a night of several goals, OpenCode or Codex as the agent.
+
 ## Not verified
 
 Nothing of OpenCode has been tried on the box: every OpenCode line above comes from its documentation and source
