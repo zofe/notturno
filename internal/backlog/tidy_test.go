@@ -147,7 +147,7 @@ func TestTheBoardSaysWhatItIsDoingAndWhereHandedWorkStands(t *testing.T) {
 	// the buttons that take seconds say what they are doing; the script turns them busy and not pressable twice
 	page := c.get("/?m=all", "it")
 	for _, want := range []string{`data-busy="Affido…"`, `busy.classList.add("busy")`, `busy.disabled = true`, `.btn.busy::before`,
-		`sending = true;`, `if (r !== rev && !busy && !sending) location.reload();`} // …and the page does not reload itself under the action {
+		`sending = true;`, `if (r !== rev && !busy && !sending) location.reload();`} { // …and the page does not reload itself under the action
 		if !strings.Contains(page, want) {
 			t.Errorf("the page lacks %q", want)
 		}
