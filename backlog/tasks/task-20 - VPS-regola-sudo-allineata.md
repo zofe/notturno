@@ -3,9 +3,11 @@ id: TASK-20
 title: 'VPS: regola sudo allineata'
 status: To Do
 created_date: '2026-12-21T12:50:15Z'
+updated_date: '2027-01-01T20:50:13Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 19000
 ---
 
 ## Description

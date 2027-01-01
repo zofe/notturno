@@ -3,9 +3,11 @@ id: TASK-18
 title: Un solo tipo di kanban
 status: To Do
 created_date: '2026-12-21T12:50:15Z'
+updated_date: '2027-01-01T20:50:13Z'
 labels: []
 dependencies: []
 milestone: m-0
+ordinal: 17000
 ---
 
 ## Description

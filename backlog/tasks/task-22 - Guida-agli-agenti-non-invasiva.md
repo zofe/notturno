@@ -3,10 +3,11 @@ id: TASK-22
 title: Guida agli agenti non invasiva
 status: To Do
 created_date: '2026-12-21T13:03:50Z'
-updated_date: '2026-12-21T21:10:08Z'
+updated_date: '2027-01-01T20:50:13Z'
 labels:
   - question
 dependencies: []
+ordinal: 18000
 ---
 
 ## Description
