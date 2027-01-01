@@ -1,9 +1,9 @@
 ---
 id: TASK-130
 title: 'Procedura di release: la suite sul server prima del tag, e il rilancio se Publish fallisce'
-status: In Progress
+status: To Check
 created_date: '2027-01-01T16:20:07Z'
-updated_date: '2027-01-01T16:21:28Z'
+updated_date: '2027-01-01T16:21:43Z'
 labels: []
 dependencies: []
 milestone: m-0
