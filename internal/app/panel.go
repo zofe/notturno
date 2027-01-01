@@ -1383,7 +1383,9 @@ func (a *App) Handler() http.Handler {
 		updMu.Lock()
 		if latestCache != nil {
 			v.Settings["latest"], v.Settings["latest_url"] = latestCache.Tag, latestCache.URL
-			if newer(latestCache.Tag, version) {
+			if restartAfter { // installed already, waiting for the run at work: said so, with no button to press again
+				v.Settings["pending"] = latestCache.Tag
+			} else if newer(latestCache.Tag, version) {
 				v.Settings["newer"] = "yes"
 			}
 		}

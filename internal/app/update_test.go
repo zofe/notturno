@@ -122,6 +122,23 @@ func TestAnInstalledUpdateSaysWhatItWaitsFor(t *testing.T) {
 	if b := w.Body.String(); !strings.Contains(b, "restarts when game") {
 		t.Fatalf("no pending restart in the header")
 	}
+	// the Updates page: the version installed and what it waits for, and no button to press again (2 Jan 2027: the
+	// page still said the old version and offered Update, which was pressed twice)
+	updMu.Lock()
+	old := latestCache
+	latestCache = &release{Tag: "v9.9.9", URL: "https://example.org/r"}
+	updMu.Unlock()
+	defer func() { updMu.Lock(); latestCache = old; updMu.Unlock() }()
+	page := e.panelDo(t)("GET", "/admin/updates", "it", "").Body.String()
+	if !strings.Contains(page, `⏳ <b>La v9.9.9 è installata.</b>`) || strings.Contains(page, `value="update_now"`) {
+		t.Fatalf("installed and waiting: said, with no Update button")
+	}
+	updMu.Lock()
+	restartAfter = false
+	updMu.Unlock()
+	if page := e.panelDo(t)("GET", "/admin/updates", "it", "").Body.String(); !strings.Contains(page, `value="update_now"`) || !strings.Contains(page, `Scarico e controllo…`) {
+		t.Fatalf("a newer release, not installed: the button, which says it is at work once pressed")
+	}
 }
 
 // A fork that publishes its own releases says so with NOTTURNO_RELEASES_REPO; a typo must not fall back to the

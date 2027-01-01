@@ -4,7 +4,7 @@
 <p class="small">{{t "This box runs"}} <b>{{index .Settings "version"}}</b>.{{with index .Settings "latest"}} {{t "Latest:"}} <a href="{{index $.Settings "latest_url"}}" target="_blank" rel="noopener">{{.}}</a>.{{end}}</p>
 <div class="row">
 <form method="post" action="/act" class="in"><input type="hidden" name="action" value="update_check"><button class="btn">{{t "Check now"}}</button></form>
-{{if eq (index .Settings "newer") "yes"}}<form method="post" action="/act" class="in" onsubmit="return confirm('{{tf "Install %s? Notturno restarts when no run is at work." (index .Settings "latest")}}')"><input type="hidden" name="action" value="update_now"><button class="btn go">⬆ {{tf "Update to %s" (index .Settings "latest")}}</button></form>{{end}}
+{{with index .Settings "pending"}}<span class="small" role="status">⏳ <b>{{tf "%s is installed." .}}</b> {{t "Notturno restarts on it as soon as the run at work ends: nothing else to press."}}</span>{{else}}{{if eq (index .Settings "newer") "yes"}}<form method="post" action="/act" class="in" onsubmit="if (!confirm('{{tf "Install %s? Notturno restarts when no run is at work." (index .Settings "latest")}}')) return false; const b = this.querySelector('button'); b.textContent = '{{t "Downloading and checking…"}}'; setTimeout(() => { b.disabled = true; }, 0)"><input type="hidden" name="action" value="update_now"><button class="btn go">⬆ {{tf "Update to %s" (index .Settings "latest")}}</button></form>{{end}}{{end}}
 </div>
 <form method="post" action="/act" style="margin-top:12px"><input type="hidden" name="action" value="auto_update">
 <label class="small">{{t "Install new releases"}} <select name="mode" onchange="this.form.submit()">

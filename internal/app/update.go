@@ -252,6 +252,12 @@ func (a *App) UpdateNow() (string, error) {
 	if err != nil {
 		return "", err
 	}
+	updMu.Lock()
+	waiting := restartAfter
+	updMu.Unlock()
+	if waiting { // pressed again while the restart waits for a run: nothing to download a second time
+		return fmt.Sprintf("Updated to %s: Notturno restarts as soon as no run is at work.", r.Tag), nil
+	}
 	if !newer(r.Tag, version) {
 		return fmt.Sprintf("Already up to date (%s).", version), nil
 	}
