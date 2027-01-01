@@ -30,6 +30,7 @@ type boardCard struct {
 	Stale                                             int         // weeks left untouched, when it says so (tidy.go)
 	StaleChip                                         string      // …as its chip says it
 	Agents                                            *AgentsWork // handed over: what the agents' branch holds about it
+	HandState, HandChip                               string      // …and where it stands: handed, working, ready; as its chip says it
 }
 
 type boardColumn struct {
@@ -136,8 +137,16 @@ func (s *boardServer) card(b *Backlog, r *Record, lang string) boardCard {
 		b.notes = cardNotes(s.repo)
 	}
 	c.Mem, c.Held, c.Stale = b.notes[strings.ToUpper(c.ID)], Held(r), b.Stale(r, s.now())
-	if c.Held {
+	if c.Held { // where the handed work stands, so this board does not say "to do" of what is done elsewhere
 		c.Agents = agentsWork(s.repo, r)
+		c.HandState = "handed"
+		if c.Agents != nil {
+			c.HandState = "working"
+			if closedStatus(c.Agents.Status, b.Config.Statuses) {
+				c.HandState = "ready"
+			}
+		}
+		c.HandChip = i18n.T(lang, "hand.chip."+c.HandState)
 	}
 	if c.Stale > 0 {
 		c.StaleChip = fmt.Sprintf(i18n.T(lang, "stale.chip"), c.Stale)
@@ -193,6 +202,9 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 	}
 	if shown == nil && current(b) != "" {
 		all = "all"
+	}
+	if view == "milestones" && filter == "" { // the Milestones view shows them all unless one is chosen in the same menu
+		shown, all = nil, ""
 	}
 	keep := func(r *Record) bool {
 		return (shown == nil || b.MilestoneOf(r) == shown) && (!ready || b.Ready(r)) && !r.Archived() // archived: off the kanban
@@ -266,6 +278,9 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 	var groups, doneGroups []msGroup
 	cur := current(b)
 	for _, m := range b.MilestoneList() {
+		if shown != nil && m.ID != shownID(shown) {
+			continue // the menu chose one milestone: the Milestones view shows that one
+		}
 		g := msGroup{ID: m.ID, Title: m.Title, Desc: m.Description, Closed: m.Closed, Total: m.Total, Done: m.Done, Current: m.ID == cur}
 		if g.Desc == "Milestone: "+m.Title { // Backlog.md's default description says nothing
 			g.Desc = ""
@@ -292,7 +307,7 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 	}
 	none := msGroup{}
 	for _, r := range b.Tasks {
-		if b.MilestoneOf(r) == nil {
+		if b.MilestoneOf(r) == nil && shown == nil {
 			none.Total++
 			if closedStatus(r.Get("status"), b.Config.Statuses) {
 				none.DoneN++
@@ -345,7 +360,7 @@ func (s *boardServer) page(w http.ResponseWriter, lang, theme, msg, view, filter
 		"Name": name, "Repo": s.repo, "Prefix": strings.ToUpper(b.Config.TaskPrefix), "Cols": cols, "Waves": waves,
 		"Base": s.Base, "Theme": theme, "Frame": s.Frame, "Runs": s.Runs, "Work": work, "Hand": s.Hand, "HeldN": len(b.HeldOpen()), "HeldMax": HeldMax, "MemTop": strings.TrimSuffix(strings.TrimSuffix(s.Base, "/ui"), "/goals") + "/memory",
 		"Top": strings.TrimSuffix(s.Base, "/ui"), // behind the panel: its own Goals page, for a milestone's Board and Flow
-		"Rev": revOfBacklog(b), "Token": s.token, "Lang": lang, "Msg": msg, "View": view, "ReadyOnly": ready,
+		"Rev": revOfBacklog(b), "Token": s.token, "Lang": lang, "Msg": strings.TrimPrefix(msg, okMark), "MsgOK": strings.HasPrefix(msg, okMark), "View": view, "ReadyOnly": ready,
 		"Independent": independent, "Next": next, "Groups": groups, "DoneGroups": doneGroups, "None": none,
 		"LinkMilestones": link("milestones", "", false),
 		"Statuses":       b.Config.Statuses, "Closed": closed, "Total": total, "Pct": pct, "Fonts": s.assets != nil,

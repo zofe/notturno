@@ -216,6 +216,9 @@ func (s *boardServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		msg := ""
 		if err := s.act(r, lang); err != nil {
 			msg = err.Error()
+			if _, went := err.(okNote); went { // done, and this is what the person should know: shown as such
+				msg = okMark + msg
+			}
 		}
 		to := s.Base + "/?lang=" + lang
 		for _, k := range []string{"v", "m", "ready", "card"} { // the view and the filters the page had (the page's script adds them)
@@ -253,6 +256,14 @@ func revOfBacklog(b *Backlog) string {
 	return hex.EncodeToString(h.Sum(nil)[:6])
 }
 
+// okNote: what an action that went well has to say (the goals handed over, the work merged): a message of the page,
+// shown green; any other error is shown as what went wrong.
+type okNote string
+
+func (n okNote) Error() string { return string(n) }
+
+const okMark = "✓ "
+
 func (s *boardServer) act(r *http.Request, lang string) error {
 	b, err := Load(s.repo)
 	if err != nil {
@@ -286,7 +297,10 @@ func (s *boardServer) act(r *http.Request, lang string) error {
 	if r.FormValue("action") == "merge" { // the agents' work into this branch (merge.go): its note is shown
 		note, err := MergeWork(s.repo, lang)
 		if err == nil {
-			err = fmt.Errorf("%s", note)
+			if strings.Contains(note, i18n.T(lang, "merge.nopush")) { // merged here, not on the remote: not all went well
+				return fmt.Errorf("%s", note)
+			}
+			err = okNote(note)
 		}
 		return err
 	}
@@ -297,7 +311,7 @@ func (s *boardServer) act(r *http.Request, lang string) error {
 		}
 		note, err := Hand(s.repo, ids, r.FormValue("ms"), a == "take", s.Here, lang)
 		if err == nil && note != "" {
-			err = fmt.Errorf("%s", note)
+			err = okNote(note)
 		}
 		return err
 	}

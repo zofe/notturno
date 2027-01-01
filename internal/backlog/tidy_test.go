@@ -107,3 +107,98 @@ func TestTheCardOfAHandedGoalShowsWhatTheAgentsDid(t *testing.T) {
 		t.Error("the card shows what the agents did")
 	}
 }
+
+// What the board says of its own actions and of handed work (the first pass on the interface, 1 Jan 2027): a button
+// that takes seconds shows it is at work; an action that went well is said in green, one that did not in red; the
+// card of a handed goal says where the work stands, here too; the row of commands is the same in every view.
+func TestTheBoardSaysWhatItIsDoingAndWhereHandedWorkStands(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("no git")
+	}
+	for k, v := range map[string]string{"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t", "NOTTURNO_REMIND": "off", "NOTTURNO_SIDE": ""} {
+		t.Setenv(k, v)
+	}
+	dir := t.TempDir()
+	remote, repo := filepath.Join(dir, "remote.git"), filepath.Join(dir, "laptop")
+	git := func(at string, args ...string) string {
+		t.Helper()
+		c := exec.Command("git", args...)
+		c.Dir = at
+		out, err := c.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	git(dir, "init", "-q", "--bare", "-b", "main", remote)
+	git(dir, "init", "-q", "-b", "main", repo)
+	goal(t, repo, "init", "--name", "Game")
+	goal(t, repo, "milestone", "add", "Alpha")
+	goal(t, repo, "milestone", "add", "Beta")
+	goal(t, repo, "add", "Sled", "--milestone", "Alpha")
+	goal(t, repo, "add", "Skis", "--milestone", "Alpha")
+	goal(t, repo, "add", "Hat", "--milestone", "Beta")
+	git(repo, "add", "-A")
+	git(repo, "commit", "-q", "-m", "start")
+	git(repo, "remote", "add", "origin", remote)
+	git(repo, "push", "-q", "-u", "origin", "main")
+	c := boardClient{t, NewBoardServerWith(repo, "127.0.0.1:6431", nil, BoardOptions{Hand: true})}
+
+	// the buttons that take seconds say what they are doing; the script turns them busy and not pressable twice
+	page := c.get("/?m=all", "it")
+	for _, want := range []string{`data-busy="Affido…"`, `busy.classList.add("busy")`, `busy.disabled = true`, `.btn.busy::before`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+	// done: said in green; not done: in red, with the reason
+	_, to := c.post(url.Values{"action": {"hand"}, "id": {"TASK-1"}})
+	if q, _ := url.QueryUnescape(to); !strings.Contains(q, "msg=✓ Affidate") && !strings.Contains(q, "msg=✓ Handed") {
+		t.Errorf("a hand-over that went well is marked so: %s", q)
+	}
+	if p := c.get("/?m=all&msg="+url.QueryEscape("✓ Affidate al server: TASK-1."), "it"); !strings.Contains(p, `<p class="msg ok" role="status">✓ Affidate al server: TASK-1.</p>`) {
+		t.Error("what went well is shown green")
+	}
+	for i := 4; i <= 9; i++ {
+		goal(t, repo, "add", fmt.Sprintf("More %d", i), "--milestone", "Beta")
+	}
+	git(repo, "add", "-A")
+	git(repo, "commit", "-q", "-m", "more")
+	git(repo, "push", "-q")
+	goal(t, repo, "hand", "4", "5", "6", "7")
+	_, to = c.post(url.Values{"action": {"hand"}, "id": {"TASK-8"}})
+	if q, _ := url.QueryUnescape(to); strings.Contains(q, "msg=✓") || !strings.Contains(q, "5") {
+		t.Errorf("the sixth is refused, and not as something that went well: %s", q)
+	}
+	if p := c.get("/?m=all&msg=no", "it"); !strings.Contains(p, `<p class="msg bad" role="status">⚠ no</p>`) {
+		t.Error("what went wrong is shown red")
+	}
+
+	// where the handed work stands: handed, at work, to review
+	if p := c.get("/?m=all", "it"); !strings.Contains(p, `<span class="chip held" data-state="handed">⇡ affidata</span>`) {
+		t.Error("handed, and nothing on the agents' branch yet")
+	}
+	git(repo, "checkout", "-q", "-b", WorkBranch)
+	git(repo, "commit", "-q", "--allow-empty", "-m", "The sled (TASK-1)")
+	t.Setenv("NOTTURNO_SIDE", "server")
+	goal(t, repo, "status", "4", "To Check", "--force")
+	t.Setenv("NOTTURNO_SIDE", "")
+	git(repo, "commit", "-q", "-am", "TASK-4 to check")
+	git(repo, "push", "-q", "-u", "origin", WorkBranch)
+	git(repo, "checkout", "-q", "main")
+	p := c.get("/?m=all", "it")
+	if !strings.Contains(p, `data-state="working">⇡ al lavoro</span>`) || !strings.Contains(p, `data-state="ready">⇣ da rivedere</span>`) {
+		t.Error("a goal the agents have commits for is at work; one they closed is to review")
+	}
+
+	// the same row of commands in the four views; in Milestones the menu shows the one chosen
+	for _, v := range []string{"", "list", "flow", "milestones"} {
+		if p := c.get("/?v="+v, "it"); !strings.Contains(p, `<select name="m"`) {
+			t.Errorf("the milestones' menu is missing in the view %q", v)
+		}
+	}
+	all, one := c.get("/?v=milestones", "it"), c.get("/?v=milestones&m=m-1", "it")
+	if strings.Count(all, `class="lgroup msg`) < 2 || strings.Count(one, `class="lgroup msg`) != 1 || !strings.Contains(one, `data-ms="m-1"`) {
+		t.Errorf("Milestones shows them all, or the one chosen: %d and %d", strings.Count(all, `class="lgroup msg`), strings.Count(one, `class="lgroup msg`))
+	}
+}
