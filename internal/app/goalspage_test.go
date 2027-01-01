@@ -1,11 +1,14 @@
 package app
 
 import (
+	"context"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zofe/notturno/internal/backlog"
 )
@@ -107,5 +110,41 @@ func TestMilestonesAreAViewOfTheGoalsPage(t *testing.T) {
 	}
 	if b := do("GET", "/p/game/goals?v=flow&m=m-1", "it", "").Body.String(); !strings.Contains(b, `v=flow&amp;m=m-1`) {
 		t.Fatal("a milestone's Flow: the Goals page filtered")
+	}
+}
+
+// The browser leaves while the board page is at work (the page reloaded under a merge: 1 Jan 2027, the push was lost
+// because the panel stopped the board page): the page is left alive. One that does not answer is stopped, as before.
+func TestABrowserThatLeavesDoesNotStopTheBoardPage(t *testing.T) {
+	e := newEnv(t)
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { <-r.Context().Done() }))
+	defer slow.Close()
+	put := func(target string) *int {
+		u, _ := url.Parse(target)
+		stopped := 0
+		goalsMu.Lock()
+		goalsProcs["game"] = &goalsProc{target: u, key: "k", stop: func() { stopped++ }}
+		goalsMu.Unlock()
+		return &stopped
+	}
+	t.Cleanup(func() { goalsMu.Lock(); delete(goalsProcs, "game"); goalsMu.Unlock() })
+	p := &Project{Name: "game"}
+
+	stopped := put(slow.URL + "/")
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() { time.Sleep(100 * time.Millisecond); cancel() }()
+	e.a.goalsProxy(httptest.NewRecorder(), httptest.NewRequest("POST", "/p/game/goals/ui/act", nil).WithContext(ctx), p, false)
+	goalsMu.Lock()
+	alive := goalsProcs["game"] != nil
+	goalsMu.Unlock()
+	if *stopped != 0 || !alive {
+		t.Fatalf("the browser left: the board page stays (stopped %d, kept %v)", *stopped, alive)
+	}
+
+	stopped = put("http://127.0.0.1:1/")
+	w := httptest.NewRecorder()
+	e.a.goalsProxy(w, httptest.NewRequest("GET", "/p/game/goals/ui/", nil), p, false)
+	if *stopped != 1 || w.Code != 502 {
+		t.Fatalf("a board page that does not answer is stopped, to start again: stopped %d, %d", *stopped, w.Code)
 	}
 }

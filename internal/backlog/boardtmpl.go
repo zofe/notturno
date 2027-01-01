@@ -167,9 +167,11 @@ document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click"
 }));
 // every action goes back to the same view and filters
 const here = new URLSearchParams(location.search);
+let sending = false;
 document.addEventListener("submit", e => {
   const f = e.target;
   if (f.method !== "post") return;
+  sending = true; // the answer of this action is coming: the page must not reload itself under it
   for (const k of ["v", "m", "ready", "card"]) if (here.get(k) && !f.elements[k]) {
     const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = here.get(k); f.appendChild(i);
   }
@@ -298,7 +300,7 @@ setInterval(async () => {
   try {
     const r = await (await fetch({{.Base}} + "/rev")).text();
     const busy = dlg.open || document.querySelector(".dragging") || document.getElementById("search").value || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
-    if (r !== rev && !busy) location.reload();
+    if (r !== rev && !busy && !sending) location.reload();
   } catch (e) {}
 }, 3000);
 if (location.hash) show(decodeURIComponent(location.hash.slice(1)), false);
