@@ -40,7 +40,7 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 {{range $c := .Cols}}<section class="kcol" data-status="{{$c.Status}}"><div class="khead">{{icon $c.Kind}}<span>{{$c.Name}}</span><span class="pill">{{len $c.Cards}}</span><span class="sp"></span><button class="plus" type="button" data-open="newgoal" data-status="{{$c.Status}}" aria-label="{{t $.Lang "New goal"}}">+</button></div>
 {{range $i, $k := $c.Cards}}{{with $k}}<div class="kcard{{if .Ask}} ask{{end}}{{if .Deduced}} ded{{end}}{{if and $c.More (ge $i $c.Shown)}} older{{end}}" draggable="true" data-id="{{.ID}}" data-text="{{.ID}} {{.Title}} {{.Description}}" tabindex="0" role="button">
 <div class="kid"><span>{{.ID}}</span><button type="button" class="cp" data-copy="{{.ID}}" title="{{t $.Lang "Copy the id"}}" aria-label="{{t $.Lang "Copy the id"}}">⧉</button><span class="sp"></span>{{template "ring" .}}</div><div class="ktitle">{{.Title}}</div>
-<div class="chips">{{template "chips" .}}</div>{{with .When}}<div class="kfoot">{{.}}</div>{{end}}</div>{{end}}
+<div class="chips">{{template "chips" .}}</div></div>{{end}}
 {{else}}<p class="empty">{{t $.Lang "Nothing here"}}</p>{{end}}
 {{if $c.More}}<button class="kmore" type="button" onclick="const k=this.closest('.kcol');k.dataset.all='1';k.classList.add('all')" title="{{t $.Lang "Show the older ones"}}">+{{$c.More}}</button>{{end}}
 <button class="kadd" type="button" data-open="newgoal" data-status="{{$c.Status}}">+ {{t $.Lang "Add a goal"}}</button>
@@ -103,11 +103,6 @@ var boardPage = template.Must(template.New("board").Funcs(boardFuncs).Parse(`{{d
 <form method="post" action="{{$.Base}}/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="dep"><input type="hidden" name="id" value="{{.ID}}"><select name="dep" required><option value="">+ …</option>{{range $.IDs}}{{if and (ne . $card.ID) (not (has $card.Deps .))}}<option value="+{{.}}">{{.}} · {{index $.Titles .}}</option>{{end}}{{end}}</select><button class="btn mini">{{t $.Lang "Add"}}</button></form></div></details>
 {{if or $.Hand .Held}}{{if or .Held (and (ne $c.Kind "done") (ne $c.Kind "check"))}}<form method="post" action="{{$.Base}}/act" class="row khand">{{template "keys" $}}<input type="hidden" name="id" value="{{.ID}}">{{if .Held}}<input type="hidden" name="action" value="take"><span class="small">⇡ {{t $.Lang "The server holds it: this side leaves it alone."}}{{with .Agents}}{{with .Status}}<br>{{t $.Lang "On the agents' branch it is"}} <b>{{.}}</b>{{end}}{{range .Commits}}<br><code>{{.}}</code>{{end}}{{end}}</span><button class="btn mini" data-busy="{{t $.Lang "Taking it back…"}}">{{t $.Lang "Take it back"}}</button>{{else}}<input type="hidden" name="action" value="hand"><button class="btn mini" data-busy="{{t $.Lang "Handing over…"}}"{{if ge $.HeldN $.HeldMax}} disabled{{end}} title="{{t $.Lang "It will work on it; this side leaves it alone until you bring the work back"}}">⇡ {{t $.Lang "Hand to the server"}}</button><span class="small mute">{{$.HeldN}}/{{$.HeldMax}}</span>{{end}}</form>{{end}}{{end}}
 {{if .Stale}}<form method="post" action="{{$.Base}}/act" class="row khand">{{template "keys" $}}<input type="hidden" name="action" value="shelve"><input type="hidden" name="id" value="{{.ID}}"><span class="small">⏸ {{tf $.Lang "stale.weeks" .Stale}}</span><button class="btn mini" title="{{t $.Lang "Off the work to do, in the milestone of what is set aside"}}">{{t $.Lang "Shelve"}}</button></form>{{end}}
-<h4>{{t $.Lang "Milestone"}} · {{t $.Lang "Status"}}</h4>
-<div class="row">
-{{if $.Milestones}}<form method="post" action="{{$.Base}}/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="milestone"><input type="hidden" name="id" value="{{.ID}}"><select name="milestone" onchange="this.form.submit()"><option value="-">{{t $.Lang "No milestone"}}</option>{{range $.Milestones}}<option value="{{.ID}}"{{if eq .ID $card.Milestone}} selected{{end}}>{{.Title}}</option>{{end}}</select></form>{{end}}
-<form method="post" action="{{$.Base}}/act" class="row">{{template "keys" $}}<input type="hidden" name="action" value="status"><input type="hidden" name="id" value="{{.ID}}"><select name="status" onchange="this.form.submit()">{{range $.Statuses}}<option{{if eq . $c.Status}} selected{{end}}>{{.}}</option>{{end}}</select></form>
-</div>
 <div class="row" style="margin-top:6px">
 {{if eq $c.Kind "check"}}<form method="post" action="{{$.Base}}/act">{{template "keys" $}}<input type="hidden" name="action" value="approve"><input type="hidden" name="id" value="{{.ID}}"><button class="btn go">✓ {{t $.Lang "Approve"}}</button></form>{{end}}
 {{if eq $c.Kind "done"}}<form method="post" action="{{$.Base}}/act">{{template "keys" $}}<input type="hidden" name="action" value="status"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="status" value="To Check"><button class="btn">↩ {{t $.Lang "Back to check"}}</button></form>{{end}}
@@ -352,8 +347,8 @@ main{padding:16px 24px 40px}
 .pill{font-family:var(--mono);font-size:11px;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--mute)}
 /* board */
 .kcols{display:grid;grid-template-columns:repeat({{len .Cols}},minmax(240px,1fr));gap:14px;align-items:stretch}
-.kcol{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:120px;outline:2px dashed transparent;outline-offset:-3px}
-.khead{position:sticky;top:0;z-index:2;background:var(--card2);margin:-10px -10px 0;padding:10px 14px 6px;border-radius:12px 12px 0 0}
+.kcol{border-radius:12px;display:flex;flex-direction:column;gap:8px;min-height:120px;outline:2px dashed transparent;outline-offset:-3px}
+.khead{position:sticky;top:0;z-index:2;background:var(--bg)}
 .kcol.over{outline-color:var(--acc)}
 .khead{display:flex;align-items:center;gap:7px;padding:2px 4px 4px;font-weight:600;color:var(--ink);font-size:13.5px}.khead .sp{flex:1}
 .plus{background:none;border:none;color:var(--mute);font-size:17px;line-height:1;cursor:pointer;padding:0 4px;border-radius:6px}.plus:hover{color:var(--ink);background:var(--hover)}

@@ -317,6 +317,7 @@ var texts = map[string][2]string{ // key: {en, it}
 	"board.recheck":        {"check it again", "da ricontrollare"},
 	"board.toldtocheck":    {"put «%s» back to be checked", "rimesso «%s» da verificare"},
 	"board.session":        {"🔒 A session is open: the kanban can only be looked at until it closes.", "🔒 C'è una sessione aperta: finché non si chiude il kanban si può solo guardare."},
+	"board.msclosed":       {"A goal that is done or to check stays in its milestone.", "Un'attività fatta o da verificare resta nella sua milestone."},
 	"board.busy":           {"A run or a session is working on the project: the kanban waits until it ends (its edits and yours would cross).", "Un run o una sessione sta lavorando sul progetto: il kanban aspetta che finisca (le sue modifiche e le tue si incrocerebbero)."},
 	"board.changed":        {"The goals file changed in the meantime: look at the kanban again.", "Il file delle attività è cambiato nel frattempo: riguarda il kanban."},
 	"board.empty":          {"Write something first.", "Scrivi prima qualcosa."},

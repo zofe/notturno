@@ -203,3 +203,39 @@ func TestTheBoardSaysWhatItIsDoingAndWhereHandedWorkStands(t *testing.T) {
 		t.Errorf("Milestones shows them all, or the one chosen: %d and %d", strings.Count(all, `class="lgroup msg`), strings.Count(one, `class="lgroup msg`))
 	}
 }
+
+// The board made simpler (Felice, 1 Jan 2027): an open card has no menus for the milestone and the status; a goal
+// changes milestone from the Milestones view only, and not once it is done or to check; a card on the board shows no
+// date (the open card still does).
+func TestASimplerBoard(t *testing.T) {
+	repo := t.TempDir()
+	goal(t, repo, "init", "--name", "Game")
+	goal(t, repo, "milestone", "add", "Alpha")
+	goal(t, repo, "milestone", "add", "Beta")
+	goal(t, repo, "add", "Sled", "--milestone", "Alpha")
+	goal(t, repo, "add", "Skis", "--milestone", "Alpha")
+	goal(t, repo, "status", "2", "To Check", "--force")
+	c := boardClient{t, NewBoardServer(repo, "127.0.0.1:6431", nil)}
+	page := c.get("/?m=all", "it")
+	for _, gone := range []string{`<select name="status"`, `<option value="-">`, `<div class="kfoot">`} {
+		if strings.Contains(page, gone) {
+			t.Errorf("the page still has %q", gone)
+		}
+	}
+	if !strings.Contains(page, `<p class="kfoot"`) {
+		t.Error("the date stays inside the open card")
+	}
+	if _, to := c.post(url.Values{"action": {"milestone"}, "drag": {"1"}, "id": {"TASK-1"}, "milestone": {"m-1"}}); strings.Contains(to, "msg=") {
+		t.Errorf("an open goal changes milestone: %s", to)
+	}
+	_, to := c.post(url.Values{"action": {"milestone"}, "drag": {"1"}, "id": {"TASK-2"}, "milestone": {"m-1"}})
+	if q, _ := url.QueryUnescape(to); !strings.Contains(q, "resta nella sua milestone") && !strings.Contains(q, "stays in its milestone") {
+		t.Errorf("a goal to check stays in its milestone: %s", q)
+	}
+	b, _ := Load(repo)
+	one, _ := b.Find("TASK-1")
+	two, _ := b.Find("TASK-2")
+	if one.Get("milestone") != "m-1" || two.Get("milestone") != "m-0" {
+		t.Errorf("TASK-1 moved, TASK-2 not: %q %q", one.Get("milestone"), two.Get("milestone"))
+	}
+}

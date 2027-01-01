@@ -365,7 +365,10 @@ func (s *boardServer) act(r *http.Request, lang string) error {
 			}
 		}
 		return b.Place(g, r.FormValue("status"), r.FormValue("before"), force)
-	case "milestone":
+	case "milestone": // from the Milestones view, and only work still to do: what is done stays where it was done
+		if closedStatus(g.Get("status"), b.Config.Statuses) {
+			return fmt.Errorf("%s", i18n.T(lang, "board.msclosed"))
+		}
 		return b.SetMilestone(g, r.FormValue("milestone"))
 	case "dep": // dep: "+TASK-3" or "-TASK-3"
 		return b.SetDependencies(g, []string{r.FormValue("dep")})
