@@ -1,9 +1,9 @@
 ---
 id: TASK-128
 title: 'notturno goal hand e take: dire quante attività restano affidate'
-status: In Progress
+status: To Check
 created_date: '2026-12-31T18:47:02Z'
-updated_date: '2027-01-01T15:41:09Z'
+updated_date: '2027-01-01T15:41:23Z'
 labels: []
 dependencies: []
 milestone: m-0
@@ -35,4 +35,6 @@ Dopo notturno goal hand e notturno goal take il messaggio dice quali attività s
 
 <!-- SECTION:NOTES:BEGIN -->
 internal/backlog/hand.go: after hand and take the note ends with hand.count, 'Now handed: N of 5.' / 'Ora affidate: N di 5.' (internal/i18n), N = len(b.HeldOpen()) after the change, 5 = HeldMax; it comes last, after the uncommitted-files sentence too. Test: TestGoalsAreHandedToTheServerAndTakenBack checks the end of the message after hand 1 2 (2 of 5), hand --milestone (5 of 5), take 1 (the whole line: 'Back from the server: TASK-1. Now handed: 4 of 5.'), and in Italian Hand(…, 'it') hand then take of TASK-1 ('Affidate al server: TASK-1. Ora affidate: 5 di 5.', 'Riprese dal server: TASK-1. Ora affidate: 4 di 5.'). go vet ./... ok; go test ./internal/backlog ./internal/i18n ok.
+
+⚠ Test esistenti modificati o tolti per questa attività: internal/backlog/hand_test.go. Da guardare: un controllo che passa con i suoi test cambiati dimostra meno.
 <!-- SECTION:NOTES:END -->
