@@ -1,9 +1,9 @@
 ---
 id: TASK-132
 title: 'Fornitori e agenti: rifare docs/providers.md seguendo le domande scritte qui (TASK-131 è partita senza)'
-status: In Progress
+status: To Check
 created_date: '2027-01-01T21:46:51Z'
-updated_date: '2027-01-01T21:52:55Z'
+updated_date: '2027-01-01T21:52:59Z'
 labels: []
 dependencies: []
 milestone: m-0
